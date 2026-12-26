@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import type { Autore, Mira } from './abilita.ts';
 import type { Forme } from './forme.ts';
-import { BRACE, CURVA, FILO, Particelle, POLVERE } from './particelle.ts';
+import { BRACE, CURVA, DISCO, FILO, Particelle, POLVERE, type Spruzzo } from './particelle.ts';
+import { AUREOLA, COLONNA, COMETA, LEGATO, PETALO, SCOPPIO } from './sagome.ts';
 import { REGNO, VESTI } from './grado.ts';
 
 /** segnaposto: chi lo usa prende il colore del grado (bronzo, argento, oro, regno) */ export const DEL_GRADO = new THREE.Color(0.85, 1, 1.1);
@@ -19,8 +20,38 @@ export interface Attrezzi {
 /** segnaposto: al quarto grado è il secondo colore del regno, agli altri è come l'argento. Solo per gli orli più esterni */ export const ORLO = new THREE.Color();
 const tono = new THREE.Color();
 
+export interface Punto { x: number; y: number; z: number }
+
 export class Arte {
   constructor(protected k: Attrezzi) {}
+  // ---------------------------------------------------------------- le sagome grandi (sagome.ts, docs/39)
+  /** colonna di luce dal suolo. alta in metri */
+  protected colonna(x: number, y: number, z: number, largo: number, alta: number, durata: number, c: THREE.Color, ritardo = 0, legata = false) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: this.tinge(c), tipo: COLONNA + (legata ? LEGATO : 0), grandezza: largo, giro: alta, peso: Math.random(), ritardo }); }
+  /** proiettile da un punto all'altro in `volo` secondi; la coda lo raggiunge dopo l'arrivo */
+  protected cometa(da: Punto, a: Punto, volo: number, grande: number, coda: number, c: THREE.Color, ritardo = 0) { const vx = (a.x - da.x) / volo, vy = (a.y - da.y) / volo, vz = (a.z - da.z) / volo; this.k.particelle.nasce({ x: da.x, y: da.y, z: da.z, vx, vy, vz, durata: volo + Math.min(0.35, coda / Math.hypot(vx, vy, vz)), colore: this.tinge(c), tipo: COMETA, grandezza: grande, giro: coda, peso: volo, ritardo }); }
+  /** scoppio a raggi, girato verso chi guarda */
+  protected raggi(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, quanti = 14, ritardo = 0, vuoto = false) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: this.tinge(c), tipo: SCOPPIO, grandezza: grande, peso: quanti, freno: vuoto ? 1 : 0, giro: caso(0, 6.28), ritardo }); }
+  /** petalo che si apre dal punto verso b (angolo) salendo di `su` (0 = sdraiato) */
+  protected petalo(x: number, y: number, z: number, b: number, su: number, lungo: number, largo: number, durata: number, c: THREE.Color, ritardo = 0, piega = 0.25) { this.k.particelle.nasce({ x, y, z, vx: Math.sin(b), vy: su, vz: Math.cos(b), durata, colore: this.tinge(c), tipo: PETALO, grandezza: largo, giro: lungo, peso: piega, ritardo }); }
+  /** anello sdraiato nell'aria */
+  protected aureola(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, allarga = 1, spesso = 0.12, vy = 0, ritardo = 0, legata = false) { this.k.particelle.nasce({ x, y, z, vx: 0, vy, vz: 0, durata, colore: this.tinge(c), tipo: AUREOLA + (legata ? LEGATO : 0), grandezza: grande, peso: allarga, freno: spesso, giro: 1, ritardo }); }
+  /** disco di luce steso sul terreno. Sempre nel colore della Via: il rosso del regno a terra vuol dire pericolo */
+  protected disco(x: number, z: number, raggio: number, durata: number, c: THREE.Color, scura: THREE.Color, ritardo = 0) { const F = this.k.forme, g = F.grado; F.grado = 0; F.nasce('disco', { x, y: this.k.altezza(x, z), z, raggio, durata, colore: c, colore2: scura, ritardo }); F.grado = g; }
+  /** benedizione: un anello con la perla sopra la testa, la perla scende e scoppia sul petto. Poi lo spazio sopra la testa torna libero per il nome */
+  protected benedici(a: Autore, c: THREE.Color, scura: THREE.Color, scoppia: number, poi: () => void) {
+    const r = 0.85 + this.cresce * 0.15, { x, y, z } = a.pos, cima = y + 2.45, cade = 0.1; this.aureola(x, cima, z, 0.95 * r, scoppia + 0.12, c, 0.72, 0.13); this.aureola(x, cima, z, 0.62 * r, scoppia, DEL_GRADO, 0.72, 0.09, 0, 0.05); this.disco(x, z, 1.7 * r, 0.6, c, scura);
+    for (const [col, k, tipo] of [[c, 0.62, BRACE], [c, 0.24, DISCO]] as const) { this.k.particelle.nasce({ x, y: cima, z, vx: 0, vy: 0, vz: 0, durata: scoppia - cade + 0.03, colore: col, tipo, grandezza: k * r, giro: 0 }); this.k.particelle.nasce({ x, y: cima, z, vx: 0, vy: -1.2 / cade, vz: 0, durata: cade * 1.3, colore: col, tipo, grandezza: k * r, giro: 0, ritardo: scoppia - cade }); }
+    this.k.tra(scoppia, () => { const p = a.petto(), g = this.k.grado(); this.raggi(p.x, p.y, p.z, 1.9 * r, 0.5, c, 16); this.raggi(p.x, p.y, p.z, 1.2 * r, 0.42, DEL_GRADO, 9, 0.03, true); this.brilla(p.x, p.y, p.z, 10 + g * 3, c, 0.8); this.addossoVia(a, (e) => e.scatta(c, scura, 0.4, 0.8)); this.k.lampo(p.x, p.y + 0.4, p.z, c, 3, 0.35); if (a.mio) this.k.scuoti(0.12); poi(); });
+  }
+  // ---------------------------------------------------------------- le aure che restano
+  private fino = new Map<string, number>(); private prossima = new Map<string, number>();
+  /** accende un'aura anche prima che arrivi lo stato dal server (e per quelle che non hanno uno stato) */
+  protected resta(a: Autore, id: string, sec: number) { if (a.mio) this.fino.set(id, this.ora + sec); } protected ora = 0; adesso(t: number) { this.ora = t; }
+  /** quali potenziamenti di quest'arte hanno un'aura, e che cosa rifare quando tocca */ readonly aure: readonly string[] = []; aura(_id: string, _acceso: boolean) {}
+  /** una particella attaccata a chi porta il potenziamento: x, y, z sono contati da lui */
+  protected lega(s: Spruzzo) { s.tipo += LEGATO; s.colore = this.tinge(s.colore); this.k.particelle.nasce(s); }
+  /** vero quando tocca rifare un pezzo dell'aura `id`: una volta ogni `sec` */
+  protected tocca(id: string, acceso: boolean, sec: number) { if (!acceso && !((this.fino.get(id) ?? -1) > this.ora)) return false; if ((this.prossima.get(id) ?? -1) > this.ora) return false; this.prossima.set(id, this.ora + sec); return true; }
   /** l'argento diventa il colore del grado: bronzo, argento, oro; al quarto il primo colore del regno, col secondo solo sugli orli */
   protected tinge(c: THREE.Color) { const g = this.k.grado(); if (c !== DEL_GRADO && c !== ORLO) return c; if (!g) return DEL_GRADO; if (g >= 4) { if (c === ORLO) return tono.copy(REGNO.due.value).multiplyScalar(0.4); /* l'orlo resta sotto */ tono.copy(REGNO.uno.value).multiplyScalar(0.6); if (tono.r > tono.b * 2) { tono.g += 0.012; tono.b *= 0.3; } /* rosso profondo: sopra il blu notte e sulla sabbia non deve virare al rosa */ return tono; } return tono.copy(VESTI[g].tono).multiplyScalar(g === 1 ? 1.5 : 1); }
   protected get cresce() { return CRESCE[this.k.grado()]; } /** per quello che cade addosso al bersaglio: cresce meno, così il nemico si vede */ protected get addosso() { return 1 + (this.cresce - 1) * 0.3; }

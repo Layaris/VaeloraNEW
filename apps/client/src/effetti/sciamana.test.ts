@@ -24,4 +24,8 @@ describe('effetti della Sciamana', () => {
     expect(FULMINI.quanti * FULMINI.ogni).toBeCloseTo(3); const mire = Array.from({ length: 8 }, (_, i) => ({ x: i * 2, y: 0, z: 4, alto: 1.6 })), p = crea(1, mire), s = spia(p.e); p.e.mossa('saetta_errante', p.a, 0.5); p.avanti(1.5); expect(s.mock.calls.filter(([q]) => q.tipo === 12).length).toBe(15); expect(s.mock.calls.every(([q]) => q.x < 9)).toBe(true);
     const q = crea(1, mire), z = spia(q.e); q.e.mossa('tempesta', q.a, 0.8); q.avanti(3.8); expect(z.mock.calls.filter(([k]) => k.tipo === 12).length).toBe(15);
   });
+  it('le quattro benedizioni lasciano un\'aura addosso, ognuna della sua forma, e si spengono con lo stato', () => {
+    const forme = new Set<number>(); for (const id of ['scudo_giada', 'ardore_fenice', 'fonte_vita', 'ali_seta']) { const p = crea(3), n = p.scena.children.length; p.e.resta(id, true, p.a); const s = spia(p.e); p.avanti(4); const legate = s.mock.calls.filter(([q]) => q.tipo > 100); expect(legate.length, id).toBeGreaterThan(5); expect(legate.every(([q]) => Math.abs(q.x) < 1.5 && Math.abs(q.z) < 1.5 && q.y < 1.7), id).toBe(true); forme.add(legate[0][0].tipo); p.e.resta(id, false, p.a); s.mockClear(); p.avanti(2); expect(s.mock.calls.length, id).toBe(0); expect(p.scena.children.length).toBe(n); } expect(forme.size).toBe(4);
+  });
+  it('le aure sono solo di chi lancia: la magia di un altro non accende la mia', () => { const p = crea(2); p.a.mio = false; const s = spia(p.e); p.e.mossa('scudo_giada', p.a, 0.6); p.avanti(3); expect(s.mock.calls.some(([q]) => q.tipo > 100)).toBe(false); });
 });
