@@ -95,3 +95,7 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 26/12, 02:40: vestito di Eclissario e Sciamana: **«A per tutte e due», sobrio**. È quello già nel gioco.
 - 26/12, 02:45: **bocciati** pugnali, Sciamana e abilità di Sciamana ed Eclissario («un obbrobrio totale»; «siamo ben lontani da quello che doveva essere un buon risultato»). Si rifanno da capo guardando i video di Metin2 al rallentatore, un colpo alla volta. Vuole anche il testo nuovo per l'altro Claude.
 - 26/12, 02:47: ok a unire la pull request 3 (fatto, commit `7548305`). Vale solo per quella.
+
+**26/12/2026, terzo giro della parte B**
+- 04:55 UTC: gli otto punti di `docs/PROMPT-PARTE-B-3.md`, con 5 agenti insieme; per i movimenti giudica lui, il voto del revisore non basta.
+- 07:06 UTC, scheda "Con quali dungeon partiamo?": **solo la Cripta di Lumeria** (livello 18, da 1 a 4 persone, circa 15 minuti, con il Re Sepolto). Gli altri aspettano.
