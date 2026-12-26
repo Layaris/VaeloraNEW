@@ -241,4 +241,27 @@ def braciere(c, chi):
     def lembo(r):
         u, v = tav(r); d = trama.tela(r, '#2E1F1B', .0022, usura=.5, col2='#130D0B', filo=.10); n1, n2 = r.n(.018, 3), r.n(.005, 3); b = np.minimum(np.minimum(u, 1 - u) * r.p.dim.min() * 1.0, (1 - v) * r.p.dim.max() * .55); b = b + (n1 - .5) * .022 + (n2 - .5) * .005; ca = liscio(.026, .006, b); d['c'] = mix(d['c'], r.pieno('#0B0807'), ca * .96); br_ = np.clip(1.25 - np.abs(b - .0065) / .0026, 0, 1) * liscio(.30, .62, v) * (.45 + .9 * n2); d['e'] = np.clip(br_, 0, 1)[..., None] * hx('#FF5A14') * .95; d['c'] = mix(d['c'], r.pieno('#8A2A0C'), np.clip(br_, 0, 1) * .6); return d
     return pz, dict(scheggia=scheggia, brace=brace, lembo=lembo, cinta=lambda r: _cinta(r, '#241A18', '#7A3A20', 'scoria', .040, .0068))
-FATTE = {1: viandante, 5: borgo, 10: cacciatore, 15: predoni, 20: tumuli, 26: braciere}
+# ------------------------------------------------------------------ 20_cripta. Corazza Ossidiana (il raro della Cripta, sopra la corazza pesante; solo Guerriero e Guerriera)
+def ossidiana(c, chi):
+    """Vetro nero scheggiato e oro spento: lame d'ossidiana che si aprono dalle spalle come una corona, mezza corona spezzata sul petto con il lume dentro, costole d'osso che stringono la vita, lembi neri con l'orlo che fa luce."""
+    import cripta as CR; k = c.alto; pz = []; S_ = Spalla(c)
+    for i, (T, q, L, w, inc) in enumerate(((-.30, 1.72, .098, .030, -.22), (-.14, 1.50, .158, .036, -.02), (.04, 1.34, .190, .040, .20), (.20, 1.26, .140, .036, .44), (.36, 1.46, .092, .030, .70), (.02, 2.35, .116, .032, .16), (.10, .62, .084, .028, .26))):
+        rs = np.random.RandomState(70 + i); j = lambda a: 1 + rs.uniform(-a, a); C = giro(('s', A((-w * .80, -.02 / k), (-w, L * .16), (-w * .92 * j(.08), L * .46), (-w * .60, L * .58 * j(.05)), (-w * .50 * j(.1), L * .78), (-w * .04, L), (w * .34, L * .80), (w * .44 * j(.1), L * .60), (w * .86, L * .40 * j(.06)), (w, L * .14), (w * .80, -.02 / k)) * k), ('s', A((w * .8, -.02 / k), (-w * .8, -.02 / k)) * k))
+        o, f = S_.punto(T, q, .006), S_.verso(T, q); su = norm(f + V(0, 0, .50) + V(inc, 0, 0)); fz = norm(V(.25, -1, .1) if q < 2 else V(.25, 1, .1)); ww = float(np.clip(.36 + T, .12, .7))
+        for p in posa(lastra(f'lama{i}', C, 'vetro', .0100, .0012, .016 * k, dens=1.25, costole=[(A((0, .004), (.002, L * .5), (0, L * .86)) * k, [.0135, .0125, .0050])]), o, fz, su): fisso(p, clavicle_l=1 - ww, upperarm_l=ww); due(pz, p, p.nome)
+        g = tornio(f'castone{i}', o + f * .002, su, [(-.010, w * .92 * k), (-.006, w * 1.10 * k), (.006, w * 1.10 * k), (.010, w * .92 * k)], 'oro', 12, dens=1.); d_ = norm(np.cross(su, fz)); r_ = g.v - (o + f * .002); g.v = g.v - np.outer(r_ @ fz, fz) * .52; fisso(g, clavicle_l=1 - ww, upperarm_l=ww); due(pz, g, g.nome)
+    # mezza corona sul petto: cinque punte, la seconda e la quinta spezzate
+    z0 = 1.375 * k; r_ = raggio(c.busto, (0, 0, z0), (0, -1, 0), ultimo=True) or .14; o = V(0, -r_ - .009, z0); q = [(-.062, .006), (-.070, .046), (-.046, .024), (-.036, .046), (-.029, .044), (-.022, .026), (0, .074), (.022, .026), (.040, .060), (.046, .024), (.060, .036), (.063, .029), (.062, .006), (.052, -.012), (.030, -.026), (0, -.048), (-.030, -.026), (-.052, -.012)]
+    pz += [rigido(c, p, o) for p in posa(lastra('corona', giro(('s', A(*q) * k)), 'oro_l', .0095, .0035, .010, dens=1.6) + [tornio('lume', (0, -.006, 0), (0, -1, 0), [(0, .0185 * k), (.005, .0180 * k), (.012, .0115 * k), (.0150, .0005)], 'lume', 8, dens=1.5)], o, (0, -1, .22), (0, 0, 1))]
+    ci = fascia(c, 'cinturone', su_cui(c, chi), (0, -.01, 1.052 * k), (0, 0, 1), .036 * k, 'cinta', alto=.007, teso=teso_(chi), n=52); pz.append(ci); capo = None
+    for i, (a, L) in enumerate(((.42, .074), (.76, .086), (1.10, .082), (1.44, .070))):      # costole che stringono la vita
+        P = []
+        for t in np.linspace(0, 1, 9): o, f, _ = sul_giro(ci, a + .20 * t, .012 * k + (L * t) * k, .004); r = raggio(c.sotto, (0, -.01, o[2]), f, ultimo=True); P.append(V(0, -.01, o[2]) + f * ((r or np.linalg.norm(o[:2])) + .012 + .010 * math.sin(t * PI)))
+        p = tubo_(f'costola{i}', liscia1(np.array(P), 2, False), .0092 * k * np.interp(np.linspace(0, 1, 9), [0, .15, .6, 1], [1., 1.2, .85, .12]), 'costola', ns=7, schiaccia=.75, dens=1.2, angolo=70); p = cuci(p, c.pesi(p.v)); capo and gem(p, capo); capo = capo or p; due(pz, p, p.nome)
+    for i, (a, L, w, x) in enumerate(((.60, .34, .070, .010), (1.02, .27, .062, .0), (1.46, .37, .074, -.008), (1.95, .29, .066, .008), (2.45, .35, .072, -.010))):
+        for s in (1, -1): o, f, _ = sul_giro(ci, a * s, -.012 * k, .002); pz.append(pende(c, f'lembo{i}{s}', o, f, L * k * (1 if s < 0 else .88), w * k, 'lembo', 60 + i + 9 * (s < 0), (x * s, 0, 0), 8, 5, .05, [.86, 1.04, .70], dens=.75))
+    def oro_l(r): d = CR.oro(r); e = di(r); return scava(d, r, np.clip(1.3 - np.abs(e - .0050) / .0008, 0, 1), .0007, '#1A1006', .85)
+    def lembo(r):
+        u, v = tav(r); d = trama.tela(r, '#20232C', .0022, usura=.4, col2='#0B0D12', filo=.12); n1 = r.n(.018, 3); b = np.minimum(np.minimum(u, 1 - u) * r.p.dim.min(), (1 - v) * r.p.dim.max() * .55) + (n1 - .5) * .010; d['c'] = d['c'] * (1 - .55 * liscio(.020, .004, b))[..., None]; return CR.arde(d, np.clip(1.25 - np.abs(b - .0080) / .0016, 0, 1) * liscio(.25, .60, v) * np.clip(r.n(.03, 3) * 3 - .7, 0, 1), .8)
+    return pz, dict(vetro=lambda r: CR.vetro(r, .050, 8, .009, .8), oro=CR.oro_giri, oro_l=oro_l, lume=CR.gemma, costola=lambda r: CR.osso(r, None, '#D2C19A'), lembo=lembo, cinta=lambda r: _cinta(r, '#17181D', '#8C6B2E', 'corona', .040, .0068))
+FATTE = {1: viandante, 5: borgo, 10: cacciatore, 15: predoni, 20: tumuli, 26: braciere, '20_cripta': ossidiana}

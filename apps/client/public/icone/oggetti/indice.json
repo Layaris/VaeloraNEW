@@ -51,6 +51,18 @@
    }
   ]
  },
+ "arco_cripta": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "arco_cripta.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "argento": {
   "caselle": [
    1,
@@ -152,6 +164,18 @@
    {
     "file": "campana-52.webp",
     "daLivello": 52
+   }
+  ]
+ },
+ "campana_cripta": {
+  "caselle": [
+   1,
+   3
+  ],
+  "varianti": [
+   {
+    "file": "campana_cripta.webp",
+    "daLivello": 1
    }
   ]
  },
@@ -339,6 +363,18 @@
    }
   ]
  },
+ "corazza_cripta": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "corazza_cripta.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "corazza_umbrar": {
   "caselle": [
    2,
@@ -436,6 +472,18 @@
    {
     "file": "elmo-52.webp",
     "daLivello": 52
+   }
+  ]
+ },
+ "elmo_cripta": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "elmo_cripta.webp",
+    "daLivello": 1
    }
   ]
  },
@@ -995,6 +1043,18 @@
    }
   ]
  },
+ "pugnali_cripta": {
+  "caselle": [
+   1,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "pugnali_cripta.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "radice_di_giada": {
   "caselle": [
    1,
@@ -1155,6 +1215,18 @@
    }
   ]
  },
+ "sigillo_della_cripta": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "sigillo_della_cripta.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "spada": {
   "caselle": [
    1,
@@ -1183,6 +1255,18 @@
    }
   ]
  },
+ "spada_cripta": {
+  "caselle": [
+   1,
+   3
+  ],
+  "varianti": [
+   {
+    "file": "spada_cripta.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "spadone": {
   "caselle": [
    1,
@@ -1208,6 +1292,18 @@
    {
     "file": "spadone-52.webp",
     "daLivello": 52
+   }
+  ]
+ },
+ "spadone_cripta": {
+  "caselle": [
+   1,
+   3
+  ],
+  "varianti": [
+   {
+    "file": "spadone_cripta.webp",
+    "daLivello": 1
    }
   ]
  },

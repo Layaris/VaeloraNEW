@@ -10,19 +10,19 @@ import { soloOmbra } from '../grafica/ombra.ts';
 import { rifinisci } from './corredi.ts';
 import { rivesti } from './regno.ts';
 import { comeIlViso } from './fattezze.ts';
-import { segnaPanno, SERIE, tinge, tingeAbito } from './tinte.ts';
+import { OSSIDIANA, segnaPanno, SERIE, tinge, tingeAbito } from './tinte.ts';
 export { POSTO_REGNO, tinge } from './tinte.ts';
 import type { Fattezze } from '@vaelora/protocol';
 
 const DOVE = '/modelli/personaggi/', DOVE_PEZZI = '/modelli/armature/', PRIMA_PESANTE = 20;
-/** le serie che hanno pezzi loro */ export const CON_PEZZI: readonly number[] = [1, 5, 10, 15, 20, 26];
+/** le serie che hanno pezzi loro */ export const CON_PEZZI: readonly number[] = [1, 5, 10, 15, 20, 26]; /** il nome nei file di un aspetto */ const nomeSerie = (s: number) => (s === OSSIDIANA ? '20_cripta' : String(s));
 /** dalla scheda alla serie che si vede addosso, tutte quante: null = niente armatura, il vestito nudo */
 export function serieDi(id: string | undefined): number | null {
   const p = aspettoDi(id); if (p !== null || !id) return p; const v = CATALOGO.get(id); if (!v || v.posto !== 'armatura') return null; let s: number | null = null; for (const l of CON_PEZZI) if (l <= v.livello) s = l; return s;
 }
 /** dalla scheda (id del catalogo: armatura_20, corazza_…) all'aspetto: null = il corpo di sempre. In prova va bene anche la parola `pesante` */
 export function aspettoDi(id: string | undefined): number | null {
-  if (!id) return null; if (id === 'pesante') return 38; const v = CATALOGO.get(id); if (!v || v.posto !== 'armatura' || v.livello < PRIMA_PESANTE) return null;
+  if (!id) return null; if (id === 'pesante') return 38; if (id === 'corazza_20_cripta') return OSSIDIANA; const v = CATALOGO.get(id); if (!v || v.posto !== 'armatura' || v.livello < PRIMA_PESANTE) return null;
   let s = SERIE[0]; for (const l of SERIE) if (l <= v.livello) s = l; return s;
 }
 
@@ -53,7 +53,7 @@ export function caricaPesante(vicino = true, corpo = 'guerriero'): Promise<Capo>
 const kit = new Map<string, Promise<THREE.Object3D[]>>();
 /** i pezzi di una serie per un corpo: vicino, medio e lontano nello stesso file */
 export function caricaPezzi(corpo: string, serie: number): Promise<THREE.Object3D[]> {
-  const k = `${corpo}_${serie}`; let p = kit.get(k); if (p) return p;
+  const k = `${corpo}_${nomeSerie(serie)}`; let p = kit.get(k); if (p) return p;
   p = caricaModello(`${DOVE_PEZZI}${k}.glb`).then((g) => { rifinisci(g.scene); const m = maglieDi(g.scene); return ['serie', 'serie_l1', 'serie_l2'].map((n) => m.find((q) => q.name === n)!); }); kit.set(k, p); p.catch(() => { kit.delete(k); }); return p;
 }
 
@@ -69,7 +69,7 @@ export class Guardaroba {
   /** Si può chiamare quando si vuole: scarica se serve, poi cambia a caldo. */
   indossa(id: string | undefined) {
     const s = serieDi(id); if (s === this.serie) return; this.serie = s; if (s === null) return this.m.passa(() => { if (this.serie === null) this.veste(null); });
-    Promise.all([s >= PRIMA_PESANTE ? caricaPesante(this.m.vicino(), this.m.chi) : null, CON_PEZZI.includes(s) ? caricaPezzi(this.m.chi, s).catch((e) => { console.error('pezzi', e); return null; }) : null]).then(([c, p]) => {
+    Promise.all([s >= PRIMA_PESANTE ? caricaPesante(this.m.vicino(), this.m.chi) : null, CON_PEZZI.includes(s) || s === OSSIDIANA ? caricaPezzi(this.m.chi, s).catch((e) => { console.error('pezzi', e); return null; }) : null]).then(([c, p]) => {
       if (this.serie !== s) return; if (c) { this.capo = c; this.pesante ??= this.cuci(c); } if (p && !this.pezzi.has(s)) this.pezzi.set(s, this.cuciPezzi(p)); this.m.passa(() => { if (this.serie === s) this.veste(s); }); }).catch((e) => { this.serie = this.vestita; console.error('armatura', e); });
   }
   private veste(s: number | null) { const pesa = s !== null && s >= PRIMA_PESANTE; if (pesa) this.tingi(s); else this.tingiAbito(s); this.vestita = s; this.metti(this.unita(pesa ? this.pesante! : this.base, s === null ? null : this.pezzi.get(s) ?? null)); }
