@@ -20,7 +20,7 @@ function teschio(I: Impasto, base: THREE.Matrix4, tinta = 0.5) {
 export function forziere(cassa: Impasto, coperchio: Impasto) {
   const Z = new THREE.Matrix4(), LEGNO = S('assi'), W = 1.7, D = 1.05;
   { const g = blocco(W, 0.66, D, 2), p = g.attributes.position!; for (let i = 0; i < p.count; i++) { const k = 0.92 + 0.12 * (p.getY(i) / 0.66); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } metti(cassa, Z, g, pezzo(0, 0.1, 0), 'pietra', LEGNO, 0.22, 0.7); }
-  const oro = (I: Impasto, g: THREE.BufferGeometry, m: THREE.Matrix4, k = 0.5) => metti(I, Z, g, m, 'oro', FERRO, k), ferro = (I: Impasto, g: THREE.BufferGeometry, m: THREE.Matrix4, k = 0.7) => metti(I, Z, g, m, 'ferro', FERRO, k);
+  const oro = (I: Impasto, g: THREE.BufferGeometry, m: THREE.Matrix4, k = 0.5) => metti(I, Z, g, m, 'oro', FERRO, k), ferro = (I: Impasto, g: THREE.BufferGeometry, m: THREE.Matrix4, k = 0.7) => metti(I, Z, g, m, 'ferro', FERRO, k * 0.3);
   ferro(cassa, blocco(W * 1.07, 0.09, D * 1.09), pezzo(0, 0.7, 0)); ferro(cassa, blocco(W * 0.98, 0.1, D * 1.0), pezzo(0, 0.08, 0)); for (const a of [-1, 1]) for (const b of [-1, 1]) { ferro(cassa, tornio([[0.07, 0], [0.13, 0.05], [0.1, 0.12], [0.07, 0.16]], 8), pezzo(a * W * 0.44, -0.02, b * D * 0.42), 0.45); ferro(cassa, blocco(0.13, 0.62, 0.13), pezzo(a * W * 0.49, 0.12, b * D * 0.485, b * 3, 0, a * -3), 0.45); }
   for (const x of [-0.42, 0.42]) { ferro(cassa, blocco(0.12, 0.62, D * 1.07), pezzo(x, 0.12, 0)); for (const y of [0.24, 0.56]) oro(cassa, new THREE.SphereGeometry(0.035, 6, 4), pezzo(x, y, D * 0.535)); }
   // dentro: il fondo scuro e il mucchio d'oro
