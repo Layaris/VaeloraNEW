@@ -90,10 +90,15 @@ const ABITO: Record<string, { zona: string; /** l'avorio e la carne si somiglian
   eclissario: { zona: '(1. - smoothstep(.045, .09, l)) * (1. - smoothstep(.40, .60, (max(max(a.r, a.g), a.b) - min(min(a.r, a.g), a.b)) / max(max(max(a.r, a.g), a.b), 1e-4)))', rif: 0.02, tinte: { 1: ['#3f372c', 0.8], 5: ['#38201a', 0.85], 10: ['#23271a', 0.85], 15: ['#171416', 0.8] } },
   sciamana: { panno: true, zona: 'vPanno * smoothstep(.03, .09, l) * smoothstep(.34, .60, b.g / max(b.r, 1e-4))', rif: 0.62, tinte: { 1: ['#b5a582', 0.85], 5: ['#8d6a3e', 0.88], 10: ['#6f7352', 0.88], 15: ['#383438', 0.93], 20: ['#9c9176', 0.85], 26: ['#40322c', 0.92] } },
 };
+const classeDi = (corpo: string) => (corpo === 'guerriera' ? 'guerriero' : corpo.split('_')[0]);
+/** Le stesse tinte per la folla (folla.ts), dove tutte le classi stanno in un materiale solo: righe di numeri, e un pezzo di shader che sceglie la zona dalla classe. */
+export const ABITI = Object.entries(ABITO).flatMap(([classe, t], i) => Object.entries(t.tinte).map(([s, [colore, forza]]) => ({ chiave: `${classe}|${s}`, serie: +s, classe: i + 1, colore: new THREE.Color(colore), forza })));
+export const chiaveAbito = (corpo: string, serie: number) => `${classeDi(corpo)}|${serie}`;
+export const ABITO_FOLLA = `if (fAbito.a > 0.) { vec3 a = sampledDiffuseColor.rgb, b = a; float l = dot(a, vec3(.2126, .7152, .0722)), vPanno = 1., z = 0., rif = 1.; ${Object.values(ABITO).map((t, i) => `if (fClasse == ${i + 1}) { z = ${t.zona}; rif = ${t.rif.toFixed(3)}; }`).join(' else ')} diffuseColor.rgb = mix(diffuseColor.rgb, fAbito.rgb * clamp(pow(l / rif, .8), .12, 1.7), fAbito.a * z); }\n`;
 const abiti = new Map<string, THREE.MeshStandardMaterial>();
 /** Un programma per classe, i numeri per serie. Il colore del panno cambia, le pieghe e la trama dipinte restano. */
 export function tingeAbito(m: THREE.MeshStandardMaterial, corpo: string, serie: number): THREE.MeshStandardMaterial {
-  const classe = corpo === 'guerriera' ? 'guerriero' : corpo.split('_')[0], t = ABITO[classe], v = t?.tinte[serie]; if (!v) return m; const k = `${m.uuid}${classe}${serie}`; let n = abiti.get(k); if (n) return n;
+  const classe = classeDi(corpo), t = ABITO[classe], v = t?.tinte[serie]; if (!v) return m; const k = `${m.uuid}${classe}${serie}`; let n = abiti.get(k); if (n) return n;
   n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(), c = new THREE.Color(v[0]), u = { vAbito: { value: new THREE.Vector4(c.r, c.g, c.b, v[1]) } };
   n.onBeforeCompile = (s, r) => { prima.call(m, s, r); Object.assign(s.uniforms, u); if (t.panno) s.vertexShader = 'attribute float aPanno; varying float vPanno;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPanno = aPanno;');
     s.fragmentShader = `uniform vec4 vAbito; ${t.panno ? 'varying float vPanno;' : ''}\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
@@ -102,7 +107,7 @@ export function tingeAbito(m: THREE.MeshStandardMaterial, corpo: string, serie: 
 }
 /** dove il corpo è vestito: 1 sui panni, 0 su testa, collo e mani. Una volta sola per forma. */
 export function segnaPanno(g: THREE.BufferGeometry, ossa: readonly { name: string }[], corpo: string) {
-  if (!ABITO[corpo.split('_')[0]]?.panno || g.getAttribute('aPanno')) return; const si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), nuda = ossa.map((o) => /^(head|capo_|capelli|neck|hand|thumb|index|middle|ring|pinky)/.test(o.name)), a = new Uint8Array(si.count);
+  if (!ABITO[classeDi(corpo)]?.panno || g.getAttribute('aPanno')) return; const si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), nuda = ossa.map((o) => /^(head|capo_|capelli|neck|hand|thumb|index|middle|ring|pinky)/.test(o.name)), a = new Uint8Array(si.count);
   for (let i = 0; i < a.length; i++) { let t = 0; for (let c = 0; c < 4; c++) if (nuda[si.getComponent(i, c)]) t += sw.getComponent(i, c); a[i] = 255 * (1 - THREE.MathUtils.smoothstep(t, 0.15, 0.6)); }
   g.setAttribute('aPanno', new THREE.BufferAttribute(a, 1, true));
 }
