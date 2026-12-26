@@ -3,7 +3,7 @@ import type * as THREE from 'three';
 import { MAPPA_TORRI, torri as L } from '@vaelora/mappe';
 import type { Evento, SchedaEntita, StatoGuerra } from '@vaelora/protocol';
 import { type Aiuti, creaPassaggio, type mappaViva } from '../cripta/passaggio.ts';
-import type { Marciatore, ScenaGuerra } from './scena.ts';
+import type { Marciatore, Portatore, ScenaGuerra } from './scena.ts';
 import { diventaMia } from './squadra.ts';
 
 /** il velo non lampeggia mai: resta almeno questi millisecondi */ const VELO_MS = 700;
@@ -11,7 +11,7 @@ interface Attore { scheda: SchedaEntita; azione: string; corpo: unknown; x: numb
 
 export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti) {
   const cripta = creaPassaggio(viva, a), vuoto = { puntiFuoco: [], libera() {}, aggiorna() {}, collisioniCamera: (da: THREE.Vector3, b: THREE.Vector3) => da.distanceTo(b) };
-  let dentro = false, campo: ScenaGuerra | null = null, spegni: (() => void) | null = null, stato: StatoGuerra | null = null, velo: HTMLElement | null = null, volta = 0; const chi: Marciatore[] = [];
+  let dentro = false, campo: ScenaGuerra | null = null, spegni: (() => void) | null = null, stato: StatoGuerra | null = null, velo: HTMLElement | null = null, volta = 0; const chi: Marciatore[] = []; let porta = new Set<Portatore>();
   function cala(si: boolean) {
     if (!velo) { velo = document.createElement('div'); velo.className = 'velo-guerra'; velo.style.cssText = 'position:fixed;inset:0;z-index:40;display:grid;place-content:center;padding:24px;background:radial-gradient(circle at 50% 45%,#2c2a1c,#0b0a07 62%);color:#f2d79a;font:600 24px Cinzel,serif;text-align:center;opacity:0;pointer-events:none'; document.body.append(velo); }
     const v = velo; v.style.transition = si ? 'none' : 'opacity .5s'; v.style.opacity = si ? '1' : '0'; v.style.pointerEvents = si ? 'auto' : 'none'; if (si) void import('../interfaccia/dom.ts').then(({ t }) => { v.textContent = t(dentro ? 'guerra.attesa_velo' : 'cripta.attesa_fuori'); });
@@ -35,9 +35,10 @@ export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti) {
       if (e.stato) { if (stato?.fase !== e.stato.fase) viva.mappa.ostacoli = L.ostacoliCampo(e.stato.fase === 'attesa'); stato = e.stato; campo?.stato(stato); }
     },
     /** a ogni fotogramma: il segno della squadra sotto i piedi di chi si vede */
-    segna(p: { io: number; regista: { attori: Map<number, unknown> } } | null, io: { x: number; y: number; z: number }, mia: number | null) {
-      if (!dentro || !campo || !p) return; chi.length = 0; if (mia !== null) chi.push({ x: io.x, y: io.y, z: io.z, squadra: mia as 0 | 1, id: p.io });
-      for (const [id, q] of p.regista.attori as Map<number, Attore>) if (id !== p.io && q.scheda.squadra !== undefined && q.azione !== 'morto') chi.push({ x: q.corpo ? q.fx : q.x, y: q.y, z: q.corpo ? q.fz : q.z, squadra: q.scheda.squadra, id }); campo.gente(chi, p.io);
+    segna(p: { io: number; regista: { attori: Map<number, unknown> } } | null, io: { x: number; y: number; z: number }, mia: number | null, eroe?: Portatore) {
+      const ora = new Set<Portatore>(); if (dentro && stato && p) for (const f of stato.fiaccole) if (f.chi != null) { const c = f.chi === p.io ? eroe : ((p.regista.attori as Map<number, Attore>).get(f.chi)?.corpo as Portatore | undefined); if (c?.fiaccola) { ora.add(c); c.fiaccola(true); } } for (const c of porta) if (!ora.has(c)) c.fiaccola(false); porta = ora;
+      if (!dentro || !campo || !p) return; chi.length = 0; if (mia !== null) chi.push({ x: io.x, y: io.y, z: io.z, squadra: mia as 0 | 1, id: p.io, corpo: eroe });
+      for (const [id, q] of p.regista.attori as Map<number, Attore>) if (id !== p.io && q.scheda.squadra !== undefined && q.azione !== 'morto') chi.push({ x: q.corpo ? q.fx : q.x, y: q.y, z: q.corpo ? q.fz : q.z, squadra: q.scheda.squadra, id, corpo: q.corpo as Portatore | undefined }); campo.gente(chi, p.io);
     },
   };
 }

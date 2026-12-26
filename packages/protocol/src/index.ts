@@ -236,7 +236,7 @@ export type Evento =
   | { t: 'rialzato'; chi: IdEntita; x: number; z: number }
   | { t: 'esperienza'; quanta: number; base: number; bonusGruppo: number; affiatamento: number; catena: number; /** parte in più dovuta al riposo */ riposo?: number }
   | { t: 'livello'; chi: IdEntita; livello: number }
-  | { t: 'pietra'; fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta'; id: IdEntita; x: number; z: number; livello: number; tra?: number; ondata?: number }
+  | { t: 'pietra'; fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta'; id: IdEntita; x: number; z: number; livello: number; /** la legge della Pietra, con annuncio e caduta: chi guarda deve veder cadere quella giusta, e l'entità arriva solo all'impatto */ modello?: string; tra?: number; ondata?: number }
   | { t: 'stato'; stato: Partial<StatoGiocatore> }
   | { t: 'gruppo'; gruppo: StatoGruppo | null; invito?: { da: IdEntita; nome: string }; /** il capo chiama a sé: si risponde con 'vieni' entro finoA */ richiamo?: { nome: string; finoA: number }; /** al capo: qualcuno vuole entrare */ chiede?: { da: IdEntita; nome: string; livello: number; classe: Classe } }
   /** il primo annuncio è il mio, se c'è (capo = io). attesa: l'attività per cui aspetto compagni; insieme: quanti aspettano la stessa */

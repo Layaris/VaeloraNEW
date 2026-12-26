@@ -26,7 +26,7 @@ export function creaPietre(m: Mondo): SistemaPietre {
   const occupati = new Map<IdEntita, { x: number; z: number }>();
   /** cadute automatiche in attesa (ora in cui parte l'annuncio) */
   let attese: number[] = [];
-  const dice = (fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta', id: IdEntita, x: number, z: number, livello: number, altro: { tra?: number; ondata?: number } = {}) => m.manda({ t: 'pietra', fase, id, x, z, livello, ...altro }, fase === 'ondata' ? { vicino: { x, z } } : 'tutti');
+  const dice = (fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta', id: IdEntita, x: number, z: number, livello: number, altro: { modello?: string; tra?: number; ondata?: number } = {}) => m.manda({ t: 'pietra', fase, id, x, z, livello, ...altro }, fase === 'ondata' ? { vicino: { x, z } } : 'tutti');
 
   function contesto(e: Entita): Contesto {
     const dato = PIETRE.get(e.p!.dato)!, evocati = new Set<Entita>();
@@ -103,8 +103,8 @@ export function creaPietre(m: Mondo): SistemaPietre {
   function faiCadere(dato: string, x: number, z: number, automatica = false, speciale?: Speciale): IdEntita {
     const d = PIETRE.get(dato); if (!d) throw new Error('pietra sconosciuta: ' + dato);
     const id = m.nuovoId(); occupati.set(id, { x, z });
-    dice('annuncio', id, x, z, d.livello, { tra: ANNUNCIO + CADUTA });
-    m.dopo(ANNUNCIO, () => dice('cade', id, x, z, d.livello, { tra: CADUTA }));
+    dice('annuncio', id, x, z, d.livello, { modello: d.id, tra: ANNUNCIO + CADUTA });
+    m.dopo(ANNUNCIO, () => dice('cade', id, x, z, d.livello, { modello: d.id, tra: CADUTA }));
     m.dopo(ANNUNCIO + CADUTA, () => { impatto(id, dato, x, z, speciale); if (automatica) vive.get(id)!.lavoro.automatica = true; });
     return id;
   }
