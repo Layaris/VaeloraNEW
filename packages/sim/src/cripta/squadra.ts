@@ -33,10 +33,12 @@ export function giocaCripta(o: { vie: string[]; livello: number; seme: number; s
   m.quando('danno', ({ da: chi, a }) => { if (da < 0 && chi.g && sala && (a.modello === 'custode_cripta' || a.modello === 're_sepolto')) da = m.ora; }); m.quando('morte', ({ chi }) => { if (chi.g) r.cadute++; });
   const gente = o.vie.map((via, i) => m.giocatori.get(sim.entra({ t: 'entra', nome: 'Finto' + 'abcd'[i], classe: VIE.find((v) => v.via === via)!.classe, corpo: 'm', regno: 'solenne' }, salvatoPer(via, L, 'Finto' + 'abcd'[i])))!);
   for (const e of gente) { m.s.giocatore.ricalcola(e); e.vita = e.vitaMax; } for (const e of gente.slice(1)) { sim.comando(gente[0]!.id, { t: 'gruppo', azione: 'invita', chi: e.id }); sim.comando(e.id, { t: 'gruppo', azione: 'accetta', chi: gente[0]!.id }); }
-  let k = 0; const pensaA = new Map<number, number>();
+  let k = 0; const fermi: { x: number; z: number; da: number; gira: number; verso: number }[] = [], pensaA = new Map<number, number>();
   function pensa(e: Entita, i: number) {
     const st = e.g!.stato, cmd = (c: any) => sim.comando(e.id, { n: ++k, ...c }), l = lavoro(e); if (e.morto) { if (m.passo % 40 === 0) cmd({ t: 'rialzati', dove: 'villaggio' }); return; }
-    const muovi = (dir: number | null) => cmd({ t: 'muovi', dx: dir === null ? 0 : Math.sin(dir), dz: dir === null ? 0 : Math.cos(dir), x: e.x, z: e.z });
+    // chi spinge contro un pilastro o un braciere senza avanzare gli gira attorno, come fa una persona
+    const muovi = (dir: number | null) => { const f = (fermi[i] ??= { x: e.x, z: e.z, da: m.ora, gira: 0, verso: 1 }); if (dir === null || Math.hypot(e.x - f.x, e.z - f.z) > 0.5) Object.assign(f, { x: e.x, z: e.z, da: m.ora }); else if (m.ora - f.da > 0.8) Object.assign(f, { da: m.ora, gira: m.ora + 0.7, verso: -f.verso }); vai(dir !== null && m.ora < f.gira ? dir + 1.7 * f.verso : dir); };
+    const vai = (dir: number | null) => cmd({ t: 'muovi', dx: dir === null ? 0 : Math.sin(dir), dz: dir === null ? 0 : Math.cos(dir), x: e.x, z: e.z });
     if (e.vita < e.vitaMax * 0.5 && st.pozioni.vita && l.pozione.vita.prontaA <= m.ora) { cmd({ t: 'pozione', tipo: 'vita' }); r.pozioni++; } if (st.mana < st.manaMax * 0.3 && l.pozione.mana.prontaA <= m.ora) cmd({ t: 'pozione', tipo: 'mana' });
     for (const c of cerchi) {   // via dal cerchio, con il tempo di reazione di una persona
       if (c.fine <= m.ora || !m.s.combattimento.nellaForma(c.forma, c.x, c.z, c.dir, e)) continue; if (!c.si.has(e.id)) c.si.set(e.id, caso.prova(o.schiva ?? 0.7)); if (!c.si.get(e.id) || c.fine - m.ora > 0.85) continue;
@@ -45,11 +47,11 @@ export function giocaCripta(o: { vie: string[]; livello: number; seme: number; s
     if (l.mossa && m.ora < l.mossa.fine) return; if ((pensaA.get(e.id) ?? 0) > m.ora) return;
     let b: Entita | null = null, d = Infinity; for (const x of m.elenco) if (x.tipo === 'mostro' && !x.morto) { const q = Math.hypot(x.x - e.x, x.z - e.z) - (x.modello === 'ossuto_cripta' && sala === 2 ? 4 : 0); if (q < d && (q < 14 || LUOGO.salaDi(x.z) === sala)) { d = q; b = x; } }
     const guida = gente[0]!; if (!b || (i && !guida.morto && d > 22 && Math.hypot(guida.x - e.x, guida.z - e.z) > 5)) { b = null; if (i === 0 || guida.morto) return muovi(null); }
-    const meta = b ?? guida, porta = Math.hypot(meta.x - e.x, meta.z - e.z) > 12 && (LUOGO.salaDi(e.z) < LUOGO.salaDi(meta.z) || e.z > 57) ? { x: 0, z: e.z - 8 } : meta, dir = Math.atan2(porta.x - e.x, porta.z - e.z); if (!b || porta !== meta) return muovi(dir);
+    const meta = b ?? guida, porta = Math.hypot(meta.x - e.x, meta.z - e.z) > 12 && (LUOGO.salaDi(e.z) < LUOGO.salaDi(meta.z) || e.z > 39) ? { x: 0, z: e.z - 8 } : meta, dir = Math.atan2(porta.x - e.x, porta.z - e.z); if (!b || porta !== meta) return muovi(dir);
     // sempre meno di mezzo giro di vita prima di andare avanti: chi sta male aspetta
     if (d > 15 && e.vita < e.vitaMax * 0.6) return muovi(null);
     // chi tira da lontano arretra davanti al Re, che è più lento di lui, girando attorno alla sala
-    if (l.arma.portata > 5 && b.modello === 're_sepolto' && d < 5.5 && caso.prova(0.6)) return muovi(Math.atan2(-e.x, -64 - e.z) + (Math.hypot(e.x, e.z + 64) > 9 ? 0.9 : 1.7));
+    if (l.arma.portata > 5 && b.modello === 're_sepolto' && d < 5.5 && caso.prova(0.6)) return muovi(Math.atan2(-e.x, -36 - e.z) + (Math.hypot(e.x, e.z + 36) > 6 ? 0.9 : 1.7));
     d = Math.hypot(b.x - e.x, b.z - e.z) - b.raggio; const tiro = l.arma.portata > 5, ideale = tiro ? Math.min(l.arma.portata - 1.5, 11) : l.arma.portata * 0.75; muovi(d > ideale ? dir : null);
     for (const v of [...st.abilita].sort((p, q) => ABILITA.get(q.id)!.coefficiente - ABILITA.get(p.id)!.coefficiente)) {
       const a = ABILITA.get(v.id)!; if (!v.livello || v.prontaA > m.ora || st.mana < v.mana) continue;

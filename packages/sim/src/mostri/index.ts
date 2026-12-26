@@ -34,7 +34,7 @@ export interface Mente {
   /** creato da un ululato: sparisce se resta solo */ evocato?: boolean; /** compagno di scorta: chi segue */ capo?: IdEntita; /** fino a quando dura il manto d'ombra */ velo?: number;
   sorpresa?: Sorpresa; semina?: number; /** Portatore: quello che ha sulle spalle */ carico?: Oggetto; /** Smarrito: il tesoro */ meta?: { x: number; z: number };
   /** giro attorno agli ostacoli in corso */ strada?: { punti: { x: number; z: number }[]; k: number; x: number; z: number; rifai: number } | null;
-  /** la preda è in vista (niente muri in mezzo) */ vede?: boolean; /** da quando non la raggiunge */ chiusoDa?: number | undefined;
+  /** la preda è in vista (niente muri in mezzo) */ vede?: boolean; /** da quando non la raggiunge */ chiusoDa?: number | undefined; /** in una sala stretta cerca la strada come se fosse più sottile, e poi striscia tra i pilastri: metri */ sottile?: number;
   /** infuriato: quante volte più in fretta attacca */ svelto?: number;
   /** capobranco della Pietra del Branco */ capobranco?: boolean; /** quante volte la Pietra d'Osso lo ha rialzato */ risalite?: number;
 }
@@ -188,7 +188,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
         if (punti) break;
       }
       if (!punti) {
-        const r = strade.percorso(e, { x, z }, { raggio: e.raggio, evitaSicure: m.mappa.sicure.length > 0 && !e.sfida }); credito -= r.costo; punti = r.punti; completa = r.completa;
+        const r = strade.percorso(e, { x, z }, { raggio: ia.sottile ?? e.raggio, evitaSicure: m.mappa.sicure.length > 0 && !e.sfida }); credito -= r.costo; punti = r.punti; completa = r.completa;
         fatte.push({ punti: [{ x: e.x, z: e.z }, ...punti], x, z, raggio: e.raggio, completa, ora: m.ora });
       }
       ia.strada = { punti, k: 0, x, z, rifai: m.ora + RIFAI * (completa ? 1 : 2) + (e.id % 5) * 0.1 }; ia.chiusoDa = completa ? undefined : (ia.chiusoDa ?? m.ora);

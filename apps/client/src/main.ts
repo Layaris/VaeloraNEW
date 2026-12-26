@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Azione, Classe, Fattezze, Trasporto } from '@vaelora/protocol';
-import { DATI_LUMERIA, dalLago, LAGO, PERSONE_BORGO, pesiSuolo } from '@vaelora/mappe';
+import { DATI_LUMERIA, dalLago, LAGO, mappaCripta, PERSONE_BORGO, pesiSuolo, zonaDi } from '@vaelora/mappe';
 import type { TrasportoRete } from '../../../packages/sim/src/rete.ts';
 import type { AzioneGioco } from './contratti.ts';
 import { mappaViva } from './cripta/passaggio.ts';
@@ -54,6 +54,7 @@ const motori = import.meta.glob(['../../../packages/sim/src/locale.ts', '../../.
 const motoreDi = (nome: string) => motori[`../../../packages/sim/src/${nome}.ts`] as (() => Promise<any>) | undefined;
 async function parte<T>(nome: string): Promise<T | null> { const f = parti[`./${nome}/index.ts`]; return f ? ((await f()) as T) : null; }
 
+const LUNARE = new THREE.Color(0.26, 0.34, 0.52);
 async function avvia() {
   const qualita = (parametri.get('qualita') as Qualita) ?? qualitaIniziale();
   const motore = new Motore(document.querySelector('#scena')!, qualita); const { scena, camera, renderer } = motore; const livello = LIVELLI[qualita];
@@ -61,27 +62,28 @@ async function avvia() {
   // in rete si entra dal proprio conto mentre il mondo si carica; con ?nome= si salta (prove)
   const rete = parametri.get('rete'), dito = parametri.has('tocco') || matchMedia('(pointer: coarse)').matches, ingresso = rete && !parametri.has('nome') ? import('./interfaccia/accesso/ingresso.ts').then((m) => m.creaIngresso(document.body, { rete, tocco: dito, specchio: async (quadro) => (await import('./gioco/specchio.ts')).creaSpecchio(quadro, await corpiPronti), corpoPronto: (c, s) => !!corpiQui?.suo(c, s), fuoco: parametri.get('fuoco') === '0' ? undefined : async (segna, lento) => (await import('./gioco/al-fuoco.ts')).creaAlFuoco({ motore, corpi: await corpiPronti, segna, lento: parametri.has('fuoco') ? undefined : lento }) })) : null;
   preparaCaricatore(renderer, livello.anisotropia); avanza(0.05);
-  const viva = mappaViva('valle_lumeria'), { mappa } = viva; // una mappa sola per tutti: nella Cripta cambia contenuto
+  /** ?mappa=cripta: l'interno della Cripta da solo, per guardarlo. Chi gioca ci arriva dalla porta, con le regole */ const sotto = parametri.get('mappa') === 'cripta', viva = mappaViva(sotto ? 'cripta_lumeria' : 'valle_lumeria'), { mappa } = viva; // una mappa sola per tutti: nella Cripta cambia contenuto
+  if (sotto) Object.assign(mappa, mappaCripta(parametri.get('chiuse')?.split(',')));
 
   const [mMondo, mPers] = await Promise.all([parte<any>('mondo'), parte<any>('personaggi')]);
   // un corpo per classe: si scarica quando serve, e chi non ha ancora il suo usa quello del Guerriero. Prima del mondo: chi sceglie il personaggio al fuoco non aspetta la valle
   const corpi = new Corpi(mPers, qualita !== 'bassa'); corpiQui = corpi; ecco(corpi);
   let mondo: ReturnType<typeof mondoProvvisorio>; let eroe: any;
-  try { mondo = mMondo ? await mMondo.creaMondo(scena, { qualita, renderer, avanzamento: (f: number) => avanza(0.05 + f * 0.6), da: (([x, z]) => ({ x, z }))((new URLSearchParams(location.search).get('pos') ?? `${DATI_LUMERIA.nascita.x},${DATI_LUMERIA.nascita.z}`).split(',').map(Number)) }) : mondoProvvisorio(scena, mappa); }
+  try { mondo = mMondo ? await mMondo[sotto ? 'creaCripta' : 'creaMondo'](scena, { qualita, renderer, chiuse: parametri.get('chiuse')?.split(','), avanzamento: (f: number) => avanza(0.05 + f * 0.6), da: (([x, z]) => ({ x, z }))((new URLSearchParams(location.search).get('pos') ?? `${DATI_LUMERIA.nascita.x},${DATI_LUMERIA.nascita.z}`).split(',').map(Number)) }) : mondoProvvisorio(scena, mappa); }
   catch (e) { console.error('mondo', e); mondo = mondoProvvisorio(scena, mappa); }
   const crea = (classe?: string, corpo?: string, viso?: Fattezze) => (corpi.pronto(classe, corpo, viso) ?? new PersonaggioProvvisorio()) as any; /** ?viso=volto,capelli,tinta,pelle */ const visoDiProva = parametri.get('viso')?.split(',').map(Number); let mio: { classe: string; corpo: string; fattezze?: Fattezze } = { classe: parametri.get('classe') ?? 'guerriero', corpo: parametri.get('corpo') ?? 'm', ...(visoDiProva && { fattezze: { volto: visoDiProva[0], capelli: visoDiProva[1], tinta: visoDiProva[2], pelle: visoDiProva[3] } }) };
   await corpi.carica(mio.classe, mio.corpo);
-  const gente = new THREE.Group(); gente.name = 'gente'; scena.add(gente); let paesani: any = null; try { paesani = await (await parti['./personaggi/paesani.ts']?.() as any)?.creaPaesani(gente, { qualita }); } catch (e) { console.error('paesani', e); }
+  const gente = new THREE.Group(); gente.name = 'gente'; scena.add(gente); let paesani: any = null; if (!sotto) try { paesani = await (await parti['./personaggi/paesani.ts']?.() as any)?.creaPaesani(gente, { qualita }); } catch (e) { console.error('paesani', e); }
   for (const o of gente.children) if (o.name.startsWith('paesano_')) rendiPigro(o, ['pelvis', 'spine_02', 'spine_03', 'head', 'upperarm_r', 'hand_l', 'palpebra_l', 'occhio_l']);
   eroe = crea(mio.classe, mio.corpo, mio.fattezze); if (parametri.get('regno') === 'umbrar') vestiRegno(eroe.radice, 'umbrar'); scena.add(eroe.radice); avanza(0.8);
   const s = mondo.sole.shadow; s.mapSize.set(livello.ombre, livello.ombre); const R = livello.raggioOmbre;
   Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 220 }); s.camera.updateProjectionMatrix(); s.bias = -0.00012; s.normalBias = 0.02; /* 2,6 cm: con più distacco l'ombra non toccava i piedi */
 
   const valle = mondo, viaSuoni: (() => void)[] = []; let rifaiSuoni = () => {};
-  const passaggio = creaPassaggi(viva, { scena, valle: () => valle, altri: [gente], usa: (m) => { mondo = m as typeof mondo; }, qualita, ombre: livello.ombre, raggioOmbre: livello.raggioOmbre, prepara: () => motore.prepara(), dove: (id) => { const c = partita?.regista.attori.get(id); return c ? { x: c.x, z: c.z } : null; }, cambiata: (dentro) => { for (const f of viaSuoni.splice(0)) f(); if (!dentro) rifaiSuoni(); } });
+  const passaggio = creaPassaggi(viva, { scena, valle: () => valle, altri: [gente], usa: (m) => { mondo = m as typeof mondo; }, qualita, ombre: livello.ombre, raggioOmbre: livello.raggioOmbre, prepara: () => motore.prepara(), renderer, suona: (id, dove) => { partita?.audio?.suona(id, dove, 1); }, dove: (id) => { const c = partita?.regista.attori.get(id); return c ? { x: c.x, z: c.z } : null; }, cambiata: (dentro) => { for (const f of viaSuoni.splice(0)) f(); if (!dentro) rifaiSuoni(); } });
 
   // ------------------------------------------------ stato del proprio personaggio
-  const nascita = DATI_LUMERIA.nascita; const [px, pz] = (parametri.get('pos') ?? `${nascita.x},${nascita.z}`).split(',').map(Number);
+  const nascita = sotto ? mappa.nascita! : DATI_LUMERIA.nascita; const [px, pz] = (parametri.get('pos') ?? `${nascita.x},${nascita.z}`).split(',').map(Number);
   const moto = nuovoMoto(px, pz, numero('dir', nascita.dir), mappa); const prima = { ...moto }; const voglia: Voglia = { dx: 0, dz: 0, salta: false, moltiplicatore: 1, guarda: null };
   const vista = new CameraGioco(camera, (a, b) => mondo.collisioniCamera(a, b), mappa.altezza);
   vista.giro = numero('giro', nascita.dir); vista.alza = numero('alza', 0.075); vista.distanza = vista.distanzaVoluta = numero('dist', 6.6); vista.campo = numero('campo', 52); vista.altezzaSguardo = numero('sguardo', 1.95); vista.aiuto = localStorage.getItem('vaelora.cameraAiuto') !== '0';
@@ -154,8 +156,9 @@ async function avvia() {
   const tocco = dito;
   if (!vuota) try {
     if (parametri.has('manuale') || parametri.has('ferma')) {
+      /* nella Cripta il Maestro delle Vie non c'è: per le prove sta fuori dai muri, solo per dare la Via */ const terreno = sotto ? { ...mappa, png: DATI_LUMERIA.png.filter((q) => q.id === 'maestro_vie').map((q) => ({ ...q, x: 60, z: 60 })) } : mappa;
       const mod = await motoreDi('index')?.(), finta = parametri.has('guerra') ? await import('../../../packages/sim/src/guerra/prova.ts') : null; const liv = numero('livello', 1), via = parametri.get('via'), dove = parametri.get('luogo')?.split(',').map(Number);
-      if (mod) filo = aPassi = creaTrasportoAPassi(mod, mappa, numero('seme', 7), (sim, io) => { const e = sim.mondo.giocatori.get(io), g = sim.mondo.s.giocatore; while (e.g.stato.livello < liv) g.esperienza(e, e.g.stato.espPerSalire); if (via) { const m = mappa.png.find((q: { id: string }) => q.id === 'maestro_vie'); if (m) { e.x = m.x; e.z = m.z; } sim.comando(io, { t: 'via', id: via }); } /* la Via si sceglie dal suo Maestro */ if (liv > 5) { for (const a of e.g.stato.abilita) a.livello = Math.min(10, liv >> 1); e.g.stato.barra = [...e.g.stato.abilita.map((a: any) => a.id), null, null, null, null, null, null].slice(0, 6); } if (parametri.has('cavallo')) e.g.stato.cavalcatura = { stadio: numero('cavallo', 1) }; if (dove) { e.x = dove[0]; e.z = dove[1]; } const mia = armaDiProva && e.g.stato.indossato.arma; if (mia) { mia.id = armaDiProva + '_10'; e.aspetto = { ...e.aspetto, arma: mia.id }; } g.ricalcola(e); e.vita = e.vitaMax; e.g.stato.mana = e.g.stato.manaMax; }, finta ? (sim, io) => finta.provaGuerra(sim, io, numero('guerra', 0)) : undefined);
+      if (mod) filo = aPassi = creaTrasportoAPassi(mod, terreno, numero('seme', 7), (sim, io) => { const e = sim.mondo.giocatori.get(io), g = sim.mondo.s.giocatore; while (e.g.stato.livello < liv) g.esperienza(e, e.g.stato.espPerSalire); if (via) { const m = terreno.png.find((q: { id: string }) => q.id === 'maestro_vie'); if (m) { e.x = m.x; e.z = m.z; } sim.comando(io, { t: 'via', id: via }); } /* la Via si sceglie dal suo Maestro */ if (liv > 5) { for (const a of e.g.stato.abilita) a.livello = Math.min(10, liv >> 1); e.g.stato.barra = [...e.g.stato.abilita.map((a: any) => a.id), null, null, null, null, null, null].slice(0, 6); } if (parametri.has('cavallo')) e.g.stato.cavalcatura = { stadio: numero('cavallo', 1) }; if (dove) { e.x = dove[0]; e.z = dove[1]; } const mia = armaDiProva && e.g.stato.indossato.arma; if (mia) { mia.id = armaDiProva + '_10'; e.aspetto = { ...e.aspetto, arma: mia.id }; } g.ricalcola(e); e.vita = e.vitaMax; e.g.stato.mana = e.g.stato.manaMax; }, finta ? (sim, io) => finta.provaGuerra(sim, io, numero('guerra', 0)) : undefined);
     } else if (parametri.has('rete')) filo = (await motoreDi('rete')?.())?.creaTrasportoRete(rete, ingresso ? { gettone: (await ingresso).gettone } : {}); else filo = (await motoreDi('locale')?.())?.creaTrasportoLocale(mappa.id, { daZero: parametri.has('nuovo'), ...(parametri.has('guerra') && { guerra: numero('guerra', 0) || 8 }) });
   } catch (e) { console.error('simulazione', e); }
   if (filo) {
@@ -182,7 +185,8 @@ async function avvia() {
   if (partita?.interfaccia && !parametri.has('copione')) scena3d = new ToccoScena({ camera, tela: motore.tela, altezza: mappa.altezza, partita: () => partita, io: moto, azioni, levetta, segna: (x, z) => partita?.regista.segnali.passo(x, z) });
   if (!partita?.interfaccia) collegaComandi(motore.tela, azione); // tasti e mouse sono dell'interfaccia, quando c'è
   const terra = mappe.mappe.find((m) => m.id === mappa.id), borgo = mappa.sicure[0], luogo = { nome: '', suono: 'borgo' };
-  const doveSono = () => { if (passaggio.guerra) { luogo.nome = 'Le Tre Torri'; luogo.suono = 'valle'; return luogo; } if (passaggio.dentro) { luogo.nome = 'Cripta di Lumeria'; luogo.suono = 'interno'; return luogo; } const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; luogo.suono = dentro ? 'borgo' : 'valle'; return luogo; };
+  const TERRE_SUONO: Record<string, string> = { cedrombra: 'cedri', tumuli: 'tumuli', cripta: 'tumuli', braci: 'braci', lago: 'lago' }; let daQuando = 0;
+  const doveSono = () => { if (passaggio.guerra) { luogo.nome = 'Le Tre Torri'; luogo.suono = 'valle'; return luogo; } if (passaggio.dentro) { luogo.nome = 'Cripta di Lumeria'; luogo.suono = 'cripta'; return luogo; } if (sotto) { luogo.nome = mappa.zone?.find((z) => Math.hypot(pos.x - z.x, pos.z - z.z) < z.raggio)?.nome ?? ''; luogo.suono = 'cripta'; return luogo; } const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; const vuole = dentro ? 'borgo' : TERRE_SUONO[zonaDi(pos.x, pos.z).id] ?? 'valle'; if (vuole === luogo.suono) daQuando = tempo; else if (vuole === 'borgo' || luogo.suono === 'borgo' || tempo - daQuando > 4) { luogo.suono = vuole; daQuando = tempo; } /* sul confine tra due terre la musica non va avanti e indietro */ return luogo; };
 
   const folla = parametri.has('folla') && partita ? new (await import('./gioco/folla-prova.ts')).FollaDiProva(parametri.get('folla') === 'caccia' ? 'caccia' : 'piazza', numero('quanti', 125), parametri.has('ondate'), mappa, { x: numero('fx', px), z: numero('fz', pz) }, parametri.has('ninja')) : null; // prova della folla, docs/36
   const pietre: PietraMistica[] = [];
@@ -221,16 +225,19 @@ async function avvia() {
     eroe.radice.position.copy(pos); disegnato.copy(pos); eroe.radice.rotation.y = girato = dir; eroe.aggiorna(dt / tratti, camera.position.distanceTo(pos)); eroe.radice.updateMatrixWorld(true); posaPronta(eroe.radice);
     if (!m) autore.dir = dir;
     eroe.puntaLama.getWorldPosition(punta); eroe.baseLama.getWorldPosition(base); effetti.destra.setFromMatrixColumn(camera.matrixWorld, 0); effetti.occhio.copy(camera.position); effetti.aggiorna(tempo, punta, base); energia.aggiorna(); for (const q of pietre) q.aggiorna(dt, tempo);
-    vista.folla = partita?.regista.intorno(pos.x, pos.z) ?? 0; eroe.allerta = vista.folla > 0; vista.affronto = partita?.affronto ?? null; ascolta(dt); vista.aggiorna(dt, pos.x, pos.y, pos.z, v > 4); mondo.aggiorna(dt, tempo, camera, pos); if (paesani && !passaggio.dentro) { paesani.folla = comparse?.folla.tutte.size ?? 0; paesani.aggiorna(dt, tempo, camera, pos); }
+    vista.folla = partita?.regista.intorno(pos.x, pos.z) ?? 0; eroe.allerta = vista.folla > 0; vista.affronto = partita?.affronto ?? null; ascolta(dt); vista.aggiorna(dt, pos.x, pos.y, pos.z, v > 4); mondo.aggiorna(dt, tempo, camera, pos); { const c = (mondo as { atmosfera?: import('./mondo/atmosfera.ts').Atmosfera }).atmosfera; effetti.particelle.aria.value.setRGB(1, 1, 1); effetti.particelle.asciutto.value = c ? 1 - 0.65 * c.cielo.pioggia : 1; if (c) effetti.particelle.aria.value.lerp(LUNARE, Math.max(c.notte, 0.35 * c.cielo.pioggia)); else if (sotto || (passaggio.dentro && !passaggio.guerra)) effetti.particelle.aria.value.setRGB(0.62, 0.5, 0.4); if (c) partita?.audio?.cielo?.(c.notte, c.cielo.pioggia, c.tuono > 0 && c.tuono <= dt); } if (paesani && !passaggio.dentro) { paesani.folla = comparse?.folla.tutte.size ?? 0; paesani.aggiorna(dt, tempo, camera, pos); }
     registaProva?.aggiorna(dt, tempo, camera.position); if (folla && partita?.stato && W.PRONTO) for (const e of folla.aggiorna(dt, partita.ora)) partita.riceve(e); partita?.aggiorna(dt, tempo, camera, { dx: voglia.dx, dz: voglia.dz, salta, inScatto: moto.schiva > 0 || (m?.spinta ?? 0) > 2 }, vista.giro, doveSono()); passaggio.segna(partita, pos, miaSquadra());
     bagliore.cala(Math.max(effetti.lama.viva, energia.accesa)); potenziamenti.aggiorna(dt, tempo, camera); // un'abilità accesa abbassa il bagliore della lama, non quello dell'armatura
   }
 
   if (vuota && parametri.has('bersagli')) { registaProva = new Regista(scena, effetti, mappa.altezza, { vicino: 0, scuoti: (f) => vista.scuoti(f), ioMorto() {}, ioRialzato() {}, ioColpito() {}, correggi() {}, io: () => ({ x: pos.x, z: pos.z, dir: autore.dir }) }); registaProva.io = -2; bersagli = new Bersagli(registaProva, parametri.get('bersagli') || 'lupo_grigio'); bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); }
 
+  if (sotto) (mondo as any).sigilli.avvisa = (x: number, y: number, z: number) => partita?.audio?.suona('sigillo_apre', { x, y, z }, 1);
+  /* ?chiuse=sigillo_ossari&apre=2.5: il sigillo chiuso, che si apre dopo tot secondi */ if (sotto && parametri.has('apre')) { const q = numero('apre', 2), via = parametri.get('chiuse')!.split(',')[0]; const conta = () => { if (tempo >= q) (mondo as any).sigilli.apri(via); else requestAnimationFrame(conta); }; conta(); }
+
   // copioni per i video (docs/20.22): gli stessi comandi di un giocatore, a tempi fissi
   type Copione = (t: number, a: (x: AzioneGioco) => void, v: CameraGioco) => void;
-  const righe: Record<string, [number, AzioneGioco][]> = {
+  const righe: Record<string, [number, AzioneGioco][]> = { guarda: [], /* una passeggiata sempre dritta */ dritto: [[0.6, { a: 'muovi', x: 0, y: 1 }]],
     corsa: [[0.4, { a: 'muovi', x: 0, y: 1 }], [2.6, { a: 'muovi', x: 0.7, y: 0.7 }], [3.6, { a: 'muovi', x: -0.6, y: 0.8 }], [4.6, { a: 'schiva' }], [5.2, { a: 'muovi', x: 0, y: 1 }], [6.6, { a: 'muovi', x: 0, y: 0 }]],
     /* verso chi guarda: fermo, camminata, corsa, serie e abilità una dopo l'altra */ mosse: [[0.8, { a: 'muovi', x: 0, y: -0.25 }], [3, { a: 'muovi', x: 0, y: -1 }], [4.6, { a: 'muovi', x: 0, y: 0 }], [5.1, { a: 'attacca', premuto: true }], [7.8, { a: 'attacca', premuto: false }], [8.2, { a: 'abilita', casella: 0 }], [9.7, { a: 'abilita', casella: 1 }], [11, { a: 'abilita', casella: 2 }], [12.6, { a: 'abilita', casella: 3 }]],
     combattimento: [[0.5, { a: 'attacca', premuto: true }], [2.2, { a: 'attacca', premuto: false }], [2.5, { a: 'abilita', casella: 0 }], [4.2, { a: 'abilita', casella: 1 }], [5.6, { a: 'abilita', casella: 2 }], [8, { a: 'abilita', casella: 3 }]],
@@ -283,7 +290,7 @@ async function avvia() {
   W.PASSO = (dt) => { const n = Math.max(1, Math.round(dt * 60)); for (let i = 0; i < n; i++) passo(dt / n); ritratti.aggiorna(dt); motore.disegna(); };
   W.MISURE = () => ({ quadro: vista.quadro, disegni: renderer.info.render.calls, triangoli: renderer.info.render.triangles, programmi: renderer.info.programs?.length, texture: renderer.info.memory.textures, scala: motore.scala });
   W.VAELORA = { passaggio, folla, comparse, potenziamenti, bagliore, crea, scena, motore, vista, moto, effetti, autore, mondo, eroe, azione, partita, paesani, prova: (n: string | null) => { if (n && bersagli) bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); if (n === 'attacco') { azioni.tenuto = true; azioni.intervallo = 0.55; } else azioni.tenuto = false; if (n) azioni.chiedi(n, tempo); } };
-  if (!manuale) { let ultimo = performance.now(); renderer.setAnimationLoop((ora) => { const ms = ora - ultimo; ultimo = ora; motore.bilancia(ms); passo(Math.min(0.05, ms / 1000)); ritratti.aggiorna(Math.min(0.1, ms / 1000)); motore.disegna(); }); }
+  if (!manuale) { let ultimo = performance.now(); renderer.setAnimationLoop((ora) => { const ms = Math.max(0, ora - ultimo); ultimo = ora; /* il primo fotogramma può essere "prima" di adesso: un tempo negativo mandava la camera lontanissima (schermo nero) */ motore.bilancia(ms); passo(Math.min(0.05, ms / 1000)); ritratti.aggiorna(Math.min(0.1, ms / 1000)); motore.disegna(); }); }
   Object.assign(W.VAELORA as object, { azioni, scena3d }); W.PRONTO = true; if (!manuale) setTimeout(() => void apriFila(), 700); // chi gioca comincia subito, il resto arriva mentre cammina
 }
 avvia().catch((e) => { console.error(e); document.querySelector('#caricamento p')!.textContent = 'Qualcosa non è partito. Ricarica la pagina.'; });

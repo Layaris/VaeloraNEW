@@ -9,12 +9,13 @@ import { naturaTerre, storto } from './natura-terre.ts';
 import { creaLetto, creaSalti } from './ruscello.ts';
 export * from './disposizione.ts';
 export { rumore } from './rumore.ts';
+export * from './ora.ts';
+export * from './cripta.ts';
 export { CRIPTA, dalLago, dalSentiero, fuoriConca, LAGO, LATO_VICINO, SENTIERI, sentiero, TUMULI, ZONE, zonaDi, type IdZona, type Zona } from './terre.ts';
 export { POSE_TERRE } from './luoghi.ts';
 export { creaVicini } from './vicini.ts';
-import { MAPPA_CRIPTA, mappaCripta } from './cripta.ts';
+import { criptaChiusa, MAPPA_CRIPTA } from './cripta.ts';
 export * as cripta from './cripta.ts';
-export { MAPPA_CRIPTA } from './cripta.ts';
 import { MAPPA_TORRI, mappaTorri } from './torri.ts';
 export * as torri from './torri.ts';
 export { MAPPA_TORRI } from './torri.ts';
@@ -299,7 +300,7 @@ export const CORPO_PERSONA = 0.32;
 export const esisteMappa = (id: string) => id === lumeria.id || istanza(id);
 export function caricaMappa(id: string): MappaSim {
   if (!esisteMappa(id)) throw new Error('mappa sconosciuta: ' + id);
-  if (id === MAPPA_CRIPTA) return mappaCripta();
+  if (id === MAPPA_CRIPTA) return criptaChiusa();
   if (id === MAPPA_TORRI) return mappaTorri();
   return { ...lumeria, zone: ZONE, png: PNG_LUMERIA, altezza: altezzaLumeria, ostacoli: ostacoliValle(), principianti: PRATI };
 }

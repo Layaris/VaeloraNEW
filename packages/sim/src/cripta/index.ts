@@ -16,7 +16,7 @@ const [, MASSIMO] = CRIPTA_DATI.giocatori as [number, number], LIVELLO = CRIPTA_
 /** docs/09.1: vita x (0,35 + 0,65 x presenti / previsti) */
 export const scala = (presenti: number) => 0.35 + (0.65 * Math.min(MASSIMO, Math.max(1, presenti))) / N.previsti;
 /** misure tecniche: metri dal forziere per aprirlo; metri tra i mostri di un gruppo; metri del cerchio dei servi */
-const PRESSO_FORZIERE = 7, LARGO = 3.5, ATTORNO = 7;
+const PRESSO_FORZIERE = 7, LARGO = 2.3, /** metri: tra i pilastri e i sarcofagi del Trono il Re ci passa, ma la griglia delle strade non lo sa */ SOTTILE = 0.55, ATTORNO = 7;
 
 export function creaCripta(m: Mondo, canale?: number): SistemaCripta {
   return m.mappa.id === MAPPA_CRIPTA ? creaDentro(m) : creaPorta(m, canale);
@@ -73,7 +73,7 @@ function creaPorta(m: Mondo, canale?: number): SistemaCripta {
 // ------------------------------------------------------------------ dentro
 interface Gruppo { x: number; z: number; ondata: number; ondate: number; vivi: Entita[]; fatto: boolean; prossimaA: number }
 function creaDentro(m: Mondo): SistemaCripta {
-  const { SALE, FORZIERE, ostacoliCripta } = LUOGO;
+  const { SALE, FORZIERE, ostacoliCripta, chiuse } = LUOGO;
   let sala = 0, aperte = 0, fino = 0, fatta = false, accesa = false, pronta = false, gruppi: Gruppo[] = [], capo: Entita | null = null, colpi = 0, riforma = 0, furia = false, ricomincia = 0, cambiato = true, presenti = 1;
   const tutti = () => [...m.giocatori.values()], combattono = () => tutti().some((g) => !g.morto && m.s.combattimento.inCombattimento(g));
   const aOra = (vera: number) => m.ora + (vera - m.adesso());
@@ -81,8 +81,8 @@ function creaDentro(m: Mondo): SistemaCripta {
     sala, aperte, finoA: aOra(fino), ...(fatta && { fatta }), ...(sala === 0 && { gruppi: gruppi.map((g) => ({ fatto: g.fatto, restano: g.vivi.length, ondata: g.ondata, ondate: g.ondate })) }),
     ...(capo && { capo: capo.id }), ...(sala === 1 && capo && { scudo: { colpi, su: N.custode.colpi, ...(!colpi && { riforma }) } }), ...(furia && { furia }), ...(ricomincia && { ricomincia }),
   });
-  function porte() { const o = m.mappa.ostacoli; o.length = 0; o.push(...ostacoliCripta(aperte)); }
-  const inizio = (i: number) => { const p = SALE[Math.min(sala, 2)]!.inizio, l = (i % 4) - 1.5; return { x: p.x + l * 1.5, z: p.z, dir: Math.PI }; };
+  function porte() { const o = m.mappa.ostacoli; o.length = 0; o.push(...ostacoliCripta(chiuse(aperte))); }
+  const inizio = (i: number) => { const p = SALE[Math.min(sala, 2)]!.inizio, l = (i % 4) - 1.5; return { x: p.x + l * 1.1, z: p.z, dir: Math.PI }; };
 
   // ---------------------------------------------------------------- chi c'è nella sala
   const mostri = () => m.elenco.filter((e) => e.tipo === 'mostro');
@@ -97,7 +97,7 @@ function creaDentro(m: Mondo): SistemaCripta {
   function popola() {
     sgombra(); cambiato = true; if (fatta) return; presenti = Math.max(1, m.giocatori.size);
     if (sala === 0) { gruppi = SALE[0].gruppi.map((p) => ({ ...p, ondata: 0, ondate: quanteOndate(), vivi: [], fatto: false, prossimaA: 0 })); for (const g of gruppi) ondata(g); return; }
-    const chi = sala === 1 ? N.custode.chi : N.re.chi, p = SALE[sala as 1 | 2].capo; capo = m.s.mostri.crea(chi, p.x, p.z); capo.dir = 0; mente(capo).stato = 'riposo'; vita(scala(presenti)); capo.vita = capo.vitaMax;
+    const chi = sala === 1 ? N.custode.chi : N.re.chi, p = SALE[sala as 1 | 2].capo; capo = m.s.mostri.crea(chi, p.x, p.z); capo.dir = 0; mente(capo).stato = 'riposo'; if (sala === 2) mente(capo).sottile = SOTTILE; vita(scala(presenti)); capo.vita = capo.vitaMax;
     if (sala === 1) { alza(); capo.difende = (da, tipo) => { if (!colpi) return 1; if (da.g && tipo !== 'dot') { colpi--; cambiato = true; if (!colpi) rotto(); } return 0; }; }
   }
   function vita(nuova: number) { const c = capo!, q = c.vita / c.vitaMax; c.vitaMax = Math.round(vitaPiena(c.m!.dato) * nuova); c.vita = Math.max(1, Math.round(c.vitaMax * q)); }

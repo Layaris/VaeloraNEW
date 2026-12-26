@@ -101,3 +101,5 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 07:06 UTC, scheda "Con quali dungeon partiamo?": **solo la Cripta di Lumeria** (livello 18, da 1 a 4 persone, circa 15 minuti, con il Re Sepolto). Gli altri aspettano.
 - 09:13 UTC, scheda "Come facciamo le Compagnie, cioè le gilde?": **prima la parte semplice** (fondarla, invitare, gradi, chat e stendardo); guerre tra Compagnie e sala dopo.
 - 09:14 UTC, scheda "Quando facciamo le guerre tra regni?": **subito, tra due squadre di Solenne**, come guerra di prova dello stesso regno, senza aspettare la mappa di Umbrar.
+- 26/12, 09:14: **«Non ho capito perché ti sei fermato a sviluppare e non continui.»** → non ci si ferma mai ad aspettare un giudizio: si va avanti con il pezzo più lontano dal livello voluto, e i commenti passano davanti quando arrivano.
+- 26/12, 09:15: ha dato il comando all'altro Claude; «tu intanto continua a sviluppare. Aggiornami dopo con i **video aggiornati**».

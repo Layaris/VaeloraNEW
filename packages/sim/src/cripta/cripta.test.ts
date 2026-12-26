@@ -53,8 +53,8 @@ describe('la porta della Cripta', () => {
 
 describe('le tre sale', () => {
   it('Ossari: tre gruppi da cinque a ondate; finiti tutti si apre la porta e arriva il Custode', () => {
-    const { p, e } = dentro('Aldo'); expect(mostri(p).length).toBe(N.ossari.gruppi * N.ossari.schiera.length); expect(stato(p).gruppi.every((g: any) => g.ondate === N.ossari.ondate[0])).toBe(true); expect(p.sim.mondo.mappa.ostacoli.length).toBe(LUOGO.ostacoliCripta(0).length); expect(p.sim.salva(e.id)!.extra.oggetti).toMatchObject({ cripta: { sala: 0 } });
-    fino(p, e, 1); expect(stato(p)).toMatchObject({ sala: 1, aperte: 1, scudo: { colpi: 10, su: 10 } }); expect(p.sim.mondo.mappa.ostacoli.length).toBe(LUOGO.ostacoliCripta(1).length); expect(mostri(p).map((x) => x.modello)).toEqual(['custode_cripta']); expect(bigliettoDi(p.sim.salva(e.id))!.sala).toBe(1);
+    const { p, e } = dentro('Aldo'); expect(mostri(p).length).toBe(N.ossari.gruppi * N.ossari.schiera.length); expect(stato(p).gruppi.every((g: any) => g.ondate === N.ossari.ondate[0])).toBe(true); expect(p.sim.mondo.mappa.ostacoli.length).toBe(LUOGO.ostacoliCripta(LUOGO.chiuse(0)).length); expect(p.sim.salva(e.id)!.extra.oggetti).toMatchObject({ cripta: { sala: 0 } });
+    fino(p, e, 1); expect(stato(p)).toMatchObject({ sala: 1, aperte: 1, scudo: { colpi: 10, su: 10 } }); expect(p.sim.mondo.mappa.ostacoli.length).toBe(LUOGO.ostacoliCripta(LUOGO.chiuse(1)).length); expect(mostri(p).map((x) => x.modello)).toEqual(['custode_cripta']); expect(bigliettoDi(p.sim.salva(e.id))!.sala).toBe(1);
   });
   it('Custode: dieci colpi rompono lo scudo, i veleni non contano, e poi si riforma', () => {
     const { p, e } = dentro('Aldo', { sala: 1 }), c = mostri(p)[0]!, C = p.sim.mondo.s.combattimento, colpo = (tipo: 'normale' | 'dot' = 'normale') => C.infliggi(e, c, { coeff: 0, tipo, fisso: 10 }); expect(c.vitaMax).toBe(Math.round(curvaDi(23).mostro.vita * 8 * scala(1)));
@@ -67,13 +67,16 @@ describe('le tre sale', () => {
     const porta = (q: number) => { re.vita = re.vitaMax * q; p.vai(4, vivo); }; porta(0.7); expect(mostri(p, 'ossuto_cripta').length).toBe(0); porta(0.65); expect(mostri(p, 'ossuto_cripta').length).toBe(3); porta(0.32); expect(mostri(p, 'ossuto_cripta').length).toBe(6); expect(stato(p).furia).toBeUndefined();
     const prima = p.sim.mondo.s.combattimento.velocita(re); porta(0.24); expect(stato(p).furia).toBe(true); expect(re.effetti.find((f) => f.id === 'coraggio')?.stat).toEqual({ attacco: 0.25, corsa: 0.3 }); expect(p.sim.mondo.s.combattimento.velocita(re) / prima).toBeCloseTo(1.3, 2); expect(p.eventi.some((x) => x.t === 'mossa' && x.mossa === 'furia')).toBe(true);
   });
+  it('il Re raggiunge chi si mette dietro i pilastri e i sarcofagi, e non torna indietro guarito', () => {
+    for (const [x, z] of [[-14.4, -36], [14.4, -34], [-13.5, -39]] as const) { const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!; e.x = x; e.z = z; p.sim.mondo.s.combattimento.infliggi(e, re, { coeff: 0, tipo: 'normale', fisso: 5000 }); const vita = re.vita; let vicino = 99; p.vai(12, () => { e.vita = e.vitaMax; e.x = x; e.z = z; vicino = Math.min(vicino, Math.hypot(re.x - x, re.z - z)); }); expect(vicino, `${x} ${z}`).toBeLessThan(3.6); expect(re.vita).toBe(vita); }
+  });
   it('la vita dei capi segue i presenti: cresce se arriva qualcuno, non cala a scontro cominciato', () => {
     const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!, uno = re.vitaMax; re.vita = uno / 2; e.ultimoScontro = p.sim.mondo.ora; const b = entra(p, 'Bice', salvatoPer('via_scudo', 20, 'Bice', { sala: 2 })); p.vai(1.1, () => { e.ultimoScontro = p.sim.mondo.ora; }); expect(re.vitaMax / uno).toBeCloseTo(scala(2) / scala(1), 3); expect(re.vita / re.vitaMax).toBeCloseTo(0.5, 2);
     p.sim.esci(b.id); p.vai(1.1, () => { e.ultimoScontro = p.sim.mondo.ora; }); expect(re.vitaMax / uno).toBeCloseTo(scala(2) / scala(1), 3); e.ultimoScontro = -999; p.vai(1.1, () => { e.ultimoScontro = -999; }); expect(re.vitaMax).toBe(uno);
   });
   it('caduti tutti si riparte dalla sala, non dal principio; uno solo aspetta che gli altri smettano di combattere', () => {
     const { p, e } = dentro('Aldo', { sala: 1 }), b = entra(p, 'Bice', salvatoPer('via_scudo', 20, 'Bice', { sala: 1 })), c = mostri(p)[0]!, cade = (x: Entita) => p.sim.mondo.s.combattimento.infliggi(c, x, { coeff: 0, tipo: 'normale', fisso: 1e6 }); p.vai(1); for (const x of [e, b]) x.g!.invulnerabileFinoA = 0;
-    cade(e); b.ultimoScontro = p.sim.mondo.ora; p.sim.comando(e.id, { t: 'rialzati', dove: 'qui' }); expect(esito(p, 'rialzati').motivo).toBe('cripta.combattono'); expect(e.morto).toBe(true); b.ultimoScontro = -999; p.sim.comando(e.id, { t: 'rialzati', dove: 'qui' }); expect(e.morto).toBe(false); expect([e.x, e.z]).toEqual([0, 4]);
+    cade(e); b.ultimoScontro = p.sim.mondo.ora; p.sim.comando(e.id, { t: 'rialzati', dove: 'qui' }); expect(esito(p, 'rialzati').motivo).toBe('cripta.combattono'); expect(e.morto).toBe(true); b.ultimoScontro = -999; p.sim.comando(e.id, { t: 'rialzati', dove: 'qui' }); expect(e.morto).toBe(false); expect([e.x, e.z]).toEqual([0, LUOGO.SALE[1].inizio.z]);
     e.g!.invulnerabileFinoA = 0; cade(e); cade(b); p.vai(2); expect(stato(p).ricomincia).toBeGreaterThan(0); p.vai(N.caduti); expect(e.morto || b.morto).toBe(false); expect(stato(p)).toMatchObject({ sala: 1, scudo: { colpi: 10 } }); expect(mostri(p)[0]).not.toBe(c); expect(mostri(p).length).toBe(1);
   });
 });
@@ -102,7 +105,7 @@ describe('il forziere e i rientri', () => {
     const indietro = () => salvatoPer('via_scudo', 20, 'Bice', { sala: 0 }), avanti = (o = {}) => salvatoPer('via_lama', 20, 'Aldo', { sala: 2, ...o }), re = (p: Prova) => expect(mostri(p).map((x) => x.modello)).toEqual(['re_sepolto']);
     // prima quello rimasto agli Ossari, che ha già cominciato a combattere; poi uno che era al Re
     const p = apri(MAPPA_CRIPTA, 5), b = entra(p, 'Bice', indietro()); p.vai(2); expect(stato(p).sala).toBe(0); expect(mostri(p).length).toBeGreaterThan(3); abbatti(p, b, mostri(p)[0]!);
-    const a = entra(p, 'Aldo', avanti()); p.vai(1); expect(stato(p)).toMatchObject({ sala: 2, aperte: 2 }); expect(stato(p).gruppi).toBeUndefined(); re(p); expect(LUOGO.salaDi(a.z)).toBe(2); expect(p.sim.mondo.mappa.ostacoli.length).toBe(LUOGO.ostacoliCripta(2).length);
+    const a = entra(p, 'Aldo', avanti()); p.vai(1); expect(stato(p)).toMatchObject({ sala: 2, aperte: 2 }); expect(stato(p).gruppi).toBeUndefined(); re(p); expect(LUOGO.salaDi(a.z)).toBe(2); expect(p.sim.mondo.mappa.ostacoli.length).toBe(LUOGO.ostacoliCripta(LUOGO.chiuse(2)).length);
     for (const e of [a, b]) expect(bigliettoDi(p.sim.salva(e.id))!.sala).toBe(2);
     // un terzo rimasto indietro non riporta indietro nessuno, e lo scontro continua
     const vita = mostri(p)[0]!.id, c = entra(p, 'Ciro', salvatoPer('via_arco', 20, 'Ciro', { sala: 1 })); p.vai(1); expect(stato(p).sala).toBe(2); expect(mostri(p)[0]!.id).toBe(vita); expect(bigliettoDi(p.sim.salva(c.id))!.sala).toBe(2);

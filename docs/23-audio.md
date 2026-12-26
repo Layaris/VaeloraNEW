@@ -36,6 +36,10 @@ Il suono è metà dell'emozione e un terzo della qualità percepita, ma costa po
 
 Il silenzio è uno strumento: tra un brano e l'altro 60-120 secondi di soli suoni del luogo. Il **livello nuovo**, il **+9**, la **pietra che si rompe** e il **primo raro** hanno una frase musicale propria di 2-4 secondi, sempre la stessa: diventano ricordi.
 
+**Terre lontane, 26/12** (`BRANI` in `musica.ts`): Cedrombra ha il flauto basso di bambù e i legni, i Tumuli il violino a due corde e le voci, la Gola delle Braci tamburi, gong e liuto in tre-tre-due, il Lago l'arpa. Le tre terre scure tengono la loro musica anche di notte. Sul confine si cambia solo dopo 4 secondi.
+
+**Fatte il 26/12** (`FRASI` in `apps/client/src/audio/musica.ts`): livello (La Re Mi Si che arriva al Re alto), +9 (gong, rullo e le otto note intere), Pietra rotta (da Si minore a Re maggiore), raro (arpa che sale). Mentre suonano il brano scende a un decimo.
+
 **Come si produce la musica**
 | Strada | Quando | Costo |
 |---|---|---|
@@ -145,7 +149,7 @@ Suoni piccoli e fisici, mai elettronici: carta, legno, metallo, seta. Aprire la 
 - Daniele, ascoltando la pagina di prova, sceglie senza dire "sembra un giochino".
 
 ## Come sono fatti i suoni (dal 25/12/2026)
-- **Registrazioni montate a strati** con `node tools/suoni/cuoci.mjs`: fonti CC0 in `tools/suoni/fonti.json` (crediti in `CREDITS.md`), ricette in `tools/suoni/ricette.mjs`, risultato in `apps/client/public/suoni` (quattro file, circa 2,8 MB, scaricati dopo il primo tocco). Studio e misure in docs/38.
-- La **musica** e i nomi non registrati li calcola ancora `apps/client/src/audio/ricette.ts`; se un file non arriva, il calcolo copre anche i nomi registrati.
+- **Registrazioni montate a strati** con `node tools/suoni/cuoci.mjs`: fonti CC0 in `tools/suoni/fonti.json` (crediti in `CREDITS.md`), ricette in `tools/suoni/ricette.mjs`, risultato in `apps/client/public/suoni` (cinque file, circa 4,4 MB, scaricati dopo il primo tocco). Studio e misure in docs/38.
+- La **musica** resta una partitura nostra (`musica.ts`: Borgo, Valle, notte, Cripta), ma dal 26/12 la suonano strumenti veri registrati, CC0: violoncelli, flauto, flauto basso di bambù, violino a due corde, koto, arpa, voci basse, campana, tamburi (pacco `musica`, 1,2 MB, scaricato dopo il primo tocco). Una nota ogni 4-8 semitoni, il resto si intona. I nomi non registrati li calcola `ricette.ts`; se un file non arriva, il calcolo copre tutto.
 - **Volume, priorità e portata** di ogni nome stanno in `ricette.ts`; un nome solo registrato indica un parente in `COME`.
 - **Video con l'audio**: `node tools/scatta.mjs "?copione=caccia&..." uscita.mp4 --secondi=12 --audio`. I suoni si annotano durante il video e si rifanno con il motore vero fuori tempo reale.

@@ -85,6 +85,8 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 79 | **Tre Torri: chi sta fermo nel cerchio** (parte B, 26/12). Fino a 300 punti di contributo contro 3 per un nemico battuto | **non cambiato**. Proposta: contare il cerchio solo mentre si conquista o si difende da qualcuno, con un massimo. Da decidere prima di accendere i premi | Daniele |
 | 80 | **Tre Torri: livelli diversi** (parte B, 26/12). Un livello 15 può trovarsi contro uno molto più alto, perché c'è una guerra sola per tutti | **non cambiato**. Proposta: due guerre per fascia di livello quando ci sono abbastanza giocatori | Daniele |
 | 81 | **Cripta: premio a chi non ha combattuto** (parte B, 26/12). Chi è dentro o rientra a Re già battuto apre il forziere anche se era rimasto alla porta | **non cambiato**. Proposta: premio solo a chi era dentro durante lo scontro con il Re, o ci è caduto dalla linea | Daniele |
+| 82 | **Giorno, notte e tempo** (parte A, 26/12). I tempi del giorno sono nei documenti, quelli del tempo no | sereno 56 volte su 100, nuvoloso 20, pioggia 12, nebbia 7, temporale 5; cambia ogni 8 minuti; solo bellezza, nessun effetto sulle regole; al massimo un lampo ogni 11 secondi e mai a schermo pieno, per chi è sensibile | dopo la prova |
+| 83 | **Interno della Cripta** (parte A, 26/12). I documenti dicono le tre sale, non le misure | scala, Sala degli Ossari 24 x 26 m, Sala del Custode tonda di 22 m, Trono 30 x 32 m; due sigilli tra una sala e l'altra | dopo la prova |
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.

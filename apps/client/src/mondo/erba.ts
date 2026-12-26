@@ -32,7 +32,7 @@ export function creaErba(q: Qualita, pesi: THREE.DataTexture, altezze: THREE.Tex
   const giro = (v: number, n: number) => ((v % n) + n) % n; // la carta scorre con l'eroe: oltre il bordo si ricomincia dall'altra parte
   const erbaIn = (x0: number, z0: number, l: number) => { const k = G / lato, a = Math.floor((x0 + lato / 2) * k), b = Math.floor((x0 + l + lato / 2) * k), c = Math.floor((z0 + lato / 2) * k), e = Math.floor((z0 + l + lato / 2) * k); for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) if (ce[giro(j, G) * G + giro(i, G)]) return true; return false; };
 
-  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  const m = new THREE.MeshLambertMaterial({ fog: false, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, uniformi, { uPesi: { value: pesi }, uAlt: { value: altezze } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ist; uniform sampler2D uPesi,uAlt; uniform vec3 uGiocatore; uniform vec3 uCam; varying vec3 vP; varying vec4 vE; varying vec2 vL; varying float vAn; ${GLSL_VENTO}${GLSL_RUMORE}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
