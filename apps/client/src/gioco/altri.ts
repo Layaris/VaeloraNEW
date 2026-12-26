@@ -7,7 +7,7 @@ import { vestiRegno } from '../personaggi/regno.ts';
 import { gesto as nomeMossa } from './azioni.ts';
 import { posaNuova, posaPronta } from '../grafica/pigro.ts';
 import { fattezzeBuone } from '../personaggi/fattezze.ts';
-import { ADDOSSO, Figura, FOLLA, PESANTE, ripartisci, VICINI, type Corso, type Folla } from '../personaggi/folla.ts';
+import { ACCANTO, ADDOSSO, Figura, FOLLA, PESANTE, ripartisci, VICINI, type Corso, type Folla } from '../personaggi/folla.ts';
 import type { Personaggio } from '../personaggi/index.ts';
 import { haPesante, serieDi } from '../personaggi/vesti.ts';
 
@@ -129,11 +129,12 @@ export class Comparse {
     const ora = this.ora, folla = !pochi && this.folla.pronta, [quadro, tutto] = this.o.disegnati?.() ?? [0, 0]; if (quadro !== this.quadro) { this.quadro = quadro; const n = Math.max(0, tutto - this.nostri); this.altro += (n - this.altro) * (n > this.altro ? 1 : 0.4); } // sale subito, scende piano: niente altalena
     // due conti separati: le figure, e i corpi veri dei più vicini, che diminuiscono da soli quando il quadro è già pesante
     const perCorpi = folla ? Math.max(0, Math.min(l.corpi, l.tetto - this.altro - l.minimo)) : 1e9; let spesa = 0;
-    this.voluti.clear(); let n = 0, s = 0; for (const { p } of fila) if (p.daQuando === 0) p.daQuando = ora;
+    this.voluti.clear(); let n = 0, s = 0, accanto = 0, ceduti = 0; for (const { p } of fila) if (p.daQuando === 0) p.daQuando = ora;
     if (folla) for (const giro of [0, 1]) for (const { p, conta } of fila) if (p.speciale && !this.voluti.has(p) && conta < 3) { const tiene = !!p.vero && !p.cede; if (giro ? s < l.speciali && (ora - p.daQuando < 1.2 || !this.tronco.intersectsSphere(this.radiceDi(p))) : tiene) { this.voluti.add(p); s++; } }
     for (const { p, conta, d } of fila) { if (this.voluti.has(p) || (folla && p.speciale && conta < 3)) continue; const quanti = folla ? l.veri + (conta >= 3 ? 1 : 0) : l.pochi; if (n >= quanti) break; const suo = !!p.vero && !p.cede, costo = (p.vero ? this.triangoli(p.vero, !pochi) : CORPO) * (suo ? 0.85 : 1), addosso = conta < 2 && this.folla.pronta && this.dallaCamera(p) < (suo ? ADDOSSO : ADDOSSO + 0.3);
-      if (!addosso && (pochi || conta > 0 || (d < (suo ? VICINI + 1.5 : VICINI) && spesa + costo <= perCorpi && (suo || this.tronco.intersectsSphere(this.radiceDi(p)))))) { this.voluti.add(p); n++; spesa += costo; } }
-    const spazio = folla ? Math.max(l.minimo, Math.min(l.triangoli, l.scena - this.altro - spesa)) : l.triangoli;
+      const qui = folla && !conta && accanto < l.accanto && d < (suo ? ACCANTO + 1 : ACCANTO) && spesa + costo > perCorpi && this.tronco.intersectsSphere(this.radiceDi(p));
+      if (!addosso && (pochi || conta > 0 || qui || (d < (suo ? VICINI + 1.5 : VICINI) && spesa + costo <= perCorpi && (suo || this.tronco.intersectsSphere(this.radiceDi(p)))))) { this.voluti.add(p); n++; spesa += costo; if (qui) { accanto++; ceduti += costo; } } }
+    const spazio = folla ? Math.max(l.minimo - ceduti, Math.min(l.triangoli, l.scena - this.altro - spesa)) : l.triangoli;
     this.seguenti = fila.filter(({ p }) => this.voluti.has(p) !== (!!p.vero && !p.cede)).map((q) => q.p).sort((a, b) => +this.voluti.has(a) - +this.voluti.has(b));
     { const e = this.o.eroe?.(); if (e && (this.folla.qualita === 'media' || this.folla.qualita === 'alta')) { const n = this.tutti.size, avanza = l.tetto - this.altro - l.minimo; if (n > l.pochi + 4 && (this.folla.qualita === 'media' || avanza < 2 * CORPO)) e.vicino = 1; else if (pochi || (this.folla.qualita === 'alta' && avanza > 12 * CORPO)) e.vicino = 0; }
       if (e && this.folla.qualita === 'bassa' && this.folla.pronta) this.snellisci(e.radice, !pochi); /* tanta gente: in media, e in alta solo se il quadro è già pieno, anche il proprio corpo usa la copia di mezzo, e con quello che avanza cinque vicini hanno il loro */ if (e?.ossa && this.folla.pronta) this.folla.ombraLeggera(e.radice, e.ossa, pochi ? null : (e['armadio']?.['serie'] != null && PESANTE[e['modello'].id]) || e['modello'].id, e['corredo'].aspetto ?? e['corredo'].nome, e['corredo'].nome); }
