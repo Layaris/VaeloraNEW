@@ -316,3 +316,7 @@ Formato da usare:
 - 2026-12-26. [ME] In un giro il braccio con l'arma superava il corpo di mezzo giro → **quando il corpo gira, l'arma resta indietro e lo segue: se il busto va a destra, il braccio destro passa davanti.**
 - 2026-12-26. [AM] Le crepe accese della Gola, da lontano, si spezzavano in puntini gialli → **una riga luminosa si allarga e sbiadisce quanto un pixel (`fwidth`), non scompare sotto il pixel.**
 - 2026-12-26. [ME] I piedi dei mostri entravano nel terreno in salita → **i piedi vicini seguono il terreno sotto ognuno, e il bacino scende al piede più basso** (`Reazione.terra`).
+- 2026-12-26. [EF] Gli effetti erano tutti sottili e piccoli, fatti degli stessi anelli e nastri → **ogni abilità ha una sagoma sola, grande e sua, che si riconosce da 15 metri; cuore bianco per un terzo di secondo, poi resta il colore.**
+- 2026-12-26. [EF] Fiamma Pallida copriva mezzo schermo e le frecce vicine erano enormi → **quello che passa a meno di quattro metri dalla telecamera si fa trasparente** (già nei due disegni comuni, `particelle.ts` e `ninja-forme.ts`).
+- 2026-12-26. [EF] Vicino ai predoni col fuoco il gioco si fermava: si cercava di accendere al colpo un materiale di luce pura → **ogni specie si carica almeno una volta con `luogo=` prima di dire che va; un errore all'avvio non si scambia per lentezza.**
+- 2026-12-26. [ME] Nei video di caccia si vedevano solo tre abilità su undici → **per giudicare le abilità si gira con `copione=caccia&pronte=1&lato=0.9`: tutte in fila, di tre quarti, con nemici che non muoiono.**

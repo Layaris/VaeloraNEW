@@ -3,7 +3,7 @@
 Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in due minuti.
 
 **Tappa attuale**: 1, prima mappa completa per i livelli 1-26 (25/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
-**Prossimo passo**: la parte A di questa tappa è costruita: quattro classi con corpi, armi, mosse e abilità, dieci famigli, Borgo vivo, mantello, gesti, mestieri, 92 suoni. Ora si aspettano i commenti di Daniele sui video del 26/12 (Ninja, Sciamana, Eclissario, famigli) e il suo giudizio a orecchio sui suoni. Ogni commento diventa una riga in docs/26. Le pull request 1 e 2 sono unite: un lavoro nuovo vuole una pull request nuova e un sì nuovo di Daniele.
+**Prossimo passo**: il 26/12 Daniele ha bocciato pugnali, Sciamana e abilità di Sciamana ed Eclissario. Sono stati rifatti da capo dai video di Metin2 al rallentatore: mosse (docs/39), poi gli effetti delle undici abilità di Ninja, Sciamana ed Eclissario, una sagoma per ognuna. I video sono stati mandati il 26/12 (colpi alle 04:08 UTC, abilità alle 06:17 UTC): si aspetta il suo giudizio, che per il movimento è l'unico che conta. Ogni commento diventa una riga in docs/26. Le pull request 1, 2 e 3 sono unite: un lavoro nuovo vuole una pull request nuova e un sì nuovo di Daniele.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
@@ -105,6 +105,7 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 26/12/2026 | Giro 31: respinti di poco | fulmine 83, Via dell'Ombra 82, mantello 82 | nemici che cedevano poco alle abilità, anelli incrociati, mantellina a schegge: tutti rifatti dopo il voto |
 | 26/12/2026 | Giri 32-34: approvati dal revisore | fulmine 85, Via dell'Ombra 86, famigli 86, mantello 86, Guerriera 85, Borgo con la gente 85, guardia 87, spada del Ninja 87, mestieri 85, ginocchiere 86 | folla da vicino 83, respinta |
 | 26/12/2026 | **Daniele: pugnali, Sciamana, abilità di Sciamana ed Eclissario** | **bocciati** | i voti del revisore (85-87) non contano: si rifanno dai video al rallentatore |
+| 26/12/2026 | Pugnali, Sciamana, Eclissario rifatti dai video; effetti delle tre classi rifatti | li giudica Daniele | video mandati; gonna della Sciamana che copre le gambe, testa ferma nel terzo colpo dei pugnali, terzo colpo con scia corta; provati solo nel cloud, mai su un telefono |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
