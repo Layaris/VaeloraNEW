@@ -71,7 +71,7 @@ describe('le tre sale', () => {
     for (const [x, z] of [[-14.4, -36], [14.4, -34], [-13.5, -39]] as const) { const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!; e.x = x; e.z = z; p.sim.mondo.s.combattimento.infliggi(e, re, { coeff: 0, tipo: 'normale', fisso: 5000 }); const vita = re.vita; let vicino = 99; p.vai(12, () => { e.vita = e.vitaMax; e.x = x; e.z = z; vicino = Math.min(vicino, Math.hypot(re.x - x, re.z - z)); }); expect(vicino, `${x} ${z}`).toBeLessThan(3.6); expect(re.vita).toBe(vita); }
   });
   // tutti e due i capi: [sala del biglietto, un punto della soglia fuori dalla sala]
-  const SOGLIE = [[1, { x: 0, z: 9 }], [2, { x: 0, z: -20 }]] as const, sana = (...l: Entita[]) => { for (const x of l) x.vita = x.vitaMax; }, R = (sala: 1 | 2) => LUOGO.SALE[sala].stanza;
+  const SOGLIE = [[1, { x: 0, z: 9 }], [2, { x: 0, z: -18.8 }]] as const, sana = (...l: Entita[]) => { for (const x of l) x.vita = x.vitaMax; }, R = (sala: 1 | 2) => LUOGO.SALE[sala].stanza;
   it('il capo non esce dalla sua sala: se chi insegue esce, passa a un altro che è dentro e non guarisce', () => {
     for (const [sala, soglia] of SOGLIE) {
       const { p, e } = dentro('Aldo', { sala }), b = entra(p, 'Bice', salvatoPer('via_scudo', 20, 'Bice', { sala })), c = mostri(p)[0]!, q = R(sala); p.vai(1); delete c.difende; let A = { x: 0, z: c.z + 4 }; const B = { x: 5, z: c.z - 3 }; let fuori = 0;
@@ -83,6 +83,10 @@ describe('le tre sale', () => {
   });
   it('chi tira dalla soglia, con la sala vuota, non lo consuma: torna a casa e guarisce', () => {
     for (const [sala, soglia] of SOGLIE) { const { p, e } = dentro('Aldo', { sala }), c = mostri(p)[0]!, q = R(sala); p.vai(1); delete c.difende; let k = 0, minima = c.vitaMax; p.vai(40, () => { sana(e); Object.assign(e, soglia); if (k++ % 20 === 0) p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: c.vitaMax * 0.05 }); minima = Math.min(minima, c.vita); expect(c.z).toBeLessThanOrEqual(q.z1); }); expect(minima / c.vitaMax, `sala ${sala}`).toBeGreaterThan(0.85); p.vai(3, () => Object.assign(e, soglia)); expect(c.vita).toBe(c.vitaMax); }
+  });
+  it('una schivata oltre la porta non annulla lo scontro, e un passo fuori il capo ci arriva ancora', () => {
+    for (const [sala, soglia] of SOGLIE) { const { p, e } = dentro('Aldo', { sala }), c = mostri(p)[0]!, q = R(sala); p.vai(1); delete c.difende; let A: { x: number; z: number } = { x: 0, z: q.z1 - 1.5 }; const tieni = () => { sana(e); Object.assign(e, A); }; tieni(); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(5, tieni); const vita = c.vita; expect(vita).toBeLessThan(c.vitaMax);
+      A = { ...soglia }; p.vai(2, tieni); expect(mente(c).stato).toBe('insegue'); A = { x: 0, z: q.z1 + 1.4 }; let presi = 0; p.vai(12, () => { if (e.vita < e.vitaMax) presi++; tieni(); }); expect(presi, `sala ${sala}`).toBeGreaterThan(0); expect(c.vita).toBe(vita); expect(c.z).toBeLessThanOrEqual(q.z1); A = { ...soglia }; p.vai(9, tieni); expect(c.vita).toBe(c.vitaMax); }
   });
   it('i servi spariscono a ogni ritorno a casa del Re, anche senza furia, e al nuovo scontro ne chiama solo tre', () => {
     const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!; p.vai(1); let A = { x: 0, z: re.z + 4 }; const tieni = () => { sana(e); Object.assign(e, A); };
