@@ -6,6 +6,7 @@
 | `npm run prova -w @vaelora/server` | prova completa con due client veri (circa due minuti) |
 | `npm run prova:accesso -w @vaelora/server` | accesso, dispositivi, recupero, canali, segnalazioni, guasto |
 | `node apps/client/prove-b/accesso.prova.mjs [cartella]` | le schermate di accesso contro il server vero, computer e telefono |
+| `node tools/b/prova-carico.mjs` | **prova di carico**: 2, 30 e 300 giocatori finti con rete lenta, linee tagliate, telefoni spenti, server ucciso e riacceso; alla fine controlla che niente sia perso o doppio. Con un numero, solo quello |
 | `node tools/b/giocatori-finti.mjs ws://127.0.0.1:8820 400 30 --accendi --processi=2 --leggeri` | tanti giocatori finti collegati davvero |
 | `node tools/b/server-nodo.mjs 8821` | la stessa stanza senza Cloudflare, per provarne mille |
 | `npm run avvio`, poi `http://localhost:5173/?rete=ws://localhost:8791/zona` | il gioco vero collegato al server, con l'accesso. Con `&nome=Aria` si salta l'accesso |
@@ -28,7 +29,7 @@
 - Chi apre il collegamento ha 20 secondi per entrare. Finché non entra non occupa un posto; al massimo 1.000 in attesa per canale, poi si chiude il più vecchio.
 
 ## Regole di consumo (docs/31)
-Senza personaggi nel mondo non c'è nessun timer e l'oggetto dorme. Una bancarella aperta non tiene accesa la zona: sta scritta, si vende da lontano senza accendere il mondo, e torna al suo posto quando entra qualcuno. Finché c'è almeno un personaggio il timer gira, l'oggetto NON può dormire e la durata si paga, anche con la Hibernation API. Chi perde la linea resta nel mondo 30 secondi.
+Senza personaggi nel mondo non c'è nessun timer e l'oggetto dorme. Una bancarella aperta non tiene accesa la zona: sta scritta, si vende da lontano senza accendere il mondo, e torna al suo posto quando entra qualcuno. Finché c'è almeno un personaggio il timer gira, l'oggetto NON può dormire e la durata si paga, anche con la Hibernation API. Chi perde la linea resta nel mondo 30 secondi. Un telefono spento non avvisa: dopo 100 secondi senza battito la linea vale come caduta. Il gruppo sta anche nel salvataggio di ognuno: se la zona cade, chi rientra entro 10 minuti ritrova i compagni.
 Si salva ogni 60 secondi se è cambiato qualcosa, subito per livello, operazioni economiche e oggetti rari. Se la zona cade si perde al massimo un minuto di caccia normale.
 
 ## Accesso (docs/21.11)
@@ -38,4 +39,4 @@ Si salva ogni 60 secondi se è cambiato qualcosa, subito per livello, operazioni
 - `ORIGINI`: da quali pagine si può chiedere l'accesso.
 
 ## Che cosa manca
-Passkey, Google, Apple, e-mail vere, parole offensive e nomi riservati, banco di regia. Mai provato su Cloudflare vero.
+Passkey, Google, Apple, e-mail vere, banco di regia. Mai provato su Cloudflare vero.

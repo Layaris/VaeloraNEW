@@ -1,11 +1,11 @@
 // Quanto sono alti i corpi, in metri dai piedi: serve a mettere nomi, barre e numeri appena sopra la testa.
-// lupo, volpe, cinghiale, orso e scheletro sono misurati sui modelli veri, fermi in piedi; gli altri sono stime da rimisurare quando il modello arriva.
+// lupo, volpe, cinghiale, orso, scheletro e re_scheletro sono misurati sui modelli veri, fermi in piedi; gli altri sono stime da rimisurare quando il modello arriva.
 import { COSE, MOSTRI } from '@vaelora/shared';
 import type { SchedaEntita } from '@vaelora/protocol';
 
 const BASI: Record<string, number> = {
   lupo: 0.98, volpe: 0.5, cinghiale: 1.02, orso: 1.45, scheletro: 1.76,
-  umano: 1.8, iena: 0.95, re_scheletro: 2.6, mantide: 1.7, fantoccio: 1.9, grifone: 2, toro: 2.4, segugio: 1, arpia: 1.8, cornuto: 2, ogre: 2.7, rapace: 1.5, gigante: 4, scorpione: 1.1, serpente: 1, ragno: 1.4, golem: 2.6, yeti: 2.6,
+  umano: 1.8, iena: 0.95, re_scheletro: 1.92, mantide: 1.7, fantoccio: 1.9, grifone: 2, toro: 2.4, segugio: 1, arpia: 1.8, cornuto: 2, ogre: 2.7, rapace: 1.5, gigante: 4, scorpione: 1.1, serpente: 1, ragno: 1.4, golem: 2.6, yeti: 2.6,
   spettro: 1.9, cavaliere: 2, cervo: 1.8, lucertola: 0.9, scarabeo: 1.1, demone: 2.2, driade: 1.8, albero: 3.4, corvo: 0.9, fungo: 1.3, tigre: 1.15, scimmia: 1.3, drago_serpente: 2, automa: 2.4, drago: 4.5,
 };
 const FISSI: Record<string, number> = { giocatore: 2, png: 2.05, pietra: 3.45, bottino: 0.6 }, MARGINE = 0.15;

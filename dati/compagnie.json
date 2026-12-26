@@ -123,5 +123,44 @@
   ],
   "premio": "punti classifica, Aurei messi in palio dai due Capitani (massimo 1.000.000 a testa)"
  },
- "alleanze": 3
+ "alleanze": 3,
+ "semplice": {
+  "_nota": "La prima parte delle Compagnie: fondarle, invitare, gradi, chat, stendardo, vetrina. I numeri di questo blocco non erano nei documenti: sono proposte (docs/29). Ore e giorni si contano sull'orologio vero.",
+  "nome": { "min": 3, "max": 18 },
+  "sigla": 4,
+  "motto": 60,
+  "messaggio": 200,
+  "etichetta": { "min": 3, "max": 14 },
+  "invitoOre": 24,
+  "cartaGiorni": 7,
+  "capoAssente": {
+   "avvisoGiorni": 45,
+   "passaGiorni": 60
+  },
+  "richiestaGiorni": 7,
+  "richiesteAperte": 3,
+  "vetrina": { "testo": 120, "perPagina": 20, "stili": ["tranquilla", "attiva", "guerra"], "orari": ["sempre", "giorno", "sera", "notte"], "lingue": ["it", "en"] },
+  "gradi": [
+   { "id": "capitano", "puo": ["invitare", "espellere", "annunci"] },
+   { "id": "vice", "puo": ["invitare", "espellere", "annunci"] },
+   { "id": "veterano", "puo": ["invitare"] },
+   { "id": "libero1", "libero": true, "puo": [] },
+   { "id": "libero2", "libero": true, "puo": [] },
+   { "id": "libero3", "libero": true, "puo": [] },
+   { "id": "membro", "puo": [] },
+   { "id": "recluta", "puo": [] }
+  ],
+  "gradoDiChiFirma": 6,
+  "gradoDiChiEntra": 7
+ },
+ "stendardo": {
+  "_nota": "Lo stendardo si compone: sagoma e campo fanno la forma (8 x 5 = 40, docs/12), poi simbolo e colori. Tutto disegnato da noi in apps/client/src/interfaccia/stendardo.ts. Nei salvataggi c'è il posto nell'elenco: si aggiunge solo in fondo, non si toglie e non si sposta.",
+  "sagome": ["scudo", "gonfalone", "punta", "coda", "tondo", "torre", "foglia", "quadro"],
+  "campi": ["pieno", "palo", "fascia", "banda", "quarti"],
+  "simboli": ["sole", "luna", "stella", "rosa_venti", "cometa", "eclissi", "fiamma", "goccia", "fulmine", "fiocco", "monte", "onda", "foglia", "pino", "fiore", "spiga", "spada", "lame", "ascia", "lancia", "arco", "scudo", "corona", "torre", "chiave", "ancora", "martello", "campana", "lanterna", "libro", "ruota", "ala", "corna", "artiglio", "occhio", "serpe", "pesce", "corvo", "zampa", "cuore"],
+  "colori": [
+   { "id": "avorio", "tinta": "#f2e8d0" }, { "id": "oro", "tinta": "#e3ae3a" }, { "id": "rame", "tinta": "#c8672b" }, { "id": "rosso", "tinta": "#b3272d" }, { "id": "rosa", "tinta": "#d9839a" }, { "id": "viola", "tinta": "#6b3f94" },
+   { "id": "blu", "tinta": "#2b4f9e" }, { "id": "cielo", "tinta": "#5aa9d6" }, { "id": "giada", "tinta": "#2f9477" }, { "id": "bosco", "tinta": "#3d6b2e" }, { "id": "cenere", "tinta": "#8a8a8a" }, { "id": "notte", "tinta": "#23222b" }
+  ]
+ }
 }

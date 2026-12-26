@@ -1,0 +1,38 @@
+{
+ "_nota": "La guerra di prova delle Tre Torri: due squadre dello stesso regno (Daniele, 26/12/2026: \"Subito, tra due squadre di Solenne\"). 'regole' viene da docs/11.4. Orario e durata stanno in dati/eventi.json (Le Tre Torri), il livello minimo in dati/regole.json (pvp.livelloMinimo).",
+ "evento": "Le Tre Torri",
+ "regole": {
+  "_nota": "docs/11.4, già deciso",
+  "contanoAlMassimo": 8,
+  "puntiTorre": 1,
+  "ogniSecondi": 5,
+  "puntiPietra": 25,
+  "puntiFiaccola": 10,
+  "rientroSecondi": 12,
+  "massimoPerSquadra": 80,
+  "aiuto": { "menoPresenti": 0.3, "massimo": 0.15 }
+ },
+ "proposte": {
+  "_nota": "proposta, da confermare da Daniele",
+  "iscrizioneMinuti": 10,
+  "chiudeSecondi": 60,
+  "minimoGiocatori": 10,
+  "ritardoMinuti": 10,
+  "classificaSecondi": 45,
+  "raggioTorre": 10,
+  "conquista": { "_nota": "secondi per portare una torre libera a sé: da soli e in otto. Una torre dell'altra squadra prima torna libera, quindi il doppio", "daSolo": 40, "inOtto": 10, "tornaDaSola": 60 },
+  "rientroInVantaggio": 6,
+  "aiutoATerra": { "_nota": "chi cade aspetta almeno questi secondi, poi parte con il prossimo rientro", "minimo": 3 },
+  "fiaccola": { "ogniSecondi": 60, "raggio": 3 },
+  "pietra": { "primaSecondi": 90, "ogniSecondi": 120, "vita": 1, "perGiocatore": 0.35, "massimoGiocatori": 8, "restaSecondi": 100 },
+  "razziatori": { "chi": "razziatore", "primaSecondi": 180, "ogniSecondi": 90, "quota": 0.25, "minimo": 3, "massimo": 10, "restanoSecondi": 80 },
+  "perdeEsperienza": false,
+  "contributo": { "_nota": "quanto vale ogni cosa nella classifica finale", "battuto": 3, "torre": 5, "nelCerchio": 1, "nelCerchioOgni": 5, "fiaccola": 10, "pietra": 10, "cura": 1 },
+  "inClassifica": 10
+ },
+ "squadre": [
+  { "id": "falchi", "nome": "Falchi", "segno": "triangolo" },
+  { "id": "orsi", "nome": "Orsi", "segno": "quadrato" }
+ ],
+ "premi": { "_nota": "docs/11.4: chi vince e chi perde riceve Fama e Aurei. Quanti non è scritto: proposta, da confermare da Daniele. Finché approvato è false nessuno riceve niente. L'8% di esperienza vale nelle mappe neutrali, che non ci sono ancora: domanda aperta.", "approvato": false, "vince": { "fama": 60, "aureiMinutiDiCaccia": 15 }, "perde": { "fama": 30, "aureiMinutiDiCaccia": 8 } }
+}

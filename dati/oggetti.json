@@ -268,6 +268,25 @@
   "Corazza Ossidiana",
   "Corona Spezzata"
  ],
+ "rariCriptaPezzi": {
+  "_nota": "Che pezzo è ognuno dei rari della Cripta: stesse statistiche del raro di quella serie, nome e aspetto propri. Cadono solo dal forziere della Cripta. Lo Scettro come campana (Sciamana) è una proposta della parte B, da confermare (docs/29).",
+  "serie": 20,
+  "tipi": {
+   "Lama del Re Sepolto": "spada",
+   "Spadone Ossidiano": "spadone",
+   "Zanne della Cripta": "pugnali",
+   "Arco dei Tumuli": "arco",
+   "Scettro del Re Sepolto": "campana",
+   "Corazza Ossidiana": "corazza",
+   "Corona Spezzata": "elmo"
+  }
+ },
+ "chiavi": [
+  {
+   "nome": "Sigillo della Cripta",
+   "effetto": "apre la Cripta di Lumeria per te e per il tuo gruppo, una volta"
+  }
+ ],
  "consumabili": [
   {
    "nome": "Pozione Rossa",
@@ -379,6 +398,12 @@
   "oggettoRicerca": 0.02,
   "_notaAnello": "anelloElite, solo dalle élite: 30 minuti di caccia (docs/35, 1) / il tempo di un'élite, 8 volte la vita di un mostro normale a 1.000 mostri l'ora = 29 secondi. Ricavato, da confermare.",
   "anelloElite": 0.016,
+  "_notaSigillo": "sigilloCripta: lo lasciano i mostri dei Tumuli e della Gola delle Braci (dati/dungeon.json). Due all'ora a 1.000 mostri l'ora; élite x10 come tutto il resto. Proposta della parte B, da confermare (docs/29).",
+  "sigilloCripta": 0.002,
+  "sigilloCriptaZone": [
+   "tumuli",
+   "braci"
+  ],
   "protezioneSfortuna": "per gli oggetti rari dei boss: dopo 10 uccisioni senza raro la probabilità sale del 10% a uccisione, si azzera quando cade"
  },
  "botteghe": {

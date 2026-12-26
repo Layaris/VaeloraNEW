@@ -2,7 +2,9 @@
 // le sanzioni, e la regola "uno solo collegato, una sola zona proprietaria". Tutto in SQLite, tutto in fila: due richieste insieme non si pestano.
 import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
 import type { Fattezze, Oggetto } from '@vaelora/protocol';
-import { convertiTesto, DATI, regnoAperto } from '@vaelora/shared';
+import { istanza } from '@vaelora/mappe';
+import { convertiTesto, DATI, gradoFama, regnoAperto } from '@vaelora/shared';
+import { nomeNo } from '@vaelora/shared/src/parole.ts';
 import { CAMBIO_MS, DOVE, UN_CAMBIO_OGNI_MS, type Ambiente, type PortaConto, type Richiesta, type Scheda } from './ambiente.ts';
 import { impronta, nuovoSegreto } from './impronte.ts';
 import { avere, avereDi, differenza } from './registro.ts';
@@ -24,7 +26,7 @@ interface RigaConto { ospite: number; creato: number; maschera: string }
 interface RigaSessione { id: string; impronta: string; dispositivo: string; nome: string; creata: number; scade: number; usata: number }
 export interface VistaConto {
   ospite: boolean; /** quando scade la prova (millisecondi) */ scade: number | null; email: string; recupero: boolean; sospeso: boolean; mutoFino: number;
-  personaggi: { nome: string; classe: string; corpo: string; fattezze?: Fattezze; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato, e quando (millisecondi) */ mappa: string | null; x: number; z: number; visto: number | null; /** chiesta la cancellazione: quando se ne va davvero (millisecondi) */ cancellato?: number }[];
+  personaggi: { nome: string; classe: string; corpo: string; fattezze?: Fattezze; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato, e quando (millisecondi) */ mappa: string | null; x: number; z: number; visto: number | null; /** quello che ha addosso, come lo vedono gli altri, e il grado della Fama da -4 a 4: servono alla schermata attorno al fuoco */ aspetto: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number }; coperto?: boolean; fama: number; /** chiesta la cancellazione: quando se ne va davvero (millisecondi) */ cancellato?: number }[];
   /** giorni per ripensarci; manca se la cancellazione è spenta */ cancellazione?: number;
   dispositivi: { id: string; nome: string; creata: number; usata: number; questo: boolean }[];
   avvisi: { id: number; tipo: string; testo: string; quando: number }[]; bloccati: string[];
@@ -113,7 +115,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     if (this.perche(segno)) return null; this.togliScaduti(); const c = this.riga()!, [u] = this.sql<{ chiave: string }>('SELECT chiave FROM passaggio');
     return {
       ospite: !!c.ospite, scade: c.ospite ? c.creato + OSPITE_MS : null, email: c.maschera, recupero: this.sql('SELECT 1 FROM recupero').length > 0, sospeso: this.sospeso(), mutoFino: this.muto(), ...(CANCELLA.approvato && { cancellazione: CANCELLA.giorni }),
-      personaggi: this.sql<{ chiave: string }>('SELECT chiave FROM personaggio').map(({ chiave }) => { const { stato: s, x, z } = this.scheda(chiave)!.salvato, [v] = this.sql<{ zona: string; quando: number }>('SELECT zona, quando FROM visto WHERE chiave = ?', chiave); return { nome: s.nome, classe: s.classe, corpo: s.corpo, ...(s.fattezze && { fattezze: s.fattezze }), regno: s.regno, livello: s.livello, via: s.via, ultimo: u?.chiave === chiave, mappa: v?.zona.split('/')[0] ?? null, x, z, visto: v?.quando ?? null, ...(CANCELLA.approvato && this.inAttesa(chiave)) }; }),
+      personaggi: this.sql<{ chiave: string }>('SELECT chiave FROM personaggio').map(({ chiave }) => { const { stato: s, x, z } = this.scheda(chiave)!.salvato, [v] = this.sql<{ zona: string; quando: number }>('SELECT zona, quando FROM visto WHERE chiave = ?', chiave); return { nome: s.nome, classe: s.classe, corpo: s.corpo, ...(s.fattezze && { fattezze: s.fattezze }), regno: s.regno, livello: s.livello, via: s.via, ultimo: u?.chiave === chiave, mappa: v?.zona.split('/')[0] ?? null, x, z, visto: v?.quando ?? null, aspetto: { ...(s.indossato?.arma && { arma: s.indossato.arma.id }), ...(s.indossato?.armatura && { armatura: s.indossato.armatura.id }), piuArma: s.indossato?.arma?.piu ?? 0, piuArmatura: s.indossato?.armatura?.piu ?? 0 }, ...(s.indossato?.mantello && { coperto: true }), fama: gradoFama(s.fama ?? 0), ...(CANCELLA.approvato && this.inAttesa(chiave)) }; }),
       dispositivi: this.sql<RigaSessione>('SELECT * FROM sessione WHERE scade > ? ORDER BY usata DESC', Date.now()).map((s) => ({ id: s.id, nome: s.nome, creata: s.creata, usata: s.usata, questo: s.impronta === segno })),
       avvisi: this.sql<{ id: number; tipo: string; testo: string; quando: number }>('SELECT * FROM avviso ORDER BY id DESC'), bloccati: this.sql<{ nome: string }>('SELECT nome FROM bloccato').map((b) => b.nome),
     };
@@ -142,6 +144,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
   /** I giorni sono passati: se ne va la scheda, e il registro dice dove sono finiti Aurei e oggetti. Il magazzino è del conto e resta; anche il nome resta di questo conto, così nessuno può farsi passare per lui */
   private togliScaduti() {
     if (!CANCELLA.approvato) return; for (const { chiave } of this.sql<{ chiave: string }>('SELECT chiave FROM cancellato WHERE scade <= ?', Date.now())) this.ctx.storage.transactionSync(() => {
+      const st = this.scheda(chiave)?.salvato.stato; if (st) this.ctx.waitUntil(this.env.COMPAGNIE.getByName('tutto', DOVE).cancellato(st.nome, st.regno).catch((e) => console.error('compagnie', e)));   // se non arriva, ci pensa chi nasce con lo stesso nome
       const a = avere(this.scheda(chiave)); this.sql('INSERT INTO movimento (quando, dove, sessione, aurei, cose, perche) VALUES (?, ?, ?, ?, ?, ?)', Date.now(), chiave, '', -a.aurei, JSON.stringify(differenza(a.cose, new Map())), 'cancellato');
       for (const dove of ['personaggio', 'visto', 'passaggio', 'cancellato']) this.sql(`DELETE FROM ${dove} WHERE chiave = ?`, chiave);
     });
@@ -150,7 +153,8 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
   async ostacolo(segno: string, nome: string): Promise<string | null> {
     const no = this.perche(segno); if (no) return no; const chiave = this.chiaveDi(nome); if (!CANCELLA.approvato || !chiave) return 'richiesta'; if (this.inAttesa(chiave)) return null;
     if (this.sql('SELECT 1 FROM proprietario WHERE chiave = ?', chiave).length) return 'in_gioco';
-    const s = this.scheda(chiave)!, b = s.salvato.stato.bancarella; return s.banco || s.compere?.length || b?.merce.length || b?.incasso ? 'bancarella' : null;   // roba e Aurei ancora fuori dalla sua borsa: prima se li riprende
+    const s = this.scheda(chiave)!, b = s.salvato.stato.bancarella; if (s.banco || s.compere?.length || b?.merce.length || b?.incasso) return 'bancarella';   // roba e Aurei ancora fuori dalla sua borsa: prima se li riprende
+    return s.fondazione || (await this.env.COMPAGNIE.getByName('tutto', DOVE).comanda(s.salvato.stato.nome)) ? 'capitano' : null;   // docs/35.19: gli altri non restano senza
   }
   /** Il codice è già stato controllato. `scade`: fino a quando si può annullare */
   async cancella(segno: string, nome: string): Promise<{ ok: true; scade: number } | { ok: false; motivo: string }> {
@@ -181,7 +185,8 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     this.togliScaduti(); if (CANCELLA.approvato && this.inAttesa(chi.chiave)) return 'cancellato'; if (this.sql('SELECT 1 FROM personaggio WHERE chiave = ?', chi.chiave).length) return null;
     const altri = this.sql<{ scheda: string }>('SELECT scheda FROM personaggio'); if (altri.length >= PERSONAGGI_MASSIMI) return 'troppi_personaggi';
     if (altri.length && (JSON.parse(altri[0]!.scheda) as Scheda).salvato.stato.regno !== chi.regno) return 'altro_regno'; if (!regnoAperto(chi.regno)) return 'regno_chiuso';
-    const indice = this.env.INDICE.getByName(chiaveNome(chi.chiave.split('/')[1]!), DOVE), io = this.ctx.id.name! + '/'; if (await indice.prendi(io + chi.chiave)) return null; if (!CANCELLA.approvato) return 'nome_preso';
+    const suo = chi.chiave.split('/')[1]!, brutto = nomeNo(suo); if (brutto) return brutto;                                     // solo per chi nasce adesso: chi c'è già resta com'è
+    const indice = this.env.INDICE.getByName(chiaveNome(suo), DOVE), io = this.ctx.id.name! + '/'; if (await indice.prendi(io + chi.chiave)) return null; if (!CANCELLA.approvato) return 'nome_preso';
     // il nome di un personaggio mio che ho cancellato: lo riuso anche con un'altra classe
     const di = await indice.chi(), vecchia = di?.startsWith(io) && di.slice(io.length); if (!di || !vecchia || this.sql('SELECT chiave FROM personaggio WHERE chiave = ? UNION SELECT chiave FROM proprietario WHERE chiave = ?', vecchia, vecchia).length) return 'nome_preso';
     await indice.lascia(di); return (await indice.prendi(io + chi.chiave)) ? null : 'nome_preso';
@@ -192,7 +197,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
       const no = chi.impronta === null ? null : this.perchePerGiocare(chi.impronta); if (no) return { ok: false, motivo: no };
       const [prima] = this.sql<{ zona: string; sessione: string; chiave: string }>('SELECT zona, sessione, chiave FROM proprietario');
       const [ultimo] = this.sql<{ zona: string; chiave: string; lasciato: number; cambiato: number }>('SELECT zona, chiave, lasciato, cambiato FROM passaggio');
-      const cambio = ultimo?.chiave === chi.chiave && ultimo.zona !== chi.zona, vietato = await this.vietato(chi); if (vietato) return { ok: false, motivo: vietato };
+      const cripta = istanza(chi.zona.split('/')[0]!), /** entrare nella Cripta e tornare al proprio canale non è un cambio canale: il passaggio resta quello di prima */ cambio = !cripta && ultimo?.chiave === chi.chiave && ultimo.zona !== chi.zona, vietato = await this.vietato(chi); if (vietato) return { ok: false, motivo: vietato };
       const cede = async (perche: 'resta' | 'cambio' | 'altro') => { const r = await this.zona(prima!.zona).cede(this.ctx.id.name!, prima!.sessione, perche); if (r.ok && r.scheda) this.conserva(prima!.chiave, r.scheda, prima!.sessione, prima!.zona, 'cambio'); return r; };
       if (prima && chi.auto && prima.zona !== chi.zona && prima.chiave === chi.chiave) { const r = await cede('resta'); if (!r.ok) return { ok: false, motivo: r.motivo, dove: prima.zona }; }
       if (cambio && Date.now() - ultimo.cambiato < UN_CAMBIO_OGNI_MS) return { ok: false, motivo: 'presto', dove: ultimo.zona };
@@ -200,7 +205,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
       else if (cambio) { const manca = ultimo.lasciato + CAMBIO_MS - Date.now(); if (manca > 0) await new Promise((f) => setTimeout(f, manca)); }   // è uscito da solo: i 3 secondi valgono lo stesso
       if (chi.impronta !== null && this.perche(chi.impronta)) return { ok: false, motivo: 'gettone' };                          // scollegato mentre aspettava
       const scheda = this.scheda(chi.chiave); if (scheda) scheda.salvato.stato.magazzino = this.cose() ?? scheda.salvato.stato.magazzino;
-      if (ultimo?.zona !== chi.zona || ultimo.chiave !== chi.chiave) this.sql('INSERT INTO passaggio VALUES (1, ?, ?, 0, ?) ON CONFLICT(uno) DO UPDATE SET zona = excluded.zona, chiave = excluded.chiave, lasciato = 0, cambiato = excluded.cambiato', chi.zona, chi.chiave, cambio ? Date.now() : 0);
+      if (!cripta && (ultimo?.zona !== chi.zona || ultimo.chiave !== chi.chiave)) this.sql('INSERT INTO passaggio VALUES (1, ?, ?, 0, ?) ON CONFLICT(uno) DO UPDATE SET zona = excluded.zona, chiave = excluded.chiave, lasciato = 0, cambiato = excluded.cambiato', chi.zona, chi.chiave, cambio ? Date.now() : 0);
       this.sql('INSERT INTO proprietario VALUES (1, ?, ?, ?) ON CONFLICT(uno) DO UPDATE SET zona = excluded.zona, sessione = excluded.sessione, chiave = excluded.chiave', chi.zona, chi.sessione, chi.chiave);
       this.sql('DELETE FROM cancellato WHERE chiave = ?', chi.chiave);   // chi gioca non è in attesa di sparire, qualunque cosa sia successa intanto
       this.visto(chi.chiave, chi.zona); return { ok: true, scheda, ...(!scheda && { magazzino: this.cose() }), mutoFino: this.muto(), bloccati: this.sql<{ nome: string }>('SELECT nome FROM bloccato').map((b) => b.nome) };

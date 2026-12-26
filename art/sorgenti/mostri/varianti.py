@@ -80,7 +80,7 @@ class Corpo:
         return lega
     def pelle(s, o, d, m=.8):
         """Come raggio, ma con trama e ossa esatte: serve a rifare un pezzo di pelle con rilievo."""
-        o, d = np.array(o, float), unita(np.array(d, float)); A, e1, e2 = s.T[:, 0], s.T[:, 1] - s.T[:, 0], s.T[:, 2] - s.T[:, 0]; h = np.cross(d, e2); a = (e1 * h).sum(1); a = np.where(np.abs(a) < 1e-12, 1e-12, a); q = o - A; u = (q * h).sum(1) / a; w = np.cross(q, e1); v = (w @ d) / a; t = (w * e2).sum(1) / a; z = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > 0) & (t < m) & ~s.capo
+        o, d = np.array(o, float), unita(np.array(d, float)); A, e1, e2 = s.T[:, 0], s.T[:, 1] - s.T[:, 0], s.T[:, 2] - s.T[:, 0]; h = np.cross(d, e2); a = (e1 * h).sum(1); a = np.where(np.abs(a) < 1e-12, 1e-12, a); q = o - A; u = (q * h).sum(1) / a; w = np.cross(q, e1); v = (w @ d) / a; t = (w * e2).sum(1) / a; z = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > 0) & (t < m) & ~np.asarray(s.capo)
         if not z.any(): return None
         k = np.where(z)[0][t[z].argmin() if s.primo else t[z].argmax()]; f = s.F[k]; b = np.array([1 - u[k] - v[k], u[k], v[k]]); pe = {}
         for i, bi in zip(f, b):
@@ -619,9 +619,17 @@ def _(Z, c):   # Nerina: una sciarpa color prugna annodata dietro la nuca, due c
 def _(Z, c):   # Ramiro Cenere: un mantello grigio cenere, mangiato dal fuoco in fondo, che lo fa riconoscere da lontano
     k = c.osso['collo']      # la sciarpa strappata sopra è nel guardaroba
     p = V(0, k[1] - .02, su_pelle(c, (0, k[1] - .10, k[2]), (0, 0, -1), .4)[0][2] - .060); L = .98; d = unita(V(0, -1, -.10)); n = 5; g = caso(8); fr = g.uniform(0, .16, 40)
-    lega = c.moto('torace', [f'manto{i}' for i in range(n)], [p + d * L * i / n for i in range(n + 1)], raggio=.03, attrito=.93, aria=2.4, rigido=.06, cede=True, stendi=True, trav=[1., 0., 0.], sfere=[('torace', .17), ('dorso', .16), ('lombi', .155), ('bacino', .17), ('femore_s', .11), ('femore_d', .11)])
+    larga = lambda u, v: V((u - .5) * 2 * (.17 + .11 * min(v * 2.2, 1) + .04 * v), -.06 * (2 * u - 1) ** 2 * (1 - v), .055 * (2 * u - 1) ** 2 * (1 - v) ** 2); COL = 5; RI = 7
+    nomi_ = [f'manto{a}{i}' for a in range(COL) for i in range(RI)]      # stoffa vera: un telo di punti calcolato in moto.py; qui cinque file di ossa affiancate lo portano nel gioco
+    if nomi_[0] not in c.ix:
+        rete = [[(p + d * L * j / RI + larga(i / 8, j / RI)).tolist() for j in range(RI + 1)] for i in range(9)]; colonne = [0, 2, 4, 6, 8]
+        for k_, o_ in enumerate(nomi_): c.ix[o_] = len(c.ossa) + len(c.nuove); c.nuove.append(o_); c.osso[o_] = np.array(rete[colonne[k_ // RI]][k_ % RI])
+        c.gruppi.append(dict(tipo='stoffa', padre='torace', ossa=nomi_, punti=rete[0], rete=rete, colonne=colonne, capsule=[('bacino', 'lombi', .165, True), ('lombi', 'torace', .160, True), ('torace', 'collo', .125, True), (('torace', (-.150, 1.41, -.012)), ('torace', (.150, 1.41, -.012)), .118, True), (('bacino', (.150, .98, -.055)), ('bacino', (.150, .92, -.055)), .088, True)] + [x for l in ('_s', '_d') for x in (('femore' + l, 'tibia' + l, .112, True), ('tibia' + l, 'piede' + l, .085, True), ('omero' + l, 'avambraccio' + l, .070, False), ('avambraccio' + l, 'mano' + l, .055, False))]))
+    def lega(P):      # ogni punto del disegno sta fra due file e fra due tratti
+        n_ = len(P); nu, nv = q(17, 10, 6), q(14, 9, 6); u, v = np.tile(np.linspace(0, 1, nu), nv) * (COL - 1), np.repeat(np.linspace(0, 1, nv), nu) * RI; assert n_ == nu * nv
+        a = np.minimum(u.astype(int), COL - 2); fu = gradino(0, 1, u - a) * .5 + (u - a) * .5; i = np.minimum(v.astype(int), RI - 1); f = v - i; o = np.clip(np.where(f < .5, i - 1, i + 1), 0, RI - 1); h = np.where(o == i, 0, np.abs(f - .5)); J = np.stack([c.ix[nomi_[0]] + x for x in (a * RI + i, a * RI + o, (a + 1) * RI + i, (a + 1) * RI + o)], 1); return J, np.stack([(1 - fu) * (1 - h), (1 - fu) * h, fu * (1 - h), fu * h], 1)
     nu_ = q(17, 10, 6); strappo = np.where(np.arange(nu_) % 2, g.uniform(.10, .26, nu_), g.uniform(0, .07, nu_)); strappo[[0, -1]] = .12      # l'orlo bruciato finisce a punte, non a gradini
-    def pt(u, v): x = (u - .5) * 2; w = .17 + .11 * min(v * 2.2, 1) + .04 * v; return p + d * L * v * (1 - strappo[int(round(u * (len(strappo) - 1)))] * gradino(.55, 1, v)) + V(x * w, -.06 * x * x * (1 - v), .055 * x * x * (1 - v) ** 2 - .026 * np.sin(x * 7.5 + v * 1.5) * (.2 + v))
+    def pt(u, v): x = (u - .5) * 2; w = .17 + .11 * min(v * 2.2, 1) + .04 * v; return p + d * L * v * (1 - strappo[int(round(u * (len(strappo) - 1)))] * gradino(.55, 1, v)) + V(x * w, -.06 * x * x * (1 - v), .055 * x * x * (1 - v) ** 2 - .030 * np.sin(x * 9.8 + v * 1.2 + .5) * (.35 + .9 * v))
     def tin(u, v): x = v + .10 * np.sin(u * 19); s = gradino(.74, .93, x); return lin((.46, .435, .41)) * 1.1 * (1 - .92 * s) * (.62 + .72 * RUM.nuvole(V(u * 7, v * 11, 2)[None], 4)[0])
     telo(Z, pt, nu_, q(14, 9, 6), tin, None, lega, fitto=.02, pulita=True)
 @pezzo('predone', 'acc_spadone')
@@ -629,7 +637,7 @@ def _(Z, c):   # lo spadone di Varro: largo, sbeccato, con l'anello
     o = impugna(c, 'arma', 'arma_v', 1.16); elsa(Z, o, 'arma_v', .095, 'ferro', sotto=-.20, sopra=.085); L_ = [(.090, 0, .036), (.13, 0, .050), (.38, .003, .054), (.63, .006, .058), (.88, .009, .062), (1.02, .011, .064), (1.10, .024, .046), (1.16, .046, .003)]; lama_(Z, L_, .0165, 'arma_v', o, taglio=.62, tono=.80, segni=[(.14, .92, -.16, -.16, .0050, (.13, .14, .16))] + ([(.24, .33, .10, .38, .0011, (.95, 1., 1.06)), (.42, .47, -.62, -.40, .0010, (.85, .90, .96)), (.55, .68, .30, .08, .0012, (.95, 1., 1.06)), (.74, .78, -.70, -.44, .0010, (.85, .90, .96)), (.80, .90, .42, .20, .0010, (.90, .95, 1.))] if LIV == 0 else []) if LIV < 2 else ())      # acciaio pieno: dorso spesso, faccia scura, fascia arrotata chiara e dritta
     tubo(Z, 'metallo', [o - SU * .245 + V(0, np.cos(a), np.sin(a)) * .030 for a in np.linspace(0, 6.28, q(12, 8, 6), endpoint=False)], .006, q(5, 4, 3), 'ferro', (.9, .9, .9), 5, 'arma_v', True)
 @pezzo('predone', 'acc_sciabola')
-def _(Z, c): o = impugna(c, 'arma', 'arma_s', .86); elsa(Z, o, 'arma_s', .058, 'bronzo'); x = np.linspace(0, 1, 11); ferro(Z, [(.085 + .77 * t, -.055 * np.sin(np.pi * t * .5) ** 2 * 1.6 + .02 * t, .0165 + .013 * np.sin(np.pi * min(t * 1.15, 1)) if t < .97 else .001) for t in x], .0060, 'ferro', 'arma_s', o, (1.1, 1.08, 1.05)); telo(Z, lambda u, v: o - SU * (.125 + .17 * v) + AV * (u - .5) * .045 * (1 - .4 * v) + LA * .012 * np.sin(v * 5), 3, q(5, 3, 2), lambda u, v: lin((.62, .14, .11)) * 1.3, None, 'arma_s')
+def _(Z, c): o = impugna(c, 'arma', 'arma_s', .86); elsa(Z, o, 'arma_s', .058, 'bronzo'); x = np.linspace(0, 1, 11); lama_(Z, [(.085 + .77 * t, -.055 * np.sin(np.pi * t * .5) ** 2 * 1.6 + .02 * t, .0185 + .013 * np.sin(np.pi * min(t * 1.15, 1)) if t < .97 else .001) for t in x], .0150, 'arma_s', o, taglio=.45, tono=1., segni=[(.13, .60, -.30, -.36, .0030, (.20, .21, .23))] if LIV == 0 else ()); telo(Z, lambda u, v: o - SU * (.125 + .17 * v) + AV * (u - .5) * .045 * (1 - .4 * v) + LA * .012 * np.sin(v * 5), 3, q(5, 3, 2), lambda u, v: lin((.62, .14, .11)) * 1.3, None, 'arma_s')
 @pezzo('predone', 'acc_lama_brace')
 def _(Z, c):   # la lama di Ramiro: ferro nero uscito dalla forgia della Gola, crepe ancora accese
     o = impugna(c, 'arma', 'arma_b', 1.06); elsa(Z, o, 'arma_b', .080, 'bronzo', sotto=-.17, sopra=.085); ferro(Z, [(.095, 0, .026), (.16, 0, .040), (.45, 0, .038), (.72, 0, .046), (.90, 0, .042), (1.06, 0, .001)], .0085, 'ferro', 'arma_b', o, (.32, .29, .28), filo=2.); g = caso(7)
@@ -747,12 +755,12 @@ def _(Z, c):
     g = caso(2); 
     for i in range(q(7, 4, 0)): p = PALMO + d * g.uniform(.70, .90) + w * g.uniform(-.07, .07) + np.cross(d, w) * .012; sasso(Z, p, np.cross(d, w), d, (.030, .016, .026), 80 + i, 0, 0, (.62, .50, .38), ancora='arma_p')   # terra attaccata
 @pezzo('scheletro', 'acc_lancia')
-def _(Z, c):
-    c.moto('mano_d', ['arma_l'], [PALMO, PALMO + PUNTA * 1.5], raggio=.03, attrito=.97, rigido=1., cede=True)
-    asta(Z, -.95, 1.16, .0150, 'legno', (.80, .62, .52), 'arma_l', n=11, storto=.004); lama(Z, [(1.10, .017), (1.17, .020), (1.205, .062), (1.25, .050), (1.42, .030), (1.55, .003)], .0095, 'bronzo', 'metallo', 'arma_l'); lama(Z, [(1.165, .100), (1.190, .104), (1.205, .040)], .007, 'bronzo', 'metallo', 'arma_l')
-    tubo(Z, 'opaco', [PALMO + PUNTA * x for x in (1.00, 1.03, 1.12, 1.14)], [.018, .023, .023, .019], q(8, 5, 4), 'corda', (.70, .26, .18), 22, 'arma_l'); lama(Z, [(-.95, .014), (-1.0, .012), (-1.06, .002)], .010, 'bronzo', 'metallo', 'arma_l')
+def _(Z, c):   # impugnata un palmo piu' avanti del mezzo: l'Ossuto sta curvo e la punta non deve entrare in terra
+    c.moto('mano_d', ['arma_l'], [PALMO, PALMO + PUNTA * 1.3], raggio=.03, attrito=.97, rigido=1., cede=True)
+    asta(Z, -1.15, .96, .0150, 'legno', (.80, .62, .52), 'arma_l', n=11, storto=.004); lama(Z, [(.90, .017), (.97, .020), (1.005, .062), (1.05, .050), (1.22, .030), (1.35, .003)], .0095, 'bronzo', 'metallo', 'arma_l'); lama(Z, [(.965, .100), (.990, .104), (1.005, .040)], .007, 'bronzo', 'metallo', 'arma_l')
+    tubo(Z, 'opaco', [PALMO + PUNTA * x for x in (.80, .83, .92, .94)], [.018, .023, .023, .019], q(8, 5, 4), 'corda', (.70, .26, .18), 22, 'arma_l'); lama(Z, [(-1.15, .014), (-1.2, .012), (-1.26, .002)], .010, 'bronzo', 'metallo', 'arma_l')
     g = caso(6)
-    for i in range(q(9, 5, 3)): a = i * 2 * np.pi / q(9, 5, 3); u = V(1, 0, 0); v = np.cross(PUNTA, u); r = u * np.cos(a) + v * np.sin(a); b = PALMO + PUNTA * 1.06 + r * .020; L = g.uniform(.13, .20); telo(Z, lambda s_, t: b + r * .035 * np.sin(t * 2.6) + V(0, -L * t, 0) - PUNTA * .06 * t + np.cross(r, V(0, 1, 0)) * (s_ - .5) * .022 * (1 - .5 * t), 2, q(4, 3, 2), lambda s_, t: lin((.60, .11, .08)) * (.7 + .6 * t) * 1.3, None, 'arma_l')
+    for i in range(q(9, 5, 3)): a = i * 2 * np.pi / q(9, 5, 3); u = V(1, 0, 0); v = np.cross(PUNTA, u); r = u * np.cos(a) + v * np.sin(a); b = PALMO + PUNTA * .86 + r * .020; L = g.uniform(.13, .20); telo(Z, lambda s_, t: b + r * .035 * np.sin(t * 2.6) + V(0, -L * t, 0) - PUNTA * .06 * t + np.cross(r, V(0, 1, 0)) * (s_ - .5) * .022 * (1 - .5 * t), 2, q(4, 3, 2), lambda s_, t: lin((.60, .11, .08)) * (.7 + .6 * t) * 1.3, None, 'arma_l')
 @pezzo('scheletro', 'acc_corna')
 def _(Z, c):   # calotta di cervo: i cacciatori dei Tumuli tirano da sotto le corna
     b = c.osso['testa']; X = [];
@@ -803,7 +811,7 @@ def imbraco(Z, c, b):
     c.primo = True
 @pezzo('scheletro', 'acc_campana')
 def _(Z, c):   # una campana di bronzo appesa a un palo storto legato alla schiena, e il battaglio in mano
-    b = V(.10, 1.02, -.21); T = curva([b, b + V(.02, .35, -.02), b + V(.04, .72, -.03), b + V(.14, .96, -.01), b + V(.33, 1.06, .02), b + V(.50, 1.00, .05)], q(14, 8, 5)); g = caso(3); c.moto('torace', ['palo'], [b, T[-1]], raggio=.03, attrito=.985, rigido=1., cede=True, stendi=True, trav=(1, 0, 0)); c.moto('palo', ['campana'], [T[-1] + V(-.035, .03, -.012), T[-1] + V(-.035, -.36, -.012)], raggio=.19, attrito=.996, aria=.9, sfere=[('testa', .12), ('clavicola_s', .05)]); c.moto('mano_d', ['arma_m'], [PALMO, PALMO + PUNTA * .72], raggio=.06, attrito=.97, rigido=1., cede=True)
+    b = V(.10, 1.02, -.21); T = curva([b, b + V(.02, .34, -.11), b + V(.05, .70, -.24), b + V(.16, .93, -.31), b + V(.36, 1.03, -.31), b + V(.54, .98, -.27)], q(14, 8, 5)); g = caso(3); c.moto('torace', ['palo'], [b, T[-1]], raggio=.03, attrito=.985, rigido=1., cede=True, stendi=True, trav=(1, 0, 0)); c.moto('palo', ['campana'], [T[-1] + V(-.035, .03, -.012), T[-1] + V(-.035, -.36, -.012)], raggio=.19, attrito=.972, aria=.6, cono=.62, sfere=[('testa', .12), ('clavicola_s', .05)]); c.moto('mano_d', ['arma_m'], [PALMO, PALMO + PUNTA * .72], raggio=.06, attrito=.97, rigido=1., cede=True)
     tubo(Z, 'opaco', T, np.linspace(.034, .021, len(T)), q(9, 6, 4), 'legno', (.72, .60, .50), 2, 'palo', seme=8)
     imbraco(Z, c, b)
     for h in ((2, 5) if LIV == 0 else (1,) if LIV == 1 else ()): p = T[h]; tubo(Z, 'opaco', [p + V(np.sin(a) * .044, .010 * np.sin(2 * a), np.cos(a) * .044) for a in np.linspace(0, 2 * np.pi, 9)], .013, 5, 'corda', (.7, .6, .46), 12, 'torace')

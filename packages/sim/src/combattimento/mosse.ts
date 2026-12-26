@@ -342,7 +342,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     }
   }
 
-  const compagni = (e: Entita, raggio: number) => (m.s.gruppo.membri?.(e) ?? [e]).filter((x) => x !== e && !x.morto && m.entita.has(x.id) && distanza(e, x) <= raggio);
+  const compagni = (e: Entita, raggio: number) => (m.s.gruppo.membri?.(e) ?? [e]).filter((x) => x !== e && !x.morto && x.squadra === e.squadra && m.entita.has(x.id) && distanza(e, x) <= raggio);
   function potenzia(e: Entita, L: Lancio) {
     const { a } = L, bonus = (quota: number) => Object.fromEntries(a.bonus.map((b) => [b.stat, valoreDi(b.valori, L.livello, L.grado) * quota]));
     if (a.extra.costoVita) { e.vita = Math.max(1, e.vita - e.vitaMax * a.extra.costoVita); e.g!.stato.vita = Math.ceil(e.vita); m.sporca(e, 'vita'); }

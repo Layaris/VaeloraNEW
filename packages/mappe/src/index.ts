@@ -7,7 +7,6 @@ import { casoDi, liscio, lungo, mescola, rumore } from './rumore.ts';
 import { CAMPO, POSE_TERRE } from './luoghi.ts';
 import { naturaTerre, storto } from './natura-terre.ts';
 import { creaLetto, creaSalti } from './ruscello.ts';
-import { ID_CRIPTA, mappaCripta } from './cripta.ts';
 export * from './disposizione.ts';
 export { rumore } from './rumore.ts';
 export * from './ora.ts';
@@ -15,6 +14,11 @@ export * from './cripta.ts';
 export { CRIPTA, dalLago, dalSentiero, fuoriConca, LAGO, LATO_VICINO, SENTIERI, sentiero, TUMULI, ZONE, zonaDi, type IdZona, type Zona } from './terre.ts';
 export { POSE_TERRE } from './luoghi.ts';
 export { creaVicini } from './vicini.ts';
+import { criptaChiusa, MAPPA_CRIPTA } from './cripta.ts';
+export * as cripta from './cripta.ts';
+import { MAPPA_TORRI, mappaTorri } from './torri.ts';
+export * as torri from './torri.ts';
+export { MAPPA_TORRI } from './torri.ts';
 export { QUIETO, type Salto } from './ruscello.ts';
 
 
@@ -291,11 +295,13 @@ export const PERSONE_BORGO: PersonaBorgo[] = [...PNG_LUMERIA.map((p) => ({ ...p,
 /** Il corpo di una persona: l'eroe ci gira attorno, non ci passa dentro. */
 export const CORPO_PERSONA = 0.32;
 
-/** Se in questa mappa si entra liberamente dalla rete. La Cripta non c'è: ci si entra solo da un'istanza (chi, quando e con che livello lo decidono le regole), ma `caricaMappa` la conosce. */
-export const esisteMappa = (id: string) => id === lumeria.id;
+/** Se questa mappa esiste, senza farne nascere gli ostacoli: chi smista i collegamenti chiede solo questo. */
+/** mappe che nascono una volta per ogni gruppo (o per ogni guerra) che entra, e poi spariscono */ export const istanza = (id: string) => id === MAPPA_CRIPTA || id === MAPPA_TORRI;
+export const esisteMappa = (id: string) => id === lumeria.id || istanza(id);
 export function caricaMappa(id: string): MappaSim {
-  if (id === ID_CRIPTA) return mappaCripta();
   if (!esisteMappa(id)) throw new Error('mappa sconosciuta: ' + id);
+  if (id === MAPPA_CRIPTA) return criptaChiusa();
+  if (id === MAPPA_TORRI) return mappaTorri();
   return { ...lumeria, zone: ZONE, png: PNG_LUMERIA, altezza: altezzaLumeria, ostacoli: ostacoliValle(), principianti: PRATI };
 }
 export const DATI_LUMERIA = lumeria;

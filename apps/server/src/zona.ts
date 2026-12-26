@@ -7,7 +7,7 @@
 // l'oggetto dorme e non costa più niente. (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle)
 import { DurableObject, type FiloServer, type StatoOggetto } from 'cloudflare:workers';
 import { BATTITO, CHIUSURA, VERSIONE_RETE } from '@vaelora/sim/src/codifica/index.ts';
-import { DOVE, type Ambiente, type Banco, type EsitoSussurro, type Ordine, type Perche, type RigaAltrove } from './ambiente.ts';
+import { DOVE, type Ambiente, type Banco, type EsitoSussurro, type NotiziaCompagnia, type Ordine, type Perche, type RigaAltrove } from './ambiente.ts';
 import type { CosaMostrata } from '@vaelora/protocol';
 import { creaStanza, type Diario, type Filo, type Scritta, type Stanza } from './stanza.ts';
 
@@ -22,7 +22,7 @@ export class Zona extends DurableObject<Ambiente> {
   /** Il nome dell'oggetto è "mappa/canale". */
   private apri(): Stanza {
     const nome = this.ctx.id.name ?? 'valle_lumeria/1';
-    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, mercato: () => this.env.MERCATO.getByName('tutto', DOVE), prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`) }));
+    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, mercato: () => this.env.MERCATO.getByName('tutto', DOVE), compagnie: () => this.env.COMPAGNIE.getByName('tutto', DOVE), prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`), finita: () => this.butta() }));
   }
   /** in SQLite, dentro alla zona: le scritture diventano vere prima che partano i messaggi verso chi gioca */
   private diario(): Diario {
@@ -32,9 +32,14 @@ export class Zona extends DurableObject<Ambiente> {
     return { leggi, fogli: (g) => sql.exec<{ chiave: string; testo: string }>('SELECT chiave, testo FROM foglio WHERE genere = ?', g).toArray(), foglio: (g, k) => sql.exec<{ testo: string }>('SELECT testo FROM foglio WHERE genere = ? AND chiave = ?', g, k).toArray()[0]?.testo ?? null,
       scrivi: (l, fogli = []) => this.ctx.storage.transactionSync(() => { for (const f of fogli) if (f.testo === null) sql.exec('DELETE FROM foglio WHERE genere = ? AND chiave = ?', f.genere, f.chiave); else sql.exec('INSERT OR REPLACE INTO foglio VALUES (?, ?, ?)', f.genere, f.chiave, f.testo); for (const s of l) sql.exec('INSERT INTO diario (conto, sessione, chiave, testo, numero, perche) VALUES (?, ?, ?, ?, ?, ?)', s.conto, s.sessione, s.chiave, s.testo, s.numero, s.perche); }), togli: (sessione, finoA) => { sql.exec('DELETE FROM diario WHERE sessione = ? AND numero <= ?', sessione, finoA); } };
   }
+  /** una Cripta finita non lascia niente: il suo database si cancella intero. Prima si guarda che sia davvero vuoto */
+  private butta() {
+    const sql = this.ctx.storage.sql; if (sql.exec('SELECT 1 FROM diario LIMIT 1').toArray().length || sql.exec('SELECT 1 FROM foglio LIMIT 1').toArray().length || this.ctx.getWebSockets().some((w) => w.readyState === 1)) return;
+    this.stanza = null; this.ctx.waitUntil(this.ctx.storage.deleteAll().catch((e) => console.error('cripta', e)));
+  }
   private filo(ws: WebSocket): Filo {
     let f = this.fili.get(ws);
-    if (!f) this.fili.set(ws, (f = { manda: (b) => ws.send(b), chiudi: (codice, motivo) => { try { ws.close(codice, motivo); } catch { /* già chiuso */ } } }));
+    if (!f) this.fili.set(ws, (f = { manda: (b) => ws.send(b), sentito: () => this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0, chiudi: (codice, motivo) => { try { ws.close(codice, motivo); } catch { /* già chiuso */ } } }));
     return f;
   }
   async fetch(r: Request): Promise<Response> {
@@ -64,7 +69,9 @@ export class Zona extends DurableObject<Ambiente> {
   // Chi arriva da un'altra zona non accende questa: se è spenta non c'è nessuno da avvisare.
   async amicoAltrove(r: RigaAltrove, dentro: boolean, a: string[]) { return this.stanza?.altrove?.amicoAltrove(r, dentro, a) ?? []; }
   async amicoTolto(a: string, da: string) { this.stanza?.altrove?.amicoTolto(a, da); }
-  async sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata): Promise<EsitoSussurro> { return this.stanza?.altrove?.sussurro(da, a, testo, mostra) ?? { ok: false, motivo: 'sociale.non_qui' }; }
+  async sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata, compagnia?: number): Promise<EsitoSussurro> { return this.stanza?.altrove?.sussurro(da, a, testo, mostra, compagnia) ?? { ok: false, motivo: 'sociale.non_qui' }; }
+  async compagnia(l: NotiziaCompagnia[]) { await this.stanza?.compagnia(l); }
+  async compagniaAccetta(a: string, da: string) { return (await this.stanza?.compagniaAccetta(a, da)) ?? false; }
   // La bancarella vive nel database della zona: queste rispondono anche a mondo spento, senza accenderlo.
   async banco(nome: string, id: string) { return this.apri().banchi.banco(nome, id); }
   async bancoAltrove(b: Banco) { this.stanza?.banchi.arriva(b); }

@@ -132,4 +132,23 @@ describe('ruoli e Comando', () => {
   it('il capo caduto dalla linea torna capo entro 2 minuti, dopo no', () => {
     for (const [attesa, torna] of [[60, true], [150, false]] as const) { const b = banco(), l = gruppo(b, [8, 8, 8]); const salvato = b.sim.esci(l[0]!.id)!; expect(b.m.s.gruppo.stato(l[1]!)!.capo).toBe(l[1]!.id); b.avanza(attesa); const id = b.sim.entra({ t: 'entra', nome: 'G0', classe: 'guerriero', corpo: 'm', regno: 'solenne' }, salvato); expect(b.m.s.gruppo.stato(l[1]!)!.capo).toBe(torna ? id : l[1]!.id); expect(b.m.s.gruppo.membri(l[1]!).length).toBe(3); }
   });
+
+  // tools/b/prova-carico.mjs: dopo che il server cadeva i gruppi sparivano, perché stavano solo in memoria
+  describe('la zona cade e riparte da capo', () => {
+    const nuova = () => { const b = banco(); return { b, torna: (s: ReturnType<Banco['sim']['salva']>, nome: string) => b.m.giocatori.get(b.sim.entra({ t: 'entra', nome, classe: 'guerriero', corpo: 'm', regno: 'solenne' }, structuredClone(s)!))! }; }, sicuri = (b: Banco, l: Entita[]) => l.map((g) => JSON.parse(JSON.stringify(b.sim.salva(g.id))));
+    it('chi rientra ritrova gli stessi compagni, lo stesso capo, il modo di dividere e i minuti insieme', () => {
+      const p = banco(), l = gruppo(p, [8, 8, 8, 8]), solo = p.giocatore(9, 0, 8, 'Solo'); cmd(p, l[0]!, 'modo', { modo: 'livello' }); for (const g of l) g.g!.gruppo.insieme = 16 * 60; const s = sicuri(p, [...l, solo]), { b, torna } = nuova(), g = b.m.s.gruppo;
+      const c = torna(s[2], 'G2'), estraneo = torna(s[4], 'Solo'); b.avanza(3); expect(g.stato(c)).toBeNull();                                      // il primo aspetta senza vedere un gruppo di uno
+      const d = torna(s[3], 'G3'); expect(g.membri(c)).toHaveLength(2); b.avanza(5); const a = torna(s[0], 'G0'); expect(g.stato(d)!.capo).toBe(a.id); const e = torna(s[1], 'G1'); b.avanza(2);
+      expect(new Set(g.membri(e))).toEqual(new Set([a, c, d, e])); expect(g.stato(e)).toMatchObject({ capo: a.id, modo: 'livello', affiatamento: 0.05 }); expect(g.stesso(a, estraneo)).toBe(false);
+      const due = sicuri(b, [a, c, d, e]), z = nuova(), q = [3, 1, 0, 2].map((i) => z.torna(due[i], ['G0', 'G2', 'G3', 'G1'][i]!)); expect(z.b.m.s.gruppo.membri(q[0]!)).toHaveLength(4);        // e se cade due volte di fila
+    });
+    it('dopo dieci minuti no; chi era uscito dal gruppo no; chi aspetta può entrare in un altro', () => {
+      const p = banco(), l = gruppo(p, [8, 8, 8]), prima = sicuri(p, l); cmd(p, l[2]!, 'esci'); const dopo = sicuri(p, l);
+      const v = nuova(); const [a, c, u] = dopo.map((s, i) => v.torna(s, 'G' + i)); expect(v.b.m.s.gruppo.stesso(a!, c!)).toBe(true); expect(v.b.m.s.gruppo.stato(u!)).toBeNull(); expect(v.b.m.s.gruppo.membri(a!)).toHaveLength(2);
+      const t = nuova(); for (const s of prima) s.extra.compagniDa -= DATI.gruppo.rientro.minuti * 60 + 1; const tardi = prima.map((s, i) => t.torna(s, 'G' + i)); expect(t.b.m.s.gruppo.stesso(tardi[0]!, tardi[1]!)).toBe(false);
+      const w = nuova(), x = w.torna(dopo[0], 'G0'), nuovo = w.b.giocatore(1, 0, 8, 'Nuovo'); cmd(w.b, nuovo, 'invita', { chi: x.id }); cmd(w.b, x, 'accetta', { chi: nuovo.id }); expect(w.b.m.s.gruppo.membri(x)).toHaveLength(2); const y = w.torna(dopo[1], 'G1'); expect(w.b.m.s.gruppo.stesso(x, y)).toBe(false);
+      const z = nuova(), rotto = structuredClone(dopo[0]); rotto.extra.compagni = { chiavi: 'no' }; expect(z.b.m.s.gruppo.stato(z.torna(rotto, 'G0'))).toBeNull();
+    });
+  });
 });

@@ -1,0 +1,43 @@
+{
+ "_nota": "Le parole che il server copre con asterischi nei testi dei giocatori e rifiuta nei nomi (packages/shared/src/parole.ts). dentro: vale anche in mezzo a una parola. inizio: vale all'inizio di una parola. intere: solo la parola intera. frasi: parole di fila. soloNomi: rifiutate nei nomi, permesse in chat. innocue: parole buone che ne contengono una cattiva (con * in fondo: tutte quelle che cominciano così). pezzi: parole corte di tutti i giorni, che non contano come pezzi di una parola spezzata con gli spazi. simili: segni che si leggono come una lettera.",
+ "dentro": ["cazz", "kazz", "fancul", "fankul", "leccacul", "leccakul", "stronz", "strunz", "puttan", "sborr", "rottinkul", "succhiamel", "motherfuck", "fuck", "phuck", "asshol", "arsehol", "biatch", "dickhead", "cocksuck", "nigger", "nigga", "pedofil", "pedophil", "paedophil", "blowjob", "handjob", "bullshit", "horseshit", "dipshit", "batshit", "apeshit"],
+ "inizio": ["coglion", "koglion", "rincoglion", "scoglion", "cojon", "mignott", "bagasci", "baldracc", "troion", "frocio", "frocia", "froci", "frocett", "ricchion", "rikkion", "recchion", "culatton", "pompin", "bocchinar", "bucchin", "segaiol", "terron", "negracc", "mongoloid", "stupr", "shit", "faggot", "rapist", "retarded", "jizz", "cumshot", "cumslut", "whore", "merd", "smerd", "bitch", "sonofabitch", "minchi", "minki", "inculat", "incular", "inculand", "inculo", "inculi", "inkul"],
+ "intere": ["culo", "culi", "culone", "culona", "culoni", "kulo", "kuloni", "cvlo", "figa", "fighe", "fica", "fika", "troia", "troie", "zoccola", "zoccole", "bocchino", "bocchini", "scopami", "scoparti", "scoparmi", "scopata", "negro", "negra", "negri", "negre", "suca", "sucamelo", "suka", "sukami", "battona", "suicidati", "fuk", "fuks", "fukin", "fuking", "fck", "fcking", "fuq", "cunt", "cunts", "pussy", "pussies", "fag", "fags", "retard", "retards", "kike", "kikes", "spic", "spics", "chink", "chinks", "gook", "gooks", "paki", "pakis", "twat", "twats", "dildo", "dildos", "raping", "kys", "wank", "wanker", "wankers", "wanking", "slut", "sluts", "slutty"],
+ "frasi": ["porco dio", "dio porco", "orco dio", "dio orco", "porco iddio", "porcaccio dio", "porco ddio", "dio cane", "dio can", "dio boia", "dio bestia", "dio ladro", "dio maiale", "dio infame", "dio bastardo", "dio schifoso", "dio lurido", "dio serpente", "dio cinghiale", "porca madonna", "madonna porca", "madonna ladra", "madonna maiala", "madonna bastarda", "porco gesu", "gesu porco", "porco cristo", "cristo porco", "cristo cane", "mannaggia dio", "mannaggia la madonna", "mannaggia cristo", "my dick", "your dick", "suck dick", "big dick", "kill yourself", "kill urself", "heil hitler", "sieg heil", "dick head"],
+ "soloNomi": {
+  "dentro": ["hitler", "mussolini", "himmler", "goebbels", "porno", "masturb", "hentai", "nazis", "auschwitz", "binladen"],
+  "inizio": ["bastard", "orgasm", "eiacul", "scopator"],
+  "intere": ["nazi", "nazis", "duce", "stalin", "kkk", "ass", "arse", "dicks", "cock", "cocks", "cum", "sex", "sesso", "porn", "anal", "anale", "anali", "anus", "penis", "pene", "vagina", "tits", "boobs", "tette", "milf", "pedo", "pedos", "paedo", "bdsm", "orgia", "orgie", "gangbang", "cocaina"]
+ },
+ "innocue": ["cazzuol*", "cazzott*", "scazzott*", "cazzaniga", "cazzago", "cazzola", "cazzulani", "stronzio", "puttanesca", "puttaneska", "snigger*", "shitake*", "shitara", "shitao", "chink in", "cavallo di troia", "cavalli di troia", "guerra di troia", "mura di troia", "citta di troia", "caduta di troia", "assedio di troia", "elena di troia", "merdjan", "smerdis", "toni negri", "pola negri", "merdeka", "spic and span", "ada negri", "biancazzurr*", "biscazzier*", "incazzott*", "cazzano", "moscazzano", "truccazzano", "annal*", "penne*", "rapping", "whittl*", "niggard*", "shiitake*", "shitzu*", "shittah*", "shittim*"],
+ "pezzi": ["in", "chi", "che", "cha", "min", "put", "tan", "tana", "inc", "blow", "hand", "job", "jobs", "cog", "jon", "bag", "ascii", "hit", "hits", "who", "re", "res", "bit", "fig", "he", "parti", "su", "ca", "uk", "king", "ag", "go", "ok", "ping", "pen", "is", "an", "al", "us", "as", "or", "so", "on", "one", "sex"],
+ "simili": {
+  "a": "@4αаɑᴀλΛΔ∂ª",
+  "b": "8ßвьʙƀɓ",
+  "c": "сϲᴄ¢©ƈ",
+  "d": "ԁɗđᴅð",
+  "e": "3еєεэ€ᴇəɛ℮",
+  "f": "ƒғꜰ",
+  "g": "9ɡɢǥ6",
+  "h": "һнʜħΗ",
+  "i": "іιıɪї",
+  "j": "јʝᴊ",
+  "k": "кκᴋƙ",
+  "l": "ӏłʟƚ",
+  "m": "мᴍΜ",
+  "n": "пηɴŋΝ",
+  "o": "0оοσøᴏөθ°",
+  "p": "рρᴘþ",
+  "q": "ԛ",
+  "r": "гяʀɾ",
+  "s": "5$ѕꜱʂš",
+  "t": "7тτᴛŧ",
+  "u": "υцᴜսμµ",
+  "v": "νѵᴠ",
+  "w": "ԝωшᴡ",
+  "x": "хχ×",
+  "y": "уγʏў",
+  "z": "2ᴢƶʐ"
+ },
+ "iOppureL": "1!|¡"
+}

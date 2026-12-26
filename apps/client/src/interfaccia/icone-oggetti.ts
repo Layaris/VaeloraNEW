@@ -143,7 +143,7 @@ function armatura(x: C2, s: Serie, tipo: 'corazza' | 'tenuta' | 'giaco' | 'veste
 const mischiaM = (m: Materia, c: string, t: number): Materia => M(mischia(m.chiaro, c, t), mischia(m.medio, c, t), mischia(m.scuro, c, t));
 
 /** se l'immagine manca o non arriva: il nostro disegno più vicino */
-const RIPIEGO: Record<string, string> = { anello_del_giuramento: 'anello', sale_dell_espiazione: 'sale', mantello_del_viandante_senza_nome: 'mantello', incenso: 'polvere', lacrima: 'infuso', artiglio: 'zanna', corno: 'zanna', ingranaggio: 'fibbia', pelo: 'zanna', linfa: 'cuore', scoria: 'polvere', cera: 'sigillo', pietra: 'cuore', pergamena_del_ritorno: 'pergamena', pergamena_del_rinnovo: 'pergamena', pergamena_dell_incisione: 'pergamena' };
+const RIPIEGO: Record<string, string> = { anello_del_giuramento: 'anello', sigillo_della_cripta: 'sigillo', sale_dell_espiazione: 'sale', mantello_del_viandante_senza_nome: 'mantello', incenso: 'polvere', lacrima: 'infuso', artiglio: 'zanna', corno: 'zanna', ingranaggio: 'fibbia', pelo: 'zanna', linfa: 'cuore', scoria: 'polvere', cera: 'sigillo', pietra: 'cuore', pergamena_del_ritorno: 'pergamena', pergamena_del_rinnovo: 'pergamena', pergamena_dell_incisione: 'pergamena' };
 /** Gli Echi (frammenti da incastonare): un cristallo solo, del colore di quello che danno, chiuso in una ghiera di bronzo con due onde d'eco. Così non si confondono con la Scheggia Mistica, che è un grappolo azzurro. */
 const ECHI: Record<string, string> = { furia: '#f0281c', punta: '#ff8f1f', cacciatore: '#86e02c', rivale: '#ff3fa0', lampo: '#ffe93a', quercia: '#2fae5c', fiume: '#2f7dff', muro: '#c98a4e', passo: '#28e0c8', specchio: '#e4dcff' };
 function eco(x: C2, im: ImageBitmap | null, tinta: string) {
@@ -159,17 +159,17 @@ export const formeOggetti = () => Object.keys(FORME);
 const fatte = new Map<string, Tela>();
 /** Vetro, cristallo e fuoco: niente setole sopra. */
 const VETRI = new Set(['pozione_vita', 'pozione_mana', 'tonico', 'tonico_vita', 'tonico_mana', 'infuso', 'scheggia', 'cuore']);
-/** Il nome dell'immagine in indice.json per una forma: 'pesce:carpa_dorata' usa l'immagine 'carpa_dorata'. */
-export const nomeFigura = (forma: string) => forma.split(':').at(-1)!;
+/** Il nome dell'immagine in indice.json per una forma: 'pesce:carpa_dorata' usa l'immagine 'carpa_dorata', 'spada@cripta' la 'spada_cripta'. */
+export const nomeFigura = (forma: string) => forma.split(':').at(-1)!.replace('@', '_');
 /** forma: chiave di FORME; livello: quello della serie; piu: +0..+9 (dal 7 l'oggetto si accende, dati/potenziamento.json) */
 /** sugli schermi fitti si dipinge più grande, così le icone restano nitide */ const FITTO = (globalThis.devicePixelRatio ?? 1) > 1.4 ? 1.5 : 1;
 export function iconaOggetto(forma: string, livello = 1, piu = 0, misura = 96): Tela {
-  const casella = Math.round(misura * FITTO), f = formaMestiere(forma) ?? formaUovo(forma) ?? FORME[forma] ?? FORME[RIPIEGO[forma]] ?? FORME.materiale, acceso = piu >= 7 ? piu : 0, chiave = `${forma}|${livello}|${acceso}|${regnoMio()}|${casella}`;
+  const casella = Math.round(misura * FITTO), comune = forma.split('@')[0]!, f = formaMestiere(forma) ?? formaUovo(forma) ?? FORME[comune] ?? FORME[RIPIEGO[forma]] ?? FORME.materiale, acceso = piu >= 7 ? piu : 0, chiave = `${forma}|${livello}|${acceso}|${regnoMio()}|${casella}`;
   let c = fatte.get(chiave); if (c) return c;
   const [w, h, disegna] = f, [q, x] = tela(w * casella, h * casella), s = serieDi(livello), k = casella / 100, regno = regnoMio(); fatte.set(chiave, q); inAttesa(q);
   // prima si cerca l'immagine fatta in Blender; se manca, il disegno
   const tintaEco = ECHI[/^frammento_.*_([a-z]+)$/.exec(forma)?.[1] ?? ''];
-  void figuraDi(nomeFigura(forma), livello, w, regno).then((im) => im ?? (tintaEco ? figuraDi('scheggia', 1, 1) : RIPIEGO[forma] ? figuraDi(RIPIEGO[forma], livello, w) : null)).then((im) => {
+  void figuraDi(nomeFigura(forma), livello, w, regno).then((im) => im ?? (tintaEco ? figuraDi('scheggia', 1, 1) : comune !== forma ? figuraDi(comune, livello, w, regno) /* il pezzo speciale non ha un'immagine sua: quella del suo tipo */ : RIPIEGO[forma] ? figuraDi(RIPIEGO[forma], livello, w) : null)).then((im) => {
     x.imageSmoothingQuality = 'high'; if (tintaEco) { x.scale(k, k); eco(x, im, tintaEco); } else if (im) { const z = Math.min(q.width / im.width, q.height / im.height) * (acceso ? 0.9 : 1), l = im.width * z, m = im.height * z; x.drawImage(im, (q.width - l) / 2, (q.height - m) / 2, l, m); }
     else { x.scale(k, k); if (w === 1 && h === 1) { x.translate(6, 6); x.scale(0.88, 0.88); } disegna(x, s, acceso ? 1 : 0.4); dipinto(q, chiave, VETRI.has(forma) ? 0.25 : forma.startsWith('uovo_') ? 0.6 : acceso ? 0.55 : 1); }
     if (acceso) accendi(x, acceso, s.luce, k, chiave, regno);

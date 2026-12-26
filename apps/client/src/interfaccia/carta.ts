@@ -1,6 +1,6 @@
 // La carta del territorio, per la minimappa e la mappa grande. La Valle ha la sua carta dipinta (parte A, docs/CONTRATTI.md): si scarica a gioco cominciato e si usa com'è; nomi e livelli li scrive chi la mostra.
 // Una mappa senza carta dipinta si disegna qui dai suoi dati: suolo, poi alberi, massi e tetti, a pezzi di pochi millesimi, così il gioco non si ferma mai.
-import { caricaMappa, distanzaDalBordo, rumore, strada } from '@vaelora/mappe';
+import { caricaMappa, MAPPA_CRIPTA, MAPPA_TORRI, distanzaDalBordo, rumore, strada } from '@vaelora/mappe';
 import type { MappaSim } from '@vaelora/protocol';
 import { dopo } from '../grafica/dopo.ts';
 import { aPezzi } from './a-pezzi.ts';
@@ -86,7 +86,7 @@ function pixel(id: string, n: number, segna: (ms: number) => void): Promise<Uint
 }
 /** una carta disegnata dai dati è di riserva: un punto ogni metro basta, e il lavoro resta corto */ const PIXEL_MASSIMI = 1024, STRISCIA = 24, /** il browser mette da parte i disegni e li fa tutti insieme, anche un decimo di secondo dopo: ogni tanti si chiede un punto, e lì li deve fare */ TANTI = 60;
 /** tutto quello che si fa sulla pagina per una carta di k punti, un passo breve per volta */
-export function* passi(x: C2, id: string, mappa: MappaSim, k: number, dati: Uint8ClampedArray<ArrayBuffer>) { for (let y = 0; y < k; y += STRISCIA) { const alte = Math.min(STRISCIA, k - y); x.putImageData(new ImageData(dati.subarray(y * k * 4, (y + alte) * k * 4), k, alte), 0, y); yield; } let i = 0; for (const _ of cose(x, id, mappa, mappa.lato / k, extraDi(id))) { if (++i % TANTI === 0) x.getImageData(0, 0, 1, 1); yield; } }
+export function* passi(x: C2, id: string, mappa: MappaSim, k: number, dati: Uint8ClampedArray<ArrayBuffer>) { for (let y = 0; y < k; y += STRISCIA) { const alte = Math.min(STRISCIA, k - y); x.putImageData(new ImageData(dati.subarray(y * k * 4, (y + alte) * k * 4), k, alte), 0, y); yield; } let i = 0; if (id === MAPPA_CRIPTA || id === MAPPA_TORRI) return; /* il campo di guerra è già tutto nel suolo; */ /* sottoterra non ci sono né alberi né case */ for (const _ of cose(x, id, mappa, mappa.lato / k, extraDi(id))) { if (++i % TANTI === 0) x.getImageData(0, 0, 1, 1); yield; } }
 /** Senza carta dipinta: prima una bozza piccola, che si vede subito; quella fine si prepara a parte e prende il suo posto quando è finita: mai una carta a metà. */
 async function calcola(c: Carta, id: string, n: number) {
   const segna = (ms: number) => { c.pezzo = Math.max(c.pezzo, ms); };

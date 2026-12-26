@@ -1,6 +1,6 @@
 # Stato della parte B (regole, mostri, oggetti, server, interfaccia, audio)
 
-Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da `claude/project-thread-wxorxm`. Niente è pubblicato e niente è unito.
+Aggiornato il 26/12/2026. Il ramo è `claude/project-thread-gla908`, che contiene anche l'ultimo `claude/project-thread-wxorxm`. Niente è pubblicato; le pull request 1, 2 e 3 sono unite, la 4 aspetta l'ok di Daniele.
 
 ## Fatto e provato
 | Pezzo | Che cosa funziona | Prova |
@@ -37,6 +37,12 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Pronti ma **spenti** | Bacheca del Borgo e Corno del Branco: mancano incarichi e numeri (`docs/35`, punto 27) | `npx vitest run packages/sim/src/missioni packages/sim/src/oggetti/corno.test.ts` |
 | Pronti ma **spenti**, da approvare | modalità Vendetta (10 minuti) e cancellazione del personaggio (7 giorni, codice via e-mail, si può annullare) | `npx vitest run packages/sim/src/combattimento apps/server`, `node apps/client/prove-b/cancella.prova.mjs` (46 su 46) |
 | Nomi sopra la testa | tutti, solo i vicini, solo il bersaglio; con Y premuto si vedono tutti | `node apps/client/prove-b/nomi.prova.mjs` (54 su 54) |
+| Nomi e parole | un filtro solo con elenchi nostri (`dati/parole-offensive.json`, `dati/nomi-riservati.json`): rifiuta i nomi nuovi, copre con asterischi chat, cartelli e annunci; decide il server | `npx vitest run packages/shared` |
+| Prova di carico | 2, 30 e 300 giocatori finti in locale con 150 ms e 2% di perdite, linee tagliate, telefoni spenti, server ucciso: 51 controlli su 51. Corretti gruppi persi e personaggi rimasti nel mondo. Mai provati: Cloudflare vero, 24 ore di fila, combattimenti tra giocatori con rete lenta. Da scegliere: un secondo (docs/21.16) o un minuto (docs/31) di caccia persa | `node tools/b/prova-carico.mjs` |
+| Scheletro e Re Sepolto | scheletro (14 specie): mosse rifatte a catena. Re Sepolto (`re_scheletro`): corpo in tre livelli e mosse. I movimenti li giudica Daniele | `npx vitest run apps/client/src/mostri packages/sim/src/mostri` |
+| Prima ora | giocata con le quattro classi su computer e telefono simulato; al livello 10 in 66-75 minuti. Corretti: strada automatica, riquadro delle missioni, Fabbro, primi comandi, levetta, avvisi delle Pietre, chi ti ha battuto. Nel browser fino al livello 4, dal 5 al 10 solo simulazione accelerata. Proposte: docs/29, righe 52-55 | `node tools/b/prima-ora.mjs`, `node tools/b/prima-ora-veloce.mjs` |
+| Ramiro e pose dei predoni | mantello di stoffa calcolata dentro le mosse; predoni e bruti con più gesti da fermi, diversi tra gemelli; sciabola più spessa; collo dell'Arciere chiuso. Resta la piega del cappuccio da vicino | `npx vitest run apps/client/src/mostri` |
+| Scelta dei personaggi attorno al fuoco | 3D, personaggi veri, da 0 a 5, computer e telefono, tastiera; se il 3D non va torna l'elenco semplice (`?fuoco=0`). Aperti: in rete si scaricano 12,75 MB con un personaggio e 17,6 con cinque (12,2 già senza il fuoco; `npm run peso` misura solo il gioco locale); mai provata su telefoni e schede video vere | `node apps/client/prove-b/fuoco.prova.mjs` (64 su 64) |
 | Bancarella | dal livello 1, anche nel Borgo in due spiazzi segnati sulla mappa (la finestra ci porta). Si apre con cartello, colore e prezzi, resta 24 ore anche da scollegati, gli altri comprano, tassa del 5%. Sul server: venditore, compratore e banco si scrivono insieme; regge canale spento, padrone in un altro canale e zone che cadono a metà. Chi ha bloccato il padrone non legge il cartello; tra gli amici "bancarella aperta" si vede da tutti i canali | `npx vitest run packages/sim/src/bancarella apps/server/src/bancarelle.test.ts`, `npm run prova:mercato -w @vaelora/server` (14 su 14), `node apps/client/prove-b/bancarella.prova.mjs` |
 | Cerca al mercato | filtri per oggetto, tipo, livello, grado, Incisioni e prezzo, prezzo medio di 7 giorni, compera da lontano con il 2% in più. Archivio unico di tutti i canali | le stesse prove del server, `node apps/client/prove-b/mercato.prova.mjs` (214 su 214) |
 | Audio | 345 varianti e due musiche a strati, tutto sintetizzato | caricamento e avvio provati; **nessuno di noi può ascoltarlo** |
@@ -91,10 +97,10 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 
 ## Non fatto
 - Arti Supreme, elementi e famiglie, missione per il cambio Via dopo il 30, Pietra Corrotta e Primordiale, Patto del Maestro, passaggio del grado, Risveglio, Incisione unica: a ognuno manca almeno un numero o una regola, con la proposta in `docs/35` al punto 23. Le Incisioni senza effetto non escono (`NON_ANCORA` in `packages/shared/src/catalogo.ts`).
-- Famigli: cibo, carattere, nido da covare (mancano i numeri); uova di Lucertola, Lince e Draghetto (mancano Nido, dungeon e Compagnia); i dieci modelli e il nido accanto all'Allevatrice (parte A). Il negozio non si tocca (`docs/35`, 3 bis).
+- Famigli: cibo, carattere, nido da covare (mancano i numeri); uova di Lucertola, Lince e Draghetto (mancano Nido, dungeon e Compagnia); i dieci modelli, il nido accanto all'Allevatrice e il banco della bancarella ci sono già (parte A). Il negozio non si tocca (`docs/35`, 3 bis).
 - Ordini d'acquisto e aste: mancano dei numeri (`docs/35`, punto 26).
 - Bancarella e mercato: manca il modello 3D. A Porto Franco e nella capitale non c'è ancora una mappa: per ora si apre solo nel Borgo, circa 55 banchi per canale.
-- Server: passkey, Google, Apple, e-mail vere, parole offensive e nomi riservati, chat dei minori, banco di regia. La schermata dei personaggi è semplice, non ancora 3D attorno al fuoco.
+- Server: passkey, Google, Apple, e-mail vere, chat dei minori, banco di regia.
 - Non provato: Cloudflare vero, telefoni veri, rete mobile.
 
 ## Dubbi da decidere (con la proposta)
@@ -118,3 +124,15 @@ Serie completa 1.308 su 1.308 alle 16:47 UTC; ripetuta alle 17:10 con gli ultimi
 - Serie completa: 1.345 su 1.345 (25/12, 23:10 UTC), dopo gli ultimi lavori della parte A. Nel browser tutte riuscite: interfaccia 192, zone 131, incarichi 251, carta 82, accesso 100, storia 216, nomi 54.
 - Restano piccoli: spada del Predone Cremisi troppo sottile di taglio, pose da fermi uguali per tutti, bordo della mantellina dell'Arciere da vicino.
 - Mancano ancora: il corpo del Re Sepolto, il mantello di Ramiro che si muove con la stoffa.
+
+## Terzo giro, 26/12/2026: bestie e Cripta
+- **Bestie, secondo passaggio**: lupo, volpe, cinghiale, orso e iena rifatti in fermo, corsa, attacchi, caduta, morte, secondo fermo e verso. 50 mosse su 50 con le zampe a posto. Aspettano il giudizio di Daniele. Deboli: secondo attacco di orso e cinghiale, passo di volpe e cinghiale.
+- **Cripta di Lumeria giocabile** dalla porta al premio, da soli senza server e in gruppo con il server in locale: browser 78 su 78, server con due giocatori tutto giusto (con nemici indeboliti per fare presto: nessuno l'ha ancora giocata intera a mano). Numeri da confermare (docs/29, 57-62). Ora gira nell'interno definitivo della parte A: browser 96 controlli, server con due giocatori 19 su 19, revisore 89.
+- **Schermata dei personaggi attorno al fuoco**: finita, revisore 87 prima degli ultimi 11 ritocchi. Prove 72 su 72, accesso 100 su 100. Peso con il server vero: 12,47 MB entrando subito (12,27 senza fuoco, quindi già sopra i 12), fino a 22,5 aspettando tutti e cinque. Mai misurata su una scheda video vera.
+- **Compagnie, parte semplice**: carta, 4 firme, inviti, gradi, chat, messaggio del giorno, vetrina, stendardo. Server in locale 30 su 30, browser 556 su 556. Revisore: aspetto 88; il limite delle firme e gli altri sette punti sono corretti (614 su 614). Guerre, sala, livelli e depositi: dopo.
+- **Tre Torri, guerra di prova tra due squadre di Solenne**: si gioca dall'invito alla classifica, da soli con i finti (`?guerra=8`) e con il server in locale. Rientro sicuro (punti e attesa), avvisi e nomi puliti, drappi sulle torri. Guerra 29 su 29, browser 93 su 93. Con 160 finti: qualità bassa 226 mila triangoli su 230 mila, quindi al limite. Premi spenti, campo provvisorio. Mancano: arte, suoni, telefono vero, 160 collegamenti veri.
+- **Giro finito**: tutti gli otto punti di `docs/PROMPT-PARTE-B-3.md`. Serie completa 1.532 su 1.532; browser: 37 file di prova, tutti a posto dopo le correzioni; giro giocato 56 su 56 su computer e telefono finto; peso d'ingresso 11,1 MB su 12 al massimo; folla dentro i limiti.
+- **Aspettano il giudizio di Daniele**: scheletro, mantello di Ramiro, predoni e bruti da fermi, Re Sepolto, cinque bestie, fuoco, Compagnie, Cripta, Tre Torri.
+- **Prossimo passo**: le scelte che restano nella pagina (Vendetta, cavallo di guerra, pet a tempo, cancellazione del personaggio, poi docs/29 dalla 37), una alla volta.
+- **Dopo la pull request 4**: applicate le quattro consegne della parte A su Tre Torri e fuoco; rari della Cripta con aspetto e icone loro. Ingresso da 13,07 a 10,80 MB (Ninja, qualità media, con il fuoco); il controllo del peso ora misura la strada vera. I personaggi di livello alto restano verso i 15 MB: serve la parte A (`docs/CONTRATTI.md`).
+- **Tre Torri, campo definitivo**: con 160 giocatori 179 mila triangoli in bassa (tetto 230), 495 in media (550), 1,16 milioni in alta (1,5). Fiaccola in mano a tutti, non solo al proprio eroe. `guerra.prova` 141 su 141, server in locale a posto, le 19 Pietre della valle cadono ognuna con il suo aspetto.

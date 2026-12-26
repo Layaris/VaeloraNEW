@@ -63,6 +63,12 @@ try {
   // 3. il capo cade di colpo e non torna in tempo; poi torna
   cavi[0].resetAndDestroy(); a.filo.chiudi(); prova('via il capo: il comando passa', !!(await finche(() => membri(c) === 'Bruno+Carla' && c.gruppo.capo !== a.io, 40000)), membri(c)); await attesa(1500);
   const a2 = cliente('Aria', ga); prova('il capo torna entro 2 minuti e riprende il comando', !!(await finche(() => membri(c) === 'Aria+Bruno+Carla' && c.gruppo.capo === a2.io, 8000)), membri(c));
+  // 4. la macchina della zona si ferma di colpo e riparte dagli stessi archivi: il gruppo stava solo in memoria
+  await attesa(2500); const prima = [a2, b2, c].map((x) => x.benvenuti); try { process.kill(-w.pid, 'SIGKILL'); } catch { /* già spento */ } await attesa(1500); await accendi();
+  prova('il server cade e riparte: tutti rientrano e il gruppo è quello di prima', !!(await finche(() => [a2, b2, c].every((x, i) => x.benvenuti > prima[i] && membri(x) === 'Aria+Bruno+Carla') && c.gruppo.capo === a2.io, 45000)), [a2, b2, c].map((x) => membri(x) || 'nessuno').join(' / '));
+  // 5. un telefono si spegne: nessuno avvisa il server, il cavo resta attaccato e muto
+  const d = cliente('Dora', gettone()); await finche(() => d.stato); const cavo = cavi.at(-1), t2 = Date.now(), vivi = () => rapporto().then((r) => r.giocatori), era = await vivi(); cavo.unpipe(); for (const che of ['close', 'error']) cavo.removeAllListeners(che); cavo.on('error', () => {}); d.filo.chiudi();
+  prova('un telefono spento esce dal mondo da solo', !!(await finche(async () => (await vivi()) === era - 1, 150000)), `${era} prima, ${await vivi()} dopo ${Math.round((Date.now() - t2) / 1000)} s`);
   for (const x of [a2, b2, c, falso]) x.filo.chiudi();
   const errori = log.split('\n').filter((l) => /error|errore|Uncaught/i.test(l)); prova('nessun errore nel registro del server', !errori.length, errori.slice(0, 3).join(' | ').slice(0, 600));
 } catch (e) { sbagliate++; console.log('PROVA INTERROTTA', e, log.slice(-1500)); }

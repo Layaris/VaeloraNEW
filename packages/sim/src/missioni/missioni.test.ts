@@ -29,7 +29,8 @@ describe('Cacce del Capitano', () => {
       livella(b, e, c.livello); svuota(e); const aurei = st.aurei, scelta = s.scelte ? { scelta: 'armatura' } : {}; if (s.scelte) expect(missione(b, e, id, 'consegna').motivo).toBe('missione.scelta');
       const r = missione(b, e, id, 'consegna', scelta), d = r.dati as { esperienza: number; aurei: number; oggetto?: { id: string; piu: number } }; expect(r.ok, id).toBe(true);
       expect(d.esperienza).toBe(Math.round(curvaDi(c.livello).expPerSalire * 0.15)); expect(st.esp).toBe(d.esperienza); expect(st.aurei - aurei).toBe(c.aurei); expect(st.cacciaFatta).toBe(c.livello); expect(st.missioni).toEqual([]);
-      const pezzi = st.borsa.filter((o) => o); if (d.oggetto) { expect(pezzi.length).toBe(1); const v = voceCatalogo(pezzi[0]!.id); expect(v.classi).toContain(classe); expect(v.livello).toBeLessThanOrEqual(c.livello); expect(c.oggetto).toContain('+' + pezzi[0]!.piu); } else { expect(pezzi.length).toBe(0); expect(['pozioni e materiali', 'Sigillo della Cripta']).toContain(c.oggetto); }
+      const pezzi = st.borsa.filter((o) => o); if (c.oggetto === 'Sigillo della Cripta') expect(pezzi.map((o) => [o!.id, o!.quanti])).toEqual([['sigillo_della_cripta', 1]]);
+      else if (d.oggetto) { expect(pezzi.length).toBe(1); const v = voceCatalogo(pezzi[0]!.id); expect(v.classi).toContain(classe); expect(v.livello).toBeLessThanOrEqual(c.livello); expect(c.oggetto).toContain('+' + pezzi[0]!.piu); } else { expect(pezzi.length).toBe(0); expect(c.oggetto).toBe('pozioni e materiali'); }
     }
   }, 60000);
   it('in ordine, al livello giusto, una volta sola; la stessa chiave non paga due volte', () => {

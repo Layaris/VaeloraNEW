@@ -117,6 +117,8 @@ export type Comando =
   /** amici (docs/16.2). chiedi: chi (o nome). accetta/rifiuta: chi. togli: nome. nota: nome e nota (vuota = la toglie). elenco: manda di nuovo l'evento 'amici'. Il no arriva con esito 'amico' */
   | { t: 'amico'; azione: 'chiedi' | 'accetta' | 'rifiuta' | 'togli' | 'nota' | 'elenco'; chi?: IdEntita; nome?: string; nota?: string }
   /** da chi si accettano le richieste (docs/17.8). 'osserva' ammette solo 'tutti' e 'nessuno' */
+  /** le Compagnie (docs/12), solo in rete: le tiene il server. Ogni azione ha il suo esito; lo stato nuovo arriva con l'evento 'compagnia'. Che cosa serve a ognuna: AzioneCompagnia */
+  | { t: 'compagnia'; op: string; azione: AzioneCompagnia; nome?: string; sigla?: string; testo?: string; id?: number; grado?: number; puo?: PermessoCompagnia[]; stendardo?: Stendardo; vetrina?: VetrinaCompagnia | null; pagina?: number }
   | { t: 'richieste'; cosa: CosaChiesta; da: 'tutti' | 'amici' | 'nessuno' }
   /** stato assente scelto da me (docs/16.2) */
   | { t: 'assente'; si: boolean }
@@ -133,6 +135,10 @@ export type Comando =
   /** famigli (docs/14.2, dati/famigli.json). Un uovo si apre con 'usa'. chiama / congeda: uid. nome: uid e nome (assente = lo toglie). blocca: uid e si: non finisce nella fusione per sbaglio. riccio: sempre rifiutato (famiglio.dal_saggio), il primo lo dà la missione del Saggio.
    *  prepara e fondi: uid, altro e aspetto (uno dei due: quello di cui resta la figura), vicino all'Allevatrice (o dal menu se manca). 'prepara' quando si comincia a tenere premuto, 'fondi' dopo 2 secondi, con gli stessi tre. esito.dati di fondi: { riuscito, uid?, persi, aurei }. Se fallisce si perdono tutti e due */
   | { t: 'famiglio'; op: string; azione: 'chiama' | 'congeda' | 'nome' | 'blocca' | 'riccio' | 'prepara' | 'fondi'; uid?: string; altro?: string; aspetto?: string; nome?: string; si?: boolean }
+  /** la Cripta di Lumeria (docs/09). guarda: chi può entrare (davanti alla porta). apri: il capo spende un Sigillo ed entrano i suoi. rientra: chi era caduto dalla linea o era uscito. esci: si torna alla porta. premio: `scelta` = quale dei tre rari del forziere */
+  | { t: 'cripta'; op: string; azione: 'guarda' | 'apri' | 'rientra' | 'esci' | 'premio'; scelta?: number }
+  /** la guerra delle Tre Torri tra due squadre (docs/11.4). guarda: com'è l'iscrizione. partecipa / ritira: mi iscrivo, ci ripenso. entra: è già cominciata, o ero uscito. esci: torno dov'ero. fiaccola: la prendo dal braciere del mio campo */
+  | { t: 'guerra'; op: string; azione: 'guarda' | 'partecipa' | 'ritira' | 'entra' | 'esci' | 'fiaccola' }
   | { t: 'eco'; ms: number };
 
 export type PostoEquip = 'arma' | 'mano2' | 'elmo' | 'armatura' | 'stivali' | 'bracciali' | 'collana' | 'orecchini' | 'cintura' | /** docs/11.6: Anello del Giuramento e Mantello del Viandante Senza Nome. Niente statistiche, non si potenziano */ 'anello' | 'mantello';
@@ -143,7 +149,26 @@ export type PercheSegnala = 'insulti' | 'pubblicita' | 'imbroglio' | 'altro';
 export type CanaleChat = 'vicini' | 'gruppo' | 'compagnia' | 'commercio' | 'regno' | 'privato';
 /** solo una di queste. Sul posto e sul mostro: dove stavano in quel momento */
 export interface CosaMostrata { oggetto?: Oggetto; posto?: { mappa: string; x: number; z: number }; gruppo?: { capo: IdEntita; nome: string; membri: number }; mostro?: { nome: string; livello: number; mappa: string; x: number; z: number } }
-export type CosaChiesta = 'scambio' | 'gruppo' | 'duello' | 'amicizia' | 'sussurri' | 'osserva';
+export type CosaChiesta = 'scambio' | 'gruppo' | 'duello' | 'amicizia' | 'sussurri' | 'osserva' | 'compagnia';
+/** Le Compagnie.
+ * stato: esito.dati = DettagliCompagnia. prepara: la carta di fondazione (nome, sigla, testo = motto, stendardo). firma: chiede la firma a `nome`. strappa: la mia carta. fonda: con le firme al completo, paga.
+ * invita: nome. accetta, rifiuta: id dell'invito. esci. espelli: nome. comando: lo passa a `nome`. sciogli. grado: nome e grado. gradi: grado, puo, testo (solo i tre liberi; vuoto = non si usa).
+ * messaggio, motto: testo. stendardo. vetrina: null = si toglie. cerca: testo e pagina, esito.dati = PaginaVetrina. chiedi, ritira: id della Compagnia. accogli, respingi: nome di chi ha chiesto */
+export type AzioneCompagnia = 'stato' | 'prepara' | 'firma' | 'strappa' | 'fonda' | 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'comando' | 'sciogli' | 'grado' | 'gradi' | 'messaggio' | 'motto' | 'stendardo' | 'vetrina' | 'cerca' | 'chiedi' | 'ritira' | 'accogli' | 'respingi';
+export type PermessoCompagnia = 'invitare' | 'espellere' | 'annunci';
+/** sagoma, campo, simbolo, colore del campo, colore del disegno, colore del simbolo: posti negli elenchi di dati/compagnie.json */ export type Stendardo = number[];
+/** quello che si vede accanto al nome (docs/17.8) */ export interface SegnoCompagnia { id: number; sigla: string; stendardo: Stendardo }
+export interface VetrinaCompagnia { testo: string; stile: string; orario: string; lingua: string; /** livello cercato, da qui in su */ livello: number }
+export interface StatoCompagnia extends SegnoCompagnia {
+  nome: string; motto: string; capo: string; quanti: number; massimo: number; /** quando è nata, e quando è stato scritto il messaggio: secondi dell'orologio vero */ nata: number; messaggio?: { testo: string; da: string; quando: number };
+  /** il Capitano non si vede da tanto: da quanti giorni e, se c'è un Vice che gioca, a chi passa il comando e tra quanti giorni */ assenza?: { giorni: number; a?: string; tra?: number };
+  /** otto, dal più alto; nome: solo i tre liberi, quando il Capitano li usa */ gradi: { nome?: string; puo: PermessoCompagnia[] }[]; /** il mio */ grado: number; vetrina?: VetrinaCompagnia; /** quante persone chiedono di entrare: solo a chi può invitare */ richieste?: number;
+}
+export interface CartaCompagnia { nome: string; sigla: string; motto: string; stendardo: Stendardo; firme: string[]; /** secondi dell'orologio vero */ scade: number }
+export interface InvitoCompagnia extends SegnoCompagnia { /** entra: in una Compagnia. firma: la carta di chi vuole fondarne una */ genere: 'entra' | 'firma'; /** dell'invito, non della Compagnia */ id: number; da: string; nome: string; motto: string; quanti?: number; scade: number }
+export interface RigaMembro { nome: string; livello: number; classe: Classe; grado: number; collegato: boolean; /** secondi dell'orologio vero */ visto: number; /** solo chi è collegato */ mappa?: string; canale?: number }
+export interface DettagliCompagnia { membri: RigaMembro[]; /** solo a chi può invitare */ richieste: { nome: string; livello: number; classe: Classe; quando: number }[] }
+export interface PaginaVetrina { pagina: number; altre: boolean; righe: (SegnoCompagnia & { nome: string; motto: string; quanti: number; massimo: number; vetrina: VetrinaCompagnia; /** ho già chiesto */ chiesta?: boolean })[] }
 
 // ------------------------------------------------------------------ dal server: fatti
 export type TipoEntita = 'giocatore' | 'mostro' | 'png' | 'pietra' | 'bottino';
@@ -168,9 +193,11 @@ export interface SchedaEntita {
   ostile?: boolean;
   /** solo giocatori: titolo della Fama da -4 a 4 (0 o assente = Cittadino) e modalità libera accesa */
   fama?: number; libera?: boolean; /** porta il Mantello del Viandante Senza Nome: il titolo non si scrive. `fama` dice solo se chiunque lo può colpire: -1 sì, assente no */ coperto?: boolean;
+  /** solo nel campo delle Tre Torri: la sua squadra */ squadra?: Squadra;
   /** solo giocatori, quando è in sella: stadio della cavalcatura (1 Puledro, 2 Da viaggio, 3 Da guerra). Il regno dice se è un cavallo o un cervo */ sella?: number;
   /** solo giocatori: sta seduto a terra (docs/16.1) */ seduto?: boolean;
   /** solo giocatori: il titolo di una missione che ha scelto di portare (testi: titolo.<id>) */ titolo?: string;
+  /** solo giocatori: sigla e stemma della Compagnia, sopra il nome (docs/17.8) */ compagnia?: SegnoCompagnia;
   /** solo giocatori: il famiglio che lo segue (non è un'entità: lo muove chi disegna) */ famiglio?: AspettoFamiglio;
   /** solo bottino caduto a un giocatore battuto (docs/11.6). di: chi può prenderlo fino a `finoA` (secondi del mondo, come `ora`). poi: il suo gruppo, fino a `tuttiDa`. Dopo, tutti, anche chi l'ha perso. Senza `poi` è di tutti da `finoA` */ perso?: { di: IdEntita[]; finoA: number; poi?: IdEntita[]; tuttiDa?: number };
 }
@@ -200,7 +227,7 @@ export type Evento =
   /** Parte una mossa. impatti: secondi dall'inizio in cui il colpo arriva. */
   | { t: 'mossa'; chi: IdEntita; mossa: string; dir: number; durata: number; impatti: number[]; punto?: Vec2; bersaglio?: IdEntita; /** secondi in cui l'area resta a terra e ferisce, dopo l'ultimo impatto (varianti) */ resta?: number; /** grado dell'abilità, per il bagliore giusto anche sugli altri giocatori */ grado?: 'C' | 'B' | 'A' | 'S' }
   | { t: 'pericolo'; id: number; chi: IdEntita; forma: FormaPericolo; x: number; z: number; dir: number; durata: number }
-  | { t: 'colpo'; /** 0 = non si sa chi: chi ha colpito è sotto il Velo della Notte */ da: IdEntita; a: IdEntita; danno: number; critico: boolean; tipo: 'normale' | 'abilita' | 'dot' | 'cura' | 'mancato'; vita: number; mossa?: string; spinta?: number; /** solo sul colpo che uccide: quanto valeva intero, da mostrare al posto di `danno` (che è la vita tolta davvero) */ pieno?: number }
+  | { t: 'colpo'; /** 0 = non si sa chi: chi ha colpito è sotto il Velo della Notte */ da: IdEntita; a: IdEntita; danno: number; critico: boolean; tipo: 'normale' | 'abilita' | 'dot' | 'cura' | 'mancato'; vita: number; mossa?: string; spinta?: number; /** solo sul colpo che uccide: quanto valeva intero, da mostrare al posto di `danno` (che è la vita tolta davvero) */ pieno?: number; /** solo con tipo 'mancato': il colpo è arrivato, ma uno scudo intero lo ha fermato. Si scrive "parato" */ parato?: true }
   | { t: 'effetto'; su: IdEntita; id: string; durata: number; attivo: boolean; /** grado dell'abilità che lo ha dato, se viene da un'abilità; per `lettura` il grado a cui porta */ grado?: 'C' | 'B' | 'A' | 'S'; /** solo per `lettura` (libro o Pietra del Ricordo): com'è andata, per chi è vicino */ riuscito?: boolean }
   | { t: 'caduto'; chi: IdEntita; da?: IdEntita }
   /** qualcuno fa un gesto; `con`: lo fanno in due, rivolti l'uno all'altro */
@@ -209,7 +236,7 @@ export type Evento =
   | { t: 'rialzato'; chi: IdEntita; x: number; z: number }
   | { t: 'esperienza'; quanta: number; base: number; bonusGruppo: number; affiatamento: number; catena: number; /** parte in più dovuta al riposo */ riposo?: number }
   | { t: 'livello'; chi: IdEntita; livello: number }
-  | { t: 'pietra'; fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta'; id: IdEntita; x: number; z: number; livello: number; tra?: number; ondata?: number }
+  | { t: 'pietra'; fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta'; id: IdEntita; x: number; z: number; livello: number; /** la legge della Pietra, con annuncio e caduta: chi guarda deve veder cadere quella giusta, e l'entità arriva solo all'impatto */ modello?: string; tra?: number; ondata?: number }
   | { t: 'stato'; stato: Partial<StatoGiocatore> }
   | { t: 'gruppo'; gruppo: StatoGruppo | null; invito?: { da: IdEntita; nome: string }; /** il capo chiama a sé: si risponde con 'vieni' entro finoA */ richiamo?: { nome: string; finoA: number }; /** al capo: qualcuno vuole entrare */ chiede?: { da: IdEntita; nome: string; livello: number; classe: Classe } }
   /** il primo annuncio è il mio, se c'è (capo = io). attesa: l'attività per cui aspetto compagni; insieme: quanti aspettano la stessa */
@@ -231,6 +258,8 @@ export type Evento =
   /** risposta a 'osserva': solo i pezzi indossati, mai la borsa */
   | { t: 'osservato'; chi: IdEntita; nome: string; classe: Classe; corpo: 'm' | 'f'; fattezze?: Fattezze; regno: Regno; livello: number; via: string | null; fama: number; /** ha il Mantello: il titolo non si dice e `fama` è 0 */ coperto?: boolean; indossato: StatoGiocatore['indossato'] }
   /** amici: l'elenco intero, a ogni cambio. invito: qualcuno chiede l'amicizia */
+  /** tutto quello che so delle Compagnie, a ogni cambio: la mia, la carta che sto facendo firmare, gli inviti. nuovo: l'invito appena arrivato */
+  | { t: 'compagnia'; n: number; mia: StatoCompagnia | null; carta: CartaCompagnia | null; inviti: InvitoCompagnia[]; nuovo?: number }
   | { t: 'amici'; amici?: RigaAmico[]; invito?: { da: IdEntita; nome: string; livello: number } }
   /** quello che c'è sulla bancarella che si sta guardando; arriva di nuovo a ogni cambio. merce assente = ha chiuso */
   | { t: 'bancarella'; id: IdEntita; di: string; scritta: string; merce?: Vendita[] }
@@ -238,8 +267,39 @@ export type Evento =
   | { t: 'famiglio'; chi: IdEntita; fa: 'raccoglie' | 'schiude' | 'cresce' | 'fuso' | 'fallita'; x?: number; z?: number; /** schiude e fuso: la specie */ specie?: string }
   /** quello che il Gufetto sente attorno, tutto ogni volta che cambia; vuoto = niente, o non c'è più */
   | { t: 'segnalati'; cose: { cosa: 'pietra' | 'vena' | 'pesci' | 'nome'; x: number; z: number; /** di mostri e Pietre */ nome?: string }[] }
+  /** la Cripta: ogni volta che cambia qualcosa. porta: risposta a 'guarda', davanti all'ingresso. stato: a chi è dentro. premio: il forziere che aspetta una scelta, null = presa */
+  | { t: 'cripta'; porta?: PortaCripta; stato?: StatoCripta; premio?: PremioCripta | null }
+  /** la guerra delle Tre Torri. invito: nella valle, quando cambia l'iscrizione. stato: nel campo, una volta al secondo se è cambiato qualcosa. tua: la mia squadra. fatto: è appena successo. classifica: alla fine */
+  | { t: 'guerra'; invito?: InvitoGuerra; stato?: StatoGuerra; tua?: Squadra; fatto?: FattoGuerra; classifica?: ClassificaGuerra }
   | { t: 'annuncio'; chiave: string; valori?: Record<string, string | number> }
   | { t: 'eco'; ms: number; ora: number };
+
+/** 0 = Falchi, 1 = Orsi (dati/guerra.json) */ export type Squadra = 0 | 1;
+/** nella valle. inizio, chiude: ora del server. fase: niente = non è l'ora (prossima: secondi che mancano all'iscrizione; assente = da soli non c'è), aperta = ci si iscrive, chiusa = stanno combattendo. motivo: perché non posso (errore.<motivo>) */
+export interface InvitoGuerra { fase: 'niente' | 'aperta' | 'chiusa'; prossima?: number; inizio?: number; chiude?: number; iscritti: number; minimo: number; iscritto: boolean; puo: boolean; motivo?: string; /** posso entrare adesso: ho già una squadra, o c'è ancora posto */ entra?: boolean }
+/** di: di chi è. v: da -1 (tutta degli Orsi) a 1 (tutta dei Falchi). n: quanti ce ne sono nel cerchio */
+export interface TorreGuerra { di: Squadra | null; v: number; n: [number, number] }
+/** nel campo. Le ore sono del server */
+export interface StatoGuerra {
+  fase: 'attesa' | 'battaglia' | 'fine'; inizio: number; fine: number; /** quando si torna tutti dov'eravamo */ chiude: number;
+  punti: [number, number]; torri: TorreGuerra[]; presenti: [number, number]; /** quando si rialzano i caduti di ogni squadra */ rientro: [number, number];
+  /** il braciere di ogni campo: accesa = si può prendere, chi = chi la sta portando */ fiaccole: { accesa: boolean; chi?: IdEntita }[];
+  pietra?: { id: IdEntita; torre: number; x: number; z: number }; /** la squadra con meno gente è più forte: quanto (0,15 = 15%) */ aiuto?: { squadra: Squadra; quanto: number }; /** i Razziatori vanno a questa torre */ razziatori?: number;
+}
+export type FattoGuerra = { cosa: 'presa' | 'persa'; torre: number; squadra: Squadra } | { cosa: 'pietra' | 'fiaccola'; squadra: Squadra; torre: number; nome?: string } | { cosa: 'arriva_pietra' | 'razziatori'; torre: number } | { cosa: 'comincia' | 'finita' };
+export interface RigaGuerra { nome: string; livello: number; classe: Classe; squadra: Squadra; battuti: number; cadute: number; torri: number; fiaccole: number; pietre: number; punti: number }
+export interface ClassificaGuerra { punti: [number, number]; torri: [number, number]; /** null = pari */ vince: Squadra | null; righe: RigaGuerra[]; /** la mia riga e il mio posto tra tutti */ mia?: RigaGuerra; posto?: number; su: number }
+
+/** Davanti alla porta della Cripta: chi c'è e se si può entrare. motivo: chiave dei testi (errore.<motivo>) */
+export interface PortaCripta { chi: { nome: string; livello: number; classe: Classe; pronto: boolean; motivo?: string }[]; capo: boolean; sigilli: number; puo: boolean; motivo?: string; /** ci si può tornare senza Sigillo: a che sala si era (0, 1, 2) e per quanti secondi ancora */ rientro?: { sala: number; resta: number } }
+/** Dentro la Cripta. finoA, ricomincia, riforma: ora del server */
+export interface StatoCripta {
+  /** 0 Ossari, 1 Custode, 2 Trono */ sala: number; /** porte già aperte */ aperte: number; finoA: number; /** il Re è caduto */ fatta?: boolean;
+  /** Sala degli Ossari: i tre gruppi */ gruppi?: { fatto: boolean; restano: number; ondata: number; ondate: number }[];
+  /** il capo della sala */ capo?: IdEntita; /** scudo runico del Custode: colpi che mancano, 0 = rotto */ scudo?: { colpi: number; su: number; riforma?: number }; furia?: boolean;
+  /** sono caduti tutti: la sala riparte a quest'ora */ ricomincia?: number;
+}
+export interface PremioCripta { scelte: Oggetto[] }
 
 export interface Oggetto {
   uid: string; id: string; quanti: number; piu: number; rarita: Rarita; livello: number;
