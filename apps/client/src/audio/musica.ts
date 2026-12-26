@@ -133,19 +133,19 @@ export const FRASI: Record<string, FraseBreve> = {
   livello: { bpm: 104, sec: 3.6, note: [
     ...insiemeDi(['flauto', 'erhu', 'cetra'], [[0, 3, 0.5], [0.5, 5, 0.25], [0.75, 6, 0.25], [1, 9, 1], [2, 8, 0.5], [2.5, 10, 2.6]], [0.42, 0.20, 0.42], [0.1, -0.25, -0.3], [0, 0, 0]),
     ...accordo(0, [-5, -2, 0], 1, 0.22), ...accordo(1, [-6, -1, 1], 1.4, 0.24), ...accordo(2.5, [-10, -5, 0, 2, 3], 2.6, 0.27),
-    ...[0, 2, 3, 5, 7, 8, 10].map((g, i) => f(2.5 + i * 0.09, 'arpa', g, 2.5, 0.24, -0.5 + i * 0.15)), f(2.5, 'liuto', -10, 2.5, 0.7), f(2.5, 'campana', -5, 3, 0.16, 0.3),
+    ...[0, 2, 3, 5, 7, 8, 10].map((g, i) => f(2.5 + i * 0.09, 'arpa', g, 2.5, 0.24, -0.5 + i * 0.15)), f(2.5, 'liuto', -10, 2.5, 0.7), f(2.5, 'campana', 0, 3, 0.16, 0.3),
     f(0, 'tamburone', null, 1, 0.55), f(1, 'tamburone', null, 1, 0.5), ...rulla(1.75, 2.5, 0.125, 'tamburo', 0.18, 0.5), f(2.5, 'tamburone', null, 1, 0.95)] },
   // Il +9: prima il rullo e il gong, poi le otto note intere, larghe, con le voci sotto. La più lunga e la più grande
   piu9: { bpm: 96, sec: 5.6, note: [
     f(0, 'gong', null, 6, 0.5), f(0, 'tamburone', null, 1, 1), ...rulla(0.25, 1, 0.125, 'tamburo', 0.2, 0.55),
     ...insiemeDi(['flauto', 'erhu', 'cetra'], [[1, 3, 0.5], [1.5, 5, 0.25], [1.75, 6, 0.25], [2, 9, 1], [3, 8, 0.5], [3.5, 7, 0.25], [3.75, 6, 0.25], [4, 8, 0.5], [4.5, 10, 3.6]], [0.45, 0.26, 0.45], [0.1, -0.25, -0.3], [0, 0, 0]),
     ...accordo(1, [-5, -2, 0], 1, 0.26), ...accordo(2, [-6, -1, 1, 4], 1, 0.28), ...accordo(3, [-7, -2, 1, 3], 1.5, 0.3), ...accordo(4.5, [-10, -5, 0, 2, 3, 5], 3.6, 0.34),
-    f(1, 'voci', -5, 1, 0.3), f(2, 'voci', -6, 1, 0.34), f(3, 'voci', -7, 1.5, 0.38), f(4.5, 'voci', -5, 3.4, 0.5), f(4.5, 'liuto', -10, 3, 0.8), f(4.5, 'campana', -5, 4, 0.2, 0.3), f(4.5, 'campana', 0, 4, 0.12, -0.3),
+    f(1, 'voci', -5, 1, 0.3), f(2, 'voci', -6, 1, 0.34), f(3, 'voci', -7, 1.5, 0.38), f(4.5, 'voci', -5, 3.4, 0.5), f(4.5, 'liuto', -10, 3, 0.8), f(4.5, 'campana', 0, 4, 0.2, 0.3), f(4.5, 'campana', 3, 4, 0.12, -0.3),
     ...[0, 2, 3, 5, 7, 8, 10, 12].map((g, i) => f(4.5 + i * 0.08, 'arpa', g, 3, 0.26, -0.5 + i * 0.13)), f(2, 'tamburone', null, 1, 0.6), f(3, 'tamburone', null, 1, 0.7), ...rulla(3.75, 4.5, 0.125, 'tamburo', 0.25, 0.7), f(4.5, 'tamburone', null, 1, 1), f(4.5, 'gong', null, 6, 0.42)] },
   // La Pietra si rompe: due colpi, poi l'ombra (Si minore) che si apre in luce (Re maggiore)
   pietra: { bpm: 88, sec: 4.4, note: [
     f(0, 'tamburone', null, 1, 0.9), f(0.5, 'tamburone', null, 1, 0.7), ...insiemeDi(['erhu', 'cetra'], [[1, 4, 0.5], [1.5, 5, 0.5], [2, 6, 0.75], [2.75, 5, 0.25], [3, 7, 2.6]], [0.34, 0.38], [0.1, -0.3], [0, 0]),
-    ...accordo(0.5, [-6, -4, -3], 1.5, 0.26), ...accordo(2, [-7, -4, -2], 1, 0.26), ...accordo(3, [-10, -5, -3, 0], 2.6, 0.3), f(0.5, 'voci', -6, 1.5, 0.34), f(2, 'voci', -7, 1, 0.34), f(3, 'voci', -5, 2.4, 0.4), f(3, 'liuto', -10, 2.6, 0.7), f(3, 'tamburone', null, 1, 0.8), f(3, 'campana', -5, 3, 0.16, 0.35)] },
+    ...accordo(0.5, [-6, -4, -3], 1.5, 0.26), ...accordo(2, [-7, -4, -2], 1, 0.26), ...accordo(3, [-10, -5, -3, 0], 2.6, 0.3), f(0.5, 'voci', -6, 1.5, 0.34), f(2, 'voci', -7, 1, 0.34), f(3, 'voci', -5, 2.4, 0.4), f(3, 'liuto', -10, 2.6, 0.7), f(3, 'tamburone', null, 1, 0.8), f(3, 'campana', 0, 3, 0.16, 0.35)] },
   // Un oggetto raro: l'arpa sale di corsa e il flauto dice solo tre note
   raro: { bpm: 112, sec: 2.6, note: [
     ...[0, 2, 3, 5, 6, 8, 10, 12].map((g, i) => f(i * 0.11, 'arpa', g, 2.4, 0.2 + i * 0.02, -0.5 + i * 0.14)), ...insiemeDi(['flauto', 'cetra'], [[0.9, 8, 0.4], [1.3, 9, 0.4], [1.7, 10, 1.9]], [0.36, 0.34], [0.1, -0.2], [0, 0]), ...accordo(0.9, [-5, -2, 0, 2], 2.4, 0.18), f(1.7, 'campana', 0, 2.5, 0.12, 0.3)] },
