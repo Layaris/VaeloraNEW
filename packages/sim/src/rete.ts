@@ -2,6 +2,7 @@
 // Se la linea cade si ricollega da solo (subito, poi 1, 2, 4, 8 secondi) e rientra: arriva un nuovo 'benvenuto' e le schede da capo.
 import { type Comando, type Evento, type Trasporto } from '@vaelora/protocol';
 import { BATTITO, CHIUSURA, VERSIONE_RETE, creaDecodificatore, creaRegolatore, scriviComando } from './codifica/index.ts';
+import { MAPPA_CRIPTA } from '@vaelora/mappe';
 
 export interface OpzioniRete {
   /** gettone del conto; se manca si crea a caso e si conserva sul dispositivo */ gettone?: string;
@@ -25,6 +26,7 @@ function gettoneDelDispositivo(): string {
   try { let g = localStorage.getItem(CASSETTO); if (!g) localStorage.setItem(CASSETTO, (g = nuovo())); return g; } catch { return nuovo(); }
 }
 
+/** chi perde la linea nella Cripta prova a tornare lì per questo tempo; poi va alla porta nella valle, da cui si rientra a mano */ const INSISTE_MS = 60_000;
 export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): TrasportoRete {
   const indirizzo = `${url}${url.includes('?') ? '&' : '?'}v=${VERSIONE_RETE}`;
   /** il canale in cui il server ha detto di andare (docs/21.8): vale finché lì si riesce a entrare */
@@ -35,7 +37,7 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
   /** operazioni economiche senza risposta: si rimandano dopo una caduta, la chiave unica 'op' evita i doppioni */
   const sospese = new Map<string, { c: Comando; quando: number }>();
   let ws: WebSocket | null = null, ingresso: Comando | null = null, chiuso = false, dentro = false, eraDentro = false, tentativi = 0, sentito = 0, illeggibili: number[] = [];
-  let riprova: ReturnType<typeof setTimeout> | undefined;
+  let riprova: ReturnType<typeof setTimeout> | undefined, persaA = 0;
 
   const consegna = (e: Evento) => { if (!ascolti.length) prima.push(e); else for (const f of ascolti) f(e); };
   const manda = (c: Comando) => { if (ws?.readyState === 1) ws.send(scriviComando(c)); };
@@ -78,7 +80,8 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
     if (torna?.[1] === 'cripta') { canale = torna[2]; detta = ''; cambia = ''; passa = true; tentativi = 0; }   // si entra nella Cripta o se ne esce: non è una caduta, e non si dice niente
     else if (torna) {
       if (cambia) cambia = 'no'; canale = torna[2]; if (torna[1] !== 'resta' && detta !== torna[1]) { detta = torna[1]; consegna({ t: 'annuncio', chiave: 'rete.canale.' + torna[1] }); }
-    } else if (!era) canale = null;                                            // là non si entra: si torna alla porta principale
+    } else if (era) persaA = performance.now(); else if (canale?.startsWith(MAPPA_CRIPTA + '/') && codice !== CHIUSURA.rifiutato && performance.now() - persaA < INSISTE_MS) { /* il server non risponde: la Cripta aspetta, si riprova lì */ }
+    else canale = null;                                            // là non si entra: si torna alla porta principale
     const fine = codice === CHIUSURA.pieno && provato ? undefined : codice === CHIUSURA.rifiutato && /^[a-z_]{2,20}$/.test(detto) ? detto : DEFINITIVE[codice];   // es. 'nome', 'gettone', 'troppi_personaggi'
     if (fine) { chiuso = true; spegni(); opz.stato?.('chiuso', fine); consegna({ t: 'annuncio', chiave: 'rete.chiusa.' + fine }); return; }
     if (era && !passa) consegna({ t: 'annuncio', chiave: 'rete.persa' });

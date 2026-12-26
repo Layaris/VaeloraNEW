@@ -44,7 +44,7 @@ export const siRicomincia = (cx: Contesto) => (stato?.ricomincia ? Math.max(0, M
 
 // ------------------------------------------------------------------ davanti alla porta
 export const cripta: Costruttore = (cx) => {
-  const nodo = el('div', 'cripta-porta'), guarda = () => cx.invia({ t: 'cripta', op: '', azione: 'guarda' }), manda = (azione: 'apri' | 'rientra') => () => cx.operazione((op) => ({ t: 'cripta', op, azione }) as Comando, (e) => { if (e.ok) cx.chiudi('cripta'); else guarda(); }); let vista = '', quando = performance.now(); porta = null; guarda();
+  const nodo = el('div', 'cripta-porta'), guarda = () => cx.invia({ t: 'cripta', op: 'guarda', azione: 'guarda' }), manda = (azione: 'apri' | 'rientra') => () => cx.operazione((op) => ({ t: 'cripta', op, azione }) as Comando, (e) => { if (e.ok) cx.chiudi('cripta'); else guarda(); }); let vista = '', quando = performance.now(); porta = null; guarda();
   const [, massimo] = CRIPTA_DATI.giocatori as [number, number], fatti = el('div', 'fatti', ...[t('cripta.livello_min', { n: CRIPTA_DATI.livello }), t('cripta.persone', { n: massimo }), t('cripta.durata', { n: [...new Set(CRIPTA_DATI.durataMinuti)].join('-') }), t('cripta.limite', { n: CRIPTA_DATI.limiteMinuti })].map((x) => el('span', '', x)));
   function disegna() {
     const p = porta, k = JSON.stringify([p && { ...p, rientro: p.rientro && [p.rientro.sala, Math.ceil(p.rientro.resta / 60)] }, !!premio]); if (k === vista) return; vista = k; if (!p) return nodo.replaceChildren(fatti);
