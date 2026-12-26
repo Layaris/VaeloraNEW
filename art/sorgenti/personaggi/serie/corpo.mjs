@@ -1,0 +1,17 @@
+// Dai modelli del gioco ai corpi su cui si appoggiano i pezzi di serie: punti a riposo in metri (z in alto, fronte -y), normali, facce, quattro ossa per punto.
+// Uso: node corpo.mjs <cartella di lavoro> [guerriero,ninja,…]
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer'; import { Matrix4, Vector3 } from 'three'; import { mkdirSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+await MeshoptDecoder.ready; const [lav, quali] = process.argv.slice(2), dove = fileURLToPath(new URL('../../../../apps/client/public/modelli/personaggi/', import.meta.url)); mkdirSync(lav, { recursive: true });
+const CORPI = ['guerriero', 'guerriera', 'ninja', 'ninja_f', 'eclissario', 'eclissario_f', 'sciamana', 'sciamana_f'], CODA = { guerriero: '', guerriera: '_f', ninja: '_n', ninja_f: '_nf', eclissario: '_e', eclissario_f: '_ef', sciamana: '_s', sciamana_f: '_sf' };
+for (const chi of quali ? quali.split(',') : [...CORPI, ...CORPI.map((c) => 'pesante' + CODA[c])]) {
+  const d = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }).read(`${dove}${chi}_l1.glb`), P = [], N = [], J = [], W = [], F = [], M = [], ossa = [], materiali = [], riposo = {}, v = new Vector3(), n = new Vector3(), e = [], A = [], B = [];
+  for (const nodo of d.getRoot().listNodes().filter((q) => q.getMesh())) {
+    const sk = nodo.getSkin(); if (!sk) { console.log('senza ossa', nodo.getName()); continue; } const gi = sk.listJoints(), ibm = sk.getInverseBindMatrices(), mm = gi.map((g, i) => new Matrix4().fromArray(g.getWorldMatrix()).multiply(new Matrix4().fromArray(ibm.getElement(i, [])))), ind = gi.map((g) => { let i = ossa.indexOf(g.getName()); if (i < 0) { i = ossa.push(g.getName()) - 1; riposo[g.getName()] = g.getWorldMatrix(); } return i; });
+    for (const p of nodo.getMesh().listPrimitives()) {
+      const nome = `${nodo.getName()}/${p.getMaterial().getName()}`; let mi = materiali.indexOf(nome); if (mi < 0) mi = materiali.push(nome) - 1; const o = P.length / 3, [ap, an, aj, aw] = ['POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0'].map((k) => p.getAttribute(k)), I = p.getIndices().getArray();
+      for (let i = 0; i < ap.getCount(); i++) { ap.getElement(i, e); aj.getElement(i, A); aw.getElement(i, B); const s = B[0] + B[1] + B[2] + B[3], q = new Vector3(), r = new Vector3(); for (let k = 0; k < 4; k++) if (B[k]) { v.fromArray(e).applyMatrix4(mm[A[k]]); q.addScaledVector(v, B[k] / s); } an.getElement(i, e); for (let k = 0; k < 4; k++) if (B[k]) { n.fromArray(e).transformDirection(mm[A[k]]); r.addScaledVector(n, B[k] / s); } r.normalize(); P.push(q.x, -q.z, q.y); N.push(r.x, -r.z, r.y); for (let k = 0; k < 4; k++) { J.push(ind[A[k]]); W.push(B[k] / s); } }
+      for (let i = 0; i < I.length; i += 3) { F.push(I[i] + o, I[i + 1] + o, I[i + 2] + o); M.push(mi); }
+    }
+  }
+  const pezzi = [new Float32Array(P), new Float32Array(N), new Int32Array(J), new Float32Array(W), new Int32Array(F), new Int32Array(M)], testa = Buffer.from(JSON.stringify({ ossa, materiali, riposo, punti: P.length / 3, facce: F.length / 3 })); const l = Buffer.alloc(4); l.writeUInt32LE(testa.length); writeFileSync(`${lav}/${chi}.corpo`, Buffer.concat([l, testa, ...pezzi.map((q) => Buffer.from(q.buffer))])); console.log(chi, P.length / 3, F.length / 3, materiali.join(' '));
+}

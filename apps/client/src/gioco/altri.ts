@@ -9,7 +9,7 @@ import { posaNuova, posaPronta } from '../grafica/pigro.ts';
 import { fattezzeBuone } from '../personaggi/fattezze.ts';
 import { ADDOSSO, Figura, FOLLA, PESANTE, ripartisci, VICINI, type Corso, type Folla } from '../personaggi/folla.ts';
 import type { Personaggio } from '../personaggi/index.ts';
-import { aspettoDi, haPesante } from '../personaggi/vesti.ts';
+import { haPesante, serieDi } from '../personaggi/vesti.ts';
 
 type Lavoro = 'pesca' | 'scava' | 'coglie'; type DatiLavoro = { fase?: never; dove?: never; preso?: boolean };
 export class AltroGiocatore implements Corpo {
@@ -113,8 +113,8 @@ export class Comparse {
   private preparati = new WeakSet<Material>(); private inArrivo = new WeakMap<Presenza, Promise<unknown>>();
   /** Il corpo prende il posto della figura solo quando ha addosso la sua armatura e la sua arma e la scheda video conosce i suoi materiali: niente scatto, e nessuno che si riveste davanti agli occhi. */
   private svela(p: Presenza, dt: number) {
-    const c = p.vero!.corpo, serie = aspettoDi(p.chi.aspetto?.armatura); p.attesa += dt; let vestito = c['corredo'].nome === c['voluto'], lamiere = false; const maglie: Mesh[] = [], nuove: Mesh[] = [];
-    for (const figlio of p.vero!.radice.children) figlio.traverseVisible((o) => { const m = o as Mesh; if (!m.isMesh) return; maglie.push(m); if (m.name.startsWith('pesante')) lamiere = true; if (!this.preparati.has(m.material as Material)) nuove.push(m); }); if (serie !== null && haPesante(c['modello'].id) && !lamiere) vestito = false;
+    const c = p.vero!.corpo, serie = serieDi(p.chi.aspetto?.armatura); p.attesa += dt; let vestito = c['corredo'].nome === c['voluto']; const maglie: Mesh[] = [], nuove: Mesh[] = [];
+    for (const figlio of p.vero!.radice.children) figlio.traverseVisible((o) => { const m = o as Mesh; if (!m.isMesh) return; maglie.push(m); if (!this.preparati.has(m.material as Material)) nuove.push(m); }); if (serie !== null && haPesante(c['modello'].id) && c['armadio']?.vestita !== serie) vestito = false;
     const basta = p.attesa > (this.folla.sa(p.figura) ? 6 : 1.5); if (!basta && (!vestito || this.inArrivo.has(p))) return;
     if (!basta && nuove.length) { const w = Promise.all(nuove.map((m) => this.o.prepara!(m))).then(() => { for (const m of nuove) this.preparati.add(m.material as Material); }, () => { p.attesa = 99; }).finally(() => this.inArrivo.delete(p)); this.inArrivo.set(p, w); return; }
     p.attesa = -1; posaNuova(p.vero!.radice); if (!p.cede) p.figura.meta = 0;
