@@ -21,25 +21,25 @@ liscio = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) /
 def molle(clip, x):
     """Quanto il corpo ha smesso di reggere: 0 in piedi, 1 morto a terra."""
     return liscio(.12, .42, x) if clip == 'morte' else 1 - liscio(.30, .75, x) if clip == 'rialza' else 0.
-VENTO = {'cammina': (.80, .60), 'corre': (3.3, .85)}      # metri al secondo in faccia quando si cammina e si corre, e quanto va a folate
+VENTO = {'cammina': (.80, .60), 'corre': (3.6, .45)}      # metri al secondo in faccia quando si cammina e si corre, e quanto va a folate
 def stoffa(g, clip, d, seq, A, mondo, T, F, ciclo):
     """Un telo vero: punti legati fra loro, peso, aria che lo gonfia e lo frena, urti con busto, gambe e braccia. Restituisce per ogni colonna di ossa i giri di ogni tratto."""
     Z0 = np.array(g['rete'], float); C, R = Z0.shape[:2]; col = g['colonne']; pt = Z0.reshape(-1, 3); ix = np.arange(C * R).reshape(C, R); leg = []; pa = g['padre']
     def lega(a, b, k, k2): a, b = a.ravel(), b.ravel(); leg.append((a, b, np.linalg.norm(pt[a] - pt[b], axis=1), k, k2))      # k: quanto resiste se lo si tira, k2: se lo si chiude
     for p in (0, 1): lega(ix[:, p:-1:2], ix[:, p + 1::2], 1., 1.); lega(ix[p:-1:2, 1:], ix[p + 1::2, 1:], .9, .5)
     for p in (0, 1): lega(ix[p:-1:2, :-1], ix[p + 1::2, 1:], .02, .0); lega(ix[p:-1:2, 1:], ix[p + 1::2, :-1], .02, .0)
-    lega(ix[:, :-2], ix[:, 2:], 0., .06); lega(ix[:-2, 1:], ix[2:, 1:], 0., .22)
+    lega(ix[:, :-2], ix[:, 2:], 0., .06); lega(ix[:-2, 1:], ix[2:, 1:], 0., .5 if clip == 'corre' else .22)
     lung = np.cumsum(np.r_['1', np.zeros((C, 1)), np.linalg.norm(np.diff(Z0, axis=1), axis=2)], axis=1); fermi = ix[:, 0]; w = np.ones(C * R); w[fermi] = 0; su_ = ix.copy(); P = 8; dt = 1 / HZ / P; fine = d['fine']; giri = lambda k: 2 * np.pi * max(1, round(fine * k)) / fine; x = xp = None; fuori = np.zeros((F, len(col), R - 1, 3, 3)); cc, rr = np.meshgrid(np.linspace(0, 1, C), np.linspace(0, 1, R), indexing='ij'); cc, rr = cc.ravel(), rr.ravel(); primo = len(seq) - F; r0 = g.get('raggio', .012)
     for k, f in enumerate(seq):
         f0 = seq[k - 1] if k else f; f0 = f - 1 if ciclo and f0 > f else f0; f0 = max(f0, 0)
         for s in range(P):
             u = (s + 1) / P; M = A[f0] * (1 - u) + A[f] * u; te = pt @ M[:3, :3].T + M[:3, 3]
             if x is None: x = te.copy(); xp = te.copy()
-            t = (k - primo + u) / HZ; v = (x - xp) * np.exp(-1.8 * dt); av = orto(M[:3, :3])[:, 2]; v[x[:, 1] < r0 + .003] *= .72
+            t = (k - primo + u) / HZ; v = (x - xp) * np.exp(-(5. if clip == 'corre' else 1.8) * dt); av = orto(M[:3, :3])[:, 2]; v[x[:, 1] < r0 + .003] *= .72
             if ciclo and clip != 'fermo': b, q = VENTO[clip]; o1 = giri(2 / fine); aria = np.stack([.35 * q * np.sin(o1 * t - 3.1 * rr + 2.2 * cc), .25 * q * np.sin(2 * o1 * t - 5 * rr), -b - q * np.sin(o1 * t - 3.6 * rr + 1.7 * cc) - .4 * q * np.sin(2 * o1 * t - 6.3 * rr - 2.6 * cc)], 1)
             else: raf = .55 * np.sin(giri(.23) * t - 1.5 * rr + .9 * cc) + .35 * np.sin(giri(.41) * t - 2.2 * rr - 1.3 * cc + 1) + .16 * np.sin(giri(1.1) * t - 4 * rr + 2.4 * cc); aria = np.stack([.55 * np.sin(giri(.17) * t - rr) + .5 * raf, 0 * rr, -.45 - .75 * raf], 1)
             aria = aria * (.45 + .55 * rr)[:, None]      # in alto lo ripara la schiena
-            G_ = x.reshape(C, R, 3); du = np.gradient(G_, axis=0); dv = np.gradient(G_, axis=1); no = np.cross(du, dv).reshape(-1, 3); no /= np.maximum(np.linalg.norm(no, axis=1, keepdims=True), 1e-9); re = aria - (x - xp) / dt; fn = (re * no).sum(1); ac = g.get('aria', .62) * np.clip(fn * np.abs(fn), -38, 38)[:, None] * no + .10 * re; ac[:, 1] += G; de = orto(M[:3, :3])[:, 0]; fu_ = (x - te) @ de; ac -= (g.get('centro', 24.) * np.sign(fu_) * np.maximum(np.abs(fu_) - .05 * rr, 0) + 4.5 * (((x - xp) / dt) @ de))[:, None] * de      # le spalle ondeggiano a destra e a sinistra, il telo le segue senza sbandierare di lato
+            G_ = x.reshape(C, R, 3); du = np.gradient(G_, axis=0); dv = np.gradient(G_, axis=1); no = np.cross(du, dv).reshape(-1, 3); no /= np.maximum(np.linalg.norm(no, axis=1, keepdims=True), 1e-9); re = aria - (x - xp) / dt; fn = (re * no).sum(1); ac = g.get('aria', .62) * np.clip(fn * np.abs(fn), -38, 38)[:, None] * no + .10 * re; ac[:, 1] += G; de = orto(M[:3, :3])[:, 0]; fu_ = (x - te) @ de; ac -= (g.get('centro', 24.) * np.sign(fu_) * np.maximum(np.abs(fu_) - .05 * rr, 0) + (9. if clip == 'corre' else 4.5) * (((x - xp) / dt) @ de))[:, None] * de      # le spalle ondeggiano a destra e a sinistra, il telo le segue senza sbandierare di lato
             xp = x.copy(); x = x + v + ac * dt * dt; x[fermi] = te[fermi]
             def dove_(o, f_):      # un osso, oppure un punto fermo rispetto a un osso
                 return mondo[o][f_][:3, 3] if isinstance(o, str) else (mondo[o[0]][f_] @ g['inv'][o[0]] @ np.array([*o[1], 1.]))[:3]
