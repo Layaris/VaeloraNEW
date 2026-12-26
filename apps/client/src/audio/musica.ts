@@ -120,7 +120,65 @@ const cripta: Brano = {
     return r;
   },
 };
-export const BRANI: Record<string, Brano> = { borgo, valle, notte, cripta };
+// Le quattro terre lontane della Valle: uno strumento simbolo per ognuna (docs/23.2). Stessa casa, il Re, così le frasi dei momenti importanti ci stanno sempre sopra.
+// Cedrombra: il flauto basso di bambù fra i cedri neri, legni che battono lontano, un accordo che non decide se è triste.
+const CEDRI: Acc[] = ['si', 'si', 'fa', 'fa', 'si', 'si', 'mi', 'mi', 'la', 'la', 'fa', 'si'];
+const OMBRA: Frase = [[4, 1.5], [5, 0.5], [2, 2], [-9, 2], [1, 1], [2, 1], [-1, 4], [-9, 4]], OMBRA_B: Frase = [[2, 1], [4, 1], [7, 2], [6, 0.5], [5, 0.5], [4, 3], [-9, 1], [2, 1], [1, 2], [-1, 4]];
+const cedri: Brano = {
+  bpm: 62, battute: 12,
+  battuta(n, giro) {
+    const c = caso(n, giro, 61), acc = CEDRI[n], a = ACC[acc], r: Nota[] = [];
+    if (n % 2 === 0) r.push({ t: 0, strato: 'base', con: 'archi', semi: semi(BASSO[acc]), dur: 7.8, vol: 0.30, lato: -0.2 }, { t: 1, strato: 'base', con: 'archi', semi: semi(a[1] - 5), dur: 6, vol: 0.13, lato: 0.35 });
+    for (const t of c.prova(0.5) ? [0.5, 0.75] : [2.5, 2.66, 3.25]) r.push({ t, strato: 'base', con: 'bordo', dur: 1, vol: c.tra(0.05, 0.10), lato: c.tra(-0.7, 0.7) });
+    if (c.prova(0.7)) r.push({ t: c.scegli([1, 2, 3]), strato: 'base', con: 'cetra', semi: semi(a[c.intero(0, 2)] - 5), dur: 3, vol: c.tra(0.13, 0.22), lato: c.tra(-0.5, 0.5) });
+    if (n === 7) r.push({ t: 1, strato: 'base', con: 'campana', semi: -10, dur: 5, vol: 0.07, lato: 0.5 });
+    if (n < 4) r.push(...voce(OMBRA, n, 'bambu', 0.32, 0.1, 'melodia', -1)); else if (n >= 6 && n < 10) r.push(...voce(OMBRA_B, n - 6, giro % 2 ? 'erhu' : 'bambu', giro % 2 ? 0.18 : 0.32, -0.1, 'melodia', giro % 2 ? 0 : -1));
+    r.push(...ritmo(n, c, 0.9), ...pericolo(n, acc)); return r;
+  },
+};
+// I Tumuli: il violino a due corde piange, le voci respirano sotto terra, il tamburo grande è un cuore lento.
+const TOMBE = [-19, -19, -21, -21, -14, -14, -21, -19]; // La, Sol, Re bassi: scala di Re minore
+const PIANTO: Frase = [[0, 1.5], [3, 0.5], [2, 2], [-2, 1], [0, 1], [-4, 2], [-7, 3], [-99, 1], [-5, 1], [-4, 1], [-7, 2]], PIANTO_B: Frase = [[5, 2], [3, 1], [2, 1], [0, 2.5], [-2, 0.5], [-4, 1], [-2, 2], [0, 1], [-99, 1], [-4, 1], [-5, 1], [-7, 3]];
+const tumuli: Brano = {
+  bpm: 56, battute: 8,
+  battuta(n, giro) {
+    const c = caso(n, giro, 71), b = TOMBE[n], r: Nota[] = [{ t: 0, strato: 'base', con: 'tamburone', dur: 1, vol: 0.24 }, { t: 0.5, strato: 'base', con: 'tamburone', dur: 1, vol: 0.12 }];
+    if (n % 2 === 0) r.push({ t: 0, strato: 'base', con: 'voci', semi: b, dur: 7.2, vol: 0.32, lato: 0.1 }, { t: 0, strato: 'base', con: 'archi', semi: b - 12 < -36 ? b : b - 12, dur: 7.6, vol: 0.26, lato: -0.2 }, { t: 1, strato: 'base', con: 'archi', semi: b + 7, dur: 5.8, vol: 0.10, lato: 0.4 });
+    if (n === 0 || n === 4) r.push({ t: 2, strato: 'base', con: 'campana', semi: n ? -5 : -7, dur: 5, vol: 0.12, lato: n ? 0.5 : -0.5 });
+    if (c.prova(0.35)) r.push({ t: c.scegli([1.5, 2.5, 3]), strato: 'base', con: 'cetra', semi: c.scegli([-7, -4, 0, 5]), dur: 3, vol: 0.13, lato: c.tra(-0.6, 0.6) });
+    if (n < 4) r.push(...canto(PIANTO, n, 'erhu', 0.22, 0.1)); else if (giro % 2) r.push(...canto(PIANTO_B, n - 4, 'erhu', 0.22, 0.1)); else if (n < 7) r.push(...canto(PIANTO, n - 4, 'bambu', 0.26, -0.2, -12));
+    r.push(...ritmo(n, c, 0.95)); for (let t = 0; t < 4; t += 0.5) r.push({ t, strato: 'pericolo', con: 'liuto', semi: b + (t === 1.5 ? 3 : t === 3.5 ? 1 : 0), dur: 0.4, vol: t % 1 ? 0.42 : 0.6, lato: 0.1 });
+    if (n % 2 === 0) r.push({ t: 0, strato: 'pericolo', con: 'voci', semi: b + 7, dur: 7, vol: 0.4 }); if (n % 4 === 0) r.push({ t: 0, strato: 'pericolo', con: 'gong', dur: 4, vol: 0.42 }); return r;
+  },
+};
+// La Gola delle Braci: tamburi e gong sotto la roccia, il liuto batte tre-tre-due e non si ferma, la melodia è corta e ostinata.
+const BRACI = [-19, -19, -18, -19, -19, -19, -16, -18], FERRO: Frase = [[-7, 1.5], [-6, 0.5], [-7, 2], [-4, 1.5], [-6, 0.5], [-7, 2], [-99, 8]], FERRO_B: Frase = [[-99, 8], [0, 1.5], [1, 0.5], [0, 1], [-2, 1], [-4, 1.5], [-6, 0.5], [-7, 2]];
+const braci: Brano = {
+  bpm: 82, battute: 8,
+  battuta(n, giro) {
+    const c = caso(n, giro, 83), b = BRACI[n], r: Nota[] = [];
+    [0, 1.5, 3].forEach((t, i) => r.push({ t, strato: 'base', con: 'liuto', semi: b, dur: 1.1, vol: i ? 0.38 : 0.55, lato: 0.1 })); if (n % 2) r.push({ t: 3.5, strato: 'base', con: 'liuto', semi: b + 7, dur: 0.6, vol: 0.28, lato: 0.1 });
+    r.push({ t: 0, strato: 'base', con: 'tamburone', dur: 1, vol: 0.38 }, { t: 1.5, strato: 'base', con: 'tamburone', dur: 1, vol: 0.2 }); if (n % 4 === 3) r.push({ t: 3, strato: 'base', con: 'tamburone', dur: 1, vol: 0.3 });
+    if (n % 2 === 0) r.push({ t: 0, strato: 'base', con: 'archi', semi: b, dur: 7.6, vol: 0.27, lato: -0.25 }, { t: 0, strato: 'base', con: 'voci', semi: b, dur: 7, vol: 0.2, lato: 0.25 }); if (n === 0) r.push({ t: 0, strato: 'base', con: 'gong', dur: 6, vol: 0.2 });
+    if (c.prova(0.5)) r.push({ t: c.scegli([1, 2, 2.5]), strato: 'base', con: 'bordo', dur: 1, vol: 0.09, lato: c.tra(-0.6, 0.6) });
+    r.push(...canto(giro % 2 ? FERRO_B : FERRO, n % 4, giro % 2 ? 'erhu' : 'bambu', giro % 2 ? 0.2 : 0.3, -0.1)); if (n % 4 === 2) r.push(...[0, 0.25, 0.5].map((t): Nota => ({ t: 3 + t, strato: 'melodia', con: 'cetra', semi: -7 + t * 4, dur: 1.5, vol: 0.22, lato: 0.4 })));
+    r.push(...ritmo(n, c, 1)); for (let t = 0; t < 4; t += 0.5) r.push({ t, strato: 'pericolo', con: 'archi', semi: b + (t === 1.5 || t === 3 ? 1 : 0), dur: 0.35, vol: t % 1 ? 0.24 : 0.36, lato: -0.2 });
+    if (n % 2 === 0) r.push({ t: 0, strato: 'pericolo', con: 'voci', semi: b + 5, dur: 6.8, vol: 0.42 }); if (n % 4 === 0) r.push({ t: 0, strato: 'pericolo', con: 'gong', dur: 4, vol: 0.45 }); return r;
+  },
+};
+// Il Lago: l'arpa fa le onde, il flauto parla poco. È il posto dove si pesca, deve far venire voglia di restare.
+const LAGO: Acc[] = ['re', 're', 'si', 'si', 'mi', 'mi', 'la', 'la'], ONDA: Frase = [[7, 3], [6, 1], [5, 2], [3, 2], [-9, 1], [4, 1], [5, 2], [3, 4]], ONDA_B: Frase = [[3, 2], [5, 2], [6, 3], [4, 1], [5, 1], [3, 1], [1, 2], [0, 4]];
+const lago: Brano = {
+  bpm: 68, battute: 8,
+  battuta(n, giro) {
+    const c = caso(n, giro, 97), acc = LAGO[n], a = ACC[acc], r: Nota[] = [];
+    [0, 1, 2, 3, 2, 1].forEach((k, i) => r.push({ t: i * 0.5 + c.tra(0, 0.03), strato: 'base', con: 'arpa', semi: semi(a[k]), dur: 2.4, vol: (i ? 0.17 : 0.24) * c.tra(0.85, 1.1), lato: -0.4 + i * 0.16 }));
+    if (n % 2 === 0) r.push({ t: 0, strato: 'base', con: 'archi', semi: semi(BASSO[acc]), dur: 7.6, vol: 0.22, lato: -0.2 }, { t: 0, strato: 'base', con: 'archi', semi: semi(a[1]), dur: 7.2, vol: 0.13, lato: 0.3 }, { t: 0, strato: 'base', con: 'liuto', semi: semi(BASSO[acc]), dur: 3.5, vol: 0.3 });
+    if (n === 4) r.push({ t: 0, strato: 'base', con: 'campana', semi: -7, dur: 5, vol: 0.06, lato: 0.45 }); if (c.prova(0.4)) r.push({ t: c.scegli([1.5, 3, 3.5]), strato: 'base', con: 'cetra', semi: semi(a[c.intero(1, 3)] + 5), dur: 2.5, vol: 0.12, lato: c.tra(-0.5, 0.5) });
+    if (giro % 3 !== 2 ? n < 4 : n >= 4) r.push(...voce(giro % 2 ? ONDA_B : ONDA, n % 4, giro % 3 === 2 ? 'erhu' : 'flauto', giro % 3 === 2 ? 0.18 : 0.29, 0.1)); r.push(...ritmo(n, c, 0.8), ...pericolo(n, acc)); return r;
+  },
+};
+export const BRANI: Record<string, Brano> = { borgo, valle, notte, cripta, cedri, tumuli, braci, lago };
 
 // Le frasi dei momenti da ricordare (docs/23.2): sempre le stesse, da 2 a 5 secondi, fatte con pezzi del tema. t e dur in battiti.
 export interface FraseBreve { bpm: number; /** secondi in cui la musica sotto si fa da parte */ sec: number; note: Nota[] }

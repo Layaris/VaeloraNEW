@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Azione, Classe, Fattezze, Trasporto } from '@vaelora/protocol';
-import { caricaMappa, DATI_LUMERIA, dalLago, LAGO, PERSONE_BORGO, pesiSuolo } from '@vaelora/mappe';
+import { caricaMappa, DATI_LUMERIA, dalLago, LAGO, PERSONE_BORGO, pesiSuolo, zonaDi } from '@vaelora/mappe';
 import type { TrasportoRete } from '../../../packages/sim/src/rete.ts';
 import type { AzioneGioco } from './contratti.ts';
 import { Motore } from './grafica/motore.ts';
@@ -177,7 +177,8 @@ async function avvia() {
   if (partita?.interfaccia && !parametri.has('copione')) scena3d = new ToccoScena({ camera, tela: motore.tela, altezza: mappa.altezza, partita: () => partita, io: moto, azioni, levetta, segna: (x, z) => partita?.regista.segnali.passo(x, z) });
   if (!partita?.interfaccia) collegaComandi(motore.tela, azione); // tasti e mouse sono dell'interfaccia, quando c'è
   const terra = mappe.mappe.find((m) => m.id === mappa.id), borgo = mappa.sicure[0], luogo = { nome: '', suono: 'borgo' };
-  const doveSono = () => { if (sotto) { luogo.nome = mappa.zone?.find((z) => Math.hypot(pos.x - z.x, pos.z - z.z) < z.raggio)?.nome ?? ''; luogo.suono = 'cripta'; return luogo; } const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; luogo.suono = dentro ? 'borgo' : 'valle'; return luogo; };
+  const TERRE_SUONO: Record<string, string> = { cedrombra: 'cedri', tumuli: 'tumuli', cripta: 'tumuli', braci: 'braci', lago: 'lago' }; let daQuando = 0;
+  const doveSono = () => { if (sotto) { luogo.nome = mappa.zone?.find((z) => Math.hypot(pos.x - z.x, pos.z - z.z) < z.raggio)?.nome ?? ''; luogo.suono = 'cripta'; return luogo; } const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; const vuole = dentro ? 'borgo' : TERRE_SUONO[zonaDi(pos.x, pos.z).id] ?? 'valle'; if (vuole === luogo.suono) daQuando = tempo; else if (vuole === 'borgo' || luogo.suono === 'borgo' || tempo - daQuando > 4) { luogo.suono = vuole; daQuando = tempo; } /* sul confine tra due terre la musica non va avanti e indietro */ return luogo; };
 
   const folla = parametri.has('folla') && partita ? new (await import('./gioco/folla-prova.ts')).FollaDiProva(parametri.get('folla') === 'caccia' ? 'caccia' : 'piazza', numero('quanti', 125), parametri.has('ondate'), mappa, { x: numero('fx', px), z: numero('fz', pz) }, parametri.has('ninja')) : null; // prova della folla, docs/36
   const pietre: PietraMistica[] = [];

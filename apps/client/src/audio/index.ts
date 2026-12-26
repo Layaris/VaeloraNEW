@@ -18,9 +18,14 @@ const LUOGHI: Record<string, { brano: string | null; letti: [string, number][]; 
   valle: { brano: 'valle', letti: [['letto_vento', 1]], rari: [['uccello', 1, 30], ['uccello', 0.8, 40], ['corvo', 0.8, 50], ['ramo', 0.8, 18], ['lupo_ululato', 0.35, 90]] },
   notte: { brano: 'notte', letti: [['letto_vento', 0.7], ['letto_grilli', 1]], rari: [['ramo', 0.8, 18], ['lupo_ululato', 0.45, 90], ['corvo', 0.4, 60]] },
   cripta: { brano: 'cripta', letti: [['letto_vento', 0.3]], rari: [['ossa_verso', 0.16, 26], ['ramo', 0.25, 14]] },
+  cedri: { brano: 'cedri', letti: [['letto_vento', 1]], rari: [['corvo', 0.9, 40], ['ramo', 1, 16], ['corvo', 0.6, 60], ['lupo_ululato', 0.3, 90]] },
+  tumuli: { brano: 'tumuli', letti: [['letto_vento', 1.2]], rari: [['corvo', 0.8, 45], ['ossa_verso', 0.12, 30], ['ramo', 0.5, 20]] },
+  braci: { brano: 'braci', letti: [['letto_vento', 0.7]], rari: [['pietra_crepa', 0.10, 40], ['ramo', 0.4, 16]] },
+  lago: { brano: 'lago', letti: [['letto_vento', 0.6]], rari: [['uccello', 1, 30], ['uccello', 0.8, 40], ['stoffa', 0.4, 12]] },
   interno: { brano: null, letti: [['fuoco', 0.8]], rari: [['ramo', 0.4, 6]] },
   silenzio: { brano: null, letti: [], rari: [] },
 };
+/** luoghi già scuri di loro: di notte tengono la loro musica */ const CUPI = new Set(['cedri', 'tumuli', 'braci']);
 const luogoDi = (id: string) => (LUOGHI[id] ? id : /borgo|villaggio|citta|aurelia/.test(id) ? 'borgo' : /notte/.test(id) ? 'notte' : 'valle');
 
 // ---- voce di ogni famiglia di mostri: verso, attacco, dolore, morte, intonazione
@@ -85,7 +90,7 @@ export interface AudioVaelora extends Audio3D {
 export const creaAudio = ((banco?: BaseAudioContext) => {
   let ctx: BaseAudioContext | null = null, mo: Motore | null = null, io: IdEntita | null = null, luogo = 'silenzio', notte = 0, piove = 0;
   /** il luogo com'è adesso: di notte i grilli al posto degli uccelli e del brusio, con la pioggia tacciono tutti e si sente l'acqua */
-  const adesso = () => { const l = LUOGHI[luogo]; if (luogo === 'silenzio' || luogo === 'interno' || luogo === 'cripta') return l; const buio = notte > 0.55, bagna = piove > 0.25; let letti = l.letti, rari = l.rari; if (buio) { letti = letti.filter(([x]) => x !== 'letto_villaggio'); if (!bagna) letti = [...letti, ['letto_grilli', luogo === 'borgo' ? 0.6 : 1]]; rari = LUOGHI.notte.rari; } if (bagna) { letti = [...letti, ['letto_pioggia', 0.5 + 0.6 * piove]]; rari = rari.filter(([x]) => x === 'ramo' || x === 'stoffa'); } return { brano: buio ? 'notte' : l.brano, letti, rari }; };
+  const adesso = () => { const l = LUOGHI[luogo]; if (luogo === 'silenzio' || luogo === 'interno' || luogo === 'cripta') return l; const buio = notte > 0.55, bagna = piove > 0.25; let letti = l.letti, rari = l.rari; if (buio) { letti = letti.filter(([x]) => x !== 'letto_villaggio'); if (!bagna) letti = [...letti, ['letto_grilli', luogo === 'borgo' ? 0.6 : 1]]; rari = LUOGHI.notte.rari; } if (bagna) { letti = [...letti, ['letto_pioggia', 0.5 + 0.6 * piove]]; rari = rari.filter(([x]) => x === 'ramo' || x === 'stoffa'); } return { brano: buio && !CUPI.has(luogo) ? 'notte' : l.brano, letti, rari }; };
   let vistoRaro = false; let orecchio = { x: 0, y: 0, z: 0, dir: 0 }, tempo = 0, prossimoRaro = 6, silenzio = 0, ultimoScontro = -99, primaVita = 1, primiAurei: number | null = null, battito = 0, livelloPericolo = false, dolore = 0;
   let segnala: () => void; const pronto = new Promise<void>((f) => { segnala = f; });
   const note = new Map<IdEntita, Conosciuta>(), letti = new Map<string, Continuo>(), canti = new Map<IdEntita, Continuo>(), versi_ = new Map<IdEntita, number>();
