@@ -205,7 +205,7 @@ def sdraia(sk, q, corpo, zone):
     """Chi e' disteso tocca terra con spalla, anca, testa e coda insieme (m.A_TERRA): corregge di poco inclinazione del corpo, quota, collo e coda. Conta la chiave 'terra'; la testa segue 'testa_terra'."""
     te, tt = q.get('terra', 0.), q.get('testa_terra', q.get('terra', 0.)); a = lambda k, n=3: np.array(q.get(k, (0,) * n), float); q0 = dict(q); lim = np.array([.20, 14., 26., 30.])
     def metti(v):
-        r = dict(q0); r['pos'] = a0['pos'] + V(0, v[0], 0) * te; r['rot'] = a0['rot'] + V(0, v[1], 0) * te; r['collo1'] = a0['collo1'] + V(0, v[2] * .5, 0) * tt; r['collo2'] = a0['collo2'] + V(0, v[2] * .5, 0) * tt; r['coda'] = a0['coda'] + V(0, v[3]) * te; return r
+        r = dict(q0); r['pos'] = a0['pos'] + V(0, v[0], 0) * te; r['rot'] = a0['rot'] + V(0, v[1], 0) * te; r['collo1'] = a0['collo1'] + V(0, v[2] * .5, 0) * tt; r['collo2'] = a0['collo2'] + V(0, v[2] * .5, 0) * tt; r['coda'] = a0['coda'] + V(0, v[3]) * te; r.update({n: np.array(q0[n], float) + V(0, v[3]) * te for n in ('coda1', 'coda2', 'coda3', 'coda4', 'coda5') if n in q0}); return r
     a0 = {k: a(k, 2 if k == 'coda' else 3) for k in ('pos', 'rot', 'collo1', 'collo2', 'coda')}
     def alte(v): sk.posa(metti(v)); y = sk.pelle(*corpo)[:, 1]; return np.array([y[z].min() for z in zone])
     v = np.zeros(4); passo = np.array([.01, 1., 2., 2.]); conta = np.array([1., 1., min(tt / max(te, .02), 1.), 1.])   # se la testa e' rialzata apposta non conta
