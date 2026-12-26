@@ -41,7 +41,7 @@ void main(){ vec2 UV=clamp(vUv,0.,1.); /* sui bordi del quadrato il valore può 
  else if(vTipo>3.5){ /* riga: due orli sottili, dentro trasparente e scuro, punta ad ago e coda sfilacciata. Quando sullo schermo è larga pochi punti resta un filo pieno */ float u=q.y*.5+.5, w=pow(u,.8)*pow(max(0.,1.-u)*4.,.75)*.62+.02, x=abs(q.x)/w, px=fwidth(q.x)/w, largo=smoothstep(.55,.16,px), fili=n(vec2(q.x*4.5+vSeme,u*6.-vEta*5.)); float orlo=smoothstep(.50,.86,x), testa=smoothstep(.55,.95,u);
   a=smoothstep(1.+px*.5,1.-max(px,.10),x)*mix(1.,mix(.10+.26*fili,.92,orlo),largo)*(.10+.90*smoothstep(0.,.55,u))*(.55+.45*max(fili,testa))*(1.-smoothstep(.5,1.,vEta)); vec3 lume=cuoreDi(c); c*=mix(.22,.85,smoothstep(.10,.8,u))*mix(1.,mix(.30,1.,orlo),largo); c+=lume*testa*mix(.5,orlo*.8,largo); }
  else { float r=length(q); a=pow(max(0.,1.-r),2.2)*(1.-vEta)*(.75+.25*sin(vEta*40.)); }
- if(!(a>=.01)||!(c.r+c.g+c.b<1e3)) discard; gl_FragColor=vec4(c,a);
+ if(vTipo>14.5) a*=mix(.15,1.,smoothstep(1.6,4.4,1./gl_FragCoord.w)); /* le sagome grandi si aprono davanti alla telecamera: chi gioca vede sempre il nemico */ if(!(a>=.01)||!(c.r+c.g+c.b<1e3)) discard; gl_FragColor=vec4(c,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  if(vTipo>14.5&&(vTipo<18.5||vTipo>19.5)) ${copre(.80)} /* le sagome di luce coprono: sulla sabbia chiara il colore deve restare colore */ else if(vTipo>3.5) ${copre(.95)} /* righe, tagli e lame coprono: così il blu notte resta blu anche sulla sabbia chiara */ else if(vTipo<.5||vTipo>2.5) ${copre(.6)} }`;

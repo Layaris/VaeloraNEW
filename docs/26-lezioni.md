@@ -345,3 +345,7 @@ Formato da usare:
 - Le macchie fatte su una griglia dritta diventano quadretti: vanno ruotate e deformate.
 - Quando un'arma entra nel terreno serve terra rotta attorno, e la ripresa di prova deve farla vedere.
 - Il mantello schiarito per il buio si confondeva con le ossa di giorno: ogni correzione di colore si prova con le due luci, giorno e cripta, prima di chiuderla.
+- 2026-12-26. [EF] Gli effetti erano tutti sottili e piccoli, fatti degli stessi anelli e nastri → **ogni abilità ha una sagoma sola, grande e sua, che si riconosce da 15 metri; cuore bianco per un terzo di secondo, poi resta il colore.**
+- 2026-12-26. [EF] Fiamma Pallida copriva mezzo schermo e le frecce vicine erano enormi → **quello che passa a meno di quattro metri dalla telecamera si fa trasparente** (già nei due disegni comuni, `particelle.ts` e `ninja-forme.ts`).
+- 2026-12-26. [EF] Vicino ai predoni col fuoco il gioco si fermava: si cercava di accendere al colpo un materiale di luce pura → **ogni specie si carica almeno una volta con `luogo=` prima di dire che va; un errore all'avvio non si scambia per lentezza.**
+- 2026-12-26. [ME] Nei video di caccia si vedevano solo tre abilità su undici → **per giudicare le abilità si gira con `copione=caccia&pronte=1&lato=0.9`: tutte in fila, di tre quarti, con nemici che non muoiono.**
