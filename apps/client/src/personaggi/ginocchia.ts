@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 /** quanto rientra la piastra: metri moltiplicati per 1 - cos(mezza piega). Misurato con misura-ginocchi.mjs; quella dell'armatura pesante parte già più vicina alla stoffa */ const RIENTRO = 0.115, RIENTRO_PESANTE = 0.085;
-/** da dritta la piastra poggia sul cuoio dello stinco; appena il ginocchio si piega quel cuoio resta giù e lei si accosta ai calzoni: metri, tutti a mezza piega di 22 gradi */ const ACCOSTA = 0.018;
+/** da dritta la piastra poggia sul cuoio dello stinco; appena il ginocchio si piega quel cuoio resta giù e lei si accosta ai calzoni: metri, tutti a mezza piega di 13 gradi, e meno quando la piega è forte e a tenerla vicina basta il rientro */ const ACCOSTA = 0.032;
 interface Ginocchio { stinco: THREE.Bone; piastra: THREE.Bone; riposo: THREE.Quaternion; davanti: THREE.Vector3 }
 const q = new THREE.Quaternion(), fermo = new THREE.Quaternion();
 
@@ -17,7 +17,7 @@ export class Ginocchia {
   aggiorna() {
     for (const g of this.due) {
       q.copy(g.riposo).multiply(g.stinco.quaternion); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); const mezza = Math.acos(Math.min(1, q.w)); q.invert();
-      g.piastra.quaternion.slerpQuaternions(fermo, q, 0.5); g.piastra.position.copy(g.davanti).applyQuaternion(g.piastra.quaternion).multiplyScalar(this.pesante ? -RIENTRO_PESANTE * (1 - Math.cos(mezza)) : -RIENTRO * (1 - Math.cos(mezza)) - ACCOSTA * Math.min(1, mezza / 0.38)); g.piastra.updateMatrixWorld(true);
+      g.piastra.quaternion.slerpQuaternions(fermo, q, 0.5); g.piastra.position.copy(g.davanti).applyQuaternion(g.piastra.quaternion).multiplyScalar(this.pesante ? -RIENTRO_PESANTE * (1 - Math.cos(mezza)) : -RIENTRO * (1 - Math.cos(mezza)) - ACCOSTA * Math.min(1, mezza / 0.22) * (1 - 0.6 * Math.min(1, Math.max(0, (mezza - 0.6) / 0.4)))); g.piastra.updateMatrixWorld(true);
     }
   }
 }

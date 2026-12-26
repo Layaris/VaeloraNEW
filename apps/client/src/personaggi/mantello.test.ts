@@ -20,5 +20,11 @@ describe('Mantello del Viandante', () => {
     /* si gira di mezzo giro in un istante: per un attimo tira, ma tiene */ expect(peggio).toBeLessThan(0.27); let basso = 9; for (let i = 0; i < X.length; i += 3) basso = Math.min(basso, X[i + 1]); expect(basso).toBeGreaterThan(0); expect(basso).toBeLessThan(0.55); // fermo da tre secondi: pende
     const dietro = new THREE.Vector3(-Math.sin(radice.rotation.y), 0, -Math.cos(radice.rotation.y)); for (let j = 3; j < 7; j++) { const a = (j * C + 6) * 3; expect((X[a] - radice.position.x) * dietro.x + (X[a + 2] - radice.position.z) * dietro.z).toBeGreaterThan(0.1); }
   });
+  it('col braccio armato tutto indietro la mano e l\'elsa restano fuori: la stoffa passa dalla parte del corpo', () => {
+    for (const l of ['l', 'r'] as const) { const { radice, ossa, x } = veste(), s = l === 'l' ? 1 : -1, base = new THREE.Object3D(), punta = new THREE.Object3D(); base.position.set(0, -0.08, 0); punta.position.set(0, -0.8, -0.3); ossa.get('hand_' + l)!.add(base, punta); x.ferri = () => [{ base, punta, lato: s }];
+      for (let k = 0; k < 150; k++) { const u = Math.min(1, k / 20); ossa.get('upperarm_' + l)!.rotation.x = 0.75 * u; radice.position.z += 5 / 60; radice.updateMatrixWorld(true); x.aggiorna(1 / 60); }
+      const X = x.maglia.geometry.attributes.position, mano = ossa.get('hand_' + l)!.getWorldPosition(new THREE.Vector3()); radice.worldToLocal(mano); expect(mano.z).toBeLessThan(-0.2); let vicini = 0;
+      for (let i = 0; i < 37 * 34; i++) { if (Math.abs(X.getY(i) - mano.y) > 0.06) continue; vicini++; expect(X.getX(i) * s, `${l} punto ${i}`).toBeLessThan(mano.x * s - 0.02); } expect(vicini).toBeGreaterThan(20); }
+  });
   it('un fotogramma costa poco', () => { const { radice, x } = veste(); for (let k = 0; k < 60; k++) x.aggiorna(1 / 60); const t = performance.now(); for (let k = 0; k < 120; k++) { radice.position.z += 0.1; x.aggiorna(1 / 60); } const ms = (performance.now() - t) / 120; (globalThis as any).process.stdout.write(`mantello ${ms.toFixed(2)} ms\n`); expect(ms).toBeLessThan(5); });
 });
