@@ -5,6 +5,7 @@ import type { Comando, Evento, IdEntita, SchedaEntita, StatoGiocatore, Trasporto
 import type { Audio3D, Interfaccia, VistaMondo } from '../contratti.ts';
 import type { Regista } from './regista.ts';
 import type { Famigli } from './famigli.ts';
+import { caricaMappa } from '@vaelora/mappe';
 
 const FERMANO = new Set(['stordimento', 'caduta', 'barcollamento', 'blocco']);
 export interface Io { x: number; y: number; z: number; dir: number }
@@ -14,12 +15,12 @@ export class Partita {
   /** arma e armatura del proprio eroe, come le vede il server */ aspettoMio: SchedaEntita['aspetto'];
   io: IdEntita = -1; stato: StatoGiocatore | null = null; morto = false; combattimentoFino = -9; interfaccia: Interfaccia | null = null; audio: Audio3D | null = null; /** le bestiole di chi si vede */ famigli: Famigli | null = null;
   meta: { x: number; z: number } | null = null; private n = 0; private ultimo = { t: -9, dx: 0, dz: 0 }; private detto = { x: 1e9, z: 1e9 }; private t = 0; private lento = new Map<string, number>(); private nuovo = false; private p = new THREE.Vector3(); private mandato: IdEntita | null = null;
-  constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; effetto?(id: string, attivo: boolean): void; /** arma e armatura del proprio eroe, ogni volta che cambiano */ aspetto?(s: SchedaEntita): void; /** sale o scende dalla sella */ monta?(id: 'sale' | 'scende', durata: number): void; /** pesca, scavo, raccolta: null = ha smesso */ lavora?(fa: 'pesca' | 'scava' | 'coglie' | null, dati: { fase?: string; dove?: { x: number; y: number; z: number }; preso?: boolean }): void; gesto?(id: string, con?: { x: number; z: number }): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
+  constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { /** ogni benvenuto dice in che mappa si è, prima di arriva */ mappa?(id: string): void; /** porte, ossari e forziere della Cripta */ cripta?(e: Evento): void; arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; effetto?(id: string, attivo: boolean): void; /** arma e armatura del proprio eroe, ogni volta che cambiano */ aspetto?(s: SchedaEntita): void; /** sale o scende dalla sella */ monta?(id: 'sale' | 'scende', durata: number): void; /** pesca, scavo, raccolta: null = ha smesso */ lavora?(fa: 'pesca' | 'scava' | 'coglie' | null, dati: { fase?: string; dove?: { x: number; y: number; z: number }; preso?: boolean }): void; gesto?(id: string, con?: { x: number; z: number }): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
 
   invia(c: Comando) { this.filo.invia(c); }
   /** solo per le prove: un fatto come se arrivasse dalla simulazione */ riceve(e: Evento) { this.evento(e); }
   private evento(e: Evento) {
-    if (e.t === 'benvenuto') { this.io = e.io; this.stato = structuredClone(e.stato); this.morto = e.stato.vita <= 0; this.nuovo = true; this.n = 0; this.lento.clear(); this.mandato = null; }
+    if (e.t === 'benvenuto') { this.aiuti.mappa?.(e.mappa); this.meta = null; this.detto = { x: 1e9, z: 1e9 }; this.io = e.io; this.stato = structuredClone(e.stato); this.morto = e.stato.vita <= 0; this.nuovo = true; this.n = 0; this.lento.clear(); this.mandato = null; }
     else if (e.t === 'appare' && e.e.id === this.io) { this.aspettoMio = e.e.aspetto; this.aiuti.aspetto?.(e.e); if (this.nuovo) { this.nuovo = false; this.aiuti.arriva(e.e.x, e.e.z, e.e.dir); } }
     else if (e.t === 'stato') { if (this.stato) Object.assign(this.stato, e.stato); }
     else if (e.t === 'mossa' && e.chi === this.io) { if (e.mossa.startsWith('base') || e.mossa === 'schegge_luce') this.aiuti.intervallo(e.durata); else if (e.mossa === 'sale' || e.mossa === 'scende') this.aiuti.monta?.(e.mossa, e.durata); }
@@ -29,6 +30,7 @@ export class Partita {
     else if (e.t === 'effetto' && e.su === this.io) { this.aiuti.effetto?.(e.id, e.attivo); if (e.attivo) this.lento.set(e.id, this.t + e.durata); else this.lento.delete(e.id); }
     else if (e.t === 'caduto' && e.chi === this.io) { this.morto = true; this.meta = null; this.aiuti.cade(); }
     else if (e.t === 'rialzato' && e.chi === this.io) { this.morto = false; this.aiuti.arriva(e.x, e.z, this.dove.dir); this.aiuti.siRialza(); }
+    if (e.t === 'cripta') this.aiuti.cripta?.(e);
     this.regista.evento(e); this.famigli?.evento(e);
     const chi = 'a' in e && typeof e.a === 'number' ? e.a : 'chi' in e && typeof e.chi === 'number' ? e.chi : 'su' in e ? e.su : undefined;
     this.audio?.evento(e, chi === undefined || chi === this.io ? undefined : this.regista.attori.get(chi)); this.interfaccia?.evento(e);
@@ -75,10 +77,10 @@ export class Partita {
 
 /** Simulazione nello stesso filo, mandata avanti a mano: serve ai video, dove il tempo va a passi fissi. */
 export function creaTrasportoAPassi(mod: { creaSimulazione(o: { mappa: unknown; seme: number; inizio?: number }): any }, mappa: unknown, seme: number, prepara?: (sim: any, io: IdEntita) => void): Trasporto & { avanza(dt: number): void; sim: any } {
-  const sim = mod.creaSimulazione({ mappa, seme, inizio: 1.8e9 }), ascolti: ((e: Evento) => void)[] = []; let io: IdEntita | null = null, resto = 0;
+  let sim: any, verso: string | null = null, chi: Comando | null = null; const accendi = (m: unknown, inizio: number) => { sim = mod.creaSimulazione({ mappa: m, seme, inizio }); sim.mondo.quando('passa', (f: { chi: { id: IdEntita }; verso: string }) => { if (f.chi.id === io) verso = f.verso; }); }; accendi(mappa, 1.8e9); const ascolti: ((e: Evento) => void)[] = []; let io: IdEntita | null = null, resto = 0;
   const consegna = () => { if (io !== null) for (let e of sim.ritira(io) as Evento[]) { if (e.t === 'appare' && e.e.id === io) e = { ...e, e: { ...e.e, livello: sim.mondo.giocatori.get(io).g.stato.livello } }; /* il livello di prova, anche sulla targa */ for (const f of ascolti) f(e); } };
   return {
-    sim, invia(c) { if (c.t === 'entra') { io = sim.entra(c) as IdEntita; prepara?.(sim, io); sim.rientra(io); consegna(); } else if (io !== null) sim.comando(io, c); },
-    allaRicezione(f) { ascolti.push(f); }, chiudi() {}, avanza(dt) { for (resto += dt; resto >= 0.05; resto -= 0.05) { sim.passo(); consegna(); } },
+    get sim() { return sim; }, invia(c) { if (c.t === 'entra') { chi = c; io = sim.entra(c) as IdEntita; prepara?.(sim, io); sim.rientra(io); consegna(); } else if (io !== null) sim.comando(io, c); },
+    allaRicezione(f) { ascolti.push(f); }, chiudi() {}, avanza(dt) { for (resto += dt; resto >= 0.05; resto -= 0.05) { sim.passo(); consegna(); if (verso && io !== null) { const dove = verso.split('/')[0]!, adesso = sim.mondo.adesso(), s = sim.esci(io); verso = null; accendi(caricaMappa(dove), adesso); io = sim.entra(chi, s) as IdEntita; consegna(); } } },
   };
 }
