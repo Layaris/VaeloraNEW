@@ -4,6 +4,7 @@ Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in d
 
 **Tappa attuale**: 1, prima mappa completa per i livelli 1-26 (25/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
 **Prossimo passo**: il 26/12 Daniele ha bocciato pugnali, Sciamana e abilità di Sciamana ed Eclissario. Sono stati rifatti da capo dai video di Metin2 al rallentatore: mosse (docs/39), poi gli effetti delle undici abilità di Ninja, Sciamana ed Eclissario, una sagoma per ognuna. I video sono stati mandati il 26/12 (colpi alle 04:08 UTC, abilità alle 06:17 UTC): si aspetta il suo giudizio, che per il movimento è l'unico che conta. Ogni commento diventa una riga in docs/26. Le pull request 1, 2 e 3 sono unite: un lavoro nuovo vuole una pull request nuova e un sì nuovo di Daniele.
+**26/12, dopo le 09:15 UTC (parte A)**: fatti giorno, notte e tempo (`mondo/atmosfera.ts`, orologio in `packages/mappe/src/ora.ts`), l'interno della Cripta (`mondo/cripta.ts`, `?mappa=cripta`), la musica con strumenti veri. In corso: colpi normali di Guerriero e Ninja al rallentatore, aspetto di armi e armature per serie. Non ancora provati su un telefono vero. Dopo: il sigillo della Cripta che si apre, poi il revisore su Cripta e notte.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
