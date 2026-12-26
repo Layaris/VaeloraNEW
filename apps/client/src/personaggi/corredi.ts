@@ -1,6 +1,7 @@
 // Il corredo di un'arma: il suo ferro, le sue mosse e come si impugna. La sciabola viene con il personaggio; gli altri si scaricano la prima volta che servono.
 import * as THREE from 'three';
-import { caricaModello } from '../grafica/carica';
+import { arricchisci, caricaModello } from '../grafica/carica';
+import { dopo } from '../grafica/dopo.ts';
 import { smonta, type PezziArco } from './arco.ts';
 import { opaco } from './opaco';
 import { tinge } from './tinte.ts';
@@ -79,7 +80,7 @@ const pronti = new Map<NomeCorredo, Promise<Corredo>>();
 export function caricaCorredo(nome: Exclude<NomeCorredo, 'sciabola'>): Promise<Corredo> {
   let p = pronti.get(nome); const passi = IN_PRESTITO[nome] ?? nome;
   if (!p) {
-    p = Promise.all([caricaModello(`${DOVE}${nome}.glb`), caricaModello(`${DOVE}guerriero_mosse_${passi === 'spada_luna' ? 'eclissario' : passi}.glb`), passi === 'spadone' ? import('./mosse-spadone').then((d) => d.MOSSE_SPADONE) : passi === 'spada_ninja' ? import('./mosse-spada_ninja').then((d) => d.MOSSE_SPADA_NINJA) : passi === 'ventaglio' ? import('./mosse-ventaglio').then((d) => d.MOSSE_VENTAGLIO) : passi === 'spada_luna' ? import('./mosse-eclissario').then((d) => d.MOSSE_ECLISSARIO) : passi === 'arco' ? import('./mosse-arco').then((d) => d.MOSSE_ARCO) : import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI)]).then(([ferro, m, mosse]) => monta(ferro.scene, m.animations, mosse, nome));
+    p = Promise.all([caricaModello(`${DOVE.replace('/modelli/', '/modelli/leggeri/')}${nome}.glb`) /* con il rilievo a metà: quello intero arriva a gioco avviato */, caricaModello(`${DOVE}guerriero_mosse_${passi === 'spada_luna' ? 'eclissario' : passi}.glb`), passi === 'spadone' ? import('./mosse-spadone').then((d) => d.MOSSE_SPADONE) : passi === 'spada_ninja' ? import('./mosse-spada_ninja').then((d) => d.MOSSE_SPADA_NINJA) : passi === 'ventaglio' ? import('./mosse-ventaglio').then((d) => d.MOSSE_VENTAGLIO) : passi === 'spada_luna' ? import('./mosse-eclissario').then((d) => d.MOSSE_ECLISSARIO) : passi === 'arco' ? import('./mosse-arco').then((d) => d.MOSSE_ARCO) : import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI)]).then(([ferro, m, mosse]) => { dopo(async () => arricchisci(ferro.scene, (await caricaModello(`${DOVE}${nome}.glb`)).scene)); return monta(ferro.scene, m.animations, mosse, nome); });
     pronti.set(nome, p); p.catch(() => pronti.delete(nome));
   }
   return p;

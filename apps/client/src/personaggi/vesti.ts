@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { CATALOGO } from '@vaelora/shared';
 import { arricchisci, caricaModello, prestaImmagini } from '../grafica/carica.ts';
+import { dopo } from '../grafica/dopo.ts';
 import { legaOssa, unisciScheletri } from '../grafica/pigro.ts';
 import { soloOmbra } from '../grafica/ombra.ts';
 import { rifinisci } from './corredi.ts';
@@ -39,10 +40,11 @@ export function caricaPesante(vicino = true, corpo = 'guerriero'): Promise<Capo>
   let capo = capi.get(corpo);
   if (!capo) {
     const { file, immagini } = FILE[corpo];
-    capo = Promise.all([caricaModello(`${DOVE}${file}_l1.glb`), caricaModello(`${DOVE}${file}_l2.glb`), immagini ? caricaPesante(vicino, immagini) : null]).then(([l1, l2, altro]) => {
+    capo = Promise.all([caricaModello(`${immagini ? DOVE : DOVE.replace('/modelli/', '/modelli/leggeri/')}${file}_l1.glb`), caricaModello(`${DOVE}${file}_l2.glb`), immagini ? caricaPesante(vicino, immagini) : null]).then(([l1, l2, altro]) => {
       if (!altro) prestaImmagini(l1.scene, l2.scene); rifinisci(l1.scene); rifinisci(l2.scene); const propri = altro?.propri ?? new Map<string, THREE.MeshStandardMaterial>(); if (!altro) for (const m of maglieDi(l1.scene)) if (m.name.startsWith('pesante')) propri.set(m.name, m.material as THREE.MeshStandardMaterial);
       let chiesta = false; const c: Capo = { livelli: [l1.scene, l1.scene, l2.scene], propri, attende: new Set(), fine() { if (chiesta) return; chiesta = true; altro?.fine();
         caricaModello(`${DOVE}${file}_l0.glb`).then(async (l0) => { if (!altro) await arricchisci(l1.scene, l0.scene); c.livelli[0] = l0.scene; for (const f of c.attende) f(); c.attende.clear(); }).catch((e) => { chiesta = false; console.error('armatura', e); }); } };
+      if (!altro) dopo(async () => { if (!chiesta) await arricchisci(l1.scene, (await caricaModello(`${DOVE}${file}_l1.glb`)).scene); }); /* sui telefoni il rilievo intero arriva a gioco avviato; dove c'è la forma fine le immagini arrivano con lei */
       return c;
     });
     capi.set(corpo, capo); capo.catch(() => { capi.delete(corpo); });
