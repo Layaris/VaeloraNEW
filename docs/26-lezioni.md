@@ -364,3 +364,6 @@ Formato da usare:
 - Una zona riaccesa non prende lo stato dal primo che rientra: fra più biglietti vale sempre quello più avanti, e la prova fa rientrare per primo chi era rimasto indietro (26/12/2026).
 - Quando cambiano le misure di una sala, controllare che il capo raggiunga ogni punto: se non arriva, rinuncia e guarisce (26/12/2026).
 - Un capo in una stanza chiusa usava il guinzaglio dei mostri all'aperto: nei dungeon il limite è la stanza, e quando il capo torna a casa si azzera tutto quello che ha chiamato (26/12/2026).
+- Dopo ogni regola nuova sui capi si rifà la durata da soli: una regola giusta per il gruppo può rendere impossibile lo scontro a chi è solo (26/12/2026).
+- Ogni stato salvato (a terra, con la fiaccola, in piedi) si prova anche facendo entrare quella persona per prima in una zona appena riaccesa (26/12/2026).
+- Dopo un'unione si cercano i segni di conflitto prima di salvare, non dopo (26/12/2026).
