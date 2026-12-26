@@ -16,16 +16,18 @@ export const suoloCampo = (x: number, z: number) => { const r = Math.hypot(x, z)
 const RILIEVO = /* glsl */`vec3 piega(vec3 N, vec3 P, vec2 uv, vec2 xy, float forza){ vec3 q0=dFdx(P), q1=dFdy(P); vec2 s0=dFdx(uv), s1=dFdy(uv); vec3 a=cross(q1,N), b=cross(N,q0); vec3 T=a*s0.x+b*s1.x, B=a*s0.y+b*s1.y; float m=max(dot(T,T),dot(B,B)), k=m==0.?0.:inversesqrt(m); vec2 n=(xy*2.-1.)*forza; n.y=-n.y; return normalize(T*k*n.x+B*k*n.y+N*sqrt(max(.05,1.-min(dot(n,n),.95)))); }`;
 /** l'aria della notte: le cose lontane affondano in un azzurro scuro, mai nel nero pieno */
 const ARIA = /* glsl */`vec3 notte(vec3 c, vec3 p){ float d=distance(p.xz,cameraPosition.xz); return mix(c,vec3(.0075,.0125,.026),1.-exp(-max(0.,d-7.)*.040)); }`;
+/** le guglie della valle dietro il campo: azzurre nella foschia, la base ci affonda, il fianco verso la luna prende luce */
+const LONTANO = /* glsl */`vec3 lontano(vec3 c, vec3 p){ float d=distance(p.xz,cameraPosition.xz), a=1.-exp(-max(0.,d-16.)*.0052), b=exp(-max(0.,p.y-1.)*.15)*smoothstep(18.,60.,d); c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.2)*vec3(1.0,1.45,2.35); return mix(c,vec3(.0125,.0215,.0460),max(a,b*.92)); }`;
 const comune = (s: { uniforms: Record<string, THREE.IUniform> }) => { for (const k of ['uTempo', 'uCol', 'uRil'] as const) s.uniforms[k] = uniformi[k]; };
 
 /** legno, tela, sasso, corteccia, coccio: lo strato sta nel vertice, come nel resto del mondo */
-function materialeCose() {
+function materialeCose(via = false) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   m.onBeforeCompile = (s) => {
     comune(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying vec2 vU; varying vec4 vD; varying vec3 vP; flat varying int vS;')
       .replace('#include <begin_vertex>', 'vec3 transformed=position; vU=uv*32.; vD=color; vS=int(color.a*255.+.5); vP=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uCol, uRil; varying vec2 vU; varying vec4 vD; varying vec3 vP; flat varying int vS; ${GLSL_RUMORE}${RILIEVO}${ARIA}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uCol, uRil; varying vec2 vU; varying vec4 vD; varying vec3 vP; flat varying int vS; ${GLSL_RUMORE}${RILIEVO}${via ? LONTANO : ARIA}`)
       .replace('#include <map_fragment>', `vec3 k=vec3(vU,float(vS)); if(vS==${strato('roccia')}){ vec3 w=abs(cross(dFdx(vP),dFdy(vP))); k.xy=(w.x>w.y&&w.x>w.z?vP.zy:w.y>w.z?vP.xz:vP.xy)*.55; } vec4 ril=texture(uRil,k); vec3 cc=texture(uCol,k).rgb*(.42+1.16*vD.g)*(.80+.40*rum(vP.xz*1.3+vP.y*1.7));
  if(vS==${strato('intonaco')}) cc=mix(cc,cc*vec3(.80,.66,.50),.75)*(.72+.4*rum(vP.xy*2.1+vP.z)); // la tela: greggia e segnata dal tempo, non bianca
  if(vS==${strato('corteccia')}) cc=mix(cc,vec3(.080,.066,.050),.45); if(vS==${strato('sasso')}||vS==${strato('roccia')}) cc*=vec3(.74,.70,.68);
@@ -33,9 +35,9 @@ function materialeCose() {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ril.b,.45,1.);')
       .replace('#include <normal_fragment_maps>', 'normal=piega(normal,-vViewPosition,k.xy,ril.rg,1.1);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ*occ; reflectedLight.directDiffuse*=mix(1.,occ,.45);')
-      .replace('#include <opaque_fragment>', 'outgoingLight=notte(outgoingLight,vP);\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', (via ? 'outgoingLight=lontano(outgoingLight,vP);' : 'outgoingLight=notte(outgoingLight,vP);') + '\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'campo-cose'; return m;
+  m.customProgramCacheKey = () => 'campo-cose' + via; return m;
 }
 /** terra battuta attorno al fuoco, prato fuori, cenere e braci sotto la legna */
 function materialeSuolo(quieto: { value: number }) {
@@ -56,7 +58,7 @@ function materialeSuolo(quieto: { value: number }) {
   m.customProgramCacheKey = () => 'campo-suolo'; return m;
 }
 /** chiome e ciuffi d'erba: ritaglio netto, si muovono appena, e la luce del fuoco li attraversa */
-function materialeFronde(tex: THREE.Texture | null) {
+function materialeFronde(tex: THREE.Texture | null, via = false) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide, ...(tex && { map: tex, alphaTest: 0.42 }) });
   m.onBeforeCompile = (s) => {
     comune(s);
@@ -66,14 +68,14 @@ function materialeFronde(tex: THREE.Texture | null) {
 pm=instanceMatrix*pm;
 #endif
 pm=modelMatrix*pm; transformed.xz+=vec2(sin(uTempo*1.1+pm.x*.7+pm.y),cos(uTempo*.9+pm.z*.8))*.035*color.b; vP=pm.xyz;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vD; varying vec3 vP; ${GLSL_RUMORE}${ARIA}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vD; varying vec3 vP; ${GLSL_RUMORE}${via ? LONTANO : ARIA}`)
       .replace('#include <map_fragment>', tex ? 'vec4 tx=texture2D(map,vMapUv,-.7); diffuseColor=vec4(mix(vec3(dot(tx.rgb,vec3(.3,.6,.1))),tx.rgb,.8)*vec3(.80,.95,.62)*(.42+1.1*vD.g),tx.a);' : 'diffuseColor.rgb=mix(vec3(.050,.062,.020),vec3(.17,.18,.060),vD.g)*(.6+.8*rum(vP.xz*1.7));')
       .replace('#include <alphatest_fragment>', tex ? 'if(diffuseColor.a<.42) discard; diffuseColor.a=1.;' : '')
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; float faceDirection=1.;')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=.35+.65*vD.r; reflectedLight.directSpecular*=.12; reflectedLight.indirectSpecular*=.2;')
-      .replace('#include <opaque_fragment>', 'outgoingLight=notte(outgoingLight,vP);\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', (via ? 'outgoingLight=lontano(outgoingLight,vP);' : 'outgoingLight=notte(outgoingLight,vP);') + '\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'campo-fronde' + !!tex; return m;
+  m.customProgramCacheKey = () => 'campo-fronde' + !!tex + via; return m;
 }
 /** il cielo: blu profondo, luna velata dietro le tende, stelle, e le guglie della nostra valle in controluce */
 const cielo = () => new THREE.Mesh(new THREE.SphereGeometry(120, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTempo: uniformi.uTempo }, vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -87,7 +89,8 @@ void main(){ vec3 d=normalize(v); float a=atan(d.x,-d.z), h=d.y; vec3 luna=norma
  float nu=rum(vec2(a*3.+uTempo*.004,h*9.))*.55+rum(vec2(a*8.-uTempo*.006,h*22.))*.3+rum(vec2(a*19.,h*50.))*.15; c=mix(c,c*1.55+vec3(.008,.012,.020),smoothstep(.45,.80,nu)*smoothstep(.62,.05,h)*(.3+2.*pow(q,5.)));
  float di=smoothstep(.99955,.99972,dot(d,luna)); c+=di*vec3(1.05,1.02,.92)*(.72+.35*rum(d.xy*60.));
  { vec2 g=vec2(a*46.,h*52.), i=floor(g); float s=cas(i), t=.55+.45*sin(uTempo*(1.+2.*s)+s*40.); vec2 f=fract(g)-.5-.6*(vec2(cas(i+7.),cas(i+13.))-.5); c+=step(.80,s)*smoothstep(.10,.0,length(f*vec2(max(.3,cos(asin(h))),1.)))*vec3(.60,.70,.95)*t*(s-.78)*4.*smoothstep(.04,.25,h)*(1.-pow(q,6.)); }
- if(h<.30) for(int k=0;k<2;k++){ // due file di guglie, quella lontana più chiara; il fianco verso la luna prende luce, la base affonda nella foschia
+ c=mix(c,vec3(.0165,.0285,.0600),smoothstep(.16,.0,h)*.8); // la foschia dove il cielo tocca terra: davanti ci stanno le guglie vere
+ if(h<-9.) for(int k=0;k<2;k++){ // due file di guglie, quella lontana più chiara; il fianco verso la luna prende luce, la base affonda nella foschia
   float K=float(k), cr=profilo(a,h,K), v1=profilo(a-.010,h,K), v2=profilo(a+.010,h,K), pende=clamp((v2-v1)*22.,-1.,1.)*sign(a+.47), den=cr-h;
   float vena=rum(vec2(a*70.+K*9.,h*16.))*.6+rum(vec2(a*150.,h*50.))*.4; vec3 t=mix(vec3(.0165,.0275,.056),vec3(.0085,.0145,.031),K); t*=.70+.55*vena; t+=vec3(.012,.018,.028)*pow(q,5.);
   float lato=max(0.,-pende); t+=vec3(.050,.066,.098)*lato*(.45+.8*vena)*mix(.55,.8,K)*smoothstep(.0,.05,cr-.06); t+=vec3(.10,.13,.18)*exp(-max(0.,den)*mix(520.,420.,K))*(.18+.82*lato)*smoothstep(.06,.10,cr); // orlo
@@ -148,7 +151,7 @@ const COSE: Posa[] = [
   { m: 'sacco', x: -2.35, z: -3.55, giro: 0.8 }, { m: 'sacchi', x: 2.35, z: -3.9, giro: 2.1 }, { m: 'casse', x: 5.5, z: -3.1, giro: -0.4 }, { m: 'giare', x: -5.7, z: -2.35, giro: 0.5 }, { m: 'tronco_caduto', x: -5.3, z: -1.0, giro: -1.3, s: 0.72 },
   { m: 'tronco_caduto', x: 5.4, z: -0.6, giro: 1.15, s: 0.8 }, { m: 'roccia_a', x: 6.6, z: -4.9, s: 1.5, giro: 1 }, { m: 'roccia_b', x: -7.4, z: -4.6, s: 1.7 }, { m: 'roccia_c', x: 1.1, z: -7.6, s: 1.4 },
 ];
-const ALBERI: (Posa & { m: 'albero_a' | 'albero_b' })[] = [{ m: 'albero_a', x: -8.2, z: -7.2, giro: 0.4 }, { m: 'albero_b', x: 7.4, z: -8.4, giro: 2.2 }, { m: 'albero_b', x: -1.2, z: -12.5, giro: 4.1, s: 1.1 }, { m: 'albero_a', x: 11.5, z: -4.2, giro: 1.4, s: 0.95 }, { m: 'albero_b', x: -12, z: -2.6, giro: 5.2 }];
+const ALBERI: (Posa & { m: 'albero_a' | 'albero_b' })[] = [{ m: 'albero_a', x: -8.2, z: -7.2, giro: 0.4 }, { m: 'albero_b', x: 7.4, z: -8.4, giro: 2.2 }, { m: 'albero_a', x: 11.5, z: -4.2, giro: 1.4, s: 0.95 }, { m: 'albero_b', x: -12, z: -2.6, giro: 5.2 }];
 
 /** il filo di fumo passa di fianco a chi siede in fondo: davanti gli coprirebbe il viso */
 function sfuma(gruppo: THREE.Object3D, buttare: { dispose(): void }[], /** solo le lingue: niente fumo, faville e alone doppi */ lingue = false) {
@@ -161,7 +164,7 @@ export interface Accampamento { gruppo: THREE.Group; stendardo: THREE.Object3D; 
 /** `strati`: quando le trame del mondo (uniformi.uCol e uRil) sono arrivate */
 export async function creaAccampamento(renderer: THREE.WebGLRenderer, qualita: Qualita, strati: () => Promise<void>, sobrio = false): Promise<Accampamento> {
   const [terre, natura, borgo, foglie] = await Promise.all([caricaModello('/modelli/edifici/terre.glb'), caricaModello('/modelli/natura/natura.glb'), caricaModello('/modelli/edifici/borgo_l1.glb'), caricaTexture('/texture/mondo/foglie_bc.ktx2', true, false), strati()]);
-  const P: Pezzi = new Map(), povero = qualita === 'bassa', L = povero ? '_l1' : ''; pezzi(terre.scene, /^(tenda|falo|sacco)$/, P); pezzi(borgo.scene, /^(sacchi|casse|giare|ceppo)$/, P); pezzi(natura.scene, /^(tronco_caduto|roccia_[abc]|ciuffo|albero_[ab]_(foglie|legno)(_l1)?)$/, P);
+  const P: Pezzi = new Map(), povero = qualita === 'bassa', L = povero ? '_l1' : ''; pezzi(terre.scene, /^(tenda|falo|sacco)$/, P); pezzi(borgo.scene, /^(sacchi|casse|giare|ceppo)$/, P); pezzi(natura.scene, /^(tronco_caduto|roccia_[abc]|ciuffo|albero_[ab]_(foglie|legno)(_l1)?|albero_[ab]_(foglie|legno)_l2|pinnacolo_[abc](_l3|_foglie_l2))$/, P); pezzi(borgo.scene, /^pagoda$/, P);
   const ROCCE = [strato('roccia'), strato('sasso'), strato('pietra')], lati = new THREE.Vector3();
   { let grosso = 0; const vol = (b: THREE.Box3) => { b.getSize(lati); return lati.x * lati.y * lati.z; }, ceppo = P.get('ceppo')!; sfoltisci(ceppo, (b) => { grosso = Math.max(grosso, vol(b)); return true; }); sfoltisci(ceppo, (b) => vol(b) >= grosso * 0.999); sfoltisci(P.get('falo')!, (_, s) => !ROCCE.includes(s)); } // del ceppo resta il ceppo, del falò la legna: sassi e schegge si fanno qui
   for (let k = 0; k < 4; k++) P.set('sasso' + k, sasso(k + 1)); for (let k = 0; k < 5; k++) P.set('scheggia' + k, scheggia(k + 1));
@@ -172,6 +175,14 @@ export async function creaAccampamento(renderer: THREE.WebGLRenderer, qualita: Q
   const metti = (g: THREE.BufferGeometry, m: THREE.Material, fa: boolean, prende: boolean) => { const o = new THREE.Mesh(g, m); o.castShadow = fa; o.receiveShadow = prende; o.matrixAutoUpdate = false; gruppo.add(o); buttare.push(g); return o; };
   metti(unisci(P, [...COSE.filter((p) => p.m !== 'falo'), ...SCHEGGE]), cose, true, true); metti(unisci(P, [...COSE.filter((p) => p.m === 'falo'), ...CERCHIO]), cose, false, false); // la legna sta dentro la luce: farebbe un'ombra enorme
   metti(unisci(P, ALBERI.map((a) => ({ ...a, m: a.m + '_legno' + L }))), cose, false, true); metti(unisci(P, ALBERI.map((a) => ({ ...a, m: a.m + '_foglie' + L }))), fronde, false, false);
+  // dietro le tende: il bosco a gruppi e le guglie della valle, quelle vere, con una pagoda lontana e la sua finestra accesa
+  { const bosco: (Posa & { m: string })[] = [], monti: Posa[] = [], verdi: Posa[] = [], n = povero ? 10 : 18; for (let k = 0; k < n; k++) { /* in mezzo resta aperto: lì si vedono le guglie */ const a = (k % 2 ? 1 : -1) * (0.27 + 0.85 * ((k + 0.7 * caso(k + 60)) / n)), d = 15 + 13 * caso(k + 61.3), s = [0.75, 1, 1.3][k % 3]! * (0.85 + 0.3 * caso(k + 62)); bosco.push({ m: caso(k + 63) > 0.5 ? 'albero_a' : 'albero_b', x: Math.sin(a) * d, z: -Math.cos(a) * d, y: -0.35, giro: caso(k + 64) * 6.28, s }); }
+    for (let k = 0; k < (povero ? 7 : 13); k++) { const a = -0.34 + 0.68 * ((k + 0.8 * caso(k + 70)) / 13), d = 26 + 3 * caso(k + 71); bosco.push({ m: k % 2 ? 'albero_a' : 'albero_b', x: Math.sin(a) * d, z: -Math.cos(a) * d, y: -0.5, giro: k * 1.9, s: 0.26 + 0.22 * caso(k + 72) }); } // piccoli, dove finisce il prato: coprono il piede delle guglie
+    for (const [m, a, d, s] of [['a', -0.46, 150, 0.21], ['c', -0.30, 190, 0.40], ['b', -0.17, 135, 0.150], ['a', -0.045, 205, 0.27], ['c', 0.085, 165, 0.30], ['b', 0.20, 215, 0.31], ['a', 0.33, 140, 0.165], ['b', 0.47, 175, 0.26], ['c', 0.62, 150, 0.30], ['b', -0.62, 170, 0.27]] as const) { const p = { x: Math.sin(a) * d, z: -Math.cos(a) * d, y: -1.5, giro: a * 9 + d, s }; monti.push({ m: 'pinnacolo_' + m + '_l3', ...p }); verdi.push({ m: 'pinnacolo_' + m + '_foglie_l2', ...p }); }
+    const t = monti[4]!, g = P.get(t.m)!.attributes.position, c = new THREE.Vector3(0, -9, 0); /* la guglia con la pagoda */ for (let i = 0; i < g.count; i++) if (g.getY(i) > c.y) c.set(g.getX(i), g.getY(i), g.getZ(i)); c.multiplyScalar(t.s!).applyAxisAngle(new THREE.Vector3(0, 1, 0), t.giro!); if (P.has('pagoda')) monti.push({ m: 'pagoda', x: t.x + c.x, z: t.z + c.z, y: t.y! + c.y - 0.5, giro: 0.3, s: 0.42 });
+    const roccia = materialeCose(true), chiome = materialeFronde(foglie, true); buttare.push(roccia, chiome); for (const o of [metti(unisci(P, [...monti, ...bosco.map((b) => ({ ...b, m: b.m + '_legno_l2' }))]), roccia, false, false), metti(unisci(P, [...verdi, ...bosco.map((b) => ({ ...b, m: b.m + '_foglie_l2' }))]), chiome, false, false)]) o.name = 'lontano';
+    const luci = [[t.x + c.x, t.y! + c.y + 1.7, t.z + c.z + 2, 2.6], [-9.5, 2.0, -21, 0.42], [10.5, 1.8, -19, 0.38]] as const, lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(luci.flatMap((l) => [l[0], l[1], l[2]]), 3)); lg.setAttribute('misura', new THREE.Float32BufferAttribute(luci.map((l) => l[3]), 1));
+    const lm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTempo: uniformi.uTempo }, vertexShader: 'attribute float misura; varying float f; uniform float uTempo; void main(){ f=.86+.14*sin(uTempo*2.1+position.x); vec4 p=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=clamp(misura*projectionMatrix[1][1]*620./-p.z,3.,70.); }', fragmentShader: 'varying float f; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=exp(-r*r*34.)*1.6+exp(-r*r*6.)*.24; a*=smoothstep(1.,.7,r); gl_FragColor=vec4(vec3(1.,.56,.20)*a*f,1.);\n#include <colorspace_fragment>\n}' }); const lp = new THREE.Points(lg, lm); lp.name = 'lontano'; lp.frustumCulled = false; gruppo.add(lp); buttare.push(lg, lm); }
   { const g = new THREE.CircleGeometry(30, 72, 0, Math.PI * 2).rotateX(-Math.PI / 2), anelli = new THREE.RingGeometry(0.001, 30, 72, 40).rotateX(-Math.PI / 2); g.dispose(); const p = anelli.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getZ(i)), k = r > 0.01 ? Math.pow(r / 30, 1.5) * 30 / r : 1; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); p.setY(i, suoloCampo(p.getX(i), p.getZ(i))); } anelli.computeVertexNormals(); metti(anelli, suolo, false, true); }
   { // ciuffi d'erba: fitti fuori dal cerchio, pochi ai bordi della terra battuta
     const quanti = povero ? 260 : 900, g = P.get('ciuffo')!, o = new THREE.InstancedMesh(g, erba, quanti), M = new THREE.Matrix4(); let n = 0; for (let k = 0; n < quanti && k < quanti * 4; k++) { const a = caso(k) * 6.283, r = 3.0 + 9.5 * Math.pow(caso(k + 0.37), 0.8), x = Math.sin(a) * r, z = Math.cos(a) * r; if (z > 3.2 || (r < 3.9 && caso(k + 0.71) > 0.3) || COSE.some((c) => Math.hypot(c.x - x, c.z - z) < (c.m === 'tenda' ? 2.1 : 0.55))) continue; const s = 0.45 + 0.65 * caso(k + 0.13); M.compose(new THREE.Vector3(x, suoloCampo(x, z) - 0.02, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), caso(k + 0.5) * 6.283), new THREE.Vector3(s, s * (0.8 + 0.5 * caso(k + 0.9)), s)); o.setMatrixAt(n++, M); }
@@ -184,7 +195,9 @@ export async function creaAccampamento(renderer: THREE.WebGLRenderer, qualita: Q
   const fuoco = new THREE.SpotLight(0xffa45a, 0, 26, 1.36, 0.34, 1.35); fuoco.position.set(0, 0.95, 0.8); fuoco.target.position.set(0, 0.62, -3); fuoco.castShadow = true; fuoco.shadow.mapSize.setScalar(povero ? 1024 : 2048); fuoco.shadow.bias = -0.0012; fuoco.shadow.normalBias = 0.05; fuoco.shadow.radius = 5; fuoco.shadow.camera.near = 0.35; gruppo.add(fuoco, fuoco.target);
   const intorno = new THREE.PointLight(0xff8a3c, 0, 12, 1.6); intorno.position.set(0, 0.55, 0); const chiarore = new THREE.Vector3(0, 0.55, 0); gruppo.add(intorno);
   // chi sta in piedi ai lati è quasi fuori dalla luce del fuoco: una luna tenue gli stacca spalle e capelli dal buio
-  const orli = [-1, 1].map((l) => { const p = new THREE.PointLight(0xa9bfe8, 3.4, 4.2, 1.5); p.position.set(l * 3.9, 2.35, -1.7); gruppo.add(p); return p; });
+  const orli = [-1, 1].map((l) => { const p = new THREE.PointLight(0xa9bfe8, l < 0 ? 8.5 : 5, 4.6, 1.4); p.position.set(l * 3.75, 2.2, -1.75); gruppo.add(p); return p; });
+  // e un velo di luce calda all'altezza del viso per chi sta di lato: il fuoco lo prende di taglio e la fronte resterebbe nera
+  const visi = [-1, 1].map((l) => { const p = new THREE.PointLight(0xffb27a, 0, 3.2, 1.3); p.position.set(l * 1.35, 1.35, 0.35); gruppo.add(p); return p; });
   // chi è scelto: un alone caldo a terra e un po' di luce in più addosso
   const alone = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uF: { value: 0 }, uTempo: uniformi.uTempo }, vertexShader: 'varying vec2 u; void main(){ u=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 u; uniform float uF,uTempo; ${GLSL_RUMORE}
 void main(){ float r=length(u)*1.3, n=rum(u*5.+uTempo*.15); float a=.34*exp(-r*r*2.6)+.55*exp(-pow((r-.60)/.045,2.))*(.72+.45*n)+.24*exp(-pow((r-.60)/.13,2.)); a*=smoothstep(1.3,.95,r)*uF*(.94+.06*sin(uTempo*2.)); gl_FragColor=vec4(vec3(1.,.60,.20)*a,1.);
@@ -194,8 +207,8 @@ void main(){ float r=length(u)*1.3, n=rum(u*5.+uTempo*.15); float a=.34*exp(-r*r
   const lume = new THREE.PointLight(0xffc68a, 0, 3.4, 1.4); lume.position.set(0, 1.7, -1.5); gruppo.add(lume); let prescelto: THREE.Vector3 | null = null, daVicino = false, forza = 0;
   const luna = new THREE.DirectionalLight(0x9db8ee, 1.15); luna.position.set(-5, 6.5, -8); gruppo.add(luna, luna.target);
   const cima = new THREE.HemisphereLight(0x33456e, 0x2a1a10, 0.85); gruppo.add(cima);
-  const fiamma = creaFuocoCampo(qualita); sfuma(fiamma.gruppo, buttare); fiamma.gruppo.position.y = 0.10; fiamma.gruppo.scale.set(1.1, 0.86, 1.1); gruppo.add(fiamma.gruppo);
-  const sotto = creaFuocoCampo(qualita); sfuma(sotto.gruppo, buttare, true); sotto.gruppo.position.set(0.05, 0.14, 0.09); sotto.gruppo.scale.set(1.05, 0.84, 1.05); gruppo.add(sotto.gruppo); // una seconda fiamma con un altro respiro: quando una si abbassa l'altra è alta
+  const fiamma = creaFuocoCampo(qualita); sfuma(fiamma.gruppo, buttare); fiamma.gruppo.position.y = 0.10; fiamma.gruppo.scale.set(1.05, 0.62, 1.05); gruppo.add(fiamma.gruppo);
+  const sotto = creaFuocoCampo(qualita); sfuma(sotto.gruppo, buttare, true); sotto.gruppo.position.set(0.05, 0.14, 0.09); sotto.gruppo.scale.set(1.0, 0.60, 1.0); gruppo.add(sotto.gruppo); // una seconda fiamma con un altro respiro: quando una si abbassa l'altra è alta
   // quello che si specchia nel metallo: una notte con un fuoco davanti
   const pm = new THREE.PMREMGenerator(renderer), stanza = new THREE.Scene(), palla = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 v; void main(){ vec3 d=normalize(v); vec3 c=mix(vec3(.050,.032,.020),vec3(.030,.048,.095),smoothstep(-.35,.35,d.y)); float f=max(0.,dot(d,normalize(vec3(0.,-.10,1.)))); c+=vec3(1.9,.72,.20)*pow(f,9.)*1.5+vec3(.45,.17,.05)*pow(f,2.); float l=max(0.,dot(d,normalize(vec3(-.45,.5,-.75)))); c+=vec3(.35,.45,.70)*pow(l,10.); gl_FragColor=vec4(c,1.); }' })); stanza.add(palla); const rt = pm.fromScene(stanza, 0.03); pm.dispose(); palla.geometry.dispose(); (palla.material as THREE.Material).dispose(); buttare.push(rt);
   gruppo.updateMatrixWorld(true); let vivo = 0;
@@ -204,9 +217,9 @@ void main(){ float r=length(u)*1.3, n=rum(u*5.+uTempo*.15); float a=.34*exp(-r*r
     posti(quali) { const M = new THREE.Matrix4(), q = new THREE.Quaternion(), su = new THREE.Vector3(0, 1, 0); ceppi.count = quali.length; quali.forEach((p, i) => ceppi.setMatrixAt(i, M.compose(new THREE.Vector3(p.x, 0, p.z), q.setFromAxisAngle(su, p.giro), new THREE.Vector3(0.8, 0.72, 0.8)))); ceppi.instanceMatrix.needsUpdate = true; },
     aggiorna(dt, t, camera) {
       vivo = Math.min(1, vivo + dt * 0.8); uniformi.uTempo.value = t; const s = sobrio ? 0 : 1, f = 1 + s * (0.055 * Math.sin(t * 8.3) + 0.045 * Math.sin(t * 13.7 + 1) + 0.05 * Math.sin(t * 3.1 + 2)); // la fiamma respira, non lampeggia
-      fuoco.intensity = 23 * f * vivo; intorno.intensity = 4.2 * f * vivo; intorno.position.lerp(chiarore, sobrio ? 1 : 1 - Math.exp(-3 * dt)); fuoco.position.x = s * 0.022 * Math.sin(t * 5.1); fuoco.position.y = 0.95 + s * 0.02 * Math.sin(t * 7.3); fiamma.aggiorna(t, camera.position as THREE.Vector3); const l = sobrio ? 1 : 1 - Math.exp(-5 * dt), al = (alone.material as THREE.ShaderMaterial).uniforms.uF!; quieto.value += ((daVicino ? 1 : 0) - quieto.value) * l;
-      if (prescelto && Math.hypot(alone.position.x - prescelto.x, alone.position.z - prescelto.z) > 0.01) { forza -= forza * l * 1.6; if (forza < 0.06 || sobrio) { alone.position.set(prescelto.x, 0.02, prescelto.z); lume.position.set(prescelto.x * 0.62, 1.75, prescelto.z * 0.62); } } else forza += ((prescelto ? 1 : 0) - forza) * l; al.value = forza * (daVicino ? 0.22 : 1) * vivo; lume.intensity = forza * (daVicino ? 0 : 2.6) * f * vivo;
+      fuoco.intensity = 18.5 * f * vivo; intorno.intensity = 4.2 * f * vivo * (1 - 0.35 * quieto.value); visi.forEach((v, i) => { v.intensity = (i ? 3.1 : 2.0) * f * vivo * (1 - 0.85 * quieto.value); /* da vicino basta il chiarore: le vesti bianche si brucerebbero */ }); intorno.position.lerp(chiarore, sobrio ? 1 : 1 - Math.exp(-3 * dt)); fuoco.position.x = s * 0.022 * Math.sin(t * 5.1); fuoco.position.y = 0.95 + s * 0.02 * Math.sin(t * 7.3); fiamma.aggiorna(t, camera.position as THREE.Vector3); const l = sobrio ? 1 : 1 - Math.exp(-5 * dt), al = (alone.material as THREE.ShaderMaterial).uniforms.uF!; quieto.value += ((daVicino ? 1 : 0) - quieto.value) * l;
+      if (prescelto && Math.hypot(alone.position.x - prescelto.x, alone.position.z - prescelto.z) > 0.01) { forza -= forza * l * 1.6; if (forza < 0.06 || sobrio) { alone.position.set(prescelto.x, 0.02, prescelto.z); lume.position.set(prescelto.x * 0.62, 1.75, prescelto.z * 0.62); } } else forza += ((prescelto ? 1 : 0) - forza) * l; al.value = forza * (daVicino ? 0.22 : 1) * vivo; lume.intensity = forza * (daVicino ? 0 : 5.2) * f * vivo;
     },
-    libera() { gruppo.removeFromParent(); for (const b of buttare) b.dispose(); for (const g of P.values()) g.dispose(); fuoco.dispose(); intorno.dispose(); lume.dispose(); for (const o of orli) o.dispose(); luna.dispose(); cima.dispose(); },
+    libera() { gruppo.removeFromParent(); for (const b of buttare) b.dispose(); for (const g of P.values()) g.dispose(); fuoco.dispose(); intorno.dispose(); lume.dispose(); for (const o of [...orli, ...visi]) o.dispose(); luna.dispose(); cima.dispose(); },
   };
 }
