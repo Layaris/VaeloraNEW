@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { caricaModello } from '../grafica/carica';
 import { smonta, type PezziArco } from './arco.ts';
 import { opaco } from './opaco';
+import { tinge } from './tinte.ts';
 import type { DatiMossa } from './mosse-guerriero';
 
 const DOVE = '/modelli/personaggi/';
@@ -13,7 +14,7 @@ export type NomeCorredo = 'sciabola' | 'spadone' | 'pugnali' | 'spada_ninja' | '
 const IN_PRESTITO: Partial<Record<NomeCorredo, NomeCorredo>> = { campana: 'ventaglio' };
 export type Coppie = Map<string, { sotto: THREE.AnimationClip; sopra: THREE.AnimationClip }>;
 export interface Corredo {
-  nome: NomeCorredo; arma: THREE.Object3D; clip: Coppie; mosse: Record<string, DatiMossa>;
+  nome: NomeCorredo; /** quale ferro si vede (aspettoArma); niente = quello con cui il corredo è nato */ aspetto?: string; arma: THREE.Object3D; clip: Coppie; mosse: Record<string, DatiMossa>;
   /** ferri con più livelli di dettaglio: le forme, dalla più ricca, sempre sulla stessa maglia (così il bagliore non si perde) */ forme?: THREE.BufferGeometry[];
   /** arma a due mani: metri fra il pugno destro e il sinistro, lungo l'elsa */ elsa?: number;
   /** un ferro per mano, tutti e due con la presa in avanti: la lama esce dal lato del pollice e continua il braccio */ coppia?: boolean;
@@ -42,6 +43,36 @@ export function rifinisci(scena: THREE.Object3D) {
 export const corredoDi = (id: string | undefined): NomeCorredo => (id?.startsWith('spadone') ? 'spadone' : id?.startsWith('pugnal') ? 'pugnali' : id?.startsWith('arco') ? 'arco' : id?.startsWith('ventaglio') ? 'ventaglio' : id?.startsWith('campana') ? 'campana' : 'sciabola');
 /** lo stesso, per chi nasce con un altro corredo: il Ninja prende la spada con le movenze sue, l'Eclissario tiene la propria, e senza un'arma detta (o a mani vuote) tiene le proprie */
 export const corredoPer = (mio: NomeCorredo, id: string | undefined): NomeCorredo => { const c = corredoDi(id); return c !== 'sciabola' || mio === 'sciabola' ? c : id && mio !== 'spada_luna' ? 'spada_ninja' : mio; };
+
+// ------------------------------------------------ l'aspetto dell'arma, serie per serie (dati/oggetti.json: spada_1, spada_5, …)
+/** Le prime sei serie hanno un modello loro (art/sorgenti/armi/serie), in /modelli/armi/<tipo>_<serie>.glb. Dalla 32 in su: l'arma ricca di sempre, con la tinta della serie. */
+export const SERIE_ARMI = [1, 5, 10, 15, 20, 26] as const;
+/** file: il modello della serie. tinta: la serie che colora l'arma ricca. chiave: due aspetti uguali hanno la stessa */
+export interface AspettoArma { chiave: string; file?: string; tinta?: number }
+export function aspettoArma(id: string | undefined): AspettoArma | null {
+  const q = /^(spada|spadone|pugnali|arco|ventaglio|campana)_(\d+)$/.exec(id ?? ''); if (!q) return null; const liv = +q[2]; if (liv >= 32) return { chiave: 'serie' + liv, tinta: liv };
+  let s: number = SERIE_ARMI[0]; for (const n of SERIE_ARMI) if (n <= liv) s = n; const file = `${q[1]}_${s}`; return { chiave: file, file };
+}
+/** Il Ninja e l'Eclissario portano le stesse spade fatte per una mano più piccola: strette e sottili, lunghe uguali */
+const STRETTA: Partial<Record<NomeCorredo, readonly [number, number, number]>> = { spada_ninja: [0.8, 1, 0.84], spada_luna: [0.72, 1, 0.78] };
+const vestiti = new WeakMap<Coppie, Map<string, Promise<Corredo>>>();
+/** Lo stesso corredo con il ferro di quella serie in mano: mosse e presa non cambiano. Si scarica la prima volta che serve. */
+export function conAspetto(c: Corredo, id: string | undefined): Promise<Corredo> {
+  const a = aspettoArma(id); if (!a || a.tinta === 38) return Promise.resolve(c); let m = vestiti.get(c.clip); if (!m) vestiti.set(c.clip, (m = new Map())); const k = `${c.nome}/${a.chiave}`; let p = m.get(k);
+  if (!p) { p = a.file ? caricaModello(`/modelli/armi/${a.file}.glb`).then((g) => conFerro(c, g.scene, a.chiave)) : Promise.resolve(tinto(c, a)); m.set(k, p); p.catch(() => m!.delete(k)); } return p;
+}
+/** il ferro appena letto, pronto da impugnare: una maglia sola che cambia forma con la distanza */
+export function conFerro(c: Corredo, letta: THREE.Object3D, aspetto: string): Corredo {
+  const scena = letta.clone(); if (c.nome === 'arco') { const tira = smonta(scena); rifinisci(tira.arco); brace(tira.arco); return { ...c, aspetto, arma: tira.arco, forme: tira.formeArco, tira }; }
+  const forme: THREE.BufferGeometry[] = [], via: THREE.Object3D[] = []; scena.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const l = /_l([12])$/.exec(m.name); forme[l ? +l[1] : 0] = m.geometry; if (l) via.push(m); }); for (const o of via) o.removeFromParent();
+  rifinisci(scena); brace(scena); const s = STRETTA[c.nome]; if (!s) return { ...c, aspetto, arma: scena, forme }; const arma = new THREE.Group(); arma.scale.set(...s); arma.add(scena); return { ...c, aspetto, arma, forme };
+}
+/** le crepe della serie delle Braci fanno luce loro */
+const brace = (o: THREE.Object3D) => o.traverse((q) => { const m = (q as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.emissiveMap) m.emissiveIntensity = 1.6; });
+/** l'arma ricca con la tinta della serie: stessa forma, un materiale in più */
+function tinto(c: Corredo, a: AspettoArma): Corredo {
+  const arma = c.arma.clone(); arma.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = tinge(m.material as THREE.MeshStandardMaterial, a.tinta!, 0.5); }); if (!c.tira) return { ...c, aspetto: a.chiave, arma }; const m = arma.getObjectByName('arco_l0') as THREE.Mesh; m.morphTargetInfluences = [0]; return { ...c, aspetto: a.chiave, arma, tira: { ...c.tira, arco: arma, materiale: m.material as THREE.Material } };
+}
 
 const pronti = new Map<NomeCorredo, Promise<Corredo>>();
 /** Scarica una volta sola; tutte le copie condividono geometria, materiali e movimenti. */

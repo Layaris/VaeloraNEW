@@ -10,7 +10,7 @@ import { arco, caricaProva, pugnali, scena } from './scena-prova.ts';
 beforeAll(caricaProva);
 const dove = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
 type Dentro = { tiro: { teso: number; inVolo: number }; tesa: boolean };
-const con = () => { const s = scena(), mondo = new THREE.Scene(); mondo.add(s.p.radice); s.p.cambia(pugnali); s.p.cambia(arco); s.p.impugna('arco_10'); s.p.allerta = true; s.passo(0.8); return { ...s, mondo, d: s.p as unknown as Dentro }; };
+const con = () => { const s = scena(), mondo = new THREE.Scene(); mondo.add(s.p.radice); s.p.cambia(pugnali); s.p.cambia(arco); s.p.impugna('arco_38'); s.p.allerta = true; s.passo(0.8); return { ...s, mondo, d: s.p as unknown as Dentro }; };
 
 describe("il Ninja con l'arco", () => {
   it("l'arma della scheda porta il corredo giusto", () => { expect(corredoPer('pugnali', 'arco_10')).toBe('arco'); expect(corredoPer('pugnali', 'pugnali_10')).toBe('pugnali'); });
