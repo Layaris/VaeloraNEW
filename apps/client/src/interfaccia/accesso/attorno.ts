@@ -21,7 +21,7 @@ export function creaAttorno(voci: Voce[], opz: { primo: number; /** creare un pe
   const vetro = el('div', 'vetro-f'), nodo = el('div', 'palco-f', vetro, ...nomi, piu, attesa, tutti, scheda);
   function scegli(i: number, daVicino = true) {
     if (!voci[i]) return; scelto = i; vicino = daVicino; const v = voci[i]!; voci.forEach((q, k) => { q.riga.classList.toggle('si', k === i); if (q.riga instanceof HTMLButtonElement) q.riga.setAttribute('aria-pressed', String(k === i)); nomi[k]!.classList.toggle('si', k === i); });
-    nome.textContent = v.nome; righe.replaceChildren(...v.righe.filter(Boolean).map((s) => el('span', '', s))); entra.disabled = !v.entra; entra.setAttribute('aria-label', `${t('accesso.entra')}: ${v.nome}`); tutti.hidden = !vicino || !nodo.classList.contains('acceso'); v.riga.scrollIntoView?.({ block: 'nearest' }); opz.scena()?.scegli(i, daVicino); nodo.classList.toggle('vicino', vicino);
+    nome.textContent = v.nome; righe.replaceChildren(...[v.righe.slice(0, 2), v.righe.slice(2)].map((q) => q.filter(Boolean)).filter((q) => q.length).flatMap((q) => [el('span', 'due-s', ...q.flatMap((s, k) => (k ? [' ', el('span', '', s)] : [el('span', '', s)]))), ' '])); entra.disabled = !v.entra; entra.setAttribute('aria-label', `${t('accesso.entra')}: ${v.nome}`); tutti.hidden = !vicino || !nodo.classList.contains('acceso'); v.riga.scrollIntoView?.({ block: 'nearest' }); opz.scena()?.scegli(i, daVicino); nodo.classList.toggle('vicino', vicino);
   }
   voci.forEach((v, i) => { if (v.riga instanceof HTMLButtonElement) v.riga.addEventListener('click', (e) => { if (e.detail === 0 && i === scelto && vicino) entra.focus(); else scegli(i); }); }); // Invio due volte: la prima sceglie, la seconda porta sul pulsante
   const dove = (e: PointerEvent) => opz.scena()?.tocca(e.clientX, e.clientY) ?? null;
@@ -37,7 +37,7 @@ export function creaAttorno(voci: Voce[], opz: { primo: number; /** creare un pe
   /** la parte dello schermo in cui si vede la scena: il palco, meno la scheda in basso */
   const misura = () => { const a = nodo.getBoundingClientRect(), b = scheda.getBoundingClientRect(); if (a.width > 40) opz.scena()?.quadro({ x: a.left, y: a.top, w: a.width, h: Math.max(120, b.top - a.top) }); };
   const guarda = typeof ResizeObserver === 'function' ? new ResizeObserver(misura) : null; guarda?.observe(nodo); guarda?.observe(scheda); addEventListener('resize', misura);
-  const metti = (n: HTMLElement, p: Punto | undefined, a: DOMRect) => { const si = !!p?.si && p.x > a.left - 20 && p.x < a.right + 20; n.style.opacity = si ? '' : '0'; if (p) n.style.transform = `translate(-50%,-100%) translate(${(p.x - a.left).toFixed(1)}px,${Math.max(26, p.y - a.top).toFixed(1)}px)`; };
+  const metti = (n: HTMLElement, p: Punto | undefined, a: DOMRect) => { const si = !!p?.si && p.x > a.left + 8 && p.x < a.right, m = si ? (n.style.display = '', n.offsetWidth / 2) : 0; if (!si) n.style.display = 'none'; if (p && si) n.style.transform = `translate(-50%,-100%) translate(${Math.min(a.width - m, Math.max(m, p.x - a.left)).toFixed(1)}px,${Math.max(26, p.y - a.top).toFixed(1)}px)`; };
   let riquadro: DOMRect | null = null, eta = 0;
   return {
     nodo, scegli, misura,

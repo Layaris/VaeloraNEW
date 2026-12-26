@@ -30,7 +30,7 @@ interface Eroe { chi: Seduto; corpo: Corpo; posto: number; inPiedi: boolean; bag
 
 const MASSIMI = 5, GRADO = Math.PI / 180;
 /** gradi attorno al fuoco (0 = in fondo, davanti a chi guarda) e metri dal centro; i primi posti sono quelli di mezzo */
-const POSTI = { largo: { gradi: [0, -34, 34, -67, 67], raggio: [2.6, 2.45, 2.45, 2.45, 2.45] }, stretto: { gradi: [0, -46, 46, -92, 92], raggio: [2.3, 2.0, 2.0, 1.72, 1.72] } } as const;
+const POSTI = { largo: { gradi: [0, -40, 40, -82, 82], raggio: [2.6, 2.5, 2.5, 2.8, 2.8] }, stretto: { gradi: [0, -46, 46, -92, 92], raggio: [2.3, 2.0, 2.0, 1.72, 1.72] } } as const;
 const molla = (x: number, v: number, meta: number, l: number, dt: number): [number, number] => { const d = x - meta, e = Math.exp(-l * dt), q = (v + d * l) * dt; return [meta + (d + q) * e, (v - q * l) * e]; };
 
 /** le trame le carica la valle, che intanto si prepara: si aspettano, e se non arrivano si rinuncia al fuoco */
@@ -51,9 +51,9 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
   const meta = (): number[] => {
     const as = area.w / Math.max(1, area.h), e = scelto !== null && daVicino ? eroi[scelto] : null; let p: THREE.Vector3, m: THREE.Vector3, tan: number;
     if (e) { // di tre quarti, dalla parte del centro: il fuoco resta di lato e gli illumina il viso
-      const q = posto(e.posto), a = Math.atan2(-q.x, -q.z), lato = q.x > 0.3 ? 1 : -1, b = a + lato * (Math.abs(q.x) < 0.3 ? 0.5 : Math.abs(q.x) > 1.6 ? 0.5 : 0.34), alto = 2.0, d = 3.3; m = new THREE.Vector3(q.x, 0.98, q.z); p = new THREE.Vector3(q.x + Math.sin(b) * d, 1.42, q.z + Math.cos(b) * d); tan = Math.max(alto / 2, 0.62 / as) / d;
+      const q = posto(e.posto), a = Math.atan2(-q.x, -q.z), lato = q.x > 0.3 ? 1 : -1, b = a + lato * (Math.abs(q.x) < 0.3 ? 0.3 : Math.abs(q.x) > 1.6 ? 0.5 : 0.34), alto = 2.0, d = 3.3; m = new THREE.Vector3(q.x, 0.98, q.z); p = new THREE.Vector3(q.x + Math.sin(b) * d, 1.42, q.z + Math.cos(b) * d); tan = Math.max(alto / 2, 0.62 / as) / d;
     } else {
-      const pochi = eroi.length + liberi.length < 3, w = (stretto() ? 4.7 : pochi ? 4.6 : 6.1) / 2, h = stretto() ? 1.75 : 1.28; tan = Math.tan(17 * GRADO); const d = Math.max(h, w / as) / tan; m = new THREE.Vector3(0, stretto() ? 0.75 : 0.98, -1.1); const su = stretto() ? 15 * GRADO : 8.5 * GRADO; p = new THREE.Vector3(0, m.y + Math.sin(su) * d, m.z + Math.cos(su) * d);
+      const pochi = eroi.length + liberi.length < 3, w = (stretto() ? 4.35 : pochi ? 4.6 : 7.3) / 2, basso = as > 1.9, h = stretto() ? 1.75 : basso ? 1.5 : 1.28; tan = Math.tan(17 * GRADO); const d = Math.max(h, w / as) / tan; m = new THREE.Vector3(0, stretto() ? 0.75 : basso ? 0.8 : 0.98, -1.1); const su = stretto() ? 15 * GRADO : 8.5 * GRADO; p = new THREE.Vector3(0, m.y + Math.sin(su) * d, m.z + Math.cos(su) * d);
     }
     return [p.x, p.y, p.z, m.x, m.y, m.z, tan, area.x + area.w / 2, area.y + area.h / 2];
   };
@@ -62,18 +62,20 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
     const W = innerWidth, H = innerHeight, c = cam.p, onda = sobrio ? 0 : 1; camera.position.set(c[0]! + onda * 0.035 * Math.sin(t * 0.31), c[1]! + onda * 0.018 * Math.sin(t * 0.43 + 1), c[2]!); camera.lookAt(c[3]!, c[4]!, c[5]!);
     camera.aspect = W / H; camera.fov = 2 * Math.atan(c[6]! * H / Math.max(80, area.h)) / GRADO; camera.setViewOffset(W, H, W / 2 - c[7]!, H / 2 - c[8]!, W, H); camera.updateMatrixWorld(true);
   };
-  const sullo = (x: number, y: number, z: number): Punto => { v.set(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, si: v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 }; };
-  const segna = () => { if (!o.segna) return; o.segna(eroi.map((e) => { const b = e.corpo.ossa?.get('head'), p = b ? v.setFromMatrixPosition(b.matrixWorld).clone() : e.corpo.radice.position.clone().setY(1.6); return sullo(p.x, p.y + 0.34, p.z); }), liberi.map((i) => { const p = posto(i); return sullo(p.x, 0.72, p.z); })); };
+  const sullo = (x: number, y: number, z: number, vede = true): Punto => { v.set(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, si: vede && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 }; };
+  const segna = () => { if (!o.segna) return; o.segna(eroi.map((e) => { const b = e.corpo.ossa?.get('head'), p = b ? v.setFromMatrixPosition(b.matrixWorld).clone() : e.corpo.radice.position.clone().setY(1.6); return sullo(p.x, p.y + 0.34, p.z, e.corpo.radice.visible); }), liberi.map((i) => { const p = posto(i); return sullo(p.x, 0.62, p.z); })); };
 
+  /** da vicino chi finisce tutto sotto il pannello non si disegna: una testa che spunta dietro il titolo sembra uno sbaglio */
+  const nascondi = () => eroi.forEach((e, i) => { const p = e.corpo.radice.position; v.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(0.12).add(p); e.corpo.radice.visible = !daVicino || i === scelto || sullo(v.x, 1.2, v.z).x > area.x - 12; });
   function passo(dt: number, disegna = true) {
-    t += dt; inquadra(dt);
+    t += dt; inquadra(dt); nascondi();
     eroi.forEach((e, i) => {
       const su = i === scelto || e.sveglio; if (su !== e.inPiedi) { e.inPiedi = su; if (su) { e.corpo.alzati?.(); e.saluta = 1.25; } else e.corpo.gesto?.('seduto'); }
       if (!e.inPiedi && !e.corpo.seduto) e.corpo.gesto?.('seduto'); // cambiando arma o armatura il corpo si rialza: si risiede
       if (e.saluta > 0 && (e.saluta -= dt) <= 0 && i === scelto) e.corpo.gesto?.('saluto');
       e.corpo.stato('fermo', 0); e.corpo.aggiorna(dt, camera.position.distanceTo(e.corpo.radice.position)); e.corpo.radice.updateMatrixWorld(true); posaPronta(e.corpo.radice);
     });
-    campo.aggiorna(dt, t, camera); potenziamenti.aggiorna(dt, t, camera); if (!disegna) return; motore.disegna(scena, camera); segna();
+    const g = daVicino && scelto !== null ? eroi[scelto]?.corpo.radice.position : null; if (g) campo.chiarore.set(g.x + (camera.position.x - g.x) * 0.4, 1.25, g.z + (camera.position.z - g.z) * 0.4); else campo.chiarore.set(0, 0.55, 0); campo.aggiorna(dt, t, camera); potenziamenti.aggiorna(dt, t, camera); if (!disegna) return; motore.disegna(scena, camera); segna();
   }
   // ------------------------------------------------ il giro dei fotogrammi, e la misura: se anche alleggerendo resta sotto i dodici al secondo si torna alla schermata semplice
   const tempi: number[] = []; let alleggerito = false; const scala = motore.scala;

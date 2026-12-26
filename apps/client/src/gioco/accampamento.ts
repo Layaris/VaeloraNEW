@@ -82,7 +82,7 @@ void main(){ vec3 d=normalize(v); float a=atan(d.x,-d.z), h=d.y; vec3 luna=norma
  float nu=rum(vec2(a*3.+uTempo*.004,h*9.))*.55+rum(vec2(a*8.-uTempo*.006,h*22.))*.3+rum(vec2(a*19.,h*50.))*.15; c=mix(c,c*1.55+vec3(.008,.012,.020),smoothstep(.45,.80,nu)*smoothstep(.62,.05,h)*(.3+2.*pow(q,5.)));
  float di=smoothstep(.99955,.99972,dot(d,luna)); c+=di*vec3(1.05,1.02,.92)*(.72+.35*rum(d.xy*60.));
  { vec2 g=vec2(a*46.,h*52.), i=floor(g); float s=cas(i), t=.55+.45*sin(uTempo*(1.+2.*s)+s*40.); vec2 f=fract(g)-.5-.6*(vec2(cas(i+7.),cas(i+13.))-.5); c+=step(.80,s)*smoothstep(.10,.0,length(f*vec2(max(.3,cos(asin(h))),1.)))*vec3(.60,.70,.95)*t*(s-.78)*4.*smoothstep(.04,.25,h)*(1.-pow(q,6.)); }
- for(int k=0;k<2;k++){ float K=float(k), x=a*(5.2-1.7*K)+K*3.7, g=floor(x), f=fract(x)-.5; float alt=0.; for(int j=-1;j<=1;j++){ float e=cas(vec2(g+float(j),K*9.+2.)), lar=mix(.16,.34,cas(vec2(g+float(j),5.))); float dx=abs(f-float(j)-.5*(e-.5)); alt=max(alt,(.07+.20*e*e)*(1.-.35*K)*(1.-.35*smoothstep(0.,lar*.6,dx))*smoothstep(lar,lar*.55,dx+.05*(rum(vec2(h*30.,g))-.5))); } // guglie dritte, dai fianchi ripidi
+ for(int k=0;k<2;k++){ float K=float(k), x=a*(5.2-1.7*K)+K*3.7, g=floor(x), f=fract(x)-.5; float alt=0.; for(int j=-1;j<=1;j++){ float e=cas(vec2(g+float(j),K*9.+2.)), lar=mix(.16,.34,cas(vec2(g+float(j),5.))); float dx=abs(f-float(j)-.5*(e-.5)); alt=max(alt,(.05+.13*e*e)*(1.-.35*K)*(1.-.35*smoothstep(0.,lar*.6,dx))*smoothstep(lar,lar*.55,dx+.05*(rum(vec2(h*30.,g))-.5))); } // guglie dritte, dai fianchi ripidi
   float cr=max(alt,.055-.02*K+.03*rum(vec2(a*6.+K*5.,1.)))+.012*rum(vec2(a*42.,K))+.006*rum(vec2(a*120.,K)); vec3 t=mix(vec3(.0125,.022,.047),vec3(.0065,.0115,.025),K); t+=vec3(.012,.018,.028)*pow(q,5.); c=mix(c,t,smoothstep(.004,-.004,h-cr)); }
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
@@ -108,17 +108,17 @@ function unisci(tutti: Pezzi, pose: Posa[]): THREE.BufferGeometry {
 const COSE: Posa[] = [
   { m: 'falo', x: 0, z: 0, giro: 0.4 },
   { m: 'tenda', x: -4.3, z: -4.6, giro: 0.62 }, { m: 'tenda', x: 3.9, z: -5.3, giro: -0.55, s: 0.94 }, { m: 'insegna', x: -1.55, z: -5.6, giro: 0.12 },
-  { m: 'sacco', x: -2.35, z: -3.55, giro: 0.8 }, { m: 'sacchi', x: 2.35, z: -3.9, giro: 2.1 }, { m: 'casse', x: 5.5, z: -3.1, giro: -0.4 }, { m: 'giare', x: -5.7, z: -2.35, giro: 0.5 }, { m: 'catasta', x: -4.7, z: -0.7, giro: 1.25 },
+  { m: 'sacco', x: -2.35, z: -3.55, giro: 0.8 }, { m: 'sacchi', x: 2.35, z: -3.9, giro: 2.1 }, { m: 'casse', x: 5.5, z: -3.1, giro: -0.4 }, { m: 'giare', x: -5.7, z: -2.35, giro: 0.5 }, { m: 'tronco_caduto', x: -5.3, z: -1.0, giro: -1.3, s: 0.72 },
   { m: 'tronco_caduto', x: 5.4, z: -0.6, giro: 1.15, s: 0.8 }, { m: 'roccia_a', x: 6.6, z: -4.9, s: 1.5, giro: 1 }, { m: 'roccia_b', x: -7.4, z: -4.6, s: 1.7 }, { m: 'roccia_c', x: 1.1, z: -7.6, s: 1.4 },
 ];
 const ALBERI: (Posa & { m: 'albero_a' | 'albero_b' })[] = [{ m: 'albero_a', x: -8.2, z: -7.2, giro: 0.4 }, { m: 'albero_b', x: 7.4, z: -8.4, giro: 2.2 }, { m: 'albero_b', x: -1.2, z: -12.5, giro: 4.1, s: 1.1 }, { m: 'albero_a', x: 11.5, z: -4.2, giro: 1.4, s: 0.95 }, { m: 'albero_b', x: -12, z: -2.6, giro: 5.2 }];
 
-export interface Accampamento { gruppo: THREE.Group; ambiente: THREE.Texture; /** dove manca qualcuno: i ceppi vuoti */ posti(quali: { x: number; z: number; giro: number }[]): void; aggiorna(dt: number, t: number, camera: THREE.Camera): void; libera(): void }
+export interface Accampamento { gruppo: THREE.Group; /** il chiarore del fuoco: chi è guardato da vicino ne prende di più sul viso */ chiarore: THREE.Vector3; ambiente: THREE.Texture; /** dove manca qualcuno: i ceppi vuoti */ posti(quali: { x: number; z: number; giro: number }[]): void; aggiorna(dt: number, t: number, camera: THREE.Camera): void; libera(): void }
 
 /** `strati`: quando le trame del mondo (uniformi.uCol e uRil) sono arrivate */
 export async function creaAccampamento(renderer: THREE.WebGLRenderer, qualita: Qualita, strati: () => Promise<void>, sobrio = false): Promise<Accampamento> {
   const [terre, natura, borgo, foglie] = await Promise.all([caricaModello('/modelli/edifici/terre.glb'), caricaModello('/modelli/natura/natura.glb'), caricaModello('/modelli/edifici/borgo_l1.glb'), caricaTexture('/texture/mondo/foglie_bc.ktx2', true, false), strati()]);
-  const P: Pezzi = new Map(), povero = qualita === 'bassa', L = povero ? '_l1' : ''; pezzi(terre.scene, /^(tenda|falo|insegna|sacco)$/, P); pezzi(borgo.scene, /^(sacchi|casse|giare|catasta|ceppo)$/, P); pezzi(natura.scene, /^(tronco_caduto|roccia_[abc]|ciuffo|albero_[ab]_(foglie|legno)(_l1)?)$/, P);
+  const P: Pezzi = new Map(), povero = qualita === 'bassa', L = povero ? '_l1' : ''; pezzi(terre.scene, /^(tenda|falo|insegna|sacco)$/, P); pezzi(borgo.scene, /^(sacchi|casse|giare|ceppo)$/, P); pezzi(natura.scene, /^(tronco_caduto|roccia_[abc]|ciuffo|albero_[ab]_(foglie|legno)(_l1)?)$/, P);
   const gruppo = new THREE.Group(), cose = materialeCose(), suolo = materialeSuolo(), fronde = materialeFronde(foglie), erba = materialeFronde(null), buttare: { dispose(): void }[] = [cose, suolo, fronde, erba, foglie];
   const metti = (g: THREE.BufferGeometry, m: THREE.Material, fa: boolean, prende: boolean) => { const o = new THREE.Mesh(g, m); o.castShadow = fa; o.receiveShadow = prende; o.matrixAutoUpdate = false; gruppo.add(o); buttare.push(g); return o; };
   metti(unisci(P, COSE.filter((p) => p.m !== 'falo')), cose, true, true); metti(unisci(P, COSE.filter((p) => p.m === 'falo')), cose, false, false); // la legna sta dentro la luce: farebbe un'ombra enorme
@@ -132,19 +132,19 @@ export async function creaAccampamento(renderer: THREE.WebGLRenderer, qualita: Q
 
   // luci: il fuoco (con l'ombra), il suo rimbalzo dalla terra, la luna di taglio che stacca le figure dal buio
   const fuoco = new THREE.SpotLight(0xffa45a, 0, 26, 1.32, 0.55, 1.35); fuoco.position.set(0, 0.95, 0.55); fuoco.target.position.set(0, 0.62, -3); fuoco.castShadow = true; fuoco.shadow.mapSize.setScalar(povero ? 1024 : 2048); fuoco.shadow.bias = -0.0012; fuoco.shadow.normalBias = 0.05; fuoco.shadow.radius = 5; fuoco.shadow.camera.near = 0.35; gruppo.add(fuoco, fuoco.target);
-  const intorno = new THREE.PointLight(0xff8a3c, 0, 12, 1.6); intorno.position.set(0, 0.55, 0); gruppo.add(intorno);
+  const intorno = new THREE.PointLight(0xff8a3c, 0, 12, 1.6); intorno.position.set(0, 0.55, 0); const chiarore = new THREE.Vector3(0, 0.55, 0); gruppo.add(intorno);
   const luna = new THREE.DirectionalLight(0x9db8ee, 1.15); luna.position.set(-5, 6.5, -8); gruppo.add(luna, luna.target);
   const cima = new THREE.HemisphereLight(0x33456e, 0x2a1a10, 0.85); gruppo.add(cima);
   const fiamma = creaFuocoCampo(qualita); fiamma.gruppo.position.y = 0.05; fiamma.gruppo.scale.set(1,.86,1); gruppo.add(fiamma.gruppo);
   // quello che si specchia nel metallo: una notte con un fuoco davanti
   const pm = new THREE.PMREMGenerator(renderer), stanza = new THREE.Scene(), palla = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 v; void main(){ vec3 d=normalize(v); vec3 c=mix(vec3(.050,.032,.020),vec3(.030,.048,.095),smoothstep(-.35,.35,d.y)); float f=max(0.,dot(d,normalize(vec3(0.,-.10,1.)))); c+=vec3(1.9,.72,.20)*pow(f,9.)*1.5+vec3(.45,.17,.05)*pow(f,2.); float l=max(0.,dot(d,normalize(vec3(-.45,.5,-.75)))); c+=vec3(.35,.45,.70)*pow(l,10.); gl_FragColor=vec4(c,1.); }' })); stanza.add(palla); const rt = pm.fromScene(stanza, 0.03); pm.dispose(); palla.geometry.dispose(); (palla.material as THREE.Material).dispose(); buttare.push(rt);
   gruppo.updateMatrixWorld(true); let vivo = 0;
-  return {
+  return { chiarore,
     gruppo, ambiente: rt.texture,
     posti(quali) { const M = new THREE.Matrix4(), q = new THREE.Quaternion(), su = new THREE.Vector3(0, 1, 0); ceppi.count = quali.length; quali.forEach((p, i) => ceppi.setMatrixAt(i, M.compose(new THREE.Vector3(p.x, 0, p.z), q.setFromAxisAngle(su, p.giro), new THREE.Vector3(0.8, 0.72, 0.8)))); ceppi.instanceMatrix.needsUpdate = true; },
     aggiorna(dt, t, camera) {
       vivo = Math.min(1, vivo + dt * 0.8); uniformi.uTempo.value = t; const s = sobrio ? 0 : 1, f = 1 + s * (0.055 * Math.sin(t * 8.3) + 0.045 * Math.sin(t * 13.7 + 1) + 0.05 * Math.sin(t * 3.1 + 2)); // la fiamma respira, non lampeggia
-      fuoco.intensity = 27 * f * vivo; intorno.intensity = 4.2 * f * vivo; fuoco.position.x = s * 0.022 * Math.sin(t * 5.1); fuoco.position.y = 0.95 + s * 0.02 * Math.sin(t * 7.3); fiamma.aggiorna(t, camera.position as THREE.Vector3);
+      fuoco.intensity = 23 * f * vivo; intorno.intensity = 4.2 * f * vivo; intorno.position.lerp(chiarore, sobrio ? 1 : 1 - Math.exp(-3 * dt)); fuoco.position.x = s * 0.022 * Math.sin(t * 5.1); fuoco.position.y = 0.95 + s * 0.02 * Math.sin(t * 7.3); fiamma.aggiorna(t, camera.position as THREE.Vector3);
     },
     libera() { gruppo.removeFromParent(); for (const b of buttare) b.dispose(); for (const g of P.values()) g.dispose(); fuoco.dispose(); intorno.dispose(); luna.dispose(); cima.dispose(); },
   };
