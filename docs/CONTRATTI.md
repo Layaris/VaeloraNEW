@@ -415,3 +415,7 @@ Richiesta: in `SchedaEntita`, solo per i giocatori, un campo facoltativo `attivi
 - `interfaccia/strada.ts` (B) riceve ogni "vai" dell'interfaccia e dà al gioco una svolta alla volta; `percorso.ts` ha l'opzione `pendii`, usata solo da lì: i mostri non cambiano.
 - Aiuti ai comandi in `primi-passi.ts`, memoria locale `vaelora.primi-passi`.
 - **Richieste alla parte A**: (1) `grafica/dopo.ts`: se `apriFila()` parte con la fila vuota, la fila non riparte più; basta un `await` all'inizio di `scorri()`. (2) Gradino di circa 19 cm nel terreno a z = -55 (x da 6 a 21, 24-28; anche -27,53): è un muro invisibile. (3) Il branco `orso_rocce` in (-255, 395) non si raggiunge.
+
+## Dal terzo giro della parte B (26/12): predoni e bruti
+- Il mantello di Ramiro usa 35 ossa nel modello `predone_b`, da `manto00` a `manto46`, animate nelle mosse: non spostarle dal codice. In predoni, bruti, Nerina e Gobbo `fermo` dura 18-21 secondi e contiene più gesti, diversi fra modello e gemello `_b`.
+- **Richiesta alla parte A** (`creatura.ts`, riga 78, non provata): `c.mixer.update(Math.random() * (c.clip.get('fermo')?.getClip().duration ?? 3))` al posto di `* 3`, così un gruppo appena nato non è tutto nella stessa posa.
