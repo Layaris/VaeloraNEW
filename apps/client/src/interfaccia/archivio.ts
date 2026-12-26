@@ -33,7 +33,7 @@ export class Archivio {
   private sincronizza(ora: number) { const d = ora - this.ora; if (Math.abs(d) > 1) { this.ora = ora; this.scarto = 0; } else this.scarto = d; }
   evento(e: Evento) {
     switch (e.t) {
-      case 'benvenuto': this.forgia = null; this.perso = null; this.io = e.io; this.ora = e.ora; this.scarto = 0; this.mappa = e.mappa; this.stato = structuredClone(e.stato); this.enti.clear(); this.sentite = []; this.effettiMiei.clear(); for (const k in e.stato) this.sporco.add(k as Campo); this.sporco.add('mappa').add('effetti'); break;
+      case 'benvenuto': this.forgia = null; this.perso = null; this.io = e.io; this.ora = e.ora; this.scarto = 0; this.mappa = e.mappa; this.stato = structuredClone(e.stato); this.gruppo = null; this.sporco.add('gruppo'); /* se c'è ancora, il server lo rimanda subito dopo */ this.enti.clear(); this.sentite = []; this.effettiMiei.clear(); for (const k in e.stato) this.sporco.add(k as Campo); this.sporco.add('mappa').add('effetti'); break;
       case 'stato': if (this.stato) { Object.assign(this.stato, e.stato); for (const k in e.stato) this.sporco.add(k as Campo); } break;
       case 'foto': this.sincronizza(e.ora); for (const r of e.righe) { const n = this.enti.get(r.id); if (n) { n.x = r.x; n.z = r.z; n.dir = r.dir; n.vita = r.vita; n.azione = r.azione; } } break;
       // un secondo 'appare' per la stessa entità è un aggiornamento dell'aspetto

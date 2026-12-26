@@ -34,7 +34,7 @@ export class Zona extends DurableObject<Ambiente> {
   }
   private filo(ws: WebSocket): Filo {
     let f = this.fili.get(ws);
-    if (!f) this.fili.set(ws, (f = { manda: (b) => ws.send(b), chiudi: (codice, motivo) => { try { ws.close(codice, motivo); } catch { /* già chiuso */ } } }));
+    if (!f) this.fili.set(ws, (f = { manda: (b) => ws.send(b), sentito: () => this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0, chiudi: (codice, motivo) => { try { ws.close(codice, motivo); } catch { /* già chiuso */ } } }));
     return f;
   }
   async fetch(r: Request): Promise<Response> {

@@ -9,6 +9,7 @@ declare module 'cloudflare:workers' {
     acceptWebSocket(ws: WebSocket, etichette?: string[]): void;
     getWebSockets(etichetta?: string): FiloServer[];
     setWebSocketAutoResponse(coppia?: unknown): void;
+    getWebSocketAutoResponseTimestamp(ws: WebSocket): Date | null;
     waitUntil(p: Promise<unknown>): void;
   }
   export class DurableObject<E = unknown> { protected ctx: StatoOggetto; protected env: E; constructor(ctx: StatoOggetto, env: E); }

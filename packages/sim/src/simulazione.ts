@@ -95,12 +95,12 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
   const fila = [s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni, s.mestieri, s.cavalcatura, s.ricerche, s.sociale, s.bancarelle, s.famigli, s.canti, creaRialza(mondo), creaGesti(mondo), creaSegnalibri(mondo)];
 
   /** la chiave per rientrare nel gruppo dopo una caduta di linea viaggia nel salvataggio */
-  const salva = (e: Entita) => { const r = s.giocatore.salva(e), k = e.g!.gruppo.rientro; if (k) r.extra.rientro = k; return r; };
+  const salva = (e: Entita) => { const r = s.giocatore.salva(e), k = e.g!.gruppo.rientro; if (k) { r.extra.rientro = k; const q = s.gruppo.ricordo(e); if (q) { const { da, ...compagni } = q; r.extra.compagni = compagni; r.extra.compagniDa = da; } } return r; };
 
   return {
     mondo,
     entra(c, salvato) {
-      const e = s.giocatore.crea(c, salvato); if (typeof salvato?.extra.rientro === 'string') e.g!.gruppo.rientro = salvato.extra.rientro;
+      const e = s.giocatore.crea(c, salvato); if (typeof salvato?.extra.rientro === 'string') { e.g!.gruppo.rientro = salvato.extra.rientro; s.gruppo.ricorda(e, salvato.extra.compagni, salvato.extra.compagniDa); }
       if (!salvato && opz.regni?.length === 1) e.g!.stato.modo = 'pace';
       vista.entra(e); mondo.annuncia('entrato', { chi: e });
       return e.id;

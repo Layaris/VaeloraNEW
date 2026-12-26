@@ -158,7 +158,10 @@ export interface SistemaPietre extends Sistema {
   /** annuncio e caduta (3 s). Ritorna l'id che avrà la pietra. */
   faiCadere(dato: string, x: number, z: number, speciale?: 'oro' | 'muta'): IdEntita;
 }
+/** Quello che ognuno porta nel suo salvataggio per ritrovare i compagni anche se la zona è caduta e il gruppo non esiste più da nessuna parte: le chiavi di rientro di tutti, chi era il capo, da quando (orologio vero, secondi). `insieme` in minuti: ai secondi non ci tiene nessuno, e la scheda non cambia di continuo. */
+export interface Ricordo { chiavi: string[]; capo: string; modo: 'equa' | 'livello'; insieme: number; da: number }
 export interface SistemaGruppo extends Sistema {
+  /** quello che serve a ritrovare i compagni se la zona cade: va nel salvataggio, e da lì torna qui prima di 'entrato' */ ricordo(e: Entita): Ricordo | undefined; ricorda(e: Entita, ricordo: unknown, da: unknown): void;
   /** membri (anche lontani); da solo = [e] */ membri(e: Entita): Entita[];
   /** membri entro il raggio di condivisione e attivi */ vicini(e: Entita): Entita[];
   stesso(a: Entita, b: Entita): boolean;
