@@ -39,6 +39,6 @@ describe('due pugnali', () => {
     }
   }, 60000);
   it('un\'abilità che non ha ancora il suo gesto non rompe niente, e si torna alla sciabola a metà di una mossa', () => {
-    const s = conPugnali(undefined, true); s.p.mossa('fendente_sole', 1.15); s.passo(0.4); s.p.impugna('spada_10'); s.passo(1); expect(s.p.coppia).toBeNull(); s.p.mossa('fendente_sole', 1.15); s.passo(0.4); s.p.cambia(pugnali); s.passo(1.2); expect(Number.isFinite(dove(s.p.puntaLama).y)).toBe(true);
+    const s = conPugnali(undefined, true); s.p.mossa('fendente_sole', 1.15); s.passo(0.4); s.p.impugna('spada_38'); s.passo(1); expect(s.p.coppia).toBeNull(); s.p.mossa('fendente_sole', 1.15); s.passo(0.4); s.p.cambia(pugnali); s.passo(1.2); expect(Number.isFinite(dove(s.p.puntaLama).y)).toBe(true);
   });
 });
