@@ -35,6 +35,8 @@ describe('la mappa', () => {
   it('è uguale per le due squadre e nessun posto importante è dentro a un ostacolo', () => {
     for (let x = -96; x < 97; x += 7) for (let z = -64; z < 65; z += 7) expect(L.altezzaCampo(x, z)).toBeCloseTo(L.altezzaCampo(-x, -z), 6);
     expect(Math.hypot(L.BASI[1].x - ALBA.x, L.BASI[1].z - ALBA.z)).toBeCloseTo(Math.hypot(L.BASI[0].x - VESPRO.x, L.BASI[0].z - VESPRO.z), 6); expect([GUADO.x, GUADO.z]).toEqual([0, 0]);
+    // a porte aperte si esce dritti, dal centro del campo
+    for (const b of L.BASI) for (const o of L.ostacoliCampo(false)) if (o.f === 'rett') for (let r = 0; r < 20; r += 0.2) { const x = b.x + Math.sin(b.dir) * r - o.x, z = b.z + Math.cos(b.dir) * r - o.z, c = Math.cos(o.giro), s = Math.sin(o.giro); expect(Math.abs(x * c - z * s) < o.mx + 0.45 && Math.abs(x * s + z * c) < o.mz + 0.45).toBe(false); }
     const p = apri(MAPPA_TORRI, SERA), m = p.sim.mondo; for (const q of [...L.POSTI_PIETRA.flat(), ...L.COVI]) { const e = m.aggiungi({ tipo: 'mostro', modello: 'x', nome: 'x', livello: 1, x: q.x, z: q.z }); expect(m.s.combattimento.sposta(e, 0.3, 0), JSON.stringify(q)).toBe(true); m.togli(e.id, 'uscito'); }
   });
 });
