@@ -53,7 +53,7 @@ class Mosse {
   /** le due mani, per sapere dov'è la lama */ readonly mani = new Float32Array(RIGHE * PIANI * 12);
   constructor(private ossa: string[], private inverse: THREE.Matrix4[], private corpo: THREE.Object3D) { const w = ossa.length * 3; this.dati = new Uint16Array(w * RIGHE * PIANI * 4); this.tela = new THREE.DataArrayTexture(this.dati, w, RIGHE, PIANI); this.tela.type = THREE.HalfFloatType; this.tela.needsUpdate = true; }
   pronto(corredo: string) { return this.tratti.get(corredo)?.has('corre') ?? false; }
-  /** le mosse da usare adesso: quelle della sua arma o, finché non sono arrivate, quelle della sciabola. Meglio una posa non sua per un attimo che nessun corpo */ quali(corredo: string) { return this.pronto(corredo) ? corredo : 'sciabola'; }
+  /** le mosse da usare adesso: quelle della sua arma o, finché non sono arrivate, quelle della sciabola, o le prime che ci sono. Meglio una posa non sua per un attimo che nessun corpo. null = ancora nessuna */ quali(corredo: string): string | null { if (this.pronto(corredo)) return corredo; if (this.pronto('sciabola')) return 'sciabola'; for (const k of this.tratti.keys()) if (this.pronto(k)) return k; return null; }
   /** chiede le mosse di un'arma; ripetere non costa niente */
   chiedi(nome: NomeCorredo) { if (this.inFila.has(nome)) return; this.inFila.add(nome); dopo(async () => { const c = this.corredi.get(nome) ?? (nome === 'sciabola' ? undefined : await caricaCorredo(nome)); if (c) await this.cuoci(c); }, true); }
   private async cuoci(c: Corredo) {
@@ -76,8 +76,8 @@ class Mosse {
   }
   ha(corredo: string, nome: string) { return this.tratti.get(corredo)?.has(nome) ?? false; }
   /** le righe da mostrare a un dato secondo della mossa */
-  posa(corredo: string, nome: string, t: number, su: Posa): Posa { const c = this.tratti.get(this.quali(corredo)), q = c?.get(nome) ?? c?.get('guardia') ?? c?.get('fermo'); if (!q) { su.r0 = su.r1 = su.m = 0; return su; } let u = q.giro ? (t / q.durata) % 1 : Math.min(1, t / q.durata); if (u < 0) u += 1; const f = u * (q.n - 1), i = Math.min(q.n - 2, Math.floor(f)); su.r0 = q.da + i; su.r1 = q.da + i + 1; su.m = f - i; return su; }
-  durata(corredo: string, nome: string) { return this.tratti.get(this.quali(corredo))?.get(nome)?.durata ?? 1; }
+  posa(corredo: string, nome: string, t: number, su: Posa): Posa { const c = this.tratti.get(this.quali(corredo) ?? corredo), q = c?.get(nome) ?? c?.get('guardia') ?? c?.get('fermo'); if (!q) { su.r0 = su.r1 = su.m = 0; return su; } let u = q.giro ? (t / q.durata) % 1 : Math.min(1, t / q.durata); if (u < 0) u += 1; const f = u * (q.n - 1), i = Math.min(q.n - 2, Math.floor(f)); su.r0 = q.da + i; su.r1 = q.da + i + 1; su.m = f - i; return su; }
+  durata(corredo: string, nome: string) { return this.tratti.get(this.quali(corredo) ?? corredo)?.get(nome)?.durata ?? 1; }
   get usate() { return this.libera; }
 }
 
@@ -237,7 +237,7 @@ export class Folla {
   private arma(f: Figura) { return this.armi.get(f.ferro) ?? this.armi.get(f.corredo); }
   costo(f: Figura): number[] { const c = this.forme.get(f.forma)?.costo ?? NIENTE, a = this.arma(f)?.costo ?? NIENTE, o = f.ombra ? c[2] + a[2] : 0; return c.map((v, i) => v + a[i] + o); }
   /** si può disegnare adesso? servono la forma e le sue mosse */
-  sa(f: Figura) { if (!this.pronta || !this.mosse) return false; if (this.mosse.pronto(f.corredo)) return true; this.mosse.chiedi(f.corredo); return this.mosse.pronto('sciabola'); }
+  sa(f: Figura) { if (!this.pronta || !this.mosse) return false; if (this.mosse.pronto(f.corredo)) return true; this.mosse.chiedi(f.corredo); return this.mosse.quali(f.corredo) !== null; }
 
   /** ogni fotogramma, dopo che ognuno si è mosso */
   aggiorna(dt: number, t: number) {
