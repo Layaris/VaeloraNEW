@@ -124,3 +124,7 @@ Serie completa 1.308 su 1.308 alle 16:47 UTC; ripetuta alle 17:10 con gli ultimi
 - Serie completa: 1.345 su 1.345 (25/12, 23:10 UTC), dopo gli ultimi lavori della parte A. Nel browser tutte riuscite: interfaccia 192, zone 131, incarichi 251, carta 82, accesso 100, storia 216, nomi 54.
 - Restano piccoli: spada del Predone Cremisi troppo sottile di taglio, pose da fermi uguali per tutti, bordo della mantellina dell'Arciere da vicino.
 - Mancano ancora: il corpo del Re Sepolto, il mantello di Ramiro che si muove con la stoffa.
+
+## Terzo giro, 26/12/2026: bestie e Cripta
+- **Bestie, secondo passaggio**: lupo, volpe, cinghiale, orso e iena rifatti in fermo, corsa, attacchi, caduta, morte, secondo fermo e verso. 50 mosse su 50 con le zampe a posto. Aspettano il giudizio di Daniele. Deboli: secondo attacco di orso e cinghiale, passo di volpe e cinghiale.
+- **Cripta di Lumeria giocabile** dalla porta al premio, da soli senza server e in gruppo con il server in locale: browser 78 su 78, server con due giocatori tutto giusto (con nemici indeboliti per fare presto: nessuno l'ha ancora giocata intera a mano). Numeri da confermare (docs/29, 57-62), arte provvisoria.

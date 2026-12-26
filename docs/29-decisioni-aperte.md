@@ -27,7 +27,7 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 21 | Missione seguita e pulsante missioni nello schermo (parte B) | si aggiungono quando la simulazione avrà le missioni | mai, salvo suo messaggio |
 | 22 | Disegni delle icone dal livello 60 al 95 (parte B) | si usano quelli del 52 finché quelle zone non si giocano; poi una serie nuova ogni tappa | con le zone oltre il 60 |
 | 23 | Cacce con premio "pozioni e materiali" senza quantità (parte B) | proposta: 10 Pozioni Rosse e 5 Pozioni Azzurre del livello, più 3 materiali del luogo. Finché non è deciso la caccia dà esperienza e Aurei, senza oggetto | prima delle missioni della prima mappa |
-| 24 | Caccia che promette il "Sigillo della Cripta" (parte B) | l'oggetto e la Cripta non esistono ancora: per ora solo esperienza e Aurei | con la Cripta |
+| 24 | Caccia che promette il "Sigillo della Cripta" (parte B) | **chiusa il 26/12**: la Cripta di Lumeria esiste e le cacce 19 e 22 danno il Sigillo | fatto |
 | 25 | Sala d'allenamento della Via (parte B): dove sta, a che livello sono le abilità di prova, che cosa si può colpire | proposta: il cortile dei manichini del Maestro; abilità della Via a livello 10 per 3 minuti; colpiscono solo i manichini, niente esperienza né bottino; finisce uscendo dal cortile | quando la mappa ha il Maestro delle Vie |
 | 26 | Scambio diretto: limiti nei primi 3 giorni di gioco effettivo (parte B) | manca quanto: proposta 100.000 Aurei al giorno e nessun raro o leggendario. Per ora nessun limite | prima di aprire a persone sconosciute |
 | 27 | Tutte le proposte nate dal confronto del 24/12: onore e protezioni, modalità Libera, famigli, mostri, missioni, libri, bottino delle Pietre, commercio, limite per uccisione, livello 100, mestieri | **`docs/35-proposte-da-approvare.md`**, in ordine d'importanza | approvate il 25/12/2026 quelle segnate APPROVATO (1, 2 e altre); restano le altre, una alla volta |
@@ -60,6 +60,12 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 54 | **Prima Pietra della storia** (parte B, 26/12). Da soli al livello 5 si cade quasi sempre una volta | **non cambiata**. Proposta: meno mostri nella prima ondata | Daniele |
 | 55 | **Branchi da 3**: volpe d'argento e orso bruno (parte B, 26/12). Si aspetta che tornino | **non cambiati**. Proposta: da 3 a 5 | Daniele |
 | 56 | **Quanta caccia si può perdere se il server cade** (parte B, 26/12). docs/21.16 dice un secondo, docs/31 dice un minuto | oggi un minuto per la caccia normale, un secondo per oggetti, scambi e livelli. Proposta: tenere così, costa molto meno | Daniele |
+| 57 | **Quanto dura la Cripta di Lumeria** (parte B, 26/12). Scritto 12-18 minuti. Squadre finte: da soli 6-21, in due 4-9, in quattro 4-5. Il Custode dura 5-14 secondi, il Re 2-3 minuti in quattro | **non cambiato niente**. Proposta provata: vita del Custode ×24 e ondate 8/14/20/26 (al 20: 8-9 minuti in quattro, 9-11 in due, 14-40 da soli). Meglio che Daniele la giochi prima di decidere | Daniele |
+| 58 | **Mostri della Cripta** (parte B, 26/12). Mancavano i numeri | messi: ogni ossario 4 ossuti e 1 arciere, ondate di 4/6/8/10 con 1/2/3/4 persone, 3 secondi di pausa; tutti a terra, la sala ricomincia dopo 6 secondi | Daniele |
+| 59 | **Custode e Re Sepolto** (parte B, 26/12). Mancavano i numeri | messi: lo scudo del Custode torna dopo 20 secondi o quando smette di combattere; colpo a terra del Re ogni 8 secondi, attacco ×1,5 | Daniele |
+| 60 | **Sigillo della Cripta** (parte B, 26/12). Chi paga e dove si trova | messo: lo paga solo il capo, uno per gruppo, all'apertura; cade allo 0,2% dai mostri di Tumuli e Gola | Daniele |
+| 61 | **Forziere della Cripta** (parte B, 26/12). Che cosa dà | messo: 3 rari fra cui scegliere, prima i pezzi della propria classe; secondo raro 35%, Cuore di Pietra 20% | Daniele |
+| 62 | **Ninja con i pugnali nella Cripta da solo** (parte B, 26/12). 0 vittorie su 3 al livello 18 e 1 su 3 al 20; gli altri 2 su 3 al 18 | **non cambiato**. Da guardare insieme alla durata | Daniele |
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.
