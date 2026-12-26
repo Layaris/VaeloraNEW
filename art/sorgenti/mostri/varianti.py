@@ -747,12 +747,12 @@ def _(Z, c):
     g = caso(2); 
     for i in range(q(7, 4, 0)): p = PALMO + d * g.uniform(.70, .90) + w * g.uniform(-.07, .07) + np.cross(d, w) * .012; sasso(Z, p, np.cross(d, w), d, (.030, .016, .026), 80 + i, 0, 0, (.62, .50, .38), ancora='arma_p')   # terra attaccata
 @pezzo('scheletro', 'acc_lancia')
-def _(Z, c):
-    c.moto('mano_d', ['arma_l'], [PALMO, PALMO + PUNTA * 1.5], raggio=.03, attrito=.97, rigido=1., cede=True)
-    asta(Z, -.95, 1.16, .0150, 'legno', (.80, .62, .52), 'arma_l', n=11, storto=.004); lama(Z, [(1.10, .017), (1.17, .020), (1.205, .062), (1.25, .050), (1.42, .030), (1.55, .003)], .0095, 'bronzo', 'metallo', 'arma_l'); lama(Z, [(1.165, .100), (1.190, .104), (1.205, .040)], .007, 'bronzo', 'metallo', 'arma_l')
-    tubo(Z, 'opaco', [PALMO + PUNTA * x for x in (1.00, 1.03, 1.12, 1.14)], [.018, .023, .023, .019], q(8, 5, 4), 'corda', (.70, .26, .18), 22, 'arma_l'); lama(Z, [(-.95, .014), (-1.0, .012), (-1.06, .002)], .010, 'bronzo', 'metallo', 'arma_l')
+def _(Z, c):   # impugnata un palmo piu' avanti del mezzo: l'Ossuto sta curvo e la punta non deve entrare in terra
+    c.moto('mano_d', ['arma_l'], [PALMO, PALMO + PUNTA * 1.3], raggio=.03, attrito=.97, rigido=1., cede=True)
+    asta(Z, -1.15, .96, .0150, 'legno', (.80, .62, .52), 'arma_l', n=11, storto=.004); lama(Z, [(.90, .017), (.97, .020), (1.005, .062), (1.05, .050), (1.22, .030), (1.35, .003)], .0095, 'bronzo', 'metallo', 'arma_l'); lama(Z, [(.965, .100), (.990, .104), (1.005, .040)], .007, 'bronzo', 'metallo', 'arma_l')
+    tubo(Z, 'opaco', [PALMO + PUNTA * x for x in (.80, .83, .92, .94)], [.018, .023, .023, .019], q(8, 5, 4), 'corda', (.70, .26, .18), 22, 'arma_l'); lama(Z, [(-1.15, .014), (-1.2, .012), (-1.26, .002)], .010, 'bronzo', 'metallo', 'arma_l')
     g = caso(6)
-    for i in range(q(9, 5, 3)): a = i * 2 * np.pi / q(9, 5, 3); u = V(1, 0, 0); v = np.cross(PUNTA, u); r = u * np.cos(a) + v * np.sin(a); b = PALMO + PUNTA * 1.06 + r * .020; L = g.uniform(.13, .20); telo(Z, lambda s_, t: b + r * .035 * np.sin(t * 2.6) + V(0, -L * t, 0) - PUNTA * .06 * t + np.cross(r, V(0, 1, 0)) * (s_ - .5) * .022 * (1 - .5 * t), 2, q(4, 3, 2), lambda s_, t: lin((.60, .11, .08)) * (.7 + .6 * t) * 1.3, None, 'arma_l')
+    for i in range(q(9, 5, 3)): a = i * 2 * np.pi / q(9, 5, 3); u = V(1, 0, 0); v = np.cross(PUNTA, u); r = u * np.cos(a) + v * np.sin(a); b = PALMO + PUNTA * .86 + r * .020; L = g.uniform(.13, .20); telo(Z, lambda s_, t: b + r * .035 * np.sin(t * 2.6) + V(0, -L * t, 0) - PUNTA * .06 * t + np.cross(r, V(0, 1, 0)) * (s_ - .5) * .022 * (1 - .5 * t), 2, q(4, 3, 2), lambda s_, t: lin((.60, .11, .08)) * (.7 + .6 * t) * 1.3, None, 'arma_l')
 @pezzo('scheletro', 'acc_corna')
 def _(Z, c):   # calotta di cervo: i cacciatori dei Tumuli tirano da sotto le corna
     b = c.osso['testa']; X = [];
@@ -803,7 +803,7 @@ def imbraco(Z, c, b):
     c.primo = True
 @pezzo('scheletro', 'acc_campana')
 def _(Z, c):   # una campana di bronzo appesa a un palo storto legato alla schiena, e il battaglio in mano
-    b = V(.10, 1.02, -.21); T = curva([b, b + V(.02, .35, -.02), b + V(.04, .72, -.03), b + V(.14, .96, -.01), b + V(.33, 1.06, .02), b + V(.50, 1.00, .05)], q(14, 8, 5)); g = caso(3); c.moto('torace', ['palo'], [b, T[-1]], raggio=.03, attrito=.985, rigido=1., cede=True, stendi=True, trav=(1, 0, 0)); c.moto('palo', ['campana'], [T[-1] + V(-.035, .03, -.012), T[-1] + V(-.035, -.36, -.012)], raggio=.19, attrito=.996, aria=.9, sfere=[('testa', .12), ('clavicola_s', .05)]); c.moto('mano_d', ['arma_m'], [PALMO, PALMO + PUNTA * .72], raggio=.06, attrito=.97, rigido=1., cede=True)
+    b = V(.10, 1.02, -.21); T = curva([b, b + V(.02, .34, -.11), b + V(.05, .70, -.24), b + V(.16, .93, -.31), b + V(.36, 1.03, -.31), b + V(.54, .98, -.27)], q(14, 8, 5)); g = caso(3); c.moto('torace', ['palo'], [b, T[-1]], raggio=.03, attrito=.985, rigido=1., cede=True, stendi=True, trav=(1, 0, 0)); c.moto('palo', ['campana'], [T[-1] + V(-.035, .03, -.012), T[-1] + V(-.035, -.36, -.012)], raggio=.19, attrito=.972, aria=.6, cono=.62, sfere=[('testa', .12), ('clavicola_s', .05)]); c.moto('mano_d', ['arma_m'], [PALMO, PALMO + PUNTA * .72], raggio=.06, attrito=.97, rigido=1., cede=True)
     tubo(Z, 'opaco', T, np.linspace(.034, .021, len(T)), q(9, 6, 4), 'legno', (.72, .60, .50), 2, 'palo', seme=8)
     imbraco(Z, c, b)
     for h in ((2, 5) if LIV == 0 else (1,) if LIV == 1 else ()): p = T[h]; tubo(Z, 'opaco', [p + V(np.sin(a) * .044, .010 * np.sin(2 * a), np.cos(a) * .044) for a in np.linspace(0, 2 * np.pi, 9)], .013, 5, 'corda', (.7, .6, .46), 12, 'torace')
