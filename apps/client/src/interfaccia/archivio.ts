@@ -1,6 +1,6 @@
 // Archivio: quello che l'interfaccia sa del mondo, preso solo dagli eventi della simulazione.
 import type { Azione, Evento, IdEntita, Oggetto, RigaAmico, SchedaEntita, StatoGiocatore, StatoGruppo } from '@vaelora/protocol';
-
+import { MOSTRI } from '@vaelora/shared';
 import { haTesto, t, tr } from './dom.ts';
 
 /** 'Spada del Borgo +3' o '46 aurei': si traduce il nome, il resto resta */
@@ -17,6 +17,7 @@ export class Archivio {
   enti = new Map<IdEntita, Ente>();
   /** esperienza persa nella caduta di adesso (0 = niente): la dice l'annuncio dell'Eco */ ecoPersa = 0;
   /** battuto da un giocatore: che cosa è caduto, o l'anello che si è spezzato al suo posto */ perso: { chiave: string; valori: Record<string, string | number> } | null = null;
+  /** chi mi ha battuto adesso: nome e livello, per la finestra della caduta */ battutoDa: { nome: string; livello: number; mostro: boolean } | null = null;
   effettiMiei = new Map<string, { finoA: number; durata: number }>();
   /** Pietre, vene, pesci e mostri con un nome che sente il famiglio di adesso. Quello che già si vede segue l'entità vera e non si ripete */ sentite: Extract<Evento, { t: 'segnalati' }>['cose'] = [];
   segnalati() {
@@ -43,7 +44,7 @@ export class Archivio {
       case 'segnalati': this.sentite = e.cose; break;
       case 'colpo': { const n = this.enti.get(e.a); if (n) { n.colpitoA = this.ora; n.vita = e.vita / (n.e.vitaMax || 1); n.e.vita = e.vita; } if (e.a === this.io && this.stato) { this.stato.vita = e.vita; this.sporco.add('vita'); } break; }
       case 'effetto': { const m = e.su === this.io ? this.effettiMiei : this.enti.get(e.su)?.effetti; if (!m) break; if (e.attivo) m.set(e.id, { finoA: this.ora + e.durata, durata: e.durata }); else m.delete(e.id); if (e.su === this.io) this.sporco.add('effetti'); break; }
-      case 'caduto': { const n = this.enti.get(e.chi); if (n) { n.vita = 0; n.azione = 'morto'; } if (e.chi === this.io && this.stato) { this.stato.vita = 0; this.sporco.add('vita'); } break; }
+      case 'caduto': { const n = this.enti.get(e.chi); if (n) { n.vita = 0; n.azione = 'morto'; } if (e.chi === this.io && this.stato) { const d = e.da === undefined ? undefined : this.enti.get(e.da)?.e; this.battutoDa = d ? { nome: tr(MOSTRI.get(d.modello)?.nome ?? d.nome), livello: d.livello, mostro: d.tipo === 'mostro' } : null; this.stato.vita = 0; this.sporco.add('vita'); } break; }
       case 'rialzato': { if (e.chi === this.io) { this.ecoPersa = 0; this.perso = null; } const n = this.enti.get(e.chi); if (n) { n.x = e.x; n.z = e.z; n.azione = 'fermo'; } break; }
       case 'annuncio': if (e.chiave === 'eco_lasciata') { this.ecoPersa = Number(e.valori?.persa ?? 0); this.sporco.add('effetti'); } if (e.chiave === 'oggetto_perso' || e.chiave === 'anello_spezzato') { this.perso = { chiave: e.chiave, valori: e.valori ?? {} }; this.sporco.add('effetti'); } break;
       case 'livello': { const n = this.enti.get(e.chi); if (n) n.e.livello = e.livello; break; }
