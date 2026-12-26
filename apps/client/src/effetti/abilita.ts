@@ -26,6 +26,7 @@ const caso = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** colore dei colpi normali per classe: chi guarda sa chi sta combattendo anche senza leggere il nome */
 const DELLA_CLASSE: Record<string, readonly [THREE.Color, THREE.Color]> = { ninja: [C(0.30, 1.22, 1.02), C(0.02, 0.26, 0.36)], eclissario: [C(0.62, 0.22, 1.25), C(0.10, 0.02, 0.36)], sciamana: [C(1.15, 0.80, 0.34), C(0.42, 0.24, 0.05)] };
+/** il colore di quello che un colpo normale fa sul nemico: come la classe, ma la campana suona e non brucia */ export const coloreColpo = (classe?: string, arma?: string) => classe === 'sciamana' && arma?.startsWith('campana') ? TINTE_SCIAMANA.oroChiaro : coloriBase(classe)[0];
 export const coloriBase = (classe?: string) => DELLA_CLASSE[classe ?? ''] ?? ([COLORI.oro, COLORI.oroScuro] as const);
 
 /** il corpo che riceve l'effetto: posizione viva e altezza */
@@ -37,7 +38,7 @@ export interface Regia { scuoti(f: number): void; ferma(sec: number): void; lamp
 const RAGGIERA = { fendente: [22, 1, 0, 0.87], affondo: [15, 1, 0.75, 0.78], spirito: [9, 0, 1.2, 4] } as const;
 
 export class Effetti {
-  /** la classe del proprio eroe, per il colore di quello che colpisce */ classe?: string;
+  /** la classe del proprio eroe, per il colore di quello che colpisce */ classe?: string; /** e la sua arma, dall'ultimo colpo dato */ armaMia?: string;
   readonly particelle: Particelle; readonly forme: Forme; readonly scia: Scia; readonly lama: LamaViva; readonly detriti: Detriti; private braci = 0; private lamaP = new THREE.Vector3(); private lamaB = new THREE.Vector3(); private lamaV = new THREE.Vector3(); private coda: { t: number; fa: () => void }[] = []; private t = 0;
   private luci: { luce: THREE.PointLight; da: number; durata: number; forza: number }[] = [];
   constructor(private scena: THREE.Scene, private altezza: (x: number, z: number) => number, massimo: number, private regia: Pick<Regia, 'scuoti' | 'ferma'>, luci = 1, sassi = 72) {
@@ -174,7 +175,7 @@ export class Effetti {
 
   // ---------------------------------------------------------------- colpi di base: leggeri, poi il finale pesa
   fendente(a: Autore, n: number, durata: number) {
-    const forte = n === 3 || n === 5, [chiaro, scuro] = coloriBase(a.classe); this.tinta(a, chiaro, scuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18); if (a.classe === 'sciamana') return this.sciamana.base(a, n, durata); if (n === 4) { const s = a.mio ? this.scia : this.nastri.get(a)?.scia; if (s) s.stretta = 0.42; }
+    if (a.mio) this.armaMia = a.arma; const forte = n === 3 || n === 5, [chiaro, scuro] = coloriBase(a.classe); this.tinta(a, chiaro, scuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18); if (a.classe === 'sciamana') return this.sciamana.base(a, n, durata); if (n === 4) { const s = a.mio ? this.scia : this.nastri.get(a)?.scia; if (s) s.stretta = 0.42; }
     const rolla = [0.32, Math.PI - 0.28, 1.15, 0.12, Math.PI / 2][n - 1] ?? 0; if (n === 5) this.tra(durata * 0.45, () => { if (this.lunga(a)) this.conficca(a); });
     if (!a.mio && !this.nastri.has(a)) this.tra(durata * 0.28, () => this.mezzaluna(a, 2.2, 0.28, chiaro, scuro, rolla));
     this.tra(durata * 0.4, () => {
