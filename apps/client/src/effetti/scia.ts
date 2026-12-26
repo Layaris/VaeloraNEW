@@ -73,7 +73,7 @@ export class Scia {
     while (this.punti.length && t - this.punti[this.punti.length - 1].t > this.durata) this.punti.pop();
     this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;
     // la lama fa archi larghi tra un fotogramma e l'altro: una curva passa per tutte le posizioni, così il nastro è tondo
-    const P = this.liscia(), u = P.length - 1; let strada = 0; const fatta = this.fatta; fatta[0] = 0; for (let i = 1; i <= u; i++) fatta[i] = strada += P[i].b.distanceTo(P[i - 1].b); const pieno = Math.min(0.97, Math.min(1, strada * (LARGO + 0.03 * this.sella - 0.16 * Math.exp(-strada / 1.4)) / Math.max(0.2, P[0].a.distanceTo(P[0].b))) * this.fine2) * (1 - 0.42 * this.fuoco.value); // infuocata: più stretta, ma piena sul bordo che taglia // largo solo quanto è lungo: un arco appena nato è una falce piccola
+    const P = this.liscia(), u = P.length - 1; let strada = 0; const fatta = this.fatta; fatta[0] = 0; for (let i = 1; i <= u; i++) fatta[i] = strada += P[i].b.distanceTo(P[i - 1].b); const pieno = Math.min(this.fine2 > 1 ? 0.97 : 1, Math.min(1, strada * (LARGO + 0.03 * this.sella - 0.16 * Math.exp(-strada / 1.4)) / Math.max(0.2, P[0].a.distanceTo(P[0].b))) * this.fine2) * (1 - 0.42 * this.fuoco.value); // infuocata: più stretta, ma piena sul bordo che taglia // largo solo quanto è lungo: un arco appena nato è una falce piccola
     for (let i = 0; i < N; i++) {
       const f = (i / (N - 1)) * u, k = Math.min(u - 1, Math.floor(f)), w = f - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(u, k + 2)];
       const e = Math.max(0, Math.min(1, (t - (b.t + (c.t - b.t) * w)) / this.durata));
