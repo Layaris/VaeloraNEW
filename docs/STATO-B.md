@@ -1,6 +1,6 @@
 # Stato della parte B (regole, mostri, oggetti, server, interfaccia, audio)
 
-Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da `claude/project-thread-wxorxm`. Niente è pubblicato e niente è unito.
+Aggiornato il 26/12/2026. Il ramo è `claude/project-thread-gla908`, che contiene anche l'ultimo `claude/project-thread-wxorxm`. Niente è pubblicato; le pull request 1, 2 e 3 sono unite, la 4 aspetta l'ok di Daniele.
 
 ## Fatto e provato
 | Pezzo | Che cosa funziona | Prova |
@@ -131,3 +131,6 @@ Serie completa 1.308 su 1.308 alle 16:47 UTC; ripetuta alle 17:10 con gli ultimi
 - **Schermata dei personaggi attorno al fuoco**: finita, revisore 87 prima degli ultimi 11 ritocchi. Prove 72 su 72, accesso 100 su 100. Peso con il server vero: 12,47 MB entrando subito (12,27 senza fuoco, quindi già sopra i 12), fino a 22,5 aspettando tutti e cinque. Mai misurata su una scheda video vera.
 - **Compagnie, parte semplice**: carta, 4 firme, inviti, gradi, chat, messaggio del giorno, vetrina, stendardo. Server in locale 30 su 30, browser 556 su 556. Revisore: aspetto 88; il limite delle firme e gli altri sette punti sono corretti (614 su 614). Guerre, sala, livelli e depositi: dopo.
 - **Tre Torri, guerra di prova tra due squadre di Solenne**: si gioca dall'invito alla classifica, da soli con i finti (`?guerra=8`) e con il server in locale. Rientro sicuro (punti e attesa), avvisi e nomi puliti, drappi sulle torri. Guerra 29 su 29, browser 93 su 93. Con 160 finti: qualità bassa 226 mila triangoli su 230 mila, quindi al limite. Premi spenti, campo provvisorio. Mancano: arte, suoni, telefono vero, 160 collegamenti veri.
+- **Giro finito**: tutti gli otto punti di `docs/PROMPT-PARTE-B-3.md`. Serie completa 1.532 su 1.532; browser: 37 file di prova, tutti a posto dopo le correzioni; giro giocato 56 su 56 su computer e telefono finto; peso d'ingresso 11,1 MB su 12 al massimo; folla dentro i limiti.
+- **Aspettano il giudizio di Daniele**: scheletro, mantello di Ramiro, predoni e bruti da fermi, Re Sepolto, cinque bestie, fuoco, Compagnie, Cripta, Tre Torri.
+- **Prossimo passo**: le scelte che restano nella pagina (Vendetta, cavallo di guerra, pet a tempo, cancellazione del personaggio, poi docs/29 dalla 37), una alla volta.

@@ -474,3 +474,4 @@ Richieste alla parte A: campo definitivo (terreno, acqua, torri, bandiere, porte
 - **Cripta, arredi**: quelli di `cripta-posti.json` sono solo disegno. Se uno sporge più di mezzo metro nel passaggio serve un ostacolo in `packages/mappe/src/cripta.ts`, e poi si rifanno le prove di raggiungibilità.
 - **Tre Torri, telefono dritto**: `--riq` è l'altezza vera del riquadro di guerra, scritta da `finestre/guerra.ts`; chi mette qualcosa sotto quel riquadro parte da lì.
 - **Luce al chiuso**: `AL_CHIUSO` e i colori delle foglie della A ora cambiano anche quando si entra nella Cripta dalla porta e tornano all'uscita (`main.ts`, `alChiuso`).
+- **Già fatte dalla A (26/12, sera), grazie**: drappi e stipiti che si aprono davanti alla camera, testa caduta con il suo ostacolo, una luce per ogni sala, Cripta leggera sui telefoni, menta lontana. Le regole tengono: prove della Cripta ripetute dopo l'unione.
