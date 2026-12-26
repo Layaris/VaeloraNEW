@@ -403,3 +403,10 @@ Richiesta: in `SchedaEntita`, solo per i giocatori, un campo facoltativo `attivi
 - `Filo.sentito()` è facoltativo: chi non lo dà non viene mai chiuso per silenzio.
 - `rapporto()` della zona dà `durata.passo` e `durata.giro` (media, 95°, 99°, massimo). Su Cloudflare restano zero.
 - Per ogni testo scritto dai giocatori si usa `@vaelora/shared/src/parole.ts` (`copri`, `offende`, `nomeNo`), solo sul server.
+
+## Dal terzo giro della parte B (26/12): scheletro e Re Sepolto, richieste alla parte A
+1. Passare `impatti[0]` dal regista alla mossa, così il colpo della clip (`extras.colpo`) cade nell'istante del danno.
+2. Da fermi usare ogni tanto `fermo2`; per gli Ossuti usare `rialza`.
+3. Tenere più a lungo il corpo dei capi: la morte del Re Sepolto dura 4,6 s.
+4. Usare la clip `furia` (1,6 s) quando un capo si infuria.
+5. Un fattore di peso per i capi in `reazione.ts`: adesso le abilità forti li sbalzano troppo.

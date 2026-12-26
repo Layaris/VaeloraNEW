@@ -322,3 +322,8 @@ Formato da usare:
 - Una linea aperta non vuol dire che dall'altra parte c'è qualcuno: serve un tempo massimo di silenzio.
 - Una prova di carico deve dimostrare di aver fatto qualcosa: la prima versione era tutta verde, ma nessun acquisto e nessuna missione arrivavano al server.
 - Con la macchina carica si guarda il tempo di processore, non solo l'orologio.
+
+## Scheletro e Re Sepolto, 26/12 (parte B, terzo giro)
+- La clip "colpito" si somma alle molle di `reazione.ts`: va tenuta corta e piccola e provata in `prove-b/colpiti.html`.
+- Dopo aver rifatto un modello si lancia `fusa.test`: i nomi dei pezzi possono cambiare.
+- La riduzione dei triangoli in Blender ha un minimo per ogni pezzo: sotto quello non cala più e deforma. Si chiede un numero appena sopra.
