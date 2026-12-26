@@ -20,6 +20,11 @@ export function vietato(m: Mondo, x: number, z: number): boolean {
   if (sicura(m, x, z, 2) || Math.max(Math.abs(x), Math.abs(z)) > m.mappa.lato / 2 - 12) return true;
   return vicini(m.mappa.ostacoli, x, z).some((o) => (o.f === 'cerchio' ? Math.hypot(x - o.x, z - o.z) < o.r + 1 : Math.hypot(x - o.x, z - o.z) < Math.hypot(o.mx, o.mz) + 1));
 }
+/** metri veri tra un punto e il bordo dell'ostacolo più vicino (negativi dentro un cerchio): conta la forma, non il cerchio che la racchiude */
+export const aria = (m: Mondo, x: number, z: number): number => Math.min(Infinity, ...m.mappa.ostacoli.map((o) => {
+  const dx = x - o.x, dz = z - o.z; if (o.f === 'cerchio') return Math.hypot(dx, dz) - o.r; const c = Math.cos(o.giro), s = Math.sin(o.giro);
+  return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - o.mx), Math.max(0, Math.abs(dx * s + dz * c) - o.mz));
+}));
 /** un punto a caso libero dentro il cerchio (dopo 12 tentativi il centro) */
 export function puntoLibero(m: Mondo, x: number, z: number, raggio: number, minimo = 0): { x: number; z: number } {
   for (let k = 0; k < 12; k++) {

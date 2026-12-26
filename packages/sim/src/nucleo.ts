@@ -59,7 +59,7 @@ export type Destinatari = { vicino: { x: number; z: number; raggio?: number }; /
 /** Fatti interni, tra sistemi (non vanno al client). */
 export interface PezzoScambiato { uid: string; id: string; quanti: number; piu: number; rarita: string }
 export interface FattiInterni {
-  danno: { da: Entita; a: Entita; danno: number; /** restituito dall'armatura, non voluto */ riflesso: boolean };
+  danno: { da: Entita; a: Entita; danno: number; /** restituito dall'armatura, non voluto */ riflesso: boolean; /** veleno o bruciatura messi prima, non un colpo di adesso */ dot?: boolean };
   /** l'entità è appena arrivata a vita 0: chi ha competenza reagisce (esperienza, bottino, ricomparsa, ondate) */
   morte: { chi: Entita; da?: Entita };
   entrato: { chi: Entita }; uscito: { chi: Entita };

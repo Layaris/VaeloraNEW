@@ -24,6 +24,9 @@ const CELLE_PER_PASSO = 500, RIFAI = 1.2, RINUNCIA = 8;
 const RIUSO = { sec: 0.6, arrivo: 1.5, vicino: 10 };
 const PASSEGGIO = 0.32, GIRATA = 0.55, RITORNO = 1.35, RITORNO_MASSIMO = 20, RICUPERO = 0.25, ANELLO = 3.4, ARIA = 0.25, FIANCO = 0.7;
 
+/** capi dei dungeon: metri oltre la soglia che valgono ancora come sala, perché da lì il capo ci arriva col suo colpo; secondi che aspetta se la sala si svuota (una schivata fuori dalla porta non annulla lo scontro) */
+const SOGLIA = 1.5, ATTESA = 3;
+
 export type StatoIa = 'dorme' | 'riposo' | 'giro' | 'sospetto' | 'insegue' | 'fugge' | 'ritorno' | 'scappa' | 'guida';
 export interface Mente {
   stato: StatoIa; finoA: number; tx: number; tz: number; bersaglio: IdEntita | null;
@@ -35,6 +38,7 @@ export interface Mente {
   sorpresa?: Sorpresa; semina?: number; /** Portatore: quello che ha sulle spalle */ carico?: Oggetto; /** Smarrito: il tesoro */ meta?: { x: number; z: number };
   /** giro attorno agli ostacoli in corso */ strada?: { punti: { x: number; z: number }[]; k: number; x: number; z: number; rifai: number } | null;
   /** la preda è in vista (niente muri in mezzo) */ vede?: boolean; /** da quando non la raggiunge */ chiusoDa?: number | undefined; /** in una sala stretta cerca la strada come se fosse più sottile, e poi striscia tra i pilastri: metri */ sottile?: number;
+  /** capo di un dungeon: la sua sala, da cui non esce e in cui si batte. Combatte solo con chi c'è dentro, e torna a casa solo quando dentro non resta nessuno di vivo */ stanza?: { x0: number; x1: number; z0: number; z1: number }; /** da quando la sala è vuota */ vuotaDa?: number | undefined;
   /** infuriato: quante volte più in fretta attacca */ svelto?: number;
   /** capobranco della Pietra del Branco */ capobranco?: boolean; /** quante volte la Pietra d'Osso lo ha rialzato */ risalite?: number;
 }
@@ -54,7 +58,9 @@ export function creaMostri(m: Mondo): SistemaMostri {
   }
   const mosse = creaMosse(m, indole);
   /** 'velo': il Velo della Notte del Ninja, per 3 s nessuno lo aggancia */
-  const valido = (g: Entita | undefined, per?: Entita): g is Entita => !!g && !g.morto && !g.effetti.some((f) => f.id === 'velo') && (per?.sfida ? inSfida(per, g) : !sicura(m, g.x, g.z));
+  const inSala = (g: Entita, q: NonNullable<Mente['stanza']>): boolean => g.x >= q.x0 && g.x <= q.x1 && g.z >= q.z0 - SOGLIA && g.z <= q.z1 + SOGLIA;
+  const qualcuno = (q: NonNullable<Mente['stanza']>): boolean => [...m.giocatori.values()].some((g) => !g.morto && inSala(g, q));
+  const valido = (g: Entita | undefined, per?: Entita): g is Entita => !!g && (!per?.m || !mente(per).stanza || inSala(g, mente(per).stanza!)) && !g.morto && !g.effetti.some((f) => f.id === 'velo') && (per?.sfida ? inSfida(per, g) : !sicura(m, g.x, g.z));
 
   /** entra in lotta contro g; i compagni di squadra vicini lo seguono */
   function sfida(e: Entita, g: Entita, quanta = 1, aiuto = true): void {
@@ -107,11 +113,12 @@ export function creaMostri(m: Mondo): SistemaMostri {
     return e;
   }
 
-  m.quando('danno', ({ da, a, danno }) => {
+  m.quando('danno', ({ da, a, danno, dot }) => {
     if (!a.m || !da.g || a.tipo !== 'mostro') return;
     a.m.danni.set(da.id, (a.m.danni.get(da.id) ?? 0) + danno);
     if (a.vita <= 0) return;
     const ia = mente(a), i = indole(a);
+    if (ia.stanza && !dot && ia.stato !== 'ritorno' && !qualcuno(ia.stanza)) return aCasa(a, ia);   // lo colpiscono da fuori con la sala vuota: niente vittorie gratis dal corridoio
     sfida(a, da, danno);
     if (i.ombra) s.combattimento.togliEffetto(a, 'velo');
     if (i.sbuffo && !ia.colpito) mosse.spaventa(a, 4);
@@ -150,14 +157,16 @@ export function creaMostri(m: Mondo): SistemaMostri {
     const attuale = ia.bersaglio;
     for (const [id, q] of e.m!.minaccia) {
       const g = m.giocatori.get(id);
-      if (!valido(g, e) || (!indole(e).tenace && dist(e, g) > PERSO)) { if (!g || g.morto || (!e.sfida && sicura(m, g.x, g.z))) e.m!.minaccia.delete(id); continue; }
+      if (!valido(g, e) || (!indole(e).tenace && !ia.stanza && dist(e, g) > PERSO)) { if (!g || g.morto || (!e.sfida && sicura(m, g.x, g.z))) e.m!.minaccia.delete(id); continue; }
       const p = indole(e).debole ? 1.01 - g.vita / g.vitaMax : q, v = id === attuale ? p * 1.15 + 0.01 : p;   // non cambia idea per un soffio
       if (v > max) { max = v; meglio = g; }
     }
+    // nel dungeon chi ha preso di mira è uscito, o è caduto: tocca al più vicino degli altri in sala, anche se non lo ha ancora colpito
+    if (!meglio && ia.stanza) for (const g of m.giocatori.values()) if (valido(g, e) && (!meglio || dist(e, g) < dist(e, meglio))) meglio = g;
     return meglio;
   }
   function aCasa(e: Entita, ia: Mente): void {
-    ia.strada = null; ia.chiusoDa = undefined; ia.stato = 'ritorno'; ia.finoA = m.ora + RITORNO_MASSIMO; ia.bersaglio = null; ia.turno = null; ia.colpito = false; ia.ululato = false; ia.soglia = 0;
+    ia.strada = null; ia.chiusoDa = undefined; ia.vuotaDa = undefined; ia.stato = 'ritorno'; ia.finoA = m.ora + RITORNO_MASSIMO; ia.bersaglio = null; ia.turno = null; ia.colpito = false; ia.ululato = false; ia.soglia = 0;
     e.m!.minaccia.clear(); e.m!.danni.clear(); if (indole(e).allaSoglia === 'furia' || indole(e).allaSoglia === 'cripta') s.combattimento.togliEffetto(e, 'coraggio');
   }
   /** chi vede: davanti fino a "vista", tutto attorno a 4 m */
@@ -281,17 +290,18 @@ export function creaMostri(m: Mondo): SistemaMostri {
   }
 
   function insegue(e: Entita, ia: Mente, i: Indole, dt: number, pensiero: boolean): 'fermo' | 'cammina' | 'corre' {
-    if (Math.hypot(e.x - e.m!.casa.x, e.z - e.m!.casa.z) > GUINZAGLIO) { aCasa(e, ia); return 'fermo'; }
+    if (!ia.stanza && Math.hypot(e.x - e.m!.casa.x, e.z - e.m!.casa.z) > GUINZAGLIO) { aCasa(e, ia); return 'fermo'; }
     if (ia.caricaSu !== undefined) { const g = m.giocatori.get(ia.caricaSu); delete ia.caricaSu; if (valido(g, e)) { ia.bersaglio = g.id; mosse.carica(e, ia, g, 0); return 'fermo'; } }
     let g = m.giocatori.get(ia.bersaglio ?? -1);
     if (pensiero || !valido(g, e)) {
-      const nuovo = scegliBersaglio(e, ia); if (!nuovo) { aCasa(e, ia); return 'fermo'; }
+      const nuovo = scegliBersaglio(e, ia); if (!nuovo) { if (ia.stanza) { if (qualcuno(ia.stanza)) ia.vuotaDa = undefined; /* c'è ancora, ma non si vede */ else ia.vuotaDa ??= m.ora; if (ia.vuotaDa === undefined || m.ora - ia.vuotaDa < ATTESA) return 'fermo'; } aCasa(e, ia); return 'fermo'; }
+      ia.vuotaDa = undefined;
       if (nuovo.id !== ia.bersaglio) { ia.bersaglio = nuovo.id; ia.turno = null; } g = nuovo;
     }
     const b = g!, d = dist(e, b), portata = i.portata + e.raggio + b.raggio, dir = Math.atan2(b.x - e.x, b.z - e.z);
     if (pensiero || ia.vede === undefined) ia.vede = strade.aperta(e, b, 0.05);
     if (!ia.strada) girati(e, dir, 9, dt);
-    if (ia.chiusoDa !== undefined && !ia.vede && m.ora - ia.chiusoDa > RINUNCIA) { aCasa(e, ia); return 'fermo'; }   // chiuso dietro un muro
+    if (!ia.stanza && ia.chiusoDa !== undefined && !ia.vede && m.ora - ia.chiusoDa > RINUNCIA) { aCasa(e, ia); return 'fermo'; }   // chiuso dietro un muro
     // annunci: ululato d'inizio, soglie di vita
     if (i.ululato && !ia.ululato && d < 14) { ia.ululato = true; mosse.ulula(e, () => { chiama(e, b, 30); if (i.risata) mosse.spaventa(e, 6); }); return 'fermo'; }
     if (i.soglie && ia.soglia < i.soglie.length && e.vita / e.vitaMax <= i.soglie[ia.soglia]!) {
@@ -419,6 +429,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
         e.azione = vel > 0 ? azione : 'fermo';
       }
       distanze();
+      for (const e of svegli) { const q = mente(e).stanza; if (q && !e.morto) { e.x = Math.min(q.x1 - e.raggio, Math.max(q.x0 + e.raggio, e.x)); e.z = Math.min(q.z1 - e.raggio, Math.max(q.z0 + e.raggio, e.z)); } }   // nessuna carica o spinta lo porta oltre la soglia
     },
   };
 }

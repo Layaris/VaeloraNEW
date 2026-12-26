@@ -4,7 +4,7 @@ import { cripta as LUOGO, MAPPA_CRIPTA } from '@vaelora/mappe';
 import type { Oggetto, PortaCripta, StatoCripta } from '@vaelora/protocol';
 import { CRIPTA_DATI, curvaDi, MOSTRI, NUMERI_CRIPTA as N, RARI_CRIPTA, SIGILLO_CRIPTA, TIPI_MOSTRO, voceCatalogo } from '@vaelora/shared';
 import type { Entita, Mondo, Salvataggio, SistemaCripta } from '../nucleo.ts';
-import { dist, puntoLibero } from '../mostri/comune.ts';
+import { aria, dist } from '../mostri/comune.ts';
 import { mente } from '../mostri/index.ts';
 import { conta, leva } from '../oggetti/borsa.ts';
 import { tiraIncisioni } from '../oggetti/bottino.ts';
@@ -16,7 +16,7 @@ const [, MASSIMO] = CRIPTA_DATI.giocatori as [number, number], LIVELLO = CRIPTA_
 /** docs/09.1: vita x (0,35 + 0,65 x presenti / previsti) */
 export const scala = (presenti: number) => 0.35 + (0.65 * Math.min(MASSIMO, Math.max(1, presenti))) / N.previsti;
 /** misure tecniche: metri dal forziere per aprirlo; metri tra i mostri di un gruppo; metri del cerchio dei servi */
-const PRESSO_FORZIERE = 7, LARGO = 2.3, /** metri: tra i pilastri e i sarcofagi del Trono il Re ci passa, ma la griglia delle strade non lo sa */ SOTTILE = 0.55, ATTORNO = 7;
+const PRESSO_FORZIERE = 7, LARGO = 2.3, /** metri: tra i pilastri e i sarcofagi del Trono il Re ci passa, ma la griglia delle strade non lo sa */ SOTTILE = 0.55, ATTORNO = 7, /** metri liberi attorno a dove nasce un servo; metri tra un servo e l'altro */ POSTO = 0.6, TRA_SERVI = 1.4;
 
 export function creaCripta(m: Mondo, canale?: number): SistemaCripta {
   return m.mappa.id === MAPPA_CRIPTA ? creaDentro(m) : creaPorta(m, canale);
@@ -97,11 +97,20 @@ function creaDentro(m: Mondo): SistemaCripta {
   function popola() {
     sgombra(); cambiato = true; if (fatta) return; presenti = Math.max(1, m.giocatori.size);
     if (sala === 0) { gruppi = SALE[0].gruppi.map((p) => ({ ...p, ondata: 0, ondate: quanteOndate(), vivi: [], fatto: false, prossimaA: 0 })); for (const g of gruppi) ondata(g); return; }
-    const chi = sala === 1 ? N.custode.chi : N.re.chi, p = SALE[sala as 1 | 2].capo; capo = m.s.mostri.crea(chi, p.x, p.z); capo.dir = 0; mente(capo).stato = 'riposo'; if (sala === 2) mente(capo).sottile = SOTTILE; vita(scala(presenti)); capo.vita = capo.vitaMax;
+    const chi = sala === 1 ? N.custode.chi : N.re.chi, p = SALE[sala as 1 | 2].capo; capo = m.s.mostri.crea(chi, p.x, p.z); capo.dir = 0; mente(capo).stato = 'riposo'; mente(capo).stanza = SALE[sala as 1 | 2].stanza; if (sala === 2) mente(capo).sottile = SOTTILE; vita(scala(presenti)); capo.vita = capo.vitaMax;
     if (sala === 1) { alza(); capo.difende = (da, tipo) => { if (!colpi) return 1; if (da.g && tipo !== 'dot') { colpi--; cambiato = true; if (!colpi) rotto(); } return 0; }; }
   }
   function vita(nuova: number) { const c = capo!, q = c.vita / c.vitaMax; c.vitaMax = Math.round(vitaPiena(c.m!.dato) * nuova); c.vita = Math.max(1, Math.round(c.vitaMax * q)); }
   function alza() { colpi = N.custode.colpi; riforma = 0; cambiato = true; m.s.combattimento.effetto(capo!, { id: 'scudo_runico', durata: CRIPTA_DATI.limiteMinuti * 60, da: capo! }); }
+  /** dove nasce un servo: sul cerchio attorno al Re, dalla parte giusta; se lì c'è un pilastro, un braciere o un muro si gira poco alla volta, poi si stringe il cerchio */
+  function postoServo(e: Entita, a: number, presi: { x: number; z: number }[]) {
+    const R = SALE[2].stanza;
+    for (let r = ATTORNO; r >= 2; r--) for (let k = 0; k < 24; k++) {
+      const g = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 12), q = { x: e.x + Math.sin(g) * r, z: e.z + Math.cos(g) * r };
+      if (q.x > R.x0 && q.x < R.x1 && q.z > R.z0 && q.z < R.z1 && aria(m, q.x, q.z) > POSTO && presi.every((p) => dist(p, q) > TRA_SERVI)) return q;
+    }
+    return { x: e.x, z: e.z };
+  }
   function rotto() { const c = capo!; riforma = m.ora + N.custode.riforma; m.s.combattimento.togliEffetto(c, 'scudo_runico'); m.manda({ t: 'annuncio', chiave: 'cripta.scudo_rotto' }, 'tutti'); }
 
   // ---------------------------------------------------------------- avanti
@@ -141,8 +150,10 @@ function creaDentro(m: Mondo): SistemaCripta {
     },
     rientra(e) { m.manda({ t: 'cripta', stato: stato() }, { solo: e.id }); if (privato(e).forzieri?.length) mostraForziere(m, e); },
     soglia(e, quale, b) {
+      if (mente(e).stato === 'ritorno') return;   // è tornato a casa mentre stava per chiamarli
       if (quale < N.re.servi.sotto.length) {
-        for (let i = 0; i < N.re.servi.quanti; i++) { const a = (i / N.re.servi.quanti) * Math.PI * 2, q = { x: e.x + Math.sin(a) * ATTORNO, z: e.z + Math.cos(a) * ATTORNO }, R = SALE[2].stanza, dove = q.x > R.x0 + 3 && q.x < R.x1 - 3 && q.z > R.z0 + 6 && q.z < R.z1 - 3 ? q : puntoLibero(m, e.x, e.z, 5, 2); m.s.mostri.crea(N.re.servi.chi, dove.x, dove.z, { bersaglio: b.id }).m!.ia.evocato = true; }
+        const presi: { x: number; z: number }[] = [];
+        for (let i = 0; i < N.re.servi.quanti; i++) { const dove = postoServo(e, (i / N.re.servi.quanti) * Math.PI * 2, presi); presi.push(dove); m.s.mostri.crea(N.re.servi.chi, dove.x, dove.z, { bersaglio: b.id }).m!.ia.evocato = true; }
         m.manda({ t: 'annuncio', chiave: 'cripta.servi' }, 'tutti'); return;
       }
       furia = true; cambiato = true; mente(e).svelto = 1 + N.re.furia.velocita; m.s.combattimento.effetto(e, { id: 'coraggio', durata: CRIPTA_DATI.limiteMinuti * 60, stat: { attacco: N.re.furia.danno, corsa: N.re.furia.velocita }, da: e }); m.manda({ t: 'annuncio', chiave: 'cripta.furia' }, 'tutti');
@@ -169,7 +180,7 @@ function creaDentro(m: Mondo): SistemaCripta {
       if (capo && !capo.morto) {
         const ia = mente(capo), lotta = ia.stato === 'insegue' || ia.stato === 'fugge';
         if (sala === 1 && !colpi && (m.ora >= riforma || !lotta)) alza();
-        if (sala === 2 && furia && !lotta) { furia = false; delete ia.svelto; cambiato = true; for (const x of [...mostri()]) if (x !== capo) m.togli(x.id, 'uscito'); }
+        if (sala === 2 && !lotta) { if (furia) { furia = false; delete ia.svelto; cambiato = true; } for (const x of mostri()) if (x !== capo) m.togli(x.id, 'uscito'); }   // a ogni ritorno a casa i servi spariscono: al prossimo scontro li richiama lui
       }
       if (cambiato && m.passo % 2 === 0) { cambiato = false; m.manda({ t: 'cripta', stato: stato() }, 'tutti'); }
     },
