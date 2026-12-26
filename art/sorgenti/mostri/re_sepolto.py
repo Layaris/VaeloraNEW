@@ -172,7 +172,6 @@ def bende(liv):   # le fasce della sepoltura restano solo su un braccio e su una
     M = S.Maglia(); n = (26, 14)[liv]
     for osso, I, sp, h, gi in (('omero_d', 'omero', -1, (.05, .27), 3.2), ('avambraccio_s', 'avambraccio', 1, (.02, .23), 3.6), ('tibia_d', 'tibia', -1, (.10, .36), 3.4)):
         t = np.linspace(0, 1, n + 1); I = S.INV[I]; K = V(sp, 1, 1); S.nastro(M, np.array([I.punto(x * gi * 2 * np.pi, h[0] + (h[1] - h[0]) * x, .0032 + .0015 * np.sin(x * 19)) for x in t]) * K, np.array([I.fuori(x * gi * 2 * np.pi) for x in t]) * K, .040, osso, S.CEL['lino'], liv, .0020, .95)
-    for osso, p, L in (('avambraccio_s', S.tra('avambraccio', 'mano', .30, .022, 0, -.012), .24), ('omero_d', S.tra('omero', 'avambraccio', .30) * SP + V(-.016, 0, -.010), .18)): p = np.array(p); S.nastro(M, S.liscia([p, p + V(0, -L * .3, -.014), p + V(.004, -L * .7, -.020), p + V(-.002, -L, -.012)], (7, 4)[liv]), V(1 if osso[-1] == 's' else -1, 0, 0), .036, osso, S.CEL['lino'], liv, .0018, .9)
     return M.fine()
 def stola(liv):
     M = S.Maglia(); nx, ny = ((8, 14), (4, 7), (3, 5))[liv]
@@ -210,7 +209,7 @@ def adotta(J, PAL2, piede):
     """Da qui in poi `posa` e le stoffe lavorano sul corpo del re."""
     for i, (n, p, _) in enumerate(S.OSSA): S.OSSA[i] = (n, p, J[n].copy())
     for n in J: RIP[n] = J[n].copy(); S.CENTRO[n] = J[n].copy()
-    S.PALMO = PAL2; S.ACC.update(acc_spada=PAL2); S.PERNO[:] = piede; S.SEGUE[0] = .42; S.LUCE = [.012, .17, .62]; k = 1.30
+    S.PALMO = PAL2; S.ACC.update(acc_spada=PAL2); S.PERNO[:] = piede; S.SEGUE[0] = .22; S.LUCE = [.012, .17, .62]; k = 1.30
     gambe = lambda r1, r2, la: [(o + l, RIP[o + l], RIP[f + l], r_, la) for l in ('_s', '_d') for o, f, r_ in (('femore', 'tibia', r1), ('tibia', 'piede', r2))]; to = lambda x, r: [('torace', V(x, RIP['torace'][1], -.045), V(x, RIP['collo'][1], -.040), r, .22), ('bacino', V(x, RIP['bacino'][1] - .10, -.02), V(x, RIP['bacino'][1] + .10, -.02), .165, .24)]
     S.CATENE.clear(); S.CATENE['stoffaA'] = (tuple(f'stoffaA{i}' for i in range(1, 5)), (0, .150, .190), 1, gambe(.085, .080, .20)); S.MANTI = {'mantello', 'velo_s', 'velo_d'}; S.CATENE['mantello'] = (tuple(f'mantello{i}' for i in range(1, 5)), (0, .030, RIP['mantello4'][2] - .165), -1, to(0, .165) + gambe(.090, .080, .16))
     for l, s in (('s', 1), ('d', -1)): q = f'velo_{l}'; S.CATENE[q] = (tuple(f'velo{i}_{l}' for i in range(1, 5)), (RIP[f'velo4_{l}'][0] + s * .04, .030, RIP[f'velo4_{l}'][2] - .130), -1, to(s * .12, .130) + gambe(.095, .085, .16)[(0 if s > 0 else 2):(2 if s > 0 else 4)])
@@ -223,14 +222,15 @@ def crea():
     else:
         ossi = [S.cranio(), S.mandibola(), S.vertebre('collo', 'collo', np.linspace(1.482, 1.581, 5), (.0170, .0165, .0100, .0092), (.026, .018), (250, 110, 40)), S.vertebre('dorsali', 'torace', np.linspace(1.165, 1.455, 11), (.0215, .0165, .0110, .0095), (.036, .034), (450, 200, 80)), S.vertebre('lombari', 'lombi', np.linspace(1.015, 1.132, 4), (.0260, .0225, .0130, .0115), (.034, .034), (230, 100, 40)), S.gabbia(), S.bacino()] + S.braccio() + S.gamba(); ferri = [corona(), maschera(), *spalle(), collare(), cintura()]; armi = [lama()]
         for z in ossi: z.tri = tuple(round(n * k) for n, k in zip(z.tri, (.92, 1.2, .8) if z.nome == 'gabbia' else (.80, .74, .55)))
-        for z in ferri: z.tri = tuple(round(n * k) for n, k in zip(z.tri, (.90, .95, 1.)))
+        MINIMI = dict(corona=(1700, 1150), maschera=(340, 340), spallone_s=(1260, 1060), spallone_d=(1310, 1310))   # sotto questi numeri la riduzione di Blender si blocca e storta il pezzo (lapidi a punta): si chiede appena di piu'
+        for z in ferri: z.tri = (round(z.tri[0] * .90), *MINIMI.get(z.nome, (round(z.tri[1] * .95), z.tri[2])))
         for z in ossi + ferri + armi: z.scolpisci()
         S.involucri(ossi); S.raccogli(ossi, []); A, J = proporzioni(); print(f'volumi: {sum(len(z.T0) for z in ossi + ferri + armi)} triangoli fitti, {time.time()-t0:.0f} s', flush=True)
     grezzi = tempfile.mkdtemp(); pronte = {}
     for l in ([] if solo else liv):
         L, L2 = TEX[l]
         for z in ossi + ferri + armi:
-            z.P, z.T = Q.semplifica(*((getattr(z, 'rado', None) if l == 2 else None) or (z.P0, z.T0)), z.tri[l], []); z.P = S.aderisci(z.P, z.cam); z.T = S.senza_bolle(z.P, z.T)
+            z.P, z.T = Q.semplifica(*((getattr(z, 'rado', None) if l == 2 and z.nome not in ('corona', 'spallone_s') else None) or (z.P0, z.T0)), z.tri[l], []); z.P = S.aderisci(z.P, z.cam); z.T = S.senza_bolle(z.P, z.T)
             if l: z.T = z.T[np.linalg.norm(np.cross(z.P[z.T[:, 1]] - z.P[z.T[:, 0]], z.P[z.T[:, 2]] - z.P[z.T[:, 0]]), axis=1) > 6e-7]
             z.N = Q.normali(z.P, z.T)
         uv = S.svolgi_pezzi(ossi, 1., (.0018, .003, .004)[l]); col, nor, orm, m = S.cuoci_pezzi(ossi, uv, L, ossi, l); col, nor, orm = [Q.allarga(a, m, 8) for a in (col, nor, orm)]; B = ferri + armi; ub = S.svolgi_pezzi(B, .499, (.0016, .003, .005)[l]); ca, na, oa, ma = S.cuoci_pezzi(B, ub, L2, [], l); ca, na, oa = [Q.allarga(a, ma, 8) for a in (ca, na, oa)]; al = np.zeros((L2, L2))
