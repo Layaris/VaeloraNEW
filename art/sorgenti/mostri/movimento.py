@@ -37,7 +37,7 @@ def quat(R):
 BOCCA = .45   # radianti di apertura per ogni unita' della chiave 'bocca': 2 = morso spalancato, 52 gradi
 class Scheletro:
     def __init__(s, m, H, D=None):
-        s.ossa = ossatura(m, H); s.ix = {o[0]: i for i, o in enumerate(s.ossa)}; s.p = {o[0]: o[2] for o in s.ossa}; s.padre = {o[0]: o[1] for o in s.ossa}; s.ape = m.TESTA['apertura']; s.scarto = 0.; s.K = m.TESTA['scala']; s.orecchie = m.TESTA.get('orecchie_giro', 1.); s.sporge = m.TESTA.get('piega_moto', (.0124, .0064, -.0042)); s.piante = {}; s.chiusa = m.TESTA.get('chiusa', .985); s.morso = m.TESTA.get('morso_max')   # morso_max: apertura massima (unita' di 'bocca'), raggiunta in modo morbido
+        m.SK = s; s.ossa = ossatura(m, H); s.ix = {o[0]: i for i, o in enumerate(s.ossa)}; s.p = {o[0]: o[2] for o in s.ossa}; s.padre = {o[0]: o[1] for o in s.ossa}; s.ape = m.TESTA['apertura']; s.scarto = 0.; s.K = m.TESTA['scala']; s.orecchie = m.TESTA.get('orecchie_giro', 1.); s.sporge = m.TESTA.get('piega_moto', (.0124, .0064, -.0042)); s.piante = {}; s.chiusa = m.TESTA.get('chiusa', .985); s.morso = m.TESTA.get('morso_max')   # morso_max: apertura massima (unita' di 'bocca'), raggiunta in modo morbido
         import quadrupedi as Q; D = D or Q.telaio_testa(m)[1]; s.asse_occhio, _, _ = [D(np.array([v]))[0] for v in Q.assi_occhio(m.TESTA)]; s.asse_muso = D(np.array([[0, 0, 1.]]))[0]
     def suole(s, P, W):
         """Punti della zampa vicini a terra: servono per appoggiarla a quota zero qualunque sia la sua inclinazione. P, W: rete a riposo e pesi."""

@@ -9,7 +9,7 @@ import movimento as M
 
 s, c, pi2 = np.sin, np.cos, 2 * np.pi
 ANTICIPO = dict(pos=.050, rot=.045, lombi=.034, dorso=.022, torace=.010, collo1=.0, collo2=-.012, testa=-.022, orecchie=-.050, coda=-.030, codab=-.015)   # secondi: chi parte prima e chi dopo, rispetto alle tappe scritte
-FORME = dict(coda=2, orecchie=2, orecchio_s=3, orecchio_d=3, lingua=4, pos=3, rot=3, lombi=3, dorso=3, torace=3, collo1=3, collo2=3, testa=3, grugno=3)
+FORME = dict(coda=2, orecchie=2, orecchio_s=3, orecchio_d=3, lingua=4, pos=3, rot=3, lombi=3, dorso=3, torace=3, collo1=3, collo2=3, testa=3, grugno=3, As=5, Ad=5, Ps=5, Pd=5)
 ZAMPE = ('As', 'Ad', 'Ps', 'Pd')
 
 def curva(P, periodo=None):
@@ -362,6 +362,8 @@ def rifai(m, r, F0, k):
     """Mette i movimenti nuovi al posto di quelli comuni."""
     if m.NOME not in COLPITO: return
     F0 = {n: v for n, v in dict(r['fermo2'][1](0.)).items() if not n[:4] == 'coda' or n in ('coda', 'codab')}   # il riposo di questa bestia
+    import azioni_bestie; F0 = azioni_bestie.riposo(m.NOME, F0, k)
     d, f = COLPITO[m.NOME](F0, k); r['colpito'] = (d, molle(f, d, False, k, **MOLLA.get(m.NOME, {})), False)
     if m.NOME in BESTIE: BESTIE[m.NOME](m, r, F0, k)
+    azioni_bestie.rifai(m, r, F0, k)
 MOLLA = dict(volpe=dict(coda=(20., .30), colpo_coda=.8), cinghiale=dict(coda=(34., .22)), orso=dict(colpo_coda=0., orecchie=.6), iena=dict(coda=(26., .34)))
