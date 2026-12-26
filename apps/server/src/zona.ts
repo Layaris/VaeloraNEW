@@ -7,7 +7,7 @@
 // l'oggetto dorme e non costa più niente. (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle)
 import { DurableObject, type FiloServer, type StatoOggetto } from 'cloudflare:workers';
 import { BATTITO, CHIUSURA, VERSIONE_RETE } from '@vaelora/sim/src/codifica/index.ts';
-import { DOVE, type Ambiente, type Banco, type EsitoSussurro, type Ordine, type Perche, type RigaAltrove } from './ambiente.ts';
+import { DOVE, type Ambiente, type Banco, type EsitoSussurro, type NotiziaCompagnia, type Ordine, type Perche, type RigaAltrove } from './ambiente.ts';
 import type { CosaMostrata } from '@vaelora/protocol';
 import { creaStanza, type Diario, type Filo, type Scritta, type Stanza } from './stanza.ts';
 
@@ -22,7 +22,7 @@ export class Zona extends DurableObject<Ambiente> {
   /** Il nome dell'oggetto è "mappa/canale". */
   private apri(): Stanza {
     const nome = this.ctx.id.name ?? 'valle_lumeria/1';
-    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, mercato: () => this.env.MERCATO.getByName('tutto', DOVE), prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`), finita: () => this.butta() }));
+    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, mercato: () => this.env.MERCATO.getByName('tutto', DOVE), compagnie: () => this.env.COMPAGNIE.getByName('tutto', DOVE), prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`), finita: () => this.butta() }));
   }
   /** in SQLite, dentro alla zona: le scritture diventano vere prima che partano i messaggi verso chi gioca */
   private diario(): Diario {
@@ -69,7 +69,9 @@ export class Zona extends DurableObject<Ambiente> {
   // Chi arriva da un'altra zona non accende questa: se è spenta non c'è nessuno da avvisare.
   async amicoAltrove(r: RigaAltrove, dentro: boolean, a: string[]) { return this.stanza?.altrove?.amicoAltrove(r, dentro, a) ?? []; }
   async amicoTolto(a: string, da: string) { this.stanza?.altrove?.amicoTolto(a, da); }
-  async sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata): Promise<EsitoSussurro> { return this.stanza?.altrove?.sussurro(da, a, testo, mostra) ?? { ok: false, motivo: 'sociale.non_qui' }; }
+  async sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata, compagnia?: number): Promise<EsitoSussurro> { return this.stanza?.altrove?.sussurro(da, a, testo, mostra, compagnia) ?? { ok: false, motivo: 'sociale.non_qui' }; }
+  async compagnia(l: NotiziaCompagnia[]) { await this.stanza?.compagnia(l); }
+  async compagniaAccetta(a: string, da: string) { return (await this.stanza?.compagniaAccetta(a, da)) ?? false; }
   // La bancarella vive nel database della zona: queste rispondono anche a mondo spento, senza accenderlo.
   async banco(nome: string, id: string) { return this.apri().banchi.banco(nome, id); }
   async bancoAltrove(b: Banco) { this.stanza?.banchi.arriva(b); }

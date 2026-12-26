@@ -66,6 +66,13 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 60 | **Sigillo della Cripta** (parte B, 26/12). Chi paga e dove si trova | messo: lo paga solo il capo, uno per gruppo, all'apertura; cade allo 0,2% dai mostri di Tumuli e Gola | Daniele |
 | 61 | **Forziere della Cripta** (parte B, 26/12). Che cosa dà | messo: 3 rari fra cui scegliere, prima i pezzi della propria classe; secondo raro 35%, Cuore di Pietra 20% | Daniele |
 | 62 | **Ninja con i pugnali nella Cripta da solo** (parte B, 26/12). 0 vittorie su 3 al livello 18 e 1 su 3 al 20; gli altri 2 su 3 al 18 | **non cambiato**. Da guardare insieme alla durata | Daniele |
+| 63 | **Compagnie: lunghezze** (parte B, 26/12) | messo nei dati come proposta: nome 3-18 lettere, sigla 4, motto 60, messaggio del giorno 200, nome di un grado 3-14 | Daniele |
+| 64 | **Compagnie: scadenze** (parte B, 26/12) | messo nei dati come proposta: un invito vale 24 ore, la carta e una richiesta 7 giorni, al massimo 3 richieste aperte a testa | Daniele |
+| 65 | **Compagnie: grado di partenza** (parte B, 26/12) | messo nei dati come proposta: chi firma la carta entra come Membro, chi arriva dopo come Recluta | Daniele |
+| 66 | **Compagnie: permessi di partenza** (parte B, 26/12) | messo nei dati come proposta: Vice tutto, Veterano invita, gli altri niente | Daniele |
+| 67 | **Compagnie: quando il Capitano lascia** (parte B, 26/12) | messo nei dati come proposta: esce solo passando il comando o sciogliendo; gli Aurei della fondazione non tornano | Daniele |
+| 68 | **Compagnie: simboli dello stendardo** (parte B, 26/12) | messo nei dati come proposta: 40 adesso, gli altri 40 chiesti da docs/12 più avanti | Daniele |
+| 69 | **Compagnie: Capitano assente** (parte B, 26/12) | docs/12 dice 60 giorni e avviso a 45, poi comanda il Vice. **Non ancora costruito** | Daniele |
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.

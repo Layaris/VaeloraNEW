@@ -1,6 +1,6 @@
 // IL NUCLEO: tipi comuni ai sistemi della simulazione. Ogni sistema sta nella sua cartella e parla con gli altri SOLO da qui.
 // Si può AGGIUNGERE (campi facoltativi, funzioni nuove), mai togliere o rinominare.
-import type { AspettoFamiglio, Azione, Classe, Comando, CosaChiesta, CosaMostrata, Evento, Fattezze, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoBancarella, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
+import type { AspettoFamiglio, Azione, Classe, Comando, CosaChiesta, CosaMostrata, Evento, Fattezze, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, SegnoCompagnia, StatoBancarella, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
 import type { Caso } from '@vaelora/shared';
 
 /** Effetto a tempo su un'entità. id stabile (es. 'stordimento', 'rallentamento', 'veleno', 'furia_guerriera'). */
@@ -21,7 +21,7 @@ export interface Entita {
   regno?: Regno; corpo?: 'm' | 'f'; fattezze?: Fattezze; rarita?: Rarita; ostile?: boolean;
   /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean; /** porta il Mantello: il titolo non si vede */ coperto?: boolean; /** in sella: stadio della cavalcatura */ sella?: number; /** sta seduto a terra */ seduto?: boolean; /** il famiglio che lo segue, com'è adesso: quando cambia si mette un oggetto nuovo */ famiglio?: AspettoFamiglio;
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
-  /** un soldato che aiuta questo giocatore: colpisce i mostri, nessuno lo colpisce */ alleato?: IdEntita; /** il titolo di una missione che ha scelto di portare */ titolo?: string;
+  /** un soldato che aiuta questo giocatore: colpisce i mostri, nessuno lo colpisce */ alleato?: IdEntita; /** il titolo di una missione che ha scelto di portare */ titolo?: string; /** la Compagnia: la decide il server (sociale/compagnia.ts), qui serve a mostrarla e a non colpirsi */ compagnia?: SegnoCompagnia;
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
   /** la prova della Via può stare dentro il Borgo: in questo cerchio il giocatore e la sua Ombra combattono tra loro, e con nessun altro */ sfida?: { con: IdEntita; x: number; z: number; raggio: number };

@@ -6,6 +6,7 @@
 //  ?rete=ws://127.0.0.1:8791/zona = prima si entra dal server vero, poi le finestre del conto e dei canali leggono da lì
 //  ?storia=0..12 = accende la storia e gli incarichi (qui di base sono spenti, così le altre prove non cambiano) con quei passaggi già finiti; ?persone=1 = Maestro delle Vie, Saggio e Stalliere accanto a chi gioca; ?persone=tutte = anche botteghe, Magazziniere, Pescatore e sentinella; ?cose=1 = le cose delle missioni attorno a chi gioca
 //  ?scheda=icone | ?scheda=oggetti&livello=5&piu=9   ?viva=1 = il combattimento finto va avanti (per giocarci a mano)
+import { compagniaFinta } from './compagnia-finta.ts';
 import type { Comando, Evento, Oggetto, StatoGiocatore } from '@vaelora/protocol';
 import LUOGHI_PROVA from '../../../dati/proposte/luoghi-missioni.json' with { type: 'json' };
 import { accendiStoria, missioneScritta, CASELLE, CATALOGO, DATI, nellaSacca, PER_PAGINA, curvaDi, preventivo, primaLibera, voceCatalogo } from '@vaelora/shared';
@@ -16,6 +17,7 @@ import { creaIngresso } from '../src/interfaccia/accesso/ingresso.ts';
 import { creaInterfaccia } from '../src/interfaccia/index.ts';
 import { abilitaConosciute, iconaAbilita } from '../src/interfaccia/icone-abilita.ts';
 import { formeOggetti, iconaOggetto, nomeFigura, simbolo } from '../src/interfaccia/icone-oggetti.ts';
+import { disegnaStendardo } from '../src/interfaccia/stendardo.ts';
 import { formaDi } from '../src/interfaccia/oggetti-ui.ts';
 import quadro from '../../../riferimenti/daniele/villaggio-concept.png?url';
 
@@ -24,7 +26,10 @@ const q = new URLSearchParams(location.search), W = window as unknown as Record<
 const uno = (n: number) => { let s = n; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }, caso = uno(77);
 if (q.get('scheda')) {
   const d = document.body; d.replaceChildren(); d.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-content:start;padding:8px;background:#1c1612';
-  if (q.get('scheda') === 'icone') for (const id of abilitaConosciute()) { const c = iconaAbilita(id); c.title = id; c.style.width = '150px'; d.append(c); }
+  if (q.get('scheda') === 'stendardi') { // ogni simbolo in grande e com'è accanto al nome, poi tutte le 40 forme
+    const K = DATI.compagnie.stendardo, dpr = devicePixelRatio, mostra = (v: number[], h: number, nome = '') => { const c = disegnaStendardo(v, h * dpr), n = document.createElement('div'); c.style.height = h + 'px'; const c2 = document.createElement('canvas'), pic = disegnaStendardo(v, 18 * dpr); c2.width = pic.width; c2.height = pic.height; c2.getContext('2d')!.drawImage(pic, 0, 0); c2.style.height = '18px'; const c1 = document.createElement('canvas'); c1.width = c.width; c1.height = c.height; c1.getContext('2d')!.drawImage(c, 0, 0); c1.style.height = h + 'px'; n.append(c1, c2); n.title = nome; d.append(n); };
+    K.simboli.forEach((nome, i) => mostra([i % 8, (i * 3) % 5, i, [3, 6, 9, 11, 5, 2][i % 6]!, [11, 1, 0, 7, 8][i % 5]!, i % 3 ? 0 : 1], 84, nome)); for (let i = 0; i < 40; i++) mostra([i % 8, i >> 3, (i * 7) % 40, 6, 1, 0], 60);
+  } else if (q.get('scheda') === 'icone') for (const id of abilitaConosciute()) { const c = iconaAbilita(id); c.title = id; c.style.width = '150px'; d.append(c); }
   else { const l = +(q.get('livello') ?? 20), p = +(q.get('piu') ?? 0); for (const f of formeOggetti()) d.append(iconaOggetto(f, l, p, 80)); for (const s of ['personaggio', 'gruppo', 'borsa', 'abilita', 'mappa', 'impostazioni', 'chiudi', 'piu', 'menu', 'chat', 'mano', 'fabbro', 'negozio', 'corona', 'teschio', 'freccia', 'uscita']) d.append(simbolo(s, 64)); }
   W.PRONTO = true;
 } else void prova().catch((e) => { console.error(e); W.PRONTO = true; });
@@ -57,12 +62,13 @@ async function prova() {
     abilita: tutte.map((a, i) => ({ id: a.id, livello: q.get('via') === '0' ? (a.id === cl.arteBase.id ? 5 : 0) : i === 0 ? 20 : Math.max(0, 17 - i * 3), grado: q.get('via') === '0' ? null : q.get('ricordo') === '1' && i < 2 ? 'A' : i === 0 ? 'B' : i === 1 ? 'C' : null, prontaA: i === 1 ? ora + 3.4 : i === 3 ? ora + 12 : 0, ricarica: i === 3 ? 20 : 8, mana: 40 + i * 12, libri: 3 })),
     schivate: { cariche: 1, massimo: 2, prossimaA: ora + 2 }, catena: q.get('momento') === 'quieto' ? { uccisioni: 0, bonus: 0, scadeA: 0 } : { uccisioni: 37, bonus: 0.12, scadeA: ora + 6 }, venduti: [{ oggetto: og(`stivali_${prima}`, { piu: 2 }), aurei: 5200 }], magazzino: Array(PER_PAGINA * 3).fill(null).map((_, i) => (i === 0 ? og(`elmo_${serie}`, { piu: 7, rarita: 'raro', incisioni: incidi(3) }) : i === 1 ? og('cuore_di_pietra', { quanti: 40 }) : null)),
   };
-  /** a questi risponde la prova stessa */ const DA_SE = new Set<string>(['famiglio', 'mercato', 'frammento', 'dividi', 'azzera_abilita', 'segnalibro']);
+  /** a questi risponde la prova stessa */ const DA_SE = new Set<string>(['famiglio', 'mercato', 'frammento', 'dividi', 'azzera_abilita', 'segnalibro', ...(q.has('compagnia') ? ['compagnia'] : [])]);
   const detti: (Comando | AzioneGioco)[] = []; W.DETTI = detti;
   const azione = (a: AzioneGioco) => { if (a.a !== 'camera') detti.push(a); if (a.a === 'attacca' && a.premuto) colpo(); if (a.a === 'muovi') moto = a; if (a.a === 'camera') giro -= a.dx * 0.005; };
   // il finto server: risponde quel tanto che basta per vedere le finestre reagire
   function invia(c: Comando) {
     detti.push(c); const s = ui.stato!, d = (p: Partial<StatoGiocatore>) => ui.evento({ t: 'stato', stato: p });
+    if (c.t === 'compagnia' && finta) { finta.comando(c); return; }
     if (c.t === 'potenzia') { const b = structuredClone(s.borsa), o = b[c.casella]!, p = preventivo(o, c.aiuti), si = q.get('esito') !== 'no' && q.get('fabbro') !== 'fallito'; o.piu = si ? p.a : p.seFallisce; if (si) delete o.ardore; else o.ardore = (o.ardore ?? 0) + 1; for (const m of p.materiali) { let n = m.quanti; b.forEach((k, i) => { if (!k || k.id !== m.id || !n) return; const v = Math.min(n, k.quanti); n -= v; if ((k.quanti -= v) <= 0) b[i] = null; }); } d({ borsa: b, aurei: s.aurei - p.aurei }); ui.evento({ t: 'esito', op: c.op, ok: true, dati: { riuscito: si, piu: o.piu } }); }
     else if (c.t === 'sposta') { const b = structuredClone(s.borsa); [b[c.a], b[c.da]] = [b[c.da], b[c.a]]; d({ borsa: b }); }
     else if (c.t === 'taschino') { const b = structuredClone(s.borsa), t = Array.from({ length: 6 }, (_, i) => s.taschino?.[i] ?? null); // solo per vederlo muoversi: le regole si provano in packages/sim
@@ -116,11 +122,13 @@ async function prova() {
   // ?capitano=1: il Capitano della Guardia davanti a chi gioca; lontano: solo sulla mappa
   const cap = q.get('capitano'); if (cap) mettiPersona('capitano', LX - (cap === 'lontano' ? 160 : 1.2), LZ + 7);
   let adesso = ora, giro = 0, moto = { x: 0, y: 0 }; const io = { x: LX, z: LZ, dir: 3.4, dirCamera: Math.PI };
+  let finta: ReturnType<typeof compagniaFinta> | null = null;
   ui.evento({ t: 'benvenuto', io: 1, ora, mappa: 'valle_lumeria', seme: 1, stato });
   const ente = (id: number, tipo: 'mostro' | 'giocatore' | 'png' | 'pietra' | 'bottino', modello: string, nome: string, livello: number, x: number, z: number, vita = 1, piu = {}) => { chi.set(id, { tipo, modello }); ui.evento({ t: 'appare', e: { id, tipo, modello, nome, livello, x: x + LX, z: z + LZ, dir: 0, vita: 1000 * vita, vitaMax: 1000, ostile: tipo === 'mostro', ...piu } }); };
-  ente(1, 'giocatore', cl.id, stato.nome, liv, 0, 0, 1, { regno: 'solenne', ...(q.get('titolo') && { titolo: q.get('titolo') }) }); // ?folla=pvp: tutti i titoli e i colori dei nomi
+  ente(1, 'giocatore', cl.id, stato.nome, liv, 0, 0, 1, { regno: 'solenne', ...(q.get('titolo') && { titolo: q.get('titolo') }), ...(q.has('segni') && { compagnia: { id: 7, sigla: 'BRMA', stendardo: [0, 4, 6, 3, 11, 1] } }) }); // ?segni=1: stendardo e sigla sopra i nomi   ?folla=pvp: tutti i titoli e i colori dei nomi
   if (q.get('folla') === 'pvp') { ente(40, 'giocatore', 'eclissario', 'Drusk', 36, -2.6, 5, 0.7, { regno: 'umbrar', fama: 3 }); ente(41, 'giocatore', 'ninja', 'Vesna', 34, 2.4, 5.5, 1, { regno: 'solenne', fama: -3, libera: true }); ente(42, 'giocatore', 'guerriero', 'Aldrin', 41, -6.5, 7, 1, { regno: 'solenne', fama: 4 }); ente(43, 'giocatore', 'sciamana', 'Ysolde', 31, 7, 6.5, 1, { regno: 'umbrar', fama: -4, libera: true }); }
-  ente(2, 'giocatore', 'sciamana', q.get('maligno') === '1' ? '<b>Mir</b>' : 'Mirelle', 33, -5, 2, 0.8, { regno: 'solenne', ...(q.get('titolo') && { titolo: 'coperta' }) }); ente(3, 'giocatore', 'ninja', 'Kestrel', 35, 5.5, 3, 0.55, { regno: 'solenne' });
+  if (q.has('compagnia')) { finta = compagniaFinta(q.get('compagnia')!, () => stato.nome, (e) => ui.evento(e)); W.FINTA = finta; finta.inizia(); }   // ?compagnia=senza | invitato | carta | pronta | capo | membro
+  ente(2, 'giocatore', 'sciamana', q.get('maligno') === '1' ? '<b>Mir</b>' : 'Mirelle', 33, -5, 2, 0.8, { regno: 'solenne', ...(q.get('titolo') && { titolo: 'coperta' }), ...(q.has('segni') && { compagnia: { id: 7, sigla: 'BRMA', stendardo: [0, 4, 6, 3, 11, 1] } }) }); ente(3, 'giocatore', 'ninja', 'Kestrel', 35, 5.5, 3, 0.55, { regno: 'solenne', ...(q.has('segni') && { compagnia: { id: 9, sigla: 'CORV', stendardo: [3, 1, 20, 11, 3, 0] } }) });
   ente(10, 'mostro', 'lupo_nero', 'Lupo Nero', 32, 3, 7, 0.6); ente(11, 'mostro', 'lupo_nero', 'Lupo Nero', 32, 5, 8.5, 0.35); ente(12, 'mostro', 'orso_bruno', 'Orso Bruno', 34, -4, 9, 1); ente(13, 'mostro', 'orso_bruno', 'Orso Bruno', 36, -7, 12, 0.8, { rarita: 'raro' });
   ente(20, 'png', 'fabbro', 'png.fabbro', 60, -9, 6); ente(21, 'png', 'mercante_generale', 'png.mercante_generale', 60, 10, 11); ente(30, 'bottino', `${slug(arma.nome)}_${serie}`, `${arma.nome}`, serie, 1.5, 3.2, 1, { rarita: 'raro' });
   if (q.get('cose')) ['gallina_nera', 'manichino', 'cassa', 'ceppo', 'resina', 'traccia', 'bastone', 'biglietto', 'indizio', 'porta_antica', 'cerchio_ombra', 'carro', 'soldato_borgo'].forEach((k, i) => ente(60 + i, 'png', k, 'png.' + k, 1, -9 + (i % 7) * 3, 4 + Math.floor(i / 7) * 5));

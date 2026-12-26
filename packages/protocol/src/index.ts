@@ -117,6 +117,8 @@ export type Comando =
   /** amici (docs/16.2). chiedi: chi (o nome). accetta/rifiuta: chi. togli: nome. nota: nome e nota (vuota = la toglie). elenco: manda di nuovo l'evento 'amici'. Il no arriva con esito 'amico' */
   | { t: 'amico'; azione: 'chiedi' | 'accetta' | 'rifiuta' | 'togli' | 'nota' | 'elenco'; chi?: IdEntita; nome?: string; nota?: string }
   /** da chi si accettano le richieste (docs/17.8). 'osserva' ammette solo 'tutti' e 'nessuno' */
+  /** le Compagnie (docs/12), solo in rete: le tiene il server. Ogni azione ha il suo esito; lo stato nuovo arriva con l'evento 'compagnia'. Che cosa serve a ognuna: AzioneCompagnia */
+  | { t: 'compagnia'; op: string; azione: AzioneCompagnia; nome?: string; sigla?: string; testo?: string; id?: number; grado?: number; puo?: PermessoCompagnia[]; stendardo?: Stendardo; vetrina?: VetrinaCompagnia | null; pagina?: number }
   | { t: 'richieste'; cosa: CosaChiesta; da: 'tutti' | 'amici' | 'nessuno' }
   /** stato assente scelto da me (docs/16.2) */
   | { t: 'assente'; si: boolean }
@@ -145,7 +147,25 @@ export type PercheSegnala = 'insulti' | 'pubblicita' | 'imbroglio' | 'altro';
 export type CanaleChat = 'vicini' | 'gruppo' | 'compagnia' | 'commercio' | 'regno' | 'privato';
 /** solo una di queste. Sul posto e sul mostro: dove stavano in quel momento */
 export interface CosaMostrata { oggetto?: Oggetto; posto?: { mappa: string; x: number; z: number }; gruppo?: { capo: IdEntita; nome: string; membri: number }; mostro?: { nome: string; livello: number; mappa: string; x: number; z: number } }
-export type CosaChiesta = 'scambio' | 'gruppo' | 'duello' | 'amicizia' | 'sussurri' | 'osserva';
+export type CosaChiesta = 'scambio' | 'gruppo' | 'duello' | 'amicizia' | 'sussurri' | 'osserva' | 'compagnia';
+/** Le Compagnie.
+ * stato: esito.dati = DettagliCompagnia. prepara: la carta di fondazione (nome, sigla, testo = motto, stendardo). firma: chiede la firma a `nome`. strappa: la mia carta. fonda: con le firme al completo, paga.
+ * invita: nome. accetta, rifiuta: id dell'invito. esci. espelli: nome. comando: lo passa a `nome`. sciogli. grado: nome e grado. gradi: grado, puo, testo (solo i tre liberi; vuoto = non si usa).
+ * messaggio, motto: testo. stendardo. vetrina: null = si toglie. cerca: testo e pagina, esito.dati = PaginaVetrina. chiedi, ritira: id della Compagnia. accogli, respingi: nome di chi ha chiesto */
+export type AzioneCompagnia = 'stato' | 'prepara' | 'firma' | 'strappa' | 'fonda' | 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'comando' | 'sciogli' | 'grado' | 'gradi' | 'messaggio' | 'motto' | 'stendardo' | 'vetrina' | 'cerca' | 'chiedi' | 'ritira' | 'accogli' | 'respingi';
+export type PermessoCompagnia = 'invitare' | 'espellere' | 'annunci';
+/** sagoma, campo, simbolo, colore del campo, colore del disegno, colore del simbolo: posti negli elenchi di dati/compagnie.json */ export type Stendardo = number[];
+/** quello che si vede accanto al nome (docs/17.8) */ export interface SegnoCompagnia { id: number; sigla: string; stendardo: Stendardo }
+export interface VetrinaCompagnia { testo: string; stile: string; orario: string; lingua: string; /** livello cercato, da qui in su */ livello: number }
+export interface StatoCompagnia extends SegnoCompagnia {
+  nome: string; motto: string; capo: string; quanti: number; massimo: number; /** quando è nata, e quando è stato scritto il messaggio: secondi dell'orologio vero */ nata: number; messaggio?: { testo: string; da: string; quando: number };
+  /** otto, dal più alto; nome: solo i tre liberi, quando il Capitano li usa */ gradi: { nome?: string; puo: PermessoCompagnia[] }[]; /** il mio */ grado: number; vetrina?: VetrinaCompagnia; /** quante persone chiedono di entrare: solo a chi può invitare */ richieste?: number;
+}
+export interface CartaCompagnia { nome: string; sigla: string; motto: string; stendardo: Stendardo; firme: string[]; /** secondi dell'orologio vero */ scade: number }
+export interface InvitoCompagnia extends SegnoCompagnia { /** entra: in una Compagnia. firma: la carta di chi vuole fondarne una */ genere: 'entra' | 'firma'; /** dell'invito, non della Compagnia */ id: number; da: string; nome: string; motto: string; quanti?: number; scade: number }
+export interface RigaMembro { nome: string; livello: number; classe: Classe; grado: number; collegato: boolean; /** secondi dell'orologio vero */ visto: number; /** solo chi è collegato */ mappa?: string; canale?: number }
+export interface DettagliCompagnia { membri: RigaMembro[]; /** solo a chi può invitare */ richieste: { nome: string; livello: number; classe: Classe; quando: number }[] }
+export interface PaginaVetrina { pagina: number; altre: boolean; righe: (SegnoCompagnia & { nome: string; motto: string; quanti: number; massimo: number; vetrina: VetrinaCompagnia; /** ho già chiesto */ chiesta?: boolean })[] }
 
 // ------------------------------------------------------------------ dal server: fatti
 export type TipoEntita = 'giocatore' | 'mostro' | 'png' | 'pietra' | 'bottino';
@@ -173,6 +193,7 @@ export interface SchedaEntita {
   /** solo giocatori, quando è in sella: stadio della cavalcatura (1 Puledro, 2 Da viaggio, 3 Da guerra). Il regno dice se è un cavallo o un cervo */ sella?: number;
   /** solo giocatori: sta seduto a terra (docs/16.1) */ seduto?: boolean;
   /** solo giocatori: il titolo di una missione che ha scelto di portare (testi: titolo.<id>) */ titolo?: string;
+  /** solo giocatori: sigla e stemma della Compagnia, sopra il nome (docs/17.8) */ compagnia?: SegnoCompagnia;
   /** solo giocatori: il famiglio che lo segue (non è un'entità: lo muove chi disegna) */ famiglio?: AspettoFamiglio;
   /** solo bottino caduto a un giocatore battuto (docs/11.6). di: chi può prenderlo fino a `finoA` (secondi del mondo, come `ora`). poi: il suo gruppo, fino a `tuttiDa`. Dopo, tutti, anche chi l'ha perso. Senza `poi` è di tutti da `finoA` */ perso?: { di: IdEntita[]; finoA: number; poi?: IdEntita[]; tuttiDa?: number };
 }
@@ -233,6 +254,8 @@ export type Evento =
   /** risposta a 'osserva': solo i pezzi indossati, mai la borsa */
   | { t: 'osservato'; chi: IdEntita; nome: string; classe: Classe; corpo: 'm' | 'f'; fattezze?: Fattezze; regno: Regno; livello: number; via: string | null; fama: number; /** ha il Mantello: il titolo non si dice e `fama` è 0 */ coperto?: boolean; indossato: StatoGiocatore['indossato'] }
   /** amici: l'elenco intero, a ogni cambio. invito: qualcuno chiede l'amicizia */
+  /** tutto quello che so delle Compagnie, a ogni cambio: la mia, la carta che sto facendo firmare, gli inviti. nuovo: l'invito appena arrivato */
+  | { t: 'compagnia'; n: number; mia: StatoCompagnia | null; carta: CartaCompagnia | null; inviti: InvitoCompagnia[]; nuovo?: number }
   | { t: 'amici'; amici?: RigaAmico[]; invito?: { da: IdEntita; nome: string; livello: number } }
   /** quello che c'è sulla bancarella che si sta guardando; arriva di nuovo a ogni cambio. merce assente = ha chiuso */
   | { t: 'bancarella'; id: IdEntita; di: string; scritta: string; merce?: Vendita[] }

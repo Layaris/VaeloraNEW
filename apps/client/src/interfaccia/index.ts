@@ -31,6 +31,7 @@ import { creaStrada } from './strada.ts';
 import { creaCripta, cripta, cripta_premio } from './finestre/cripta.ts';
 import { creaDuelli } from './finestre/duello.ts';
 import { creaScambi } from './finestre/scambio.ts';
+import { compagnia } from './finestre/compagnia.ts';
 import { cerca, creaCompagni } from './finestre/cerca.ts';
 import { amici, conLinguette, creaPersone, osservato } from './finestre/persone.ts';
 import { personaggio } from './finestre/personaggio.ts';
@@ -106,7 +107,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, famigli, mestieri, gruppo: conLinguette(gruppo), cerca, amici, osservato, bancarella, banco, cripta, cripta_premio, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, famigli, mestieri, gruppo: conLinguette(gruppo), cerca, compagnia, amici, osservato, bancarella, banco, cripta, cripta_premio, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
   const tomba = creaCripta(cx, finestre); cx.punto = tomba.punto;
   const pulsanteF = creaFamigli(cx), compagni = creaCompagni(cx), segnoM = creaSegnoMissione(cx), segniC = creaSegniCose(cx), gesti = creaGesti(cx); creaMostra(finestre);
   const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: () => hud.interagisci(), chatta: hud.chatta, indietro, veloce });

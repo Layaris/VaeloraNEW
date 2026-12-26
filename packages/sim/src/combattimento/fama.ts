@@ -5,6 +5,7 @@ import { PASSO } from '@vaelora/protocol';
 import type { Entita, IdEntita, Mondo, Sistema } from '../nucleo.ts';
 import { privato } from '../oggetti/privato.ts';
 import { mostraFama } from '../oggetti/protezioni.ts';
+import { stessaCompagnia } from '../sociale/compagnia.ts';
 
 const F = DATI.regole.fama, PVP = DATI.regole.pvp;
 interface Lavoro { /** la parte di punto già guadagnata */ resto: number; /** giocatori colpiti da poco: id → passo (un numero intero: a ogni colpo se ne scrive uno, e l'ora creava ogni volta un oggetto) */ colpiti: Map<number, number>; /** chi mi ha attaccato: id → passo. Si scrive solo se la Vendetta è accesa */ offese: Map<number, number>; /** passo dell'ultimo colpo preso da uno del mio regno: quasi sempre mai, e così nella folla dei compagni non si cerca niente */ daiMiei: number; /** passo dell'ultimo colpo ingiusto a uno del mio regno */ ingiusto: number; /** chi del mio regno mi ha colpito senza che io lo colpissi, e chi mi ha curato mentre colpivo così: id → passo (docs/11.6, "aiutare") */ colpevoli?: Map<IdEntita, number>; curatori?: Map<IdEntita, number> }
@@ -71,7 +72,7 @@ export function creaFama(m: Mondo): Sistema & { possoColpire(a: Entita, b: Entit
 
   return {
     possoColpire(a, b) {
-      if (Math.min(a.livello, b.livello) < PVP.livelloMinimo || m.s.gruppo?.stesso(a, b)) return false; if (cattivo(b)) return true;
+      if (Math.min(a.livello, b.livello) < PVP.livelloMinimo || m.s.gruppo?.stesso(a, b) || stessaCompagnia(a, b)) return false; if (cattivo(b)) return true;
       const modo = a.g!.stato.modo ?? 'regno'; if (modo !== 'pace' && (a.regno !== b.regno || (modo === 'libera' && liberaQui(a) && !divario(a, b)) || (modo === 'regno' && vendica(a, b)))) return true;
       return (a.regno !== b.regno || (m.passo - lavoro(a).daiMiei) * PASSO <= F.siDifende) && siDifende(a, b);   // chi viene colpito può sempre rispondere, in qualunque modalità, ma solo a chi l'ha colpito (docs/11.10)
     },

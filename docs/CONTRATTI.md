@@ -446,3 +446,6 @@ Oggi l'interno è provvisorio, fatto con pietra, colonne e luci già nel reposit
 ### Scaricamenti che si fermano (B, 26/12/2026)
 `grafica/carica.ts`: `scorta` (scarica in anticipo e si può fermare), `trattieni`, `lascia`. `grafica/dopo.ts`: `rinvia`. `gioco/corpi.ts`: `rimanda`. `gioco/bagaglio.ts` elenca i file di ogni corpo, arma e armatura: **se aggiungete o rinominate un modello dei giocatori va aggiornato**; se manca un file il gioco funziona lo stesso, ma quello scaricamento non si ferma.
 Richiesta: spadone (1,5 MB) e armatura del Guerriero (1,4 MB) in versione leggera. La richiesta su `caricaPesante` non è più urgente.
+
+### Compagnie, parte semplice (B, 26/12/2026)
+Comando `compagnia {op, azione, …}`, evento `compagnia {n, mia, carta, inviti, nuovo?}`, `SchedaEntita.compagnia?`, `CosaChiesta` + `compagnia`, `Simulazione.compagnia(id, segno|null)`. Durable Object nuovo `Compagnie` (collegamento `COMPAGNIE` in `wrangler.jsonc`): nasce alla prossima pubblicazione, che resta una scelta di Daniele. Lo stendardo si disegna in canvas, senza file.

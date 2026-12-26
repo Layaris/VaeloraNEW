@@ -12,6 +12,7 @@ const stato: StatoGiocatore = {
 };
 // Record completo: se il contratto aggiunge un tipo e qui manca, il controllo dei tipi si ferma.
 const comandi: { [K in Comando['t']]: Extract<Comando, { t: K }>[] } = {
+  compagnia: [{ t: 'compagnia', op: 'k-c', azione: 'prepara', nome: 'Lupi del Nord', sigla: 'LUPI', testo: 'Sempre insieme', stendardo: [0, 1, 2, 3, 4, 5] }, { t: 'compagnia', op: 'k-c2', azione: 'vetrina', vetrina: { testo: 'Cerchiamo gente', stile: 'attiva', orario: 'sera', lingua: 'it', livello: 20 } }, { t: 'compagnia', op: 'k-c3', azione: 'vetrina', vetrina: null }, { t: 'compagnia', op: 'k-c4', azione: 'gradi', grado: 3, puo: ['invitare', 'annunci'], testo: 'Scout' }],
   titolo: [{ t: 'titolo', op: 'k-t', id: 'segugio' }, { t: 'titolo', op: 'k-u', id: null }],
   ignora: [{ t: 'ignora', op: 'k-i', nome: 'Brutto Ceffo', si: true }], segnala: [{ t: 'segnala', op: 'k-s', nome: 'Brutto Ceffo', perche: 'pubblicita' }],
   entra: [{ t: 'entra', nome: "D'Ombra È", classe: 'eclissario', corpo: 'm', regno: 'solenne', gettone: 'a'.repeat(32) }, { t: 'entra', nome: 'Leo99', classe: 'ninja', corpo: 'f', regno: 'umbrar' }],
@@ -35,6 +36,7 @@ const comandi: { [K in Comando['t']]: Extract<Comando, { t: K }>[] } = {
   amico: [{ t: 'amico', azione: 'chiedi', chi: 9 }, { t: 'amico', azione: 'togli', nome: 'Leo99' }, { t: 'amico', azione: 'nota', nome: 'Leo99', nota: 'cura bene' }, { t: 'amico', azione: 'nota', nome: 'Leo99', nota: '' }], eco: [{ t: 'eco', ms: 123456 }],
 };
 const eventi: { [K in Evento['t']]: Extract<Evento, { t: K }>[] } = {
+  compagnia: [{ t: 'compagnia', n: 7, mia: null, carta: null, inviti: [{ genere: 'entra', id: 3, da: 'Bruno', sigla: 'LUPI', stendardo: [0, 1, 2, 3, 4, 5], nome: 'Lupi del Nord', motto: '', quanti: 4, scade: 9 }], nuovo: 3 }],
   benvenuto: [{ t: 'benvenuto', io: 1, ora: 0, mappa: 'valle_lumeria', seme: 4294967295, stato }],
   appare: [{ t: 'appare', e: { id: 7, tipo: 'mostro', modello: 'lupo', nome: 'Lupo', livello: 2, x: 10, z: -10, dir: 0, vita: 50, vitaMax: 100, rarita: 'fine', ostile: true } }],
   foto: [{ t: 'foto', ora: 12.35, n: 42, righe: [{ id: 7, x: 10.5, z: -10, dir: 0, azione: 'corre', vita: 0.5 }, { id: 900, x: -255.975, z: 200, dir: Math.PI / 2, azione: 'morto', vita: 0 }] }],

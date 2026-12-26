@@ -144,6 +144,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
   /** I giorni sono passati: se ne va la scheda, e il registro dice dove sono finiti Aurei e oggetti. Il magazzino è del conto e resta; anche il nome resta di questo conto, così nessuno può farsi passare per lui */
   private togliScaduti() {
     if (!CANCELLA.approvato) return; for (const { chiave } of this.sql<{ chiave: string }>('SELECT chiave FROM cancellato WHERE scade <= ?', Date.now())) this.ctx.storage.transactionSync(() => {
+      const st = this.scheda(chiave)?.salvato.stato; if (st) this.ctx.waitUntil(this.env.COMPAGNIE.getByName('tutto', DOVE).cancellato(st.nome, st.regno).catch((e) => console.error('compagnie', e)));   // se non arriva, ci pensa chi nasce con lo stesso nome
       const a = avere(this.scheda(chiave)); this.sql('INSERT INTO movimento (quando, dove, sessione, aurei, cose, perche) VALUES (?, ?, ?, ?, ?, ?)', Date.now(), chiave, '', -a.aurei, JSON.stringify(differenza(a.cose, new Map())), 'cancellato');
       for (const dove of ['personaggio', 'visto', 'passaggio', 'cancellato']) this.sql(`DELETE FROM ${dove} WHERE chiave = ?`, chiave);
     });
@@ -152,7 +153,8 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
   async ostacolo(segno: string, nome: string): Promise<string | null> {
     const no = this.perche(segno); if (no) return no; const chiave = this.chiaveDi(nome); if (!CANCELLA.approvato || !chiave) return 'richiesta'; if (this.inAttesa(chiave)) return null;
     if (this.sql('SELECT 1 FROM proprietario WHERE chiave = ?', chiave).length) return 'in_gioco';
-    const s = this.scheda(chiave)!, b = s.salvato.stato.bancarella; return s.banco || s.compere?.length || b?.merce.length || b?.incasso ? 'bancarella' : null;   // roba e Aurei ancora fuori dalla sua borsa: prima se li riprende
+    const s = this.scheda(chiave)!, b = s.salvato.stato.bancarella; if (s.banco || s.compere?.length || b?.merce.length || b?.incasso) return 'bancarella';   // roba e Aurei ancora fuori dalla sua borsa: prima se li riprende
+    return s.fondazione || (await this.env.COMPAGNIE.getByName('tutto', DOVE).comanda(s.salvato.stato.nome)) ? 'capitano' : null;   // docs/35.19: gli altri non restano senza
   }
   /** Il codice è già stato controllato. `scade`: fino a quando si può annullare */
   async cancella(segno: string, nome: string): Promise<{ ok: true; scade: number } | { ok: false; motivo: string }> {
