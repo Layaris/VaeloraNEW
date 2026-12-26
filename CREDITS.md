@@ -102,6 +102,10 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | Hiking Boot Footsteps on Stone | Fission9 | CC0 1.0 | https://freesound.org/people/Fission9/sounds/521590/ |
 | Middle Ages War Cry 2.wav | joelcarrsound | CC0 1.0 | https://freesound.org/people/joelcarrsound/sounds/521832/ |
 | Crickets At Night - Clean sound | Defelozedd94 | CC0 1.0 | https://freesound.org/people/Defelozedd94/sounds/522298/ |
+| AMB_M_City_Rain_Light.wav | conleec | CC0 1.0 | https://freesound.org/people/conleec/sounds/171980/ |
+| Thunder | AudioPapkin | CC0 1.0 | https://freesound.org/people/AudioPapkin/sounds/712017/ |
+| Distant Thunder 4 | Fission9 | CC0 1.0 | https://freesound.org/people/Fission9/sounds/581125/ |
+| Thunder big | s-light | CC0 1.0 | https://freesound.org/people/s-light/sounds/414050/ |
 | Potion - drink - swallow.wav | ValentinPetiteau | CC0 1.0 | https://freesound.org/people/ValentinPetiteau/sounds/574077/ |
 | Medium Male Pain Grunts | unfa | CC0 1.0 | https://freesound.org/people/unfa/sounds/610998/ |
 | fire small campfire crackling short +air tone.flac | kyles | CC0 1.0 | https://freesound.org/people/kyles/sounds/637523/ |
@@ -109,6 +113,35 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | Crystal Twinkle | LaurenPonder | CC0 1.0 | https://freesound.org/people/LaurenPonder/sounds/639429/ |
 | S27-05 Five arrows whoosh by.wav | craigsmith | CC0 1.0 | https://freesound.org/people/craigsmith/sounds/675821/ |
 | Big falling debris (crash) | xkeril | CC0 1.0 | https://freesound.org/people/xkeril/sounds/703247/ |
+| Cello Section - vibrato sustain - C2 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/372831/ |
+| Cello Section - vibrato sustain - F#2 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/372839/ |
+| Cello Section - vibrato sustain - D3 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/372833/ |
+| Cello Section - vibrato sustain - C4 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/372832/ |
+| Cello Section - vibrato sustain - F#4 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/372840/ |
+| Cello Section - vibrato sustain - D5 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/372834/ |
+| Flute - expressive sustain - E4 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/373311/ |
+| Flute - expressive sustain - C5 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/373306/ |
+| Flute - expressive sustain - E5 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/373313/ |
+| Flute - expressive sustain - C6 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/373307/ |
+| Harp - E#2 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/373569/ |
+| Harp - E3 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/373567/ |
+| Harp - F#3 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/373572/ |
+| Harp - D4 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/373565/ |
+| Harp - E5 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/373568/ |
+| Harp - D6 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/373566/ |
+| Tubular Bells - F#4 | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/374275/ |
+| Tenor Lower (tenor_fff_3.wav) | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/375481/ |
+| Tenor Lower (tenor_mf_1.wav) | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/375483/ |
+| Bass drum (bdrum_special_sidehit.wav) | sgossner | CC0 1.0 | https://freesound.org/people/sgossner/sounds/375287/ |
+| 001-Erhu D4.wav | tarane468 | CC0 1.0 | https://freesound.org/people/tarane468/sounds/467479/ |
+| 003-Erhu-G#4.wav | tarane468 | CC0 1.0 | https://freesound.org/people/tarane468/sounds/467477/ |
+| 005-Erhu-D5.wav | tarane468 | CC0 1.0 | https://freesound.org/people/tarane468/sounds/467483/ |
+| 007-Erhu-G#5.wav | tarane468 | CC0 1.0 | https://freesound.org/people/tarane468/sounds/467481/ |
+| 009-Erhu-D6.wav | tarane468 | CC0 1.0 | https://freesound.org/people/tarane468/sounds/467484/ |
+| Noisy Koto 1 C2-C6 Stereo | Vanyamba | CC0 1.0 | https://freesound.org/people/Vanyamba/sounds/565444/ |
+| Low Bamboo Flute.wav | PanPiper5 | CC0 1.0 | https://freesound.org/people/PanPiper5/sounds/659915/ |
+| Mystic Power Taiko Tiko Bass Kick Drum - Nova Sound | NovaSoundTechnology | CC0 1.0 | https://freesound.org/people/NovaSoundTechnology/sounds/347126/ |
+| Vocals - Man Singing Note | TheEndOfACycle | CC0 1.0 | https://freesound.org/people/TheEndOfACycle/sounds/663189/ |
 
 ## Librerie di codice
 L'elenco con versioni e licenze è in docs/20.2, docs/21.1 e docs/22.1. Quando il codice esiste, questa parte si genera in automatico dai pacchetti installati.
