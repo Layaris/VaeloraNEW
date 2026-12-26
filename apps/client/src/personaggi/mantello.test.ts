@@ -26,5 +26,9 @@ describe('Mantello del Viandante', () => {
       const X = x.maglia.geometry.attributes.position, mano = ossa.get('hand_' + l)!.getWorldPosition(new THREE.Vector3()); radice.worldToLocal(mano); expect(mano.z).toBeLessThan(-0.2); let vicini = 0;
       for (let i = 0; i < 37 * 34; i++) { if (Math.abs(X.getY(i) - mano.y) > 0.06) continue; vicini++; expect(X.getX(i) * s, `${l} punto ${i}`).toBeLessThan(mano.x * s - 0.02); } expect(vicini).toBeGreaterThan(20); }
   });
+  it('braccio indietro, di lato o in alto: la mantellina gli passa sopra senza strapparsi in schegge', () => {
+    /* quanto ogni punto esce dalla riga dei vicini: una scheggia è un punto che scatta da solo */ const lati = (x: Mantello) => { const P = x.maglia.geometry.attributes.position, da = 37 * 34, n1 = 49, l: number[] = [], v = [0, 1, 2].map(() => new THREE.Vector3()); for (let j = 1; j < 9; j++) for (let i = 1; i < n1 - 1; i++) { for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(P, da + j * n1 + i + k - 1); l.push(v[0].add(v[2]).addScaledVector(v[1], -2).length()); } return l; };
+    for (const [rx, rz] of [[1.2, 0], [0, 1.4], [-1.5, 0.5]]) { const { radice, ossa, x } = veste(); x.aggiorna(1 / 60); const prima = lati(x); ossa.get('upperarm_l')!.rotation.set(rx, 0, rz); radice.updateMatrixWorld(true); x.aggiorna(1 / 60); const dopo = lati(x); let peggio = 0; dopo.forEach((v, k) => { peggio = Math.max(peggio, v - prima[k]); }); expect(peggio, `braccio ${rx} ${rz}`).toBeLessThan(0.045); }
+  });
   it('un fotogramma costa poco', () => { const { radice, x } = veste(); for (let k = 0; k < 60; k++) x.aggiorna(1 / 60); const t = performance.now(); for (let k = 0; k < 120; k++) { radice.position.z += 0.1; x.aggiorna(1 / 60); } const ms = (performance.now() - t) / 120; (globalThis as any).process.stdout.write(`mantello ${ms.toFixed(2)} ms\n`); expect(ms).toBeLessThan(5); });
 });
