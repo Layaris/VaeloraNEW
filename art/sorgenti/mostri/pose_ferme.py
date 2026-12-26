@@ -4,6 +4,7 @@ import numpy as np
 from forma import V, unita, gradino
 def giro(v, a): v = unita(np.asarray(v, float)); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
 def minima(a, b): a, b = unita(np.array(a, float)), unita(np.array(b, float)); v = np.cross(a, b); c = a @ b; K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / max(1 + c, 1e-6)
+def arco_(a, b, k): t = np.arccos(np.clip(a @ b, -1, 1)); return a if t < 1e-5 else unita(a * np.sin((1 - k) * t) + b * np.sin(k * t))
 def verso_(A, B, k):
     """Dalla rotazione A alla B di una parte k."""
     R = A.T @ B; c = np.clip((np.trace(R) - 1) / 2, -1, 1); a = np.arccos(c); w = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]]); return A @ giro(w, a * k) if np.linalg.norm(w) > 1e-6 else A
@@ -22,6 +23,9 @@ GESTI = {
    sguardo=[(1.4, 0, 0), (2.8, -26, 0), (4.6, -20, 2), (5.8, 24, 0), (7.6, 14, -10), (9.4, -22, -8), (10.8, 0, 0), (12.6, 28, 6), (14.6, 20, 12), (16.6, -24, 2), (18.4, 0, 0)]),
  'gobbo': dict(lungo=18.5, gesti=[(1.4, 6.6, 'peso', 1), (1.4, 7.0, 'giu', .8), (7.6, 10.2, 'stira', .7), (10.8, 15.8, 'peso', -1), (11.4, 15.6, 'fianco', 1), (10.6, 16.0, 'giu', .7)],
    sguardo=[(1.4, 0, 0), (2.4, 30, 0), (3.6, 26, 4), (4.4, -30, 0), (6.4, -26, -2), (8.6, 4, 10), (10.6, 0, 0), (11.8, -22, 4), (13.4, 28, 0), (15.6, 0, 0)])}
+# arma in spalla: dove passa l'asta (dal giunto della spalla: verso il collo, in su, in avanti), da che parte va la testa dell'arma, quanta asta c'è fra pugno e spalla, secondi per salire e per scendere, gradi di rimbalzo
+SPALLA = {'bruto': dict(tocca=(.070, .100, -.020), verso=(.03, .42, -.90), asta=.40, su=1.55, giu=1.35, molla=3.2), 'bruto~b': dict(tocca=(.052, .186, -.020), verso=(.0, .40, -.90), asta=.42, su=1.65, giu=1.4, molla=3.2),
+ 'predone': dict(tocca=(.020, .165, -.020), verso=(-.02, .46, -.88), asta=.17, su=1.2, giu=1.1, molla=2.)}
 SALE, SCENDE = .95, .85      # secondi per prendere e per lasciare una posa
 def busta(T, a, b, r=0.): return gradino(a + r, a + r + SALE, T) * (1 - gradino(b + r - SCENDE, b + r, T))
 def curva_(T, K, c, r=0.):
@@ -32,7 +36,11 @@ def curva_(T, K, c, r=0.):
 def in_posa(u, J, ch, T, D, rel, CATENA, PADRE, salda, lama):
     """T, D (giri nel mondo), rel (strada del bacino): la base col respiro, già lunga giusta. salda = [(da, a)] secondi in cui la base cambia posa e i piedi fanno un passo."""
     P_ = GESTI[ch]; n = len(T); D = {o: d.copy() for o, d in D.items()}; rel = rel.copy(); w = {k: np.zeros(n) for k in ('peso', 'fianco', 'spalla', 'giu', 'ritta', 'stira', 'curva')}; tardi = {k: v.copy() for k, v in w.items()}; e_ = lambda v, M: np.einsum('nij,j->ni', M, v)
-    for a, b, k, q in P_['gesti']: w[k] += q * busta(T, a, b); tardi[k] += q * busta(T, a, b, .16)
+    sp_ = SPALLA.get(ch); molleggio = np.zeros(n)
+    for a, b, k, q in P_['gesti']:
+        if k == 'spalla':      # l'arma pesa: sale piano, cade sulla spalla, rimbalza appena e si assesta
+            w[k] += q * gradino(a, a + sp_['su'], T) * (1 - gradino(b - sp_['giu'], b, T)); x = np.clip(T - a - sp_['su'] * .93, 0, None); molleggio += np.exp(-x / .20) * np.sin(np.pi * np.minimum(x / .34, 3)) ** 2 * 1.9; continue
+        w[k] += q * busta(T, a, b); tardi[k] += q * busta(T, a, b, .16)
     # dove stanno i piedi nella base; nel cambio di posa ognuno fa il suo passo, uno alla volta
     def giunture(D, rel):
         X = {'bacino': J['bacino'] + rel}
@@ -60,12 +68,12 @@ def in_posa(u, J, ch, T, D, rel, CATENA, PADRE, salda, lama):
             for o in ('omero', 'avambraccio', 'mano'): A(o + l, giro(V(0, 1, 0), sg3[i] * .32) @ giro(av_[i], tr[i] * .55) @ giro(de_[i], cu2[i] * .25 + np.radians(9) * w['stira'][i]))
         A('collo', giro(V(0, 1, 0), sg2[i] * .52) @ giro(av_[i], tr[i] * .3) @ giro(de_[i], cu2[i] * .35 - su[i] * .4)); A('testa', giro(V(0, 1, 0), sg[i]) @ giro(av_[i], -tr[i] * .45 + sg[i] * .06) @ giro(de_[i], -su[i] + cu2[i] * .1))
     # braccio destro: lasciato giù oppure con l'arma in spalla
-    f_ = np.sign(J['omero_d'][0]); uo, ua = unita(J['avambraccio_d'] - J['omero_d']), unita(J['mano_d'] - J['avambraccio_d']); d1, d2, d3 = (unita(V(*x)) for x in (((.30 * f_, -.88, .36), (.20 * f_, .70, .68), (.20 * f_, .52, -.83)) if ch.startswith('bruto') else ((.12 * f_, -.88, .42), (.02 * f_, .86, .42), (.05 * f_, .60, -.76)))); te = lambda a, b: (lambda a, b: np.stack([a, b, np.cross(a, b)], 1))(unita(a), unita(b - unita(a) * (b @ unita(a))))
-    Av = te(d2, d3) @ te(ua, lama).T; Ma = minima(Av @ lama, d3) @ Av; Om = minima(uo, d1); g1, g2 = unita(V(.22 * f_, -1, -.06)), unita(V(.10 * f_, -.95, .30)); Og = minima(uo, g1); Ag = minima(Og @ ua, g2) @ Og; Mg = minima(Ag @ lama, unita(V(.30 * f_, -.62, .72))) @ Ag; Mg = verso_(Ag, Mg, .8)
+    f_ = np.sign(J['omero_d'][0]); uo, ua = unita(J['avambraccio_d'] - J['omero_d']), unita(J['mano_d'] - J['avambraccio_d']); te = lambda a, b: (lambda a, b: np.stack([a, b, np.cross(a, b)], 1))(unita(a), unita(b - unita(a) * (b @ unita(a))))
+    g1, g2 = unita(V(.22 * f_, -1, -.06)), unita(V(.10 * f_, -.95, .30)); Og = minima(uo, g1); Ag = minima(Og @ ua, g2) @ Og; Mg = minima(Ag @ lama, unita(V(.30 * f_, -.62, .72))) @ Ag; Mg = verso_(Ag, Mg, .8)
     r1, r2, r3 = unita(V(.30 * f_, -.93, .10)), unita(V(.16 * f_, -.10, .98)), unita(V(.16 * f_, .97, .16)); Or = minima(uo, r1); Ar = te(r2, r3) @ te(ua, lama).T; Mr = minima(Ar @ lama, r3) @ Ar
     for i in range(n):
         B = D['torace'][i]
-        for k, tre in ((w['giu'][i], (Og, Ag, Mg)), (w['spalla'][i], (Om, Av, Ma)), (w['ritta'][i], (Or, Ar, Mr))):
+        for k, tre in ((w['giu'][i], (Og, Ag, Mg)), (w['ritta'][i], (Or, Ar, Mr))):
             if k > 0:
                 for o, M, r_ in zip(('omero_d', 'avambraccio_d', 'mano_d'), tre, (1., 1., 1.)): D[o][i] = verso_(D[o][i], B @ M, min(1, k * r_))
         if w['giu'][i] + w['ritta'][i] > 0 and w['fianco'][i] < 1:      # anche l'altro braccio scende sciolto
@@ -73,13 +81,23 @@ def in_posa(u, J, ch, T, D, rel, CATENA, PADRE, salda, lama):
             for o, M in (('omero_s', giro(V(0, 0, 1), 0) @ minima(unita(J['avambraccio_s'] - J['omero_s']), g1 * So)), ('avambraccio_s', None)):
                 M = M if M is not None else minima(unita(J['mano_s'] - J['avambraccio_s']), g2 * So); D[o][i] = verso_(D[o][i], B @ M, q)
             D['mano_s'][i] = verso_(D['mano_s'][i], D['avambraccio_s'][i], q * .8)
-    if not ch.startswith('bruto'):      # il pugno sta davanti alla spalla e la lama ci si appoggia sopra; per chi ha la destra vuota è la mano sulla cinghia della faretra
-        X = giunture(D, rel); l1, l2 = np.linalg.norm(J['avambraccio_d'] - J['omero_d']), np.linalg.norm(J['mano_d'] - J['avambraccio_d'])
+    if w['spalla'].max() > 0:      # l'asta si posa davvero sulla spalla, fra collo e spallaccio: il pugno sta davanti e più in basso, il gomito cade giù, la testa dell'arma pende dietro. Per chi ha la destra vuota è la mano sulla cinghia della faretra
+        X = giunture(D, rel); l1, l2 = np.linalg.norm(J['avambraccio_d'] - J['omero_d']), np.linalg.norm(J['mano_d'] - J['avambraccio_d']); d3 = unita(V(*sp_['verso']) * V(-f_, 1, 1)); C_ = J['omero_d'] + V(*sp_['tocca']) * V(-f_, 1, 1); pugno = J['arma'] - J['mano_d']; largo = l1 / .29
+        giroasse = lambda R, x: 2 * np.arctan2(V(R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]) @ x, 1 + np.trace(R)); fi = to = None      # quanto si gira attorno a un asse, seguito nel tempo perché la mano non faccia mai un giro di colpo
+        def porta(R, A):      # la mano segue l'asta lungo la strada, senza torcersi
+            for a, b in zip(A[:-1], A[1:]): R = minima(a, b) @ R
+            return R
         for i in range(n):
             k = min(1., w['spalla'][i])
-            if k <= 0: continue
-            B = D['torace'][i]; S = X['omero_d'][i]; W0 = X['mano_d'][i] - S; Wd = W0 * (1 - k) + B @ V(-.015 * f_, -.075, .150) * k + B @ V(.3 * f_, 0, 1) * .07 * np.sin(np.pi * k); L = np.clip(np.linalg.norm(Wd), .3 * l1, .995 * (l1 + l2)); d = unita(Wd); E0 = X['avambraccio_d'][i] - S; fu = B @ unita(V(.55 * f_, -.80, .10)); po = unita(E0 - d * (E0 @ d)) * (1 - k) + unita(fu - d * (fu @ d)) * k; po = unita(po - d * (po @ d)); ca = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L); G = d * l1 * ca + po * l1 * np.sqrt(max(0, 1 - ca * ca))
-            H1 = B @ Ma; D['omero_d'][i] = minima(E0, G) @ D['omero_d'][i]; D['avambraccio_d'][i] = minima(D['avambraccio_d'][i] @ ua, d * L - G) @ D['avambraccio_d'][i]; D['mano_d'][i] = verso_(D['mano_d'][i], minima(H1 @ lama, B @ d3) @ H1, k)
+            if k <= 0: fi = to = None; continue
+            B = D['torace'][i]; H0 = D['mano_d'][i]; S = X['omero_d'][i]; a_ = B @ giro(V(1, 0, 0), np.radians(sp_['molla']) * molleggio[i]) @ d3; p0, a0 = X['mano_d'][i] + H0 @ pugno, H0 @ lama; p2 = X['torace'][i] + B @ (C_ - J['torace']) - a_ * sp_['asta']; h = gradino(.10, 1., k)      # prima il pugno, poi la testa dell'arma che gli gira sopra
+            p1, a1 = S + B @ V(.40 * f_, -.10, .40) * largo, B @ unita(V(.30 * f_, 1, .25)); P = p0 * (1 - k) ** 2 + 2 * k * (1 - k) * p1 + p2 * k * k; via = [arco_(arco_(a0, a1, q), arco_(a1, a_, q), q) for q in np.linspace(0, h, 9)]; via2 = [arco_(arco_(a0, a1, q), arco_(a1, a_, q), q) for q in np.linspace(1, h, 9)]; a = via[-1]; E0 = X['avambraccio_d'][i] - S; fu = B @ unita(V(.42 * f_, -.88, -.05))
+            def braccio(P, H, k):
+                Wd = P - H @ pugno - S; L = np.clip(np.linalg.norm(Wd), .3 * l1, .995 * (l1 + l2)); d = unita(Wd); po = unita(E0 - d * (E0 @ d)) * (1 - k) + unita(fu - d * (fu @ d)) * k; po = unita(po - d * (po @ d)); ca = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L); G = d * l1 * ca + po * l1 * np.sqrt(max(0, 1 - ca * ca)); return G, unita(d * L - G)
+            H1 = B
+            for _ in range(5): av = braccio(p2, H1, 1.)[1]; A1 = te(av, a_) @ te(ua, lama).T; H1 = minima(A1 @ lama, a_) @ A1      # come sta la mano ad arma posata: il polso si piega il meno possibile
+            Ha, Hb = porta(H0, via), porta(H1, via2); q = giroasse(Hb @ Ha.T, a); fi = q if fi is None else fi + (q - fi + np.pi) % (2 * np.pi) - np.pi; H = giro(a, fi * gradino(0, 1, k)) @ Ha
+            G, av = braccio(P, H, k); D['omero_d'][i] = minima(E0, G) @ D['omero_d'][i]; Aa = minima(D['avambraccio_d'][i] @ ua, av) @ D['avambraccio_d'][i]; q = giroasse(H @ Aa.T, av); to = q if to is None else to + (q - to + np.pi) % (2 * np.pi) - np.pi; D['avambraccio_d'][i] = giro(av, to * .5 * k) @ Aa; D['mano_d'][i] = H
     # pugno sinistro sul fianco: il punto è sulla pelle all'altezza della vita, il gomito va in fuori e indietro
     X = giunture(D, rel); s_ = np.sign(J['omero_s'][0]); yv = J['lombi'][1] + .035 * alto; dom = u.W.argmax(1); bus = np.isin(dom, [CATENA.index(o) for o in ('bacino', 'lombi', 'dorso', 'torace', 'femore_s')]); g = bus & (np.abs(u.v[:, 1] - yv) < .03) & (np.abs(u.v[:, 2] - J['bacino'][2]) < .07); xv = np.abs(u.v[g][:, 0]).max() if g.any() else .16; mira = V(s_ * (xv + .062), yv + .012, J['bacino'][2] - .012)
     l1, l2 = np.linalg.norm(J['avambraccio_s'] - J['omero_s']), np.linalg.norm(J['mano_s'] - J['avambraccio_s']); uo, ua = unita(J['avambraccio_s'] - J['omero_s']), unita(J['mano_s'] - J['avambraccio_s']); dita = unita(u.presa['_s'][1]) if hasattr(u, 'presa') else ua
