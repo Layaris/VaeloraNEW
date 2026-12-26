@@ -340,3 +340,4 @@ Formato da usare:
 - Il fumo e il fuoco non devono passare davanti al viso di chi si sceglie.
 - Il peso va misurato anche entrando in rete, non solo nel gioco locale.
 - Lo stendardo aveva il palo davanti all'emblema: stemmi e scritte si controllano dal punto esatto in cui guarda il giocatore.
+- Un'arma appoggiata si controlla di lato e da dietro, misurando la distanza dal corpo: di fronte sembra giusta anche quando non tocca.
