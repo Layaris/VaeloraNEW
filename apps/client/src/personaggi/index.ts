@@ -16,8 +16,13 @@ export { conFattezze } from './fattezze.ts';
 import { caricaTagli } from './tagli.ts';
 import type { Fattezze } from '@vaelora/protocol';
 import { regnoDi } from './regno.ts';
+<<<<<<< HEAD
 import { aspettoDi, Guardaroba, haPesante } from './vesti.ts';
 import { CANTI, caricaLavori, cercaMinerale, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
+=======
+import { Guardaroba, haPesante, serieDi } from './vesti.ts';
+import { caricaLavori, cercaMinerale, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
+>>>>>>> e8edcd06e83ed458e638e6bd20e564bb39df96c3
 import { aspettoArma, caricaCorredo, conAspetto, corredoPer, dividi, monta, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
 
 const DOVE = '/modelli/personaggi/';
@@ -169,7 +174,7 @@ export class Personaggio {
     this.molle = new Molle(this.corpo, this.ossa); this.mostra(0); this.componi(0); this.corpo.updateMatrixWorld(true); for (const p of this.piedi) p.tacco = v0.setFromMatrixPosition(p.piede.matrixWorld).y - v1.setFromMatrixPosition(p.pianta.matrixWorld).y; unisciScheletri(this.radice); rendiPigro(this.radice); modello.attende?.add(this.daVicino);
   }
   /** il livello da vicino è arrivato a gioco avviato: stessa posa, forma più fine */
-  private daVicino = () => { cambiaForma(this.armadio?.nude[0] ?? this.livelli[0], this.modello.livelli[0], (n) => this.ossa.get(n)!); for (const m of this.armadio?.nude[0] ?? this.livelli[0]) cuciTeli(m); legaOssa(this.radice); this.armaCambiata?.(); };
+  private daVicino = () => { cambiaForma(this.armadio?.nude[0] ?? this.livelli[0], this.modello.livelli[0], (n) => this.ossa.get(n)!); for (const m of this.armadio?.nude[0] ?? this.livelli[0]) cuciTeli(m); legaOssa(this.radice); this.armadio?.rifinito(); this.armaCambiata?.(); };
 
   private corredo: Corredo; private tutte = new Map<NomeCorredo, Voci<Voce>>(); /** corredo e serie voluti (chiave): quello che c'è in mano o che sta arrivando */ private voluto = 'sciabola'; private ferroVero: THREE.Object3D | null = null; private maglia: THREE.Mesh | null = null; private ferroS: THREE.Object3D | null = null; private magliaS: THREE.Mesh | null = null;
   /** con due armi: punta e base della lama sinistra, e quale delle due sta tagliando adesso. La scia ne disegna una per lama */ coppia: { punta: THREE.Object3D; base: THREE.Object3D; taglia: (k: 'l' | 'r') => boolean } | null = null;
@@ -197,7 +202,7 @@ export class Personaggio {
   private armadio: Guardaroba | null = null; /** le maglie del corpo sono cambiate: chi ci ha disegnato sopra un effetto lo rifà */ vestito?: () => void;
   /** L'armatura della scheda (id del catalogo: corazza_…; in prova anche `pesante`). Come impugna: si chiama quando si vuole, scarica se serve e cambia a caldo. */
   indossa(id: string | undefined) {
-    if (this.vesteDetta && this.vesteId === id) return; const luce = this.vesteDetta && this.inVista(), uguale = aspettoDi(this.vesteId) === aspettoDi(id); this.vesteId = id; this.vesteDetta = true; this.luceVeste = luce;
+    if (this.vesteDetta && this.vesteId === id) return; const luce = this.vesteDetta && this.inVista(), uguale = serieDi(this.vesteId) === serieDi(id); this.vesteId = id; this.vesteDetta = true; this.luceVeste = luce;
     if (luce && (uguale || !haPesante(this.modello.id))) this.passaggio.armatura(() => {}); // la forma non cambia: resta il gesto di luce
     if (!haPesante(this.modello.id) || (!id && !this.armadio)) return; this.armadio ??= new Guardaroba({ chi: this.modello.id, viso: this.modello.viso, radice: this.radice, ossa: this.ossa, livelli: this.livelli, ombra: this.ombra, corpo: () => this.modello.livelli, vicino: () => this.vicino === 0, passa: (f) => { if (this.luceVeste && this.inVista()) this.passaggio.armatura(f); else f(); }, cambiato: () => { this.ginocchia.pesante = this.livelli[0].some((m) => m.name.startsWith('pesante')); if (this.mantello) { this.mantello.libera(); this.mantello = this.cuciMantello(); } this.mostra(this.livello); posaNuova(this.radice); this.armaCambiata?.(); this.vestito?.(); } }); this.armadio.indossa(id);
   }
