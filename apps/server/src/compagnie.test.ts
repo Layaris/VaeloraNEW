@@ -44,6 +44,26 @@ describe('fondare', () => {
     const e = [a, b].map((l) => esito(l)!); expect(e.filter((x) => x.ok)).toHaveLength(1); expect(e.find((x) => !x.ok)!.motivo).toBe('compagnia.nome_preso'); const perde = e[0]!.ok ? b : a, vince = perde === a ? b : a;
     expect(await prepara(perde, 'Nuova', e[0]!.ok ? 'alta' : 'cita')).toMatchObject({ motivo: 'compagnia.sigla_presa' }); expect(await fa(vince, { azione: 'strappa' })).toMatchObject({ ok: true }); expect(await prepara(perde, 'città alta', 'ALTA')).toMatchObject({ ok: true });
   });
+  test('cinque domande di firma aperte: alla quarta firma le altre se ne vanno, la quinta non entra, e in Compagnia sono cinque', async () => {
+    const r = regno(), alba = await persona(r, 'Alba'), soci: Linea[] = []; await prepara(alba); for (const [i, n] of NOMI.slice(0, 5).entries()) { soci.push(await persona(r, n, i % 2 ? V2 : V1)); expect(await fa(alba, { azione: 'firma', nome: n })).toMatchObject({ ok: true }); } const id = soci.map((l) => ultimo(l).inviti[0]!.id);
+    for (const i of [0, 1, 2]) expect(await fa(soci[i]!, { azione: 'accetta', id: id[i] })).toMatchObject({ ok: true }); await Promise.all([3, 4].map((i) => soci[i]!.invia({ t: 'compagnia', op: 'q' + i, azione: 'accetta', id: id[i] }))); await respira(600); const e = [esito(soci[3]!, 'q3')!, esito(soci[4]!, 'q4')!]; expect(e.filter((x) => x.ok)).toHaveLength(1);
+    expect(ultimo(alba).carta!.firme).toHaveLength(F.firme); for (const l of soci) expect(ultimo(l).inviti).toEqual([]); expect(await fa(alba, { azione: 'fonda' })).toMatchObject({ ok: true }); await respira(300); expect(mia(alba).quanti).toBe(5); expect(soci.filter((l) => ultimo(l).mia)).toHaveLength(4);
+  });
+  test('quaranta che accettano insieme: mai più di quattro firme, mai più di trenta membri', async () => {
+    const { r, alba } = await fondata(), a = r.COMPAGNIE.getByName('tutto'), sql = (a as unknown as { sql(t: string, ...v: unknown[]): Record<string, number>[] }).sql.bind(a), chi = (n: string) => ({ nome: n, regno: 'solenne' as const, livello: 40, classe: 'ninja' as const }), id = mia(alba).id, tanti = Array.from({ length: 40 }, (_, i) => 'Finto' + 'abcdefghijklmnopqrstuvwxyzabcdefghijklmnop'[i] + (i > 25 ? 'x' : '')), chiave = (n: string) => n.toLowerCase();
+    const apri = (genere: string, di: string) => tanti.map((n) => sql('INSERT INTO invito (chi, genere, di, da, scade) VALUES (?, ?, ?, ?, ?) RETURNING id', chiave(n), genere, di, 'Alba', Date.now() + 1e7)[0]!.id!), tutti = (ids: number[]) => Promise.all(tanti.map((n, i) => a.comando(chi(n), { t: 'compagnia', op: 'x', azione: 'accetta', id: ids[i] })));
+    // per una carta
+    await a.comando(chi('Zeno'), { t: 'compagnia', op: 'x', azione: 'prepara', nome: 'Orsi', sigla: 'ORSI', stendardo: S1 }); const f = await tutti(apri('firma', 'zeno')); expect(f.filter((x) => x.ok)).toHaveLength(F.firme); expect(sql("SELECT COUNT(*) AS n FROM firma WHERE carta = 'zeno'")[0]!.n).toBe(F.firme); expect(sql("SELECT COUNT(*) AS n FROM invito WHERE genere = 'firma'")[0]!.n).toBe(0);
+    expect(await a.fonda(chi('Zeno'), 'f1')).toEqual({ ok: true }); const orsi = sql("SELECT id FROM compagnia WHERE sigla = 'ORSI'")[0]!.id!; expect(sql('SELECT COUNT(*) AS n FROM membro WHERE id = ?', orsi)[0]!.n).toBe(5);
+    // per una Compagnia che ne ha già cinque: quattro dei quaranta sono degli Orsi, ne entrano venticinque
+    const e = await tutti(apri('entra', String(id))); expect(e.filter((x) => x.ok)).toHaveLength(25); expect(e.filter((x) => x.motivo === 'compagnia.piena')).toHaveLength(11); expect(sql('SELECT COUNT(*) AS n FROM membro WHERE id = ?', id)[0]!.n).toBe(30);
+    // e nemmeno accogliendo una richiesta
+    sql('INSERT INTO richiesta VALUES (?, ?, ?, 40, ?, ?, ?)', 'ultimo', id, 'Ultimo', 'ninja', Date.now(), Date.now() + 1e7); expect(await fa(alba, { azione: 'accogli', nome: 'Ultimo' })).toMatchObject({ ok: false, motivo: 'compagnia.piena' });
+  });
+  test('la fondazione pagata si ricorda per sempre: niente rimborso dopo mesi, nemmeno a chi l’ha sciolta; un no vecchio si riguarda', async () => {
+    const { r, alba } = await fondata(), a = r.COMPAGNIE.getByName('tutto'), sql = (a as unknown as { sql(t: string, ...v: unknown[]): Record<string, string>[] }).sql.bind(a), io = { nome: 'Alba', regno: 'solenne' as const, livello: 40, classe: 'guerriero' as const }, [q] = sql('SELECT id FROM fatta'); sql('INSERT INTO fatta VALUES (?, ?, ?)', 'vecchio', '{"ok":false,"motivo":"compagnia.poche_firme"}', Date.now());
+    tra(90 * 86_400_000); await a.entra(io, false); expect(sql('SELECT id FROM fatta').map((x) => x.id)).toEqual([q!.id]); expect(await a.fonda(io, q!.id!)).toEqual({ ok: true }); await a.comando(io, { t: 'compagnia', op: 'x', azione: 'sciogli' }); tra(90 * 86_400_000); expect(await a.fonda(io, q!.id!)).toEqual({ ok: true }); expect((await a.entra(io, false)).mia).toBeNull(); void alba;
+  });
   test('nomi brutti, riservati o fuori misura; parole coperte nel motto', async () => {
     const r = regno(), a = await persona(r, 'Alba'); for (const [n, s, m] of [['Ab', 'LUPI', 'compagnia.nome'], ['Lupi123', 'LUPI', 'compagnia.nome'], ['Un nome davvero lungo', 'LUPI', 'compagnia.nome'], ['Лупи', 'LUPI', 'compagnia.nome'], ['Lupi', 'LUP', 'compagnia.sigla'], ['Lupi', 'LÙPI', 'compagnia.sigla'], ['Lupi', '1234', 'compagnia.sigla'], ['Cazzoni', 'LUPI', 'nome_vietato'], ['Moderatore', 'LUPI', 'nome_riservato']] as const) expect(await prepara(a, n, s), n + s).toMatchObject({ ok: false, motivo: m });
     expect(await fa(a, { azione: 'prepara', nome: 'Lupi', sigla: 'LUPI', stendardo: [0, 1, 0, 3, 1, 3] })).toMatchObject({ ok: false }); expect(await fa(a, { azione: 'prepara', nome: "Lupi  dell'Alba", sigla: 'lupi', testo: 'che cazzo', stendardo: S1 })).toMatchObject({ ok: true }); expect(ultimo(a).carta).toMatchObject({ nome: "Lupi dell'Alba", sigla: 'LUPI', motto: 'che *****' });
@@ -95,6 +115,17 @@ describe('inviti e uscite', () => {
 });
 
 describe('gradi e permessi', () => {
+  test('Capitano assente (docs/12): avviso a 45 giorni, a 60 il comando va al Vice più attivo; senza un Vice che gioca non cambia niente', async () => {
+    const { r } = await fondata(), a = r.COMPAGNIE.getByName('tutto'), sql = (a as unknown as { sql(t: string, ...v: unknown[]): unknown }).sql.bind(a), entra = async (nome: string) => (await a.entra({ nome, regno: 'solenne', livello: 20, classe: 'ninja' }, false)).mia!, G = 86_400_000;
+    for (const z of r.zone.keys()) r.cade(z); await respira(200); (a as unknown as { online(): unknown }).online = async () => []; const visto = (nome: string, giorni: number) => sql('UPDATE membro SET visto = ? WHERE nome = ?', Date.now() - giorni * G, nome);
+    visto('Alba', 44.9); expect((await entra('Ennio')).assenza).toBeUndefined(); visto('Alba', 45.5); expect((await entra('Ennio')).assenza).toEqual({ giorni: 45 });
+    visto('Alba', 70); expect(await entra('Ennio')).toMatchObject({ capo: 'Alba', assenza: { giorni: 70 } });   // nessun Vice
+    sql("UPDATE membro SET grado = 1 WHERE nome IN ('Bruna', 'Cleto')"); visto('Bruna', 65); visto('Cleto', 61); expect((await entra('Ennio')).capo).toBe('Alba');   // due Vice, ma non giocano più nemmeno loro
+    visto('Alba', 50); visto('Bruna', 9); visto('Cleto', 3); expect((await entra('Ennio')).assenza).toEqual({ giorni: 50, a: 'Cleto', tra: 10 }); visto('Alba', 59.9); expect((await entra('Ennio')).capo).toBe('Alba');
+    (a as unknown as { online(): unknown }).online = async () => [{ nome: 'Alba', zona: V1, livello: 40 }]; visto('Alba', 61); expect(await entra('Ennio')).toMatchObject({ capo: 'Alba' }); expect((await entra('Ennio')).assenza).toBeUndefined();   // collegata da sempre: non è assente
+    (a as unknown as { online(): unknown }).online = async () => { throw new Error('giù'); }; visto('Alba', 61); expect((await entra('Ennio')).capo).toBe('Alba'); (a as unknown as { online(): unknown }).online = async () => [];   // non si sa chi c'è: si aspetta
+    const dopo = await entra('Ennio'); expect(dopo.capo).toBe('Cleto'); expect(dopo.assenza).toBeUndefined(); expect((await entra('Cleto')).grado).toBe(0); expect((await entra('Alba')).grado).toBe(1); expect((await entra('Bruna')).grado).toBe(1);
+  });
   test('ogni permesso lo decide il server', async () => {
     const { r, alba, socio } = await fondata(), { Bruna: b, Cleto: c, Dalia: d } = socio as Record<'Bruna' | 'Cleto' | 'Dalia', Linea>; await persona(r, 'Fulvia');
     for (const q of [{ azione: 'invita', nome: 'Fulvia' }, { azione: 'espelli', nome: 'Dalia' }, { azione: 'messaggio', testo: 'ciao' }, { azione: 'motto', testo: 'x' }, { azione: 'stendardo', stendardo: S2 }, { azione: 'grado', nome: 'Dalia', grado: 1 }, { azione: 'gradi', grado: 6, puo: ['espellere'] }, { azione: 'vetrina', vetrina: null }, { azione: 'accogli', nome: 'Fulvia' }] as Omit<C, 't' | 'op'>[]) expect(await fa(b, q), q.azione).toMatchObject({ ok: false, motivo: 'compagnia.non_puoi' });
