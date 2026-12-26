@@ -1,5 +1,5 @@
 """Strisce di una mossa con la figura a capsule: un secondo di attesa invece di un minuto, e si vedono gomiti, polsi e lame.
-   LAV=<cartella con scheletro.json, ual1.json, ual2.json> [VISTE=davanti,tre4,lato,dietro] python striscia.py pugnali uscita.jpg attacco1:10 cammina:8:<fino a, s>:<da, s>
+   LAV=<cartella con scheletro.json, ual1.json, ual2.json> [VISTE=davanti,tre4,lato,fianco,dietro (fianco: guarda verso destra)] python striscia.py pugnali uscita.jpg attacco1:10 cammina:8:<fino a, s>:<da, s>
    arancio = destra, azzurro = sinistra, punto rosso = petto; le strisce chiare sono i tagli."""
 import sys, os, math
 D=os.environ.get('LAV','.')+'/'; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,7 +11,7 @@ sk=leggi(D+'scheletro.json'); mv.SK=sk; mv.DATI=D; q=importlib.import_module(sys
 SEG=[('pelvis','spine_02',.13,'b'),('spine_02','spine_03',.14,'b'),('spine_03','neck_01',.13,'b'),('neck_01','head',.055,'p'),
  *[(a+s,b+s,r,c+s) for s in('_l','_r') for a,b,r,c in(('upperarm','lowerarm',.05,'a'),('lowerarm','hand',.04,'a'),('thigh','calf',.085,'g'),('calf','foot',.058,'g'),('foot','ball',.045,'s'))]]
 COL=dict(b=(120,128,140),p=(225,190,160),a_l=(80,150,220),a_r=(230,130,70),g_l=(70,95,140),g_r=(150,95,65),s_l=(40,55,90),s_r=(95,55,35))
-V3=dict(davanti=0,tre4=38,lato=90,dietro=180,tre4d=215); W,H,K=int(os.environ.get('W',250)),int(os.environ.get('H',270)),int(os.environ.get('K',112)); SEGUE=os.environ.get('SEGUE','1')=='1'
+V3=dict(davanti=0,tre4=38,lato=90,fianco=270,dietro=180,tre4d=215); W,H,K=int(os.environ.get('W',250)),int(os.environ.get('H',270)),int(os.environ.get('K',112)); SEGUE=os.environ.get('SEGUE','1')=='1'
 def quadro(P,strada,vista,scie,txt):
     im=Image.new('RGB',(W,H),(226,228,224)); d=ImageDraw.Draw(im); a=math.radians(V3[vista]); c,s=math.cos(a),math.sin(a); el=.17
     def pr(p): x=p[0]; y=p[1]+(strada if SEGUE else 0); X=c*x+s*y; Y=-s*x+c*y; return W/2+X*K, H-34-(p[2]*math.cos(el)+Y*math.sin(el)*0+ -Y*-el)*K, -Y

@@ -26,8 +26,8 @@ describe('due pugnali', () => {
     const s = conPugnali(undefined, true); for (const [o, k] of [[s.p.puntaLama, 'presa_r'], [s.p.coppia!.punta, 'presa_l']] as const) { const d = dove(o).distanceTo(dove(osso(s, k))); expect(d, k).toBeGreaterThan(0.3); expect(d, k).toBeLessThan(0.5); }
     expect(dove(s.p.puntaLama).distanceTo(dove(s.p.coppia!.punta))).toBeGreaterThan(0.25);
   });
-  it('destra, poi sempre tutte e due: ogni colpo accende la lama giusta', () => {
-    const vuole = ['r', 'lr', 'lr', 'lr', 'lr']; for (let i = 0; i < 5; i++) { const s = conPugnali(undefined, true), si = new Set<string>(); s.p.mossa('attacco' + (i + 1), 0.43); s.passo(0.43, () => { for (const k of ['l', 'r'] as const) if (s.p.coppia!.taglia(k)) si.add(k); }); expect([...si].sort().join(''), `colpo ${i + 1}`).toBe(vuole[i]); }
+  it('ogni colpo accende tutte e due le lame, ciascuna nel suo momento', () => {
+    const vuole = ['lr', 'lr', 'lr', 'lr', 'lr']; for (let i = 0; i < 5; i++) { const s = conPugnali(undefined, true), si = new Set<string>(); s.p.mossa('attacco' + (i + 1), 0.43); s.passo(0.43, () => { for (const k of ['l', 'r'] as const) if (s.p.coppia!.taglia(k)) si.add(k); }); expect([...si].sort().join(''), `colpo ${i + 1}`).toBe(vuole[i]); }
   });
   it('serie al ritmo del gioco, 2,35 al secondo: punte fuori dal terreno, mani senza scatti', () => {
     const s = conPugnali(undefined, true); for (let i = 0; i < 10; i++) { s.p.mossa('attacco' + (i % 5 + 1), 1 / 2.35); const g = guarda(s, 1 / 2.35); expect(g.punta, `colpo ${i + 1}`).toBeGreaterThan(0.02); expect(g.giro, `colpo ${i + 1}`).toBeLessThan(75); }

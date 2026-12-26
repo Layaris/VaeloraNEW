@@ -12,7 +12,7 @@ def qv(q, v): u = q[..., :3]; w = q[..., 3:]; t = 2 * np.cross(u, v); return v +
 def rot(q): q = q * np.where(q[..., 3:] < 0, -1, 1); l = np.linalg.norm(q[..., :3], axis=-1, keepdims=True); return q[..., :3] / np.maximum(l, 1e-9) * 2 * np.degrees(np.arctan2(l, q[..., 3:]))     # vettore di rotazione, gradi
 SCUSE = dict(pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=4.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))      # voluto: il pugno batte a terra di colpo; la lama spacca il suolo; ci si appoggia alla punta; rialzandosi si spinge col pugno sinistro a terra; si vola a terra e si resta distesi col braccio aperto
 if ARMA: LIM.update(polso=90., torce=130., corpo=.5); SCUSE = dict(ruota_tempesta=dict(striscia=6.5, torce=138.), pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=22.), attacco5=dict(suolo=24.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))
-if ARMA == 'pugnali': LIM.update(torce=125.); SCUSE = dict(caduta=dict(scatto=41., torce=131., suolo=5.5), attacco1=dict(torce=138.))
+if ARMA == 'pugnali': LIM.update(torce=125.); SCUSE = dict(caduta=dict(scatto=41., torce=133., suolo=8., polso=94.), corre_su=dict(torce=136.), pioggia_lame=dict(scatto=35.), attacco2=dict(scatto=28.), attacco5=dict(scatto=28.))      # colpi di meno di mezzo secondo con le braccia tutte tese: la mano fa un metro in tre fotogrammi; nella pioggia gira anche tutto il corpo
 if ARMA == 'spadone': SCUSE['caduta']['corpo'] = 2.; SCUSE.update(attacco3=dict(torce=136.), attacco4=dict(torce=131.), morte=dict(scatto=25.))      # sotto la bracciera non si vede; cadendo la lama sfiora i capelli per un fotogramma
 if ARMA == 'mestieri': LIM.update(corpo=99., scatto=26.); SCUSE = {k: dict(torce=147.) for k in ('saluta', 'sella_colpo1', 'sella_colpo2', 'sella_colpo3')}      # mani vuote o attrezzo: la lama non c'è
 if ARMA == 'arco': LIM.update(corpo=99.); SCUSE = dict(caduta=dict(scatto=41., torce=131., polso=91.), schivata=dict(scatto=48.), salto=dict(scatto=32.), **{n: dict(scatto=126., torce=181.) for n in ('attacco1', 'attacco2', 'attacco3', 'attacco4', 'attacco5', 'freccia_perforante', 'raffica', 'cielo_frecce')})      # a destra non c'è una lama; scoccando, l'avambraccio si svolge in un fotogramma
@@ -63,7 +63,7 @@ for nome, m in J.items():
                 if g.sum() < 2: continue
                 c = b[g][:, [0, 2]]; d = np.linalg.norm(c - c[0], axis=1); dice('piede', float(d.max()) * 100, f'{a:.2f}-{z:.2f}s', k); dice('vuoto', float(np.minimum(h, f)[g].max()) * 100, f'{a:.2f}-{z:.2f}s', 'sospeso ' + k)
     # lama
-    for lato_, seg_ in (('r', 1), ('l', -1)) if ARMA == 'pugnali' else (('r', 1),):
+    for lato_, seg_ in (('r', 1), ('l', 1)) if ARMA == 'pugnali' else (('r', 1),):
      lat, dm = asse_mano(lato_); ax = qv(qi(r0['presa_' + lato_][1]), lat); g = P['presa_' + lato_]; l = seg_ * qv(Q['presa_' + lato_], np.broadcast_to(ax, (n, 3))); A, B = g + l * LAMA[0], g + l * LAMA[1]
      y = np.minimum(A[:, 1], B[:, 1]); i = int(y.argmin()); dice('suolo', max(0, .05 - y[i]) * 100, f'{t[i]:.2f}s', 'lama ' + lato_)
      for c, a, b, r, sp in CORPO:
