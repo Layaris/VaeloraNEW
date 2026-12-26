@@ -72,7 +72,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
   const segna = () => { if (!o.segna) return; o.segna(eroi.map((e) => { const b = e.corpo.ossa?.get('head'), p = b ? v.setFromMatrixPosition(b.matrixWorld).clone() : e.corpo.radice.position.clone().setY(1.6); return sullo(p.x, p.y + 0.34, p.z, e.corpo.radice.visible); }), liberi.map((i) => { const p = posto(i); return sullo(p.x, 0.62, p.z); })); };
 
   /** da vicino chi finisce tutto sotto il pannello non si disegna: una testa che spunta dietro il titolo sembra uno sbaglio */
-  const nascondi = () => { const s = campo.stendardo; s.visible = !daVicino || sullo(s.position.x, 2.6, s.position.z).x > area.x + 20 || area.x < 60; eroi.forEach((e, i) => { const p = e.corpo.radice.position; v.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(0.12).add(p); e.corpo.radice.visible = !daVicino || i === scelto || sullo(v.x, 1.2, v.z).x > area.x - 12; }); };
+  const nascondi = () => { const s = campo.stendardo; s.visible = !daVicino || innerWidth > innerHeight /* dritto finirebbe sotto il titolo */ && ( sullo(s.position.x, 2.6, s.position.z).x > area.x + 20 || area.x < 60); eroi.forEach((e, i) => { const p = e.corpo.radice.position; v.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(0.12).add(p); e.corpo.radice.visible = !daVicino || i === scelto || sullo(v.x, 1.2, v.z).x > area.x - 12; }); };
   function passo(dt: number, disegna = true) {
     t += dt; inquadra(dt); nascondi();
     eroi.forEach((e, i) => {
@@ -80,7 +80,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
       metti(e);
       if (!e.inPiedi && !e.corpo.seduto) e.corpo.gesto?.('ceppo'); // cambiando arma o armatura il corpo si rialza: si risiede
       if (e.saluta > 0 && (e.saluta -= dt) <= 0 && i === scelto) e.corpo.gesto?.('saluto');
-      { /* chi sta a sinistra posa l'arma dalla parte di dentro, se no il bordo la taglia */ const a = e.posto === 3 ? e.corpo.radice.getObjectByName('arma_accanto') : null; if (a && a.position.x < 0) a.position.x *= -1; } e.corpo.stato('fermo', 0); e.corpo.aggiorna(dt, camera.position.distanceTo(e.corpo.radice.position)); e.corpo.radice.updateMatrixWorld(true); posaPronta(e.corpo.radice);
+      { /* i due di sinistra posano l'arma dalla parte di dentro: al primo la taglierebbe il bordo, quella del secondo finirebbe dietro la spada del vicino */ const a = e.posto === 3 || e.posto === 1 ? e.corpo.radice.getObjectByName('arma_accanto') : null; if (a && a.position.x < 0) a.position.x = e.posto === 3 ? 0.74 : -a.position.x; } e.corpo.stato('fermo', 0); e.corpo.aggiorna(dt, camera.position.distanceTo(e.corpo.radice.position)); e.corpo.radice.updateMatrixWorld(true); posaPronta(e.corpo.radice);
     });
     const g = daVicino && scelto !== null ? eroi[scelto]?.corpo.radice.position : null; if (g) campo.chiarore.set(g.x + (camera.position.x - g.x) * 0.4, 1.25, g.z + (camera.position.z - g.z) * 0.4); else campo.chiarore.set(0, 0.55, 0); campo.scelto(scelto !== null ? eroi[scelto]?.corpo.radice.position ?? null : null, !!g); campo.aggiorna(dt, t, camera); potenziamenti.aggiorna(dt, t, camera); if (!disegna) return; motore.disegna(scena, camera); disegnati++; segna();
   }

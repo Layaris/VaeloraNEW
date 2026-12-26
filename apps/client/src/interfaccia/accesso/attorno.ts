@@ -37,12 +37,16 @@ export function creaAttorno(voci: Voce[], opz: { primo: number; /** creare un pe
   /** la parte dello schermo in cui si vede la scena: il palco, meno la scheda in basso */
   const misura = () => { const a = nodo.getBoundingClientRect(), b = scheda.getBoundingClientRect(); if (a.width > 40) opz.scena()?.quadro({ x: a.left, y: a.top, w: a.width, h: Math.max(120, b.top - a.top) }); };
   const guarda = typeof ResizeObserver === 'function' ? new ResizeObserver(misura) : null; guarda?.observe(nodo); guarda?.observe(scheda); addEventListener('resize', misura);
-  const metti = (n: HTMLElement, p: Punto | undefined, a: DOMRect) => { const si = !!p?.si && p.x > a.left + 8 && p.x < a.right, m = si ? (n.style.display = '', n.offsetWidth / 2) : 0; if (!si) n.style.display = 'none'; if (p && si) n.style.transform = `translate(-50%,-100%) translate(${Math.min(a.width - m, Math.max(m, p.x - a.left)).toFixed(1)}px,${Math.max(26, p.y - a.top).toFixed(1)}px)`; };
+  const metti = (n: HTMLElement, p: Punto | undefined, a: DOMRect, /** i nomi già messi: x al centro, y in basso, mezza larghezza, altezza */ gia: { x: number; y: number; m: number; h: number }[] = []) => {
+    const si = !!p?.si && p.x > a.left + 8 && p.x < a.right; if (!si) { n.style.display = 'none'; return; } n.style.display = ''; const m = n.offsetWidth / 2, h = n.offsetHeight, x = Math.min(a.width - m, Math.max(m, p.x - a.left)); let y = Math.max(26, p.y - a.top);
+    for (const q of [...gia].sort((u, v) => v.y - u.y)) if (Math.abs(q.x - x) < q.m + m + 6 && y > q.y - q.h - 2 && y - h < q.y + 2) y = Math.max(26, q.y - q.h - 2); // due nomi vicini si mettono uno sopra l'altro
+    gia.push({ x, y, m, h }); n.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+  };
   let riquadro: DOMRect | null = null, eta = 0;
   return {
     nodo, scegli, misura,
     /** la scena è pronta: si leva il velo */ acceso() { nodo.classList.add('acceso'); attesa.remove(); if (opz.crea) piu.hidden = false; misura(); if (voci[scelto]) opz.scena()?.scegli(scelto, vicino); tutti.hidden = !vicino; },
-    /** a ogni fotogramma */ segna(teste: Punto[], ceppi: Punto[]) { if (!riquadro || ++eta % 20 === 0) riquadro = nodo.getBoundingClientRect(); nomi.forEach((n, i) => metti(n, teste[i], riquadro!)); if (!piu.hidden) metti(piu, ceppi[0], riquadro); },
+    /** a ogni fotogramma */ segna(teste: Punto[], ceppi: Punto[]) { if (!riquadro || ++eta % 20 === 0) riquadro = nodo.getBoundingClientRect(); const gia: Parameters<typeof metti>[3] = []; /* dal più basso: chi sta in piedi sale sopra i seduti */ [...nomi.keys()].sort((i, j) => (teste[j]?.y ?? 0) - (teste[i]?.y ?? 0)).forEach((i) => metti(nomi[i]!, teste[i], riquadro!, gia)); if (!piu.hidden) metti(piu, ceppi[0], riquadro); },
     via() { removeEventListener('keydown', tasti); removeEventListener('resize', misura); guarda?.disconnect(); },
   };
 }

@@ -37,9 +37,9 @@ export function schedaBreve(o: Oggetto, st: StatoGiocatore | null): HTMLElement 
   const n = el('div', 'breve', el('b', 'nome-b', nomeOggetto(o)), primo[1] ? riga(t('stat.' + primo[0]), primo[1], primo[2]) : el('div', 'riga', el('span', '', effettoOggetto(v) || t('ogg.livello', { n: v.livello })))); n.style.setProperty('--rar', coloreRarita(o)); return n;
 }
 /** Scheda completa, con confronto con quello che si indossa. */
-export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indossato?: boolean; /** vuoto: non è roba mia, quanto vale non interessa */ prezzo?: string } = {}): HTMLElement {
+export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indossato?: boolean; /** vuoto: non è roba mia, quanto vale non interessa */ prezzo?: string; /** grana dell'icona */ icona?: number } = {}): HTMLElement {
   const v = voceCatalogo(o.id), s = statisticheOggetto(o), addosso = !opz.indossato && v.posto && st ? st.indossato[v.posto] : undefined, c = addosso ? statisticheOggetto(addosso) : v.posto && !opz.indossato ? { attArma: 0, difesa: 0 } : null;
-  const testa = el('div', 'testa', el('div', 'miniatura', iconaDi(o.id, o.piu, 64)), el('div', '', el('h4', '', nomeOggetto(o)), el('small', '', `${t('rarita.' + o.rarita)} · ${t('categoria.' + v.categoria)}`)));
+  const testa = el('div', 'testa', el('div', 'miniatura', iconaDi(o.id, o.piu, opz.icona ?? 64)), el('div', '', el('h4', '', nomeOggetto(o)), el('small', '', `${t('rarita.' + o.rarita)} · ${t('categoria.' + v.categoria)}`)));
   const d = el('div', 'scheda', testa); d.style.setProperty('--rar', coloreRarita(o));
   if (s.attArma) d.append(riga(t('stat.attacco'), s.attArma, c && c.attArma));
   // chi può scegliere tra due armi da vicino legge in una riga che cosa cambia (dati/classi.json)
