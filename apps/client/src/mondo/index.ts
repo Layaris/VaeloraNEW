@@ -58,15 +58,15 @@ function smonta(radice: THREE.Object3D, p: Pezzi): (() => void)[] {
   return fare;
 }
 /** Versione leggera di un pezzo, fatta mentre si carica: niente file in più da scaricare. Toglie i pezzetti e tiene la sagoma. */
-function snella(g: THREE.BufferGeometry, quanto: number, errore: number): THREE.BufferGeometry {
+export function snella(g: THREE.BufferGeometry, quanto: number, errore: number, /** tiene anche i pezzetti staccati (i conci di un muro) */ tutti = false): THREE.BufferGeometry {
   const ix = Uint32Array.from(g.index!.array), n = g.attributes.position.count; if (ix.length < 300) return g;
-  const [nuovi] = MeshoptSimplifier.simplify(ix, g.attributes.position.array as Float32Array, 3, Math.round(ix.length * quanto / 3) * 3, errore, ['Prune']); if (nuovi.length < 36 || nuovi.length > ix.length * 0.92) return g;
+  const [nuovi] = MeshoptSimplifier.simplify(ix, g.attributes.position.array as Float32Array, 3, Math.round(ix.length * quanto / 3) * 3, errore, tutti ? [] : ['Prune']); if (nuovi.length < 36 || nuovi.length > ix.length * 0.92) return g;
   const posto = new Int32Array(n).fill(-1), usati: number[] = []; for (let i = 0; i < nuovi.length; i++) { const v = nuovi[i]; if (posto[v] < 0) { posto[v] = usati.length; usati.push(v); } nuovi[i] = posto[v]; }
-  const o = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color']) { const a = g.attributes[k] as THREE.BufferAttribute, t = a.itemSize, d = new (a.array.constructor as Float32ArrayConstructor)(usati.length * t); for (let i = 0; i < usati.length; i++) for (let j = 0; j < t; j++) d[i * t + j] = a.array[usati[i] * t + j]; o.setAttribute(k, new THREE.BufferAttribute(d, t, a.normalized)); }
+  const o = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color', 'lastra']) { const a = g.attributes[k] as THREE.BufferAttribute; if (!a) continue; const t = a.itemSize, d = new (a.array.constructor as Float32ArrayConstructor)(usati.length * t); for (let i = 0; i < usati.length; i++) for (let j = 0; j < t; j++) d[i * t + j] = a.array[usati[i] * t + j]; o.setAttribute(k, new THREE.BufferAttribute(d, t, a.normalized)); }
   o.setIndex(new THREE.BufferAttribute(nuovi, 1)); o.boundingSphere = g.boundingSphere; o.boundingBox = g.boundingBox; return o;
 }
 /** Unisce copie spostate dei pezzi in una sola geometria. */
-function unisci(voci: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[]): THREE.BufferGeometry {
+export function unisci(voci: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[]): THREE.BufferGeometry {
   let nv = 0, ni = 0; for (const { g } of voci) { nv += g.attributes.position.count; ni += g.index!.count; }
   const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), col = new Uint8Array(nv * 4), ix = new Uint32Array(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3(); let a = 0, b = 0;
   for (const { g, m } of voci) { const n = g.attributes.position.count, p = g.attributes.position.array, q = g.attributes.normal.array; nm.getNormalMatrix(m);

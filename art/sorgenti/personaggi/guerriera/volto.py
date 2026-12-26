@@ -9,7 +9,12 @@ _BASE = {(.0342, 1.7449): (.0344, 1.7331), (.0214, 1.7446): (.0205, 1.7329), (.0
 _NUOVE = {(.0342, 1.7449): (.0390, 1.7444), (.0214, 1.7446): (.0236, 1.7422), (.0457, 1.7449): (.0562, 1.7470), (.0332, 1.7485): (.0386, 1.7502), (.0332, 1.7413): (.0386, 1.7388), (0, 1.6946): (0, 1.6890), (.0138, 1.7017): (.0138, 1.6952), (0, 1.7030): (0, 1.6975), (0, 1.7300): (0, 1.7260), (.0100, 1.7200): (.0058, 1.7160),
           (0, 1.6678): (0, 1.6618), (.0229, 1.6670): (.0228, 1.6652), (0, 1.6735): (0, 1.6708), (.0120, 1.6728): (.0092, 1.6706), (0, 1.6550): (0, 1.6500), (0, 1.6176): (0, 1.6130), (.021, 1.6200): (.0160, 1.6148), (.0406, 1.6297): (.0285, 1.6240), (.056, 1.640): (.0408, 1.6385), (.0675, 1.667): (.0535, 1.6640), (.0723, 1.695): (.0622, 1.6930), (.0745, 1.745): (.0672, 1.7450),
           (.055, 1.600): (.0470, 1.6060), (0, 1.585): (0, 1.5930), (.063, 1.565): (.0530, 1.5760), (.093, 1.753): (.0935, 1.750), (.090, 1.700): (.0875, 1.698)}
-MIRE = [(_BASE.pop(s, s), _NUOVE.pop(s, d)) for s, d in MIRE]; assert not _NUOVE and not _BASE, 'mire del Guerriero cambiate'
+_CHIAVI = [s for s, d in MIRE]; MIRE = [(_BASE.pop(s, s), _NUOVE.pop(s, d)) for s, d in MIRE]; assert not _NUOVE and not _BASE, 'mire del Guerriero cambiate'
+# giovane e bella, sempre decisa: occhi più grandi, naso e mento più corti, mandibola che scende morbida
+_BELLA = {(.0332, 1.7485): (.0004, .0026), (.0332, 1.7413): (.0004, -.0016), (.0457, 1.7449): (.0010, .0012), (.0214, 1.7446): (-.0004, -.0004), (0, 1.6946): (0, .0048), (.0138, 1.7017): (-.0016, .0050), (0, 1.7030): (0, .0048), (.0100, 1.7200): (-.0004, .0024),
+          (0, 1.6678): (0, .0072), (.0229, 1.6670): (-.0018, .0070), (0, 1.6735): (0, .0066), (.0120, 1.6728): (-.0004, .0066), (0, 1.6550): (0, .0086), (0, 1.6176): (0, .0118), (.021, 1.6200): (-.0030, .0118), (.0406, 1.6297): (-.0052, .0106), (.056, 1.640): (-.0062, .0086), (.0675, 1.667): (-.0044, .0048), (.0723, 1.695): (-.0014, .0016),
+          (.055, 1.600): (0, .0060), (0, 1.585): (0, .0068), (.063, 1.565): (0, .0018)}
+if getattr(comune, 'BELLA', False): _SPINTE = [(*b, *_BELLA[s]) if s in _BELLA else (*b, 0, 0) for s, (_, b) in zip(_CHIAVI, MIRE)]; MIRE = [(a, (x + dx, z + dz)) for (a, _), (x, z, dx, dz) in zip(MIRE, _SPINTE)]
 STRETTA = [0, .0002, .0004, .0012, .0018, .0018, .0014, .0008, .0004, 0]      # la mandibola di lui va dritta fino al mento; la sua curva
 _modella = modella
 def modella(P):
@@ -28,6 +33,15 @@ def _gem():
     A = np.array([a for a, b in GEMELLI]); B = np.array([b for a, b in GEMELLI]); k = A[:, 0] > 0; A, B = np.vstack([A, A[k] * [-1, 1]]), np.vstack([B, B[k] * [-1, 1]]); n = len(A); U = _u(A, A) + np.eye(n) * 2e-8; Q = np.hstack([np.ones((n, 1)), A]); M = np.block([[U, Q], [Q.T, np.zeros((3, 3))]]); return A, np.linalg.solve(M, np.vstack([B - A, np.zeros((3, 2))]))
 def _u(a, b): r = ((a[:, None] - b[None]) ** 2).sum(-1); return r * np.log(r + 1e-12)
 _allarga = allarga
+if getattr(comune, 'BELLA', False):      # il disegno segue il ritocco: prima si tolgono i suoi spostamenti
+    _prima = _allarga
+    def _pesi():
+        a = [((x + dx, z + dz), (dx, dz)) for x, z, dx, dz in _SPINTE]; a += [((-p[0], p[1]), (-d[0], d[1])) for p, d in a if p[0] > 0]; A, D = np.array([p for p, d in a]), np.array([d for p, d in a]); n = len(A); Q = np.hstack([np.ones((n, 1)), A]); return A, np.linalg.solve(np.block([[_u(A, A) + np.eye(n) * 1e-7, Q], [Q.T, np.zeros((3, 3))]]), np.vstack([D, np.zeros((3, 2))]))
+    _pesi = functools.lru_cache(None)(_pesi)
+    def _allarga(x, y, z):
+        x0, z0 = _prima(x, y, z); A, W = _pesi(); s = np.shape(x0); P = np.stack([np.ravel(x0), np.ravel(z0)], 1); D = np.zeros_like(P); k = (liscio(.035, -.045, np.ravel(y)) * liscio(1.555, 1.60, P[:, 1]))[:, None]
+        for i in range(0, len(P), 40000): q = P[i:i + 40000]; D[i:i + 40000] = _u(q, A) @ W[:-3] + np.hstack([np.ones((len(q), 1)), q]) @ W[-3:]
+        P = P - D * k; return P[:, 0].reshape(s), P[:, 1].reshape(s)
 def allarga(x, y, z):
     """Dal volto di lei al foglio su cui sono disegnati occhi, naso e bocca."""
     x0, z0 = _allarga(x, y, z); A, W = _gem(); s = np.shape(x0); P = np.stack([np.ravel(x0), np.ravel(z0)], 1); D = np.zeros_like(P); f = (liscio(-.02, -.07, np.ravel(y)) * liscio(1.55, 1.60, P[:, 1]))[:, None]

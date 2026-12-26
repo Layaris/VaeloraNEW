@@ -5,6 +5,7 @@ QUI = os.path.dirname(os.path.abspath(__file__)); G = os.path.abspath(os.path.jo
 for p in (G, QUI):
     if p in sys.path: sys.path.remove(p)
     sys.path.insert(0, p)
+BELLA = True      # il ritocco del volto in volto.py vale solo per lei: Ninja, Sciamana ed Eclissario partono dal suo volto ma hanno i loro
 def eredita(nome, spazio, *cambi, da=''):
     """Esegue il modulo del Guerriero dentro 'spazio' dopo aver cambiato alcuni pezzi di testo (vecchio, nuovo) oppure (inizio, fine esclusa, nuovo)."""
     t = open(os.path.join(G, da, nome), encoding='utf-8').read()

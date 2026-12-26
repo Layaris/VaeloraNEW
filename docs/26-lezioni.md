@@ -362,3 +362,5 @@ Formato da usare:
 - Un capo scuro va fotografato dall'ingresso della sua sala, con l'eroe spostato di lato, e deve avere una luce dietro (26/12/2026).
 - La trama `stoffe` è un campionario di tessuti diversi: su teli grandi sembra una toppa, serve una tinta sola (26/12/2026).
 - Una zona riaccesa non prende lo stato dal primo che rientra: fra più biglietti vale sempre quello più avanti, e la prova fa rientrare per primo chi era rimasto indietro (26/12/2026).
+- Quando cambiano le misure di una sala, controllare che il capo raggiunga ogni punto: se non arriva, rinuncia e guarisce (26/12/2026).
+- Un capo in una stanza chiusa usava il guinzaglio dei mostri all'aperto: nei dungeon il limite è la stanza, e quando il capo torna a casa si azzera tutto quello che ha chiamato (26/12/2026).
