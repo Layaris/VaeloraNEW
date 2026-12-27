@@ -4,7 +4,7 @@
 // Uso: node tools/b/prima-ora-veloce.mjs [semi] [ore massime] [salva.json]; FINO=26, CLASSI=guerriero,ninja o VIE=via_arco,via_fenice, ORE=3, SALVE=<cartella> (un salvataggio a ogni livello, per entrare nel browser), DILLO=1 (diario mentre gioca)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { caricaMappa, MAPPA_CRIPTA, cripta as LUOGO } from '../../packages/mappe/src/index.ts'; import { PASSO } from '../../packages/protocol/src/index.ts';
-import { CATALOGO, creaCaso, curvaDi, DATI, dovePesce, fabbroInsegna, incarichiDi, INCARICHI, listino, missioneScritta, MOSTRI, mostriDi, preventivo, puntiDi, SIGILLO_CRIPTA, siPuoFare, statisticheOggetto, STORIA, storiaDi, voceCatalogo, voceDi, voci } from '../../packages/shared/src/index.ts';
+import { CATALOGO, creaCaso, curvaDi, DATI, dovCacciare, dovePesce, fabbroInsegna, incarichiDi, INCARICHI, listino, missioneScritta, MOSTRI, mostriDi, preventivo, puntiDi, SIGILLO_CRIPTA, siPuoFare, statisticheOggetto, STORIA, storiaDi, voceCatalogo, voceDi, voci } from '../../packages/shared/src/index.ts';
 import { ARMA, VIE } from '../../packages/sim/src/combattimento/duellanti.ts'; import { ABILITA } from '../../packages/sim/src/combattimento/interprete.ts'; import { lavoro } from '../../packages/sim/src/combattimento/lavoro.ts';
 import { creaPercorsi } from '../../packages/sim/src/mondo/percorso.ts'; import { creaSimulazione } from '../../packages/sim/src/simulazione.ts';
 import { creaStrada } from '../../apps/client/src/interfaccia/strada.ts'; // la strada automatica vera, quella del tocco sulla missione
@@ -195,7 +195,6 @@ function partita(via, seme) {
   const salvatoFatto = () => !!sim.salva(io).extra.oggetti?.cripta?.fatta;
 
   // ---------------------------------------------------------------- che cosa fare adesso
-  const dovCacciare = () => VALLE.branchi.map((b) => ({ b, d: MOSTRI.get(b.mostro) })).filter(({ d }) => d.livello <= st.livello && d.livello >= st.livello - 1 && (d.tipo === 'normale' || d.tipo === 'veloce')).sort((u, v) => v.b.quanti - u.b.quanti || v.d.livello - u.d.livello)[0]?.b.mostro;
   function rialzati() { for (let k = 0; k < 140 && e.morto; k++) passo(); if (e.morto) { cmd({ t: 'rialzati', dove: 'villaggio' }); for (let k = 0; k < 40 && e.morto; k++) passo(); } fermo(2); borgo(); }
   function provaCaccia() {
     const c = DATI.cacce.cacce.find((w) => w.livello === (st.cacciaFatta ?? 0) + 1), id = 'caccia_' + c.livello, mia = inCorso(id); if (!mia) { if (c.livello > st.livello) return false; cheFa = 'prende ' + id; fermo(LEGGE.finestra); const y = chiede({ t: 'missione', id, azione: 'prendi' }); if (!y.ok) { conto.rifiuti['caccia: ' + y.motivo] = 1; return false; } M(id).presa = minutoDi(); M(id).l = st.livello; return true; }
@@ -212,7 +211,7 @@ function partita(via, seme) {
     aperti.sort((a, b) => (a[0].numero ? 0 : 1) - (b[0].numero ? 0 : 1) || a[0].livello - b[0].livello);
     for (const [q, k] of aperti) { const t0 = ora(), ok = fai(q, k); if (ok || e.morto || ora() - t0 > 5) { M(q.id).minuti = +((M(q.id).minuti ?? 0) + (ora() - t0) / 60).toFixed(1); } if (!ok) { const f = (provate.get(q.id) ?? 0) + 1; provate.set(q.id, f); M(q.id).fallita = f; if (f % 2 === 0 || !e.morto) nonVa.set(q.id, ora() + 600 * f); } if (ok || e.morto || ora() - t0 > 5) return; }
     if (st.livello >= 6 && ora() - ultimaPietra > 2700) { ultimaPietra = ora(); cheFa = 'una Pietra'; const prima = conto.pietre; pietra(st.livello, () => conto.pietre > prima, 1); if (e.morto || conto.pietre > prima) return; }
-    if (provaCaccia()) return; const l = st.livello, t0 = ora(), k = dovCacciare(); if (!k) { conto.bloccate['livello ' + l] = 'nessun mostro consigliato'; }
+    if (provaCaccia()) return; const l = st.livello, t0 = ora(), k = dovCacciare(VALLE, st.livello); if (!k) { conto.bloccate['livello ' + l] = 'nessun mostro consigliato'; }
     // niente da fare: solo salire di livello
     caccia([k ?? VALLE.branchi[0].mostro], () => st.livello > l || ora() - t0 > 300, 'sale di livello'); segna('soloCaccia', ora() - t0);
   }
