@@ -341,3 +341,7 @@ Formato da usare:
 - 2026-12-27. [EF] Il fuoco steso a terra sotto i potenziamenti sembrava vernice versata → **a terra solo quando il colpo è un'esplosione; per i potenziamenti sbuffi bassi che si allargano.**
 - 2026-12-27. [EF] Le nuvole tagliavano il terreno con una riga dritta → **ogni nuvola sa quanto è lontana da terra e sfuma prima di toccarla** (`vSuolo` in `effetti/magia.ts`).
 - 2026-12-27. [MO] Da dietro la spada dell'Eclissario spariva dietro la giacca → **ogni arma si guarda anche dalle spalle, da fermo e al passo: è la vista di chi gioca.**
+- 2026-12-27. [EF] Bocciate le magie di una classe, le altre avevano lo stesso difetto (disegni piatti, rosoni a terra, un occhio sopra la testa) → **quando Daniele boccia uno stile si rifà per tutte le classi, non solo per quella nominata.**
+- 2026-12-27. [EF] Le nuvole riempivano il loro riquadro e nel filmato sembravano quadrate → **il bordo si consuma in modo irregolare da fuori verso dentro** (`effetti/magia.ts`).
+- 2026-12-27. [EF] Aghi del colore del grado sopra il blu sembravano bastoncini beige; fuoco giallo chiaro sembrava popcorn → **aghi dello stesso colore della magia, e il fuoco parte arancio: il bianco lo fa già il cuore.**
+- 2026-12-27. [EF] Cose che corrono veloci (la Ruota, la Carica) lasciavano palline staccate → **fra un fotogramma e l'altro gli sbuffi riempiono la strada fatta.** Davanti al corpo piccoli e bassi, dietro grandi.
