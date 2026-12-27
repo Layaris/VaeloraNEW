@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import type { Autore, Mira } from './abilita.ts';
 import type { Forme } from './forme.ts';
 import { AGO, BOATO, PALLA, PENNACCHIO, TENDA, VELAME } from './magia.ts';
-import { BRACE, CURVA, DISCO, FILO, Particelle, POLVERE, type Spruzzo } from './particelle.ts';
+import { BRACE, CURVA, FILO, Particelle, POLVERE, type Spruzzo } from './particelle.ts';
 import { AUREOLA, COLONNA, COMETA, LEGATO, PETALO, SCOPPIO } from './sagome.ts';
 import { REGNO, VESTI } from './grado.ts';
 
 /** segnaposto: chi lo usa prende il colore del grado (bronzo, argento, oro, regno) */ export const DEL_GRADO = new THREE.Color(0.85, 1, 1.1);
+/** i colori che sono terra e non fuoco: il loro sbuffo è polvere vera */ export const POLVERI = new Set<THREE.Color>(); export const polvere = (r: number, g: number, b: number) => { const c = new THREE.Color(r, g, b); POLVERI.add(c); return c; };
 export const caso = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** quello che il motore degli effetti presta: le sue forme, le sue particelle, la sua coda col grado giusto */
@@ -29,22 +30,12 @@ export interface Punto { x: number; y: number; z: number }
 export class Arte {
   constructor(protected k: Attrezzi) {}
   // ---------------------------------------------------------------- le sagome grandi (sagome.ts, docs/39)
-  /** colonna di luce dal suolo. alta in metri */
-  protected colonna(x: number, y: number, z: number, largo: number, alta: number, durata: number, c: THREE.Color, ritardo = 0, legata = false) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: this.tinge(c), tipo: COLONNA + (legata ? LEGATO : 0), grandezza: largo, giro: alta, peso: Math.random(), ritardo }); }
   /** proiettile da un punto all'altro in `volo` secondi; la coda lo raggiunge dopo l'arrivo */
   protected cometa(da: Punto, a: Punto, volo: number, grande: number, coda: number, c: THREE.Color, ritardo = 0) { const vx = (a.x - da.x) / volo, vy = (a.y - da.y) / volo, vz = (a.z - da.z) / volo; this.k.particelle.nasce({ x: da.x, y: da.y, z: da.z, vx, vy, vz, durata: volo + Math.min(0.35, coda / Math.hypot(vx, vy, vz)), colore: this.tinge(c), tipo: COMETA, grandezza: grande, giro: coda, peso: volo, ritardo }); }
-  /** scoppio a raggi, girato verso chi guarda */
-  protected raggi(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, quanti = 14, ritardo = 0, vuoto = false) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: this.tinge(c), tipo: SCOPPIO, grandezza: grande, peso: quanti, freno: vuoto ? 1 : 0, giro: caso(0, 6.28), ritardo }); }
-  /** petalo che si apre dal punto verso b (angolo) salendo di `su` (0 = sdraiato) */
-  protected petalo(x: number, y: number, z: number, b: number, su: number, lungo: number, largo: number, durata: number, c: THREE.Color, ritardo = 0, piega = 0.25) { this.k.particelle.nasce({ x, y, z, vx: Math.sin(b), vy: su, vz: Math.cos(b), durata, colore: this.tinge(c), tipo: PETALO, grandezza: largo, giro: lungo, peso: piega, ritardo }); }
-  /** anello sdraiato nell'aria */
-  protected aureola(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, allarga = 1, spesso = 0.12, vy = 0, ritardo = 0, legata = false) { this.k.particelle.nasce({ x, y, z, vx: 0, vy, vz: 0, durata, colore: this.tinge(c), tipo: AUREOLA + (legata ? LEGATO : 0), grandezza: grande, peso: allarga, freno: spesso, giro: 1, ritardo }); }
-  /** disco di luce steso sul terreno. Sempre nel colore della Via: il rosso del regno a terra vuol dire pericolo */
-  protected disco(x: number, z: number, raggio: number, durata: number, c: THREE.Color, scura: THREE.Color, ritardo = 0) { const F = this.k.forme, g = F.grado; F.grado = 0; F.nasce('disco', { x, y: this.k.altezza(x, z), z, raggio, durata, colore: c, colore2: scura, ritardo }); F.grado = g; }
-  /** benedizione: un anello con la perla sopra la testa, la perla scende e scoppia sul petto. Poi lo spazio sopra la testa torna libero per il nome */
+  /** benedizione: la luce si raccoglie attorno al corpo e scoppia sul petto. Lo spazio sopra la testa resta libero per il nome */
   protected benedici(a: Autore, c: THREE.Color, scura: THREE.Color, scoppia: number, poi: () => void) {
-    const r = 0.85 + this.cresce * 0.15, { x, y, z } = a.pos, cima = y + 2.45, cade = 0.1; this.aureola(x, cima, z, 0.95 * r, scoppia + 0.12, c, 0.72, 0.13); this.aureola(x, cima, z, 0.62 * r, scoppia, DEL_GRADO, 0.72, 0.09, 0, 0.05);
-    for (const [col, k, tipo] of [[c, 0.62, BRACE], [c, 0.24, DISCO]] as const) { this.k.particelle.nasce({ x, y: cima, z, vx: 0, vy: 0, vz: 0, durata: scoppia - cade + 0.03, colore: col, tipo, grandezza: k * r, giro: 0 }); this.k.particelle.nasce({ x, y: cima, z, vx: 0, vy: -1.2 / cade, vz: 0, durata: cade * 1.3, colore: col, tipo, grandezza: k * r, giro: 0, ritardo: scoppia - cade }); }
+    const r = 0.85 + this.cresce * 0.15, passi = 5; // si raccoglie dai piedi al petto: sbuffi che girano stretti e salgono, aghi che entrano. Niente segni sopra la testa: lì sta il nome
+    for (let i = 0; i < passi; i++) this.k.tra((i / passi) * scoppia, () => { const { x, y, z } = a.pos; for (const l of [0, 3.1416]) { const b = i * 1.15 + l, dx = Math.sin(b), dz = Math.cos(b), giu = this.davanti(dx, dz); this.boato(x + dx * 0.7, y + 0.25 + i * 0.24, z + dz * 0.7, (giu ? 0.24 : 0.5) * r, 0.42, c, 0.35, giu ? 0 : 2, 0, [dz * 2.6 - dx * 0.8, 1.1, -dx * 2.6 - dz * 0.8]); } if (i % 2 === 0) { const p = a.petto(); this.raggiera(p.x, p.y, p.z, 7, (1.7 - i * 0.12) * r, 0.05, 0.28, [c], 0, 0.05, 1); } });
     this.k.tra(scoppia, () => { const p = a.petto(), g = this.k.grado(); const D = this.k.destra, dx = D.z * 0.5, dz = -D.x * 0.5; /* dietro il corpo: chi lancia si vede sempre */ this.palla(p.x + dx, p.y, p.z + dz, 1.7 * r, 0.32, c, 0, 0, [0, 0, 0], 1); this.boato(p.x + dx, p.y, p.z + dz, 1.9 * r, 1, c, 0.25, 2, 0, [0, 0.7, 0]); this.boato(p.x + dx, p.y + 0.4, p.z + dz, 1.6 * r, 0.95, scura, 1, 2, 0.14, [0, 0.9, 0]); this.raggiera(p.x + dx, p.y, p.z + dz, 14 + g * 2, 2.5 * r, 0.10 * r, 0.55, [c], 0, 0.06); this.basso(a, 8, c, 0.3); this.brilla(p.x, p.y, p.z, 10 + g * 3, c, 0.8); this.addossoVia(a, (e) => e.scatta(c, scura, 0.4, 0.8)); this.k.lampo(p.x, p.y + 0.4, p.z, c, 3, 0.35); if (a.mio) this.k.scuoti(0.12); poi(); });
   }
   // ---------------------------------------------------------------- le aure che restano
@@ -62,28 +53,19 @@ export class Arte {
   /** quante particelle: meno dove la qualità è bassa */ protected quanti(n: number) { return Math.max(1, Math.round(n * Math.min(1, 0.35 + this.k.particelle.massimo / 1400))); }
   /** una riga di luce. lunga = metri di coda; ferma: resta dov'è e si spegne da dietro */
   protected filo(x: number, y: number, z: number, vx: number, vy: number, vz: number, durata: number, c: THREE.Color, grande: number, lunga: number, ferma = false, ritardo = 0) { this.k.particelle.nasce({ x, y, z, vx, vy, vz, durata, colore: this.tinge(c), tipo: FILO, grandezza: grande, giro: ferma ? -lunga : lunga, ritardo }); }
-  /** scia piena: sotto larga col colore della Via, sopra il colore del grado */
-  protected fascio(x: number, y: number, z: number, vx: number, vy: number, vz: number, durata: number, c: THREE.Color, grande: number, lunga: number, ferma = false, ritardo = 0) { this.filo(x, y, z, vx, vy, vz, durata, c, grande, lunga, ferma, ritardo); this.filo(x, y, z, vx, vy, vz, durata, DEL_GRADO, grande * 0.5, lunga * 0.4, ferma, ritardo); /* il colore del grado sta solo verso la punta: la coda è della Via */ }
   /** luce addosso col colore della Via a ogni grado */
   protected addossoVia(a: Autore, fa: (e: NonNullable<Autore['energia']>) => void) { const e = a.energia; if (!e) return; const g = e.grado; if (g >= 4) e.grado = 0; fa(e); e.grado = g; }
   /** vero se lì, fra chi guarda e il corpo, una riga coprirebbe il Ninja */
   protected davanti(dx: number, dz: number) { const D = this.k.destra; return dz * D.x - dx * D.z > 0 && Math.abs(dx * D.x + dz * D.z) < 0.62; }
   /** un taglio curvo, girato verso chi guarda. giro = inclinazione sullo schermo. L'orlo di sotto è della Via, quello sopra del grado */
   protected taglio(x: number, y: number, z: number, grande: number, giro: number, durata: number, c: THREE.Color, ritardo = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: this.tinge(c), tipo: CURVA, grandezza: grande, giro, ritardo }); }
-  protected tagli(x: number, y: number, z: number, grande: number, giro: number, durata: number, c: THREE.Color, ritardo = 0, orlo = true) { const g = this.k.grado(); this.taglio(x, y, z, grande * 1.14, giro + 0.07, durata * 1.15, c, ritardo); this.taglio(x, y, z, grande, giro, durata, DEL_GRADO, ritardo); if (g >= 3 && orlo) this.taglio(x, y, z, grande * 1.24, giro + 0.14, durata * 0.95, ORLO, ritardo + 0.04); }
   /** quanto fumo fa la classe: 1 = pieno. Meno fumo dura anche meno, i piedi e i nemici si vedono */ protected denso = 1;
   protected fumo(x: number, y: number, z: number, quanti: number, largo: number, alto: number, c: THREE.Color, spinta = 0.7, grande = 1, ritardo = 0) { for (let i = this.quanti(quanti * this.denso); i > 0; i--) { const b = caso(0, 6.28), v = spinta * caso(0.3, 1); this.k.particelle.nasce({ x: x + Math.sin(b) * largo * Math.random(), y: y + caso(0.1, alto), z: z + Math.cos(b) * largo * Math.random(), vx: Math.sin(b) * v, vy: caso(0.1, 0.7), vz: Math.cos(b) * v, durata: caso(0.5, 1) * Math.sqrt(this.denso), colore: c, tipo: POLVERE, grandezza: caso(0.28, 0.6) * grande, freno: 2.6, ritardo }); } }
   /** faville attorno a un punto */
   protected brilla(x: number, y: number, z: number, quanti: number, c: THREE.Color, largo = 0.5, su = 1) { for (let i = this.quanti(quanti); i > 0; i--) { const b = caso(0, 6.28), v = caso(0.2, 1); this.k.particelle.nasce({ x: x + Math.sin(b) * largo * v, y: y + caso(-0.3, 0.4), z: z + Math.cos(b) * largo * v, vx: Math.sin(b) * v, vy: caso(0.2, 1.2) * su, vz: Math.cos(b) * v, durata: caso(0.35, 0.85), colore: this.tinge(i % 2 ? DEL_GRADO : c), tipo: BRACE, grandezza: caso(0.03, 0.065), freno: 1.4 }); } }
-  /** il colpo che arriva: lampo corto, schegge a raggiera, un pugno di fumo. forza 1 = un colpo solo e grosso */
-  protected scoppio(x: number, y: number, z: number, forza: number, c: THREE.Color, scura: THREE.Color, stella = true) {
-    const g = this.k.grado(), r = forza * this.cresce; if (stella) this.k.forme.nasce('stella', { x, y, z, raggio: 0.4 * r, raggioFinale: 1.15 * r, durata: 0.17, colore: DEL_GRADO, colore2: c });
-    const n = this.quanti(6 + g * 2); for (let i = 0; i < n; i++) { const b = (i / n) * 6.283 + caso(-0.2, 0.2), su = caso(-0.35, 0.9), v = caso(3.5, 6.5) * r; this.filo(x, y, z, Math.sin(b) * v, su * v, Math.cos(b) * v, caso(0.16, 0.3), i % 3 ? c : DEL_GRADO, 0.03 * r, 0.8 * r); }
-    this.fumo(x, y - 0.4, z, 5 * forza, 0.3, 0.8, scura, 1.3, r); this.k.lampo(x, y + 0.5, z, c, 3 * forza, 0.14);
-  }
   // ---------------------------------------------------------------- i pezzi (magia.ts): fuoco e fumo simulati, aghi, palle, gusci, tende
   /** scoppio di fuoco e fumo. dove: 0 davanti, 1 steso a terra, 2 dietro il corpo */
-  protected boato(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, fumo = 0.5, dove = 0, ritardo = 0, v: readonly [number, number, number] = [0, 0.3, 0]) { this.k.particelle.nasce({ x, y, z, vx: v[0], vy: dove === 1 ? 0 : v[1], vz: v[2], durata, colore: this.tinge(c), tipo: BOATO, grandezza: grande, peso: fumo, freno: dove + (dove === 1 ? 0 : Math.max(0, Math.min(0.99, (y - this.k.altezza(x, z)) / 10))), giro: caso(0, 6.28), ritardo }); }
+  protected boato(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, fumo = 0.5, dove = 0, ritardo = 0, v: readonly [number, number, number] = [0, 0.3, 0]) { this.k.particelle.nasce({ x, y, z, vx: v[0], vy: dove === 1 ? 0 : v[1], vz: v[2], durata, colore: this.tinge(c), tipo: BOATO, grandezza: grande, peso: POLVERI.has(c) ? 2 : fumo, freno: dove + (dove === 1 ? 0 : Math.max(0, Math.min(0.99, (y - this.k.altezza(x, z)) / 10))), giro: caso(0, 6.28), ritardo }); }
   /** fuoco che sale dal punto. parte: da che punto della vita comincia (0 = nasce, 1 = già alto) */
   protected vampa(x: number, y: number, z: number, alta: number, durata: number, c: THREE.Color, fumo = 0.3, parte = 0.4, ritardo = 0, vy = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy, vz: 0, durata, colore: this.tinge(c), tipo: PENNACCHIO, grandezza: alta, peso: fumo, freno: parte, giro: caso(1.3, 2) * (Math.random() < 0.5 ? -1 : 1), ritardo }); }
   protected ago(x: number, y: number, z: number, dx: number, dy: number, dz: number, lungo: number, grosso: number, durata: number, c: THREE.Color, nero = 0, ritardo = 0, entra = 0) { this.k.particelle.nasce({ x, y, z, vx: dx, vy: dy, vz: dz, durata, colore: this.tinge(c), tipo: AGO, grandezza: grosso, giro: lungo, peso: entra, freno: nero, ritardo }); }
