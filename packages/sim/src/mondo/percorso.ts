@@ -62,10 +62,10 @@ export function creaPercorsi(mappa: MappaSim) {
   }
 
   /** come `piana`, ma svelta: su un pendio liscio si guarda ogni 25 cm; dove la salita cambia di colpo (può esserci un gradino) si riguarda passo per passo */
-  function pianaSvelta(da: Vec2, a: Vec2): boolean {
-    const dx = a.x - da.x, dz = a.z - da.z, l = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(l / QUARTO)), k = l / n; let h = mappa.altezza(da.x, da.z), prima = NaN;
+  function pianaSvelta(da: Vec2, a: Vec2, h0?: number, h1?: number): boolean {
+    const dx = a.x - da.x, dz = a.z - da.z, l = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(l / QUARTO)), k = l / n; let h = h0 ?? mappa.altezza(da.x, da.z), prima = NaN;
     for (let i = 1; i <= n; i++) {
-      const q = mappa.altezza(da.x + (dx * i) / n, da.z + (dz * i) / n), su = q - h; if (su / k > DOLCE) return false;
+      const q = i === n && h1 !== undefined ? h1 : mappa.altezza(da.x + (dx * i) / n, da.z + (dz * i) / n), su = q - h; if (su / k > DOLCE) return false;
       if (Math.abs(su - prima) > BRUSCO && !piana({ x: da.x + (dx * (i - 2)) / n, z: da.z + (dz * (i - 2)) / n }, { x: da.x + (dx * i) / n, z: da.z + (dz * i) / n })) return false; h = q; prima = su;
     }
     return true;
@@ -141,7 +141,7 @@ export function creaPercorsi(mappa: MappaSim) {
     const G = g, S = gradini, px = (i: number) => (i % N) + 0.5 - meta, pz = (i: number) => Math.floor(i / N) + 0.5 - meta, punto = (i: number): Vec2 => ({ x: px(i), z: pz(i) });
     const ok = (i: number) => { if (!C[i]) C[i] = libero(px(i), pz(i), taglia + ARIA) ? 1 : 2; return C[i] === 1; }, quota = (i: number) => alto[i] || (alto[i] = mappa.altezza(px(i), pz(i)) || 1e-6);
     /** si sale da i a j? d = la direzione da i a j. Due bit per direzione, otto direzioni: due byte per cella */
-    const sale = (i: number, j: number, d: number) => { const k = i * 2 + (d >> 2), b = (d & 3) * 2, v = (S[k]! >> b) & 3; if (v) return v === 1; const su = quota(j) - quota(i), si = su / (d > 3 ? OBLIQUO : 1) <= DOLCE && (su <= GRADINO || pianaSvelta(punto(i), punto(j))); S[k]! |= (si ? 1 : 2) << b; return si; };
+    const sale = (i: number, j: number, d: number) => { const k = i * 2 + (d >> 2), b = (d & 3) * 2, v = (S[k]! >> b) & 3; if (v) return v === 1; const su = quota(j) - quota(i), si = su / (d > 3 ? OBLIQUO : 1) <= DOLCE && (su <= GRADINO || pianaSvelta(punto(i), punto(j), quota(i), quota(j))); S[k]! |= (si ? 1 : 2) << b; return si; };
     const cella = (p: Vec2) => { const cx = Math.floor(p.x + meta), cz = Math.floor(p.z + meta); let meglio = -1, dm = Infinity; for (let r = 0; r <= 3 && meglio < 0; r++) for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k++) { const x = cx + k, z = cz + j; if (Math.max(Math.abs(j), Math.abs(k)) !== r || x < 0 || z < 0 || x >= N || z >= N) continue; const i = z * N + x, d = (px(i) - p.x) ** 2 + (pz(i) - p.z) ** 2; if (d < dm && ok(i)) { dm = d; meglio = i; } } return meglio; };
     /** le due macchie: 0 parte da dove si è, 1 dall'arrivo. visto = 4·giro + 2·macchia, +1 se la cella è chiusa */
     const mucchi: { f: number; n: number; i: number }[][] = [[], []], capi = esito ? [-1, -1] : [cella(da), cella(a)]; let mio = 0, entrati = 0, costo = 0, vicino = capi[0]!, dv = Infinity, limite = tetto, giunta: [number, number] | null = null, celle: Vec2[] | null = null, tese: Vec2[] = [], qui: Vec2 = da, k0 = 0;

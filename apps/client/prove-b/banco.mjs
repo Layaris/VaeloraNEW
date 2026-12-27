@@ -15,7 +15,7 @@ export async function banco(sigla, porta, f, { domanda = '', formati = FORMATI, 
       const passo = (n = 1) => p.evaluate((n) => { for (let i = 0; i < n; i++) window.PASSO(0.05); }, n);
       const a = {
         p, nome, dita, va, passo, dritto: h > w, en: nome.startsWith('inglese'),
-        /** i comandi mandati dall'ultima volta */ detti: (t) => p.evaluate((t) => JSON.parse(JSON.stringify(window.DETTI.splice(0))).filter((k) => !t || k.t === t || k.a === t), t),
+        /** i comandi mandati dall'ultima volta. Una strada lunga si cerca in qualche fotogramma: per 'vai' si aspetta che l'eroe parta */ detti: async (t) => { if (t === 'vai') for (let i = 0; i < 40 && !(await p.evaluate(() => window.DETTI.some((k) => k.a === 'vai'))); i++) await passo(); return p.evaluate((t) => JSON.parse(JSON.stringify(window.DETTI.splice(0))).filter((k) => !t || k.t === t || k.a === t), t); },
         clic: async (q) => { await (dita ? q.tap() : q.click()); await passo(); }, evento: async (e) => { await p.evaluate((e) => window.UI.evento(e), e); await passo(); },
         apri: async (id, dati) => { await p.evaluate(([id, d]) => window.UI.apri(id, d), [id, dati]); await passo(); }, stato: (s) => a.evento({ t: 'stato', stato: s }),
         scatta: async (n) => { if (!dita) await p.mouse.move(5, 300); await p.evaluate(() => window.PASSO(0)); await p.waitForTimeout(250); if (foto) await p.screenshot({ path: `${foto}/${sigla}-${nome.replaceAll(' ', '-')}-${n}.png` }); },
