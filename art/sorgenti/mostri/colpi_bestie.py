@@ -68,8 +68,8 @@ def testata_cinghiale(m, F0, k):
         (.500, dict(pos=R(-.022, -.020, .130), rot=(-4, -5, -3), lombi=(-1, -2, 0), dorso=(-4, -3, -1), torace=(-8, -6, -4), collo1=(-6, -10, -5), collo2=(-9, -10, -7), testa=(-13, -8, 27), grugno=(-9, 0, 0), codab=38, coda=(12, -8))),
         (.610, dict(pos=R(-.012, -.062, .105), rot=(2, -2, -1), lombi=(4, 0, 0), dorso=(1, 0, 0), torace=(2, -2, 0), collo1=(8, -5, 0), collo2=(4, -4, 0), testa=(0, -3, 8), bocca=.06, occhi=.1, grugno=(4, 0, 0), su_s=.026 * k, su_d=.026 * k, sc_s=-2, sc_d=-2, codab=18)),
         (.740, dict(pos=R(0, -.040, .055), rot=(1, 0, 0), lombi=(1, 0, 0), dorso=(0, 0, 0), torace=(0, 0, 0), collo1=(9, 0, 0), collo2=(6, 0, 0), testa=(-1, 0, 1), grugno=(0, 0, 0), su_s=.006 * k, su_d=.006 * k, orecchie=(-20, 6), cresta=.7, codab=8, coda=(5, 0)))],
-        dict(Ad=[(.115, .245, O('Ad', .235), dict(alt=.075 * k, m=-6)), (.660, .765, O('Ad'), dict(alt=.05 * k))], As=[(.225, .345, O('As', .175), dict(alt=.075 * k, m=-6)), (.745, .835, O('As'), dict(alt=.045 * k))],
-             Ps=[(.255, .350, O('Ps', .150), dict(alt=.05 * k)), (.590, .690, O('Ps'), dict(alt=.045 * k))], Pd=[(.300, .390, O('Pd', .120), dict(alt=.05 * k)), (.700, .795, O('Pd'), dict(alt=.045 * k))]), SUBITO, gamba=.67 * k)
+        dict(Ad=[(.115, .245, O('Ad', .235), dict(alt=.075 * k, m=-6)), (.600, .725, O('Ad'), dict(alt=.05 * k))], As=[(.225, .345, O('As', .175), dict(alt=.075 * k, m=-6)), (.700, .830, O('As'), dict(alt=.040 * k))],
+             Ps=[(.255, .350, O('Ps', .150), dict(alt=.05 * k)), (.550, .660, O('Ps'), dict(alt=.045 * k))], Pd=[(.300, .390, O('Pd', .120), dict(alt=.05 * k)), (.645, .765, O('Pd'), dict(alt=.045 * k))]), SUBITO, gamba=.67 * k)
 
 def carica_cinghiale(m, F0, k):
     """Carica: raspa due volte con lo zoccolo destro guardando fisso, si raccoglie sulle anche e a 0,80 parte. Da li' lo muove il server: qui galoppa sul posto, testa bassa e coda dritta, e alla fine punta i piedi e da' uno strappo in su. Quanto dura la corsa lo decide il gioco, che allunga o stringe solo questa parte."""
@@ -83,14 +83,14 @@ def carica_cinghiale(m, F0, k):
         (.70, dict(pos=R(.004, -.085, -.125), rot=(-4, 0, 0), lombi=(9, 0, 0), dorso=(4, 0, 0), torace=(3, 0, 0), collo1=(20, 0, 0), collo2=(12, 0, 0), testa=(10, 0, 0), grugno=(0, 0, 0), sc_s=7, sc_d=7, su_s=.020 * k, su_d=.020 * k, codab=40)),
         (.80, dict(pos=R(0, -.050, .010), rot=(-6, 0, 0), lombi=(-2, 0, 0), dorso=(-2, 0, 0), torace=(1, 0, 0), sc_s=-8, sc_d=-8, su_s=0, su_d=0, codab=52, coda=(12, 0)))], anticipo=SUBITO, gamba=.67 * k)
     def fermo_e_raspa(t): q = prima(t); q['Ad'] = raspa(t); q['sc_d'] = q.get('sc_d', 0.) - float(np.clip((raspa(t)[2] / k - z) * 40, -8, 8)) * float(t < .66); return q
-    import azioni_bestie as A; g0 = A.galoppo(F0, k, giro, 8.2, duty=.205, fasi=dict(Pd=0, Ps=.09, Ad=.45, As=.56), schiena=(15, 12), bacino=(19, 11), base=(.03, -.045), alza=(.13, .11), y0=-.066, salto=.045, sotto=.10, oltre=.07, collo=(20, 11), testa=4, pompa=7, codab=52, coda=(10, 0), orecchie=(-38, 8), bocca=.12, labbro=10, naso=.6, ciglio=1.2, occhi=.08, cresta=1.)
-    corre = lambda t: {**F0, **g0((t - via + .02) % giro)}
+    import azioni_bestie as A; g0 = A.galoppo(F0, k, giro, m.AVANZA['attacca2'][2], duty=.165, fasi=dict(Pd=0, Ps=.09, Ad=.45, As=.56), schiena=(15, 12), bacino=(19, 11), base=(.03, -.045), alza=(.13, .11), y0=-.066, salto=.045, sotto=.10, oltre=.07, collo=(20, 11), testa=4, pompa=7, codab=52, coda=(10, 0), orecchie=(-38, 8), bocca=.12, labbro=10, naso=.6, ciglio=1.2, occhi=.08, cresta=1.)
+    corre = lambda t: {**F0, **g0((t - .79 + .20 * giro) % giro)}
     fine = {**F0, 'pos': F0['pos'] + R(0, -.040, -.030) if isinstance(F0['pos'], np.ndarray) else np.array(F0['pos'], float) + R(0, -.040, -.030)}
     dopo = gesto({**F0, 'As': (F0['As'][0], 0, F0['As'][2] + .10 * k, 0, 0), 'Ad': (F0['Ad'][0], 0, F0['Ad'][2] + .10 * k, 0, 0)}, T, [
         (1.34, dict(pos=R(0, -.080, -.050), rot=(3, 0, 0), lombi=(9, 0, 0), dorso=(3, 0, 0), torace=(2, 0, 0), collo1=(20, 0, 0), collo2=(12, 0, 0), testa=(8, 0, -6), **IRA, cresta=1., codab=36, coda=(10, 0), su_s=.03 * k, su_d=.03 * k)),
         (1.43, dict(pos=R(0, -.040, -.020), rot=(-7, 0, 2), lombi=(3, 0, 0), dorso=(0, 0, 0), torace=(-4, 2, 2), collo1=(-3, 4, 2), collo2=(-6, 4, 3), testa=(-9, 4, 16), grugno=(-8, 0, 0), bocca=.10, su_s=0, su_d=0)),
         (1.50, dict(pos=R(0, -.045, -.020), rot=(-1, 0, 1), lombi=(2, 0, 0), torace=(0, 1, 0), collo1=(6, 1, 0), collo2=(3, 1, 0), testa=(-3, 1, 6), grugno=(0, 0, 0), bocca=.06, codab=22))], anticipo={n: 0. for n in B.ANTICIPO}, fine={**F0, 'codab': 22, 'cresta': .9}, gamba=.67 * k)
-    return T, misto(misto(fermo_e_raspa, corre, .755, .87), dopo, 1.30, 1.41)
+    return T, misto(misto(fermo_e_raspa, corre, .785, .865), dopo, 1.30, 1.41)
 
 def morso_orso(m, F0, k):
     """Secondo colpo: si abbassa sulle anche, allunga il collo con un passo pesante e chiude le fauci a 0,42; tiene e strattona due volte, poi torna indietro. Le spalle rotolano, la testa arriva per ultima."""
@@ -174,8 +174,8 @@ def tuffetto_volpe(m, F0, k):
     R, O = attrezzi(F0, k); T = .90; I = lambda z, y, a, b: (.014 * k, y * k, z * k, a, b); z = F0['As'][2] / k
     return T, gesto(F0, T, [
         (.080, dict(pos=R(0, -.055, -.040), collo1=(6, 0, 0), testa=(-4, 0, 6), orecchie=(10, -8), ciglio=.6, codab=-6)),
-        (.165, dict(pos=R(0, -.125, -.110), rot=(-8, 0, 0), lombi=(11, 0, 0), dorso=(6, 0, 0), collo1=(14, 0, 0), collo2=(4, 0, 0), testa=(-6, 0, -4), sc_s=8, sc_d=8, codab=6, coda=(8, 0), bocca=.15)),
-        (.265, dict(pos=R(0, .030, .060), rot=(-27, 0, 0), lombi=(-5, 0, 0), dorso=(-5, 0, 0), collo1=(26, 0, 0), collo2=(16, 0, 0), testa=(-6, 0, 0), sc_s=-20, sc_d=-18, codab=26, coda=(6, 0), bocca=.60, **{**RINGHIO, 'orecchie': (-30, 8)})),
+        (.150, dict(pos=R(0, -.125, -.110), rot=(-8, 0, 0), lombi=(11, 0, 0), dorso=(6, 0, 0), collo1=(14, 0, 0), collo2=(4, 0, 0), testa=(-6, 0, -4), sc_s=8, sc_d=8, codab=6, coda=(8, 0), bocca=.15)),
+        (.265, dict(pos=R(0, .025, .060), rot=(-21, 0, 0), lombi=(-5, 0, 0), dorso=(-5, 0, 0), collo1=(26, 0, 0), collo2=(16, 0, 0), testa=(-6, 0, 0), sc_s=-20, sc_d=-18, codab=26, coda=(6, 0), bocca=.60, **{**RINGHIO, 'orecchie': (-30, 8)})),
         (.350, dict(pos=R(0, .020, .190), rot=(-4, 0, 0), lombi=(3, 0, 0), dorso=(4, 0, 0), torace=(4, 0, 0), collo1=(34, 0, 0), collo2=(24, 0, 0), testa=(-30, 0, 4), bocca=1.25, sc_s=-14, sc_d=-12, orecchie=(-58, 16))),
         (.410, dict(pos=R(0, -.070, .235), rot=(11, 0, 0), lombi=(5, 0, 0), dorso=(4, 0, 0), torace=(3, 0, 0), collo1=(40, 0, 0), collo2=(25, 0, 0), testa=(-30, 0, 9), bocca=1.10, sc_s=-4, sc_d=-2, su_s=.022 * k, su_d=.022 * k, codab=20)),
         (.445, dict(bocca=.10, labbro=24, occhi=.5)),
