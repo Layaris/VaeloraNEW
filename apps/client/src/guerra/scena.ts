@@ -68,7 +68,7 @@ const posa = (x: number, y: number, z: number, giro = 0, s = 1, sy = s) => new T
 
 const PEZZI_TORRI = ['torre_alba', 'torre_vespro', 'torre_guado', 'muro_a', 'muro_b', 'macerie', 'padiglione_falchi', 'padiglione_orsi', 'pilone', 'braciere_campo', 'cavallo_frisia', 'lance', 'scudi', 'frecce', 'carro_rotto', 'canne'];
 /** i pezzi che hanno anche la forma leggera, nome_l1 (art/sorgenti/edifici/leggeri.mjs): in bassa tutti, in media solo questi secondi, le torri e i padiglioni restano interi */
-const LEGGERI = ['torre_alba', 'torre_vespro', 'torre_guado', 'padiglione_falchi', 'padiglione_orsi', 'braciere_campo', 'muro_a', 'muro_b', 'macerie', 'pilone', 'carro_rotto', 'cavallo_frisia', 'canne'], INTERI_IN_MEDIA = 6;
+const LEGGERI = ['torre_alba', 'torre_vespro', 'torre_guado', 'padiglione_falchi', 'padiglione_orsi', 'braciere_campo', 'muro_a', 'muro_b', 'macerie', 'pilone', 'carro_rotto', 'cavallo_frisia', 'canne', 'frecce'], INTERI_IN_MEDIA = 6;
 /** le tre torri, nell'ordine di TORRI. lato: dal centro al muro dove pende il drappo; alta: fin dove la camera la sente; asta: da dove esce il palo dello stendardo e quanto è lungo (la tela sta tutta sopra il tetto e sopra il fuoco); fuochi: [x, y, z, misura] nel verso della torre */
 const VESTI = [
   { pezzo: 'torre_alba', giro: 0, lato: 1.72, alta: 11.8, asta: [-0.95, 10.4, -0.95, 8.4], fuochi: [[0, 8.1, 0, 1.1]] },
