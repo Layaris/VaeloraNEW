@@ -1,8 +1,10 @@
 // Accesso (docs/01.1, 21.11): ospite, codice via e-mail, codice di recupero, dispositivi. Nessuna password. Ogni risposta è JSON.
 // Il gettone viaggia nell'intestazione Authorization, mai nell'indirizzo; il server ne conserva solo l'impronta.
 import { DATI } from '@vaelora/shared';
+import { nomeNo } from '@vaelora/shared/src/parole.ts';
+import { chiavePersonaggio } from '@vaelora/sim/src/codifica/index.ts';
 import { DOVE, type Ambiente } from './ambiente.ts';
-import type { Conto, Dispositivo } from './conto.ts';
+import { chiaveNome, type Conto, type Dispositivo } from './conto.ts';
 import { impronta, improntaCon, leggiGettone, nuovoConto, nuovoRecupero, pulisciRecupero } from './impronte.ts';
 import type { Freno, Posta, Scopo } from './indice.ts';
 
@@ -24,6 +26,9 @@ export const pulisciEmail = (v: unknown): string => { const e = typeof v === 'st
 export const maschera = (e: string) => { const [n = '', d = ''] = e.split('@'), p = d.lastIndexOf('.'); return `${n[0]}•••@${d[0]}•••${d.slice(p)}`; };
 const testo = (v: unknown, max: number, forma: RegExp) => { if (typeof v !== 'string' || v.length > max || !forma.test(v)) throw new Rifiuto('richiesta'); return v; };
 const dispositivo = (v: unknown): Dispositivo => { const d = (v ?? {}) as Record<string, unknown>; return { id: testo(d.id, 64, /^[\w-]{16,64}$/), nome: testo(d.nome, 60, /^[\p{L}\p{N} .,()'/-]{1,60}$/u) }; };
+
+/** Il personaggio che sta per nascere: nome e classe. Le stesse regole di quando entra nel mondo (codifica/comandi.ts), lette prima: chi sbaglia lo sa mentre scrive il nome, non dopo aver caricato il mondo */
+const nascente = (c: Record<string, unknown>) => { if (typeof c.nome !== 'string' || c.nome !== c.nome.trim() || !/^\p{L}[\p{L}\p{N} '-]{1,15}$/u.test(c.nome)) throw new Rifiuto('nome'); if (!DATI.classi.classi.some((x) => x.id === c.classe)) throw new Rifiuto('richiesta'); const no = nomeNo(c.nome); if (no) throw new Rifiuto(no); return { nome: c.nome, classe: c.classe as string }; };
 
 /** Le e-mail vere hanno bisogno di un servizio che oggi non c'è: in locale il codice si scrive nel registro del server e torna nella risposta, così la schermata lo può mostrare come "invio di prova". */
 /** La lettera dice sempre a che cosa serve il codice: chi non l'ha chiesto se ne accorge. Il server non sa in che lingua gioca: tutte e due. */
@@ -59,8 +64,13 @@ export async function accesso(r: Request, env: AmbienteAccesso, che: string): Pr
       const codice = nuovoRecupero(), i = await impronta('recupero:' + pulisciRecupero(codice)); if (!(await env.INDICE.getByName('recupero/' + i, DOVE).prendi(id))) throw new Rifiuto('riprova', 503);
       const f = await contoDi(env, id).nuovoRecupero(segno, i); if (f.vecchio) await env.INDICE.getByName('recupero/' + f.vecchio, DOVE).lascia(id); return codice;
     };
+    /** il nome è suo da adesso, con la stessa scritta che userà il conto quando il personaggio entra (conto.ts, vietato) */
+    const tieniNome = async (id: string, p: { nome: string; classe: string }) => { if (!(await env.INDICE.getByName(chiaveNome(p.nome), DOVE).prendi(`${id}/${chiavePersonaggio(p)}`))) throw new Rifiuto('nome_preso', 409); };
     switch (che) {
-      case 'ospite': { const d = dispositivo(c.dispositivo); await frena('ospite'); return rispondi(r, env, await apri(nuovoConto(), d, null)); }
+      case 'ospite': {                                                                                  // con `nome` e `classe` il conto nasce solo se il nome è libero: chi guarda e basta non scrive niente
+        const d = dispositivo(c.dispositivo), p = c.nome === undefined ? null : nascente(c); await frena('ospite'); const id = nuovoConto(); if (p) await tieniNome(id, p); return rispondi(r, env, await apri(id, d, null));
+      }
+      case 'nome': { const p = nascente(c); await frena('ospite'); const m = await mio(); await tieniNome(m.id, p); return rispondi(r, env, { ok: true }); }
       case 'codice': {                                                                                  // la risposta è la stessa per un indirizzo nuovo e per uno conosciuto: non si scopre chi gioca
         const scopo = (c.scopo ?? 'entrare') as Scopo; if (!Object.hasOwn(SERVE, scopo)) throw new Rifiuto('richiesta'); if (scopo === 'cancellare' && !DATI.regole.cancellazione.approvato) throw new Rifiuto('niente_qui', 404);
         const email = pulisciEmail(c.email); await frena('codice'); const p = await (await posta(email)).chiedi(scopo, scopo === 'cancellare' ? (await mio()).id : undefined); if ('diversa' in p) throw new Rifiuto('email_diversa'); if ('tra' in p) throw new Rifiuto('aspetta', 429, { tra: Math.ceil(p.tra / 1000) });

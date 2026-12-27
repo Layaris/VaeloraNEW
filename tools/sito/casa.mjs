@@ -52,7 +52,7 @@ export function casa(lingua, im) {
  <script type="application/json" class="dati-gradi">${JSON.stringify(gradi.map((g, i) => [i ? riempi(S.forgia.volte, { n: num(Math.round(g.riesce * 100)) }) : S.forgia.inizio, i ? `+${num(Math.round((g.forza - 1) * 100))}%` : '–']))}</script></div>
  <a class="filo" href="${V.fabbro}">${pezzo('forgia.tutto')}</a></div>
 </section>
-<section class="patti"><h2>${pezzo('patti.titolo')}</h2><ul>${S.patti.elenco.map((p) => `<li>${h(p)}</li>`).join('')}</ul></section>
+<section class="patti"><h2>${pezzo('patti.titolo')}</h2><ul>${Object.values(S.patti.elenco).map((p) => `<li>${h(p)}</li>`).join('')}</ul></section>
 <section class="fine">${figura(im, 'palco', { dritta: 'palco-dritto', alt: '' })}<div><h2>${pezzo('fine.titolo')}</h2><p>${pezzo('fine.testo')}</p><div class="gesti"><button class="gioca" data-gioca>${pezzo('gioca')}</button><a class="filo" href="${V.stato}">${pezzo('fine.stato')}</a></div></div></section>
 </main>
 <footer class="piede"><p>${pezzo('piede.fatto')}</p><nav><a href="${V.guida}">${pezzo('guida')}</a><a href="${V.crediti}">${pezzo('piede.crediti')}</a><a href="${altra.casa}" lang="${lingua === 'it' ? 'en' : 'it'}" data-lingua="${lingua === 'it' ? 'en' : 'it'}">${pezzo('lingua')}</a></nav></footer>

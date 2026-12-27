@@ -1,0 +1,55 @@
+{
+ "casa": {
+  "w": 2560,
+  "h": 1440,
+  "file": [
+   {
+    "via": "/sito/casa-1280.a02bccb7.avif",
+    "w": 1280
+   },
+   {
+    "via": "/sito/casa-1920.d2e586d1.avif",
+    "w": 1920
+   },
+   {
+    "via": "/sito/casa-2560.83bb42fd.avif",
+    "w": 2560
+   }
+  ],
+  "riserva": "/sito/casa-1920.7e9d3fbc.webp"
+ },
+ "casa-dritta": {
+  "w": 1080,
+  "h": 2160,
+  "file": [
+   {
+    "via": "/sito/casa-dritta-720.2cdd21bd.avif",
+    "w": 720
+   },
+   {
+    "via": "/sito/casa-dritta-1080.727d93ca.avif",
+    "w": 1080
+   }
+  ],
+  "riserva": "/sito/casa-dritta-1080.bbdf5847.webp"
+ },
+ "valle-giorno": {
+  "w": 2560,
+  "h": 1440,
+  "file": [
+   {
+    "via": "/sito/valle-giorno-960.fc9d5e19.avif",
+    "w": 960
+   },
+   {
+    "via": "/sito/valle-giorno-1920.179f7ac8.avif",
+    "w": 1920
+   },
+   {
+    "via": "/sito/valle-giorno-2560.da45c6a0.avif",
+    "w": 2560
+   }
+  ],
+  "riserva": "/sito/valle-giorno-1920.81c48d37.webp"
+ }
+}
