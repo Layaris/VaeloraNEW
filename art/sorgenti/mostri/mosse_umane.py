@@ -153,15 +153,21 @@ def corpo(d, chi, z=''):
     c = Corpo(d, 'fermo' + z); base(c, **ARMI[chi].get('presa', {})); R = {}
     for m, (dura, colpo, tappe) in MOSSE_UMANE[chi].items():
         T, D, pos, nota = cuoci(c, tappe, dura, ARMI[chi]['arma']); R[m + z] = dict(scrivi(c, T, D, pos), **({'colpo': colpo} if colpo else {})); print(f'  {chi} {m}{z}: {dura:.2f} s, colpo a {colpo}, gambe tese {nota["gambe"]}, mano dal manico {nota["manico"]} cm')
-    for m, (e, u) in LEGATE.items():
+    for m, (e, u) in LEGATE.items():      # tiro: a .97 s la corda scatta, e il gioco fa partire la freccia in quell'istante
         if m + z not in d['clip']: continue
-        R[m + z] = scrivi(c, *raccorda(c, m + z, e, u)); k = next((x for x in d['clip'][m + z] if d['nodi'][x['nodo']]['nome'] == 'corda' and x['via'] == 'translation'), None)
-        if k: T = np.array(R[m + z]['t']); v = np.array(k['v'], float); R[m + z]['corda'] = [round(float(x), 5) for x in np.stack([np.interp(T, k['t'], v[:, i]) for i in range(3)], 1).ravel()]
+        R[m + z] = scrivi(c, *raccorda(c, m + z, e, u)); k =  next((x for x in d['clip'][m + z] if d['nodi'][x['nodo']]['nome'] == 'corda' and x['via'] == 'translation'), None)
+        if k: R[m + z]['colpo'] = .97; T = np.array(R[m + z]['t']); v = np.array(k['v'], float); R[m + z]['corda'] = [round(float(x), 5) for x in np.stack([np.interp(T, k['t'], v[:, i]) for i in range(3)], 1).ravel()]
     for m, k in (('cammina', 'velocitaPasso'), ('corre', 'velocitaCorsa')): T, D, pos, v, nota = passi(c, m + z); R[m + z] = dict(scrivi(c, T, D, pos), velocita=[k, round(v, 2)]); print(f'  {chi} {m}{z}: {v:.2f} m/s, piedi spostati al massimo {nota} cm')
     return c, R
 if __name__ == '__main__':
     from mosse_umane_tappe import MOSSE_UMANE
     cart = sys.argv[1]
+    if sys.argv[2] == 'ossa':      # scheletro e Re: le mosse sono gia' le loro; qui solo la corsa che non scivola e l'inizio del tiro. Le altre ossa (mascella, stracci) restano com'erano
+        for nome in sys.argv[3:]:
+            c = Corpo(leggi(f'{cart}/{nome}.json')); R = {}; T, D, pos, v, nota = passi(c, 'corre'); R['corre'] = dict(scrivi(c, T, D, pos), velocita=['velocitaCorsa', round(v, 2)]); print(nome, 'corre', v, nota)
+            if 'tiro' in c.d['clip']: R['tiro'] = scrivi(c, *raccorda(c, 'tiro', .26, 0))
+            json.dump(dict(ossa=c.ossa, mosse=R, parziale=1), open(f'{cart}/{nome}_umane.json', 'w'))
+        sys.exit()
     for nome in sys.argv[2:]:
         d = leggi(f'{cart}/{nome}.json'); R = {}; O = None
         for z in ('', '~b'):

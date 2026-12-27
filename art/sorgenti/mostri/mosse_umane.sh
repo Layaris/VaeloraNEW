@@ -9,6 +9,8 @@ for n in $C; do
   node mosse_umane.mjs $L/umane/${n}_umane.json $da/$n.glb $L/umane/$n.glb; cp $L/umane/$n.glb $P/$n.glb
   if [ $da = $L/intero ]; then cp $L/intero/${n}_l1.glb $L/intero/${n}_l2.glb $P/; fi
 done
+# cappucci e mantelline da vicino: collo morbido, piega sull'orecchio distesa, bordi curvi
+for n in $C; do case $n in predone|gobbo) for l in 0 1 2; do c=$([ $l = 0 ] || echo _l$l); node cappuccio.mjs leggi $P/$n$c.glb $L/umane/cap.json; python3 cappuccio.py $L/umane/cap.json $L/umane/cap2.json $l; node cappuccio.mjs scrivi $P/$n$c.glb $L/umane/cap2.json $P/$n$c.glb; done;; esac; done
 # i pezzi che pendono (mantello di Ramiro, corde, reti, fiamme) si ricalcolano sulle mosse nuove
 node varianti.mjs estrai $L $C; python3 varianti.py $L $C > $L/umane/pezzi.log; node varianti.mjs unisci $L $C | cut -c1-60
 for n in $due; do mkdir -p $L/intero_nuovo; cp $P/$n.glb $P/${n}_l1.glb $P/${n}_l2.glb $L/intero_nuovo/; done
