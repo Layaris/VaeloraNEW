@@ -348,3 +348,6 @@ Formato da usare:
 - 2026-12-27. [CO] La spada della Via della Luce risultava "azzurra" nelle prove e viola nel gioco: la prova dava sempre un grado, un eroe giovane non ne ha → **una cosa è fatta solo quando si vede nel gioco vero, con un personaggio di livello basso.** Nello stesso modo è uscito che chi gioca non vedeva partire le proprie schegge.
 - 2026-12-27. [EF] Un anello con una perla sopra la testa sembrava un occhio → **niente segni sopra la testa: lì sta il nome.**
 - 2026-12-27. [EF] Il leone di luce della Carica, un modello a ciocche, tagliava il fuoco e si leggeva come uno scarabocchio → **il leone lo fa il fuoco: una scia piena che parte dal petto e uno schianto grande.**
+- 2026-12-27. [EF] Il segnale di pericolo spariva e non succedeva niente → **dopo un avviso si deve vedere il colpo, nella stessa forma dell'avviso.** La terra fa polvere e zolle, senza raggi di luce: quelli solo alle magie.
+- 2026-12-27. [EF] Sbuffi piccoli e staccati lungo un tiro sembravano popcorn → **una scia di fuoco si fa con sbuffi che si toccano: circa due per metro, larghi mezzo metro, vita sotto mezzo secondo.**
+- 2026-12-27. [EF] La scia dei pugnali, piena e larga, sembrava un pezzo di vetro; gli anelli della campana e dell'aria a terra sembravano disegnati → **scie sottili di fili, mai superfici piene; niente anelli.**
