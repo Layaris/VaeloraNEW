@@ -60,7 +60,7 @@ I conti misurati sono in `docs/31-cloudflare.md`.
 - Pubblicazione: aspetta Daniele.
 
 ## 40.8 A che punto siamo (27/12/2026)
-**Fatto e provato** sulla versione costruita con il server in locale: pagina principale in italiano e inglese; giocatore nuovo fino al mondo; ritorno con "Continua"; cambio di personaggio al fuoco; accesso con e-mail di prova e secondo personaggio; nome già preso; server spento; tasto Indietro; tutto con la sola tastiera; movimento ridotto; vecchi indirizzi con parametri. Guida: 24 capitoli in due lingue, 12 prove sui numeri e sui collegamenti.
+**Fatto e provato** sulla versione costruita con il server in locale: pagina principale in italiano e inglese; giocatore nuovo fino al mondo; ritorno con "Continua"; cambio di personaggio al fuoco; accesso con e-mail di prova e secondo personaggio; nome già preso; server spento; tasto Indietro; tutto con la sola tastiera; movimento ridotto; vecchi indirizzi con parametri. Guida: 24 capitoli in due lingue, 12 prove sui numeri e sui collegamenti. Passano anche le prove della parte B sull'accesso (100 su 100) e sul fuoco (72 su 72).
 
 **Non provato**: iPhone vero e Safari, fluidità su una scheda video vera, Cloudflare vero, lettore schermo vero.
 
