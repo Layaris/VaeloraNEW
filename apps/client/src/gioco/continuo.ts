@@ -28,7 +28,7 @@ export const ripartenza = (u: { t: number; x: number; z: number }, r: { x: numbe
 /** Le ultime posizioni di uno che si muove, e dove sta in un istante qualunque: posizione, velocità e verso continui. */
 export class Traccia {
   readonly foto: Foto[] = []; /** ogni quanto arrivano le sue righe quando si muove */ private cadenza = PASSO_FOTO; private indietro = 0; x = 0; z = 0; dir = 0; v = 0; fa: string | undefined;
-  get vuota() { return !this.foto.length; } /** dove il server dice che è adesso: più avanti di quello che si vede */ get adesso(): { x: number; z: number } | undefined { return this.foto[this.foto.length - 1]; }
+  get vuota() { return !this.foto.length; } /** dove il server dice che è adesso, più avanti di quello che si vede, e dove sarà tra poco se continua così */ fra(ultima: number, sec: number): { x: number; z: number } | undefined { const f = this.foto, b = f[f.length - 1], a = f[f.length - 2]; if (!a || !b || ultima > b.t + this.cadenza * 0.8) return b; const k = sec / Math.max(PASSO_FOTO / 2, b.t - a.t); return { x: b.x + (b.x - a.x) * k, z: b.z + (b.z - a.z) * k }; }
   metti(ora: number, x: number, z: number, dir: number, da: { x: number; z: number; dir: number }, fa?: string, /** un mostro: se si sposta di colpo è perché l'hanno spinto */ spinto = false) {
     const f = this.foto, u = f[f.length - 1]; if (spinto && u && ora - u.t > 1e-4) { const p = f[f.length - 2], dx = x - u.x, dz = z - u.z, d = Math.hypot(dx, dz), va = (a: Foto, b: { x: number; z: number }, h: number) => Math.hypot(b.x - a.x, b.z - a.z) / h;
       // il server sposta chi è spinto tutto in un passo: qui scivola via in un attimo, veloce ma continuo. La strada di prima si sposta con lui e la differenza si scioglie
