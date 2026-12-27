@@ -20,6 +20,12 @@ describe('bagaglio: i file di chi siede al fuoco', () => {
     const f = bagaglio('guerriero', 'm', 'spadone_20_cripta', 'corazza_20_cripta'); expect(f).toContain('/modelli/armi/spadone_20_cripta.glb'); expect(f).toContain('/modelli/armature/guerriero_20_cripta.glb'); expect(f).toContain('/modelli/leggeri/personaggi/pesante_l1.glb');
     expect(bagaglio('guerriero', 'f', 'spada_20_cripta', 'corazza_20_cripta')).toContain('/modelli/armature/guerriera_20_cripta.glb');
   });
+  it('con una serie che ha un modello suo non si scarica l’arma ricca, ma mosse e ferro di nascita ci sono sempre', () => {
+    const P = '/modelli/leggeri/personaggi/', M = '/modelli/personaggi/guerriero_mosse_spadone.glb';
+    const suo = bagaglio('guerriero', 'f', 'spadone_26', 'corazza_26'); expect(suo).toEqual(expect.arrayContaining(['/modelli/armi/spadone_26.glb', M, `${P}sciabola.glb`])); expect(suo).not.toContain(`${P}spadone.glb`);
+    for (const id of ['spadone_32', 'spadone_38']) { const f = bagaglio('guerriero', 'f', id); expect(f).toEqual(expect.arrayContaining([`${P}spadone.glb`, M])); expect(f.some((x) => /modelli\/armi/.test(x))).toBe(false); }
+    expect(bagaglio('ninja', 'm', 'arco_15')).not.toContain(`${P}arco.glb`); expect(bagaglio('ninja', 'm', 'pugnali_15')).toContain(`${P}pugnali.glb`);
+  });
   it('ogni serie ha i file suoi, dalla 32 in su solo la tinta', () => {
     expect(bagaglio('guerriero', 'm', 'spada_15', 'corazza_15')).toEqual(expect.arrayContaining(['/modelli/armi/spada_15.glb', '/modelli/armature/guerriero_15.glb']));
     expect(bagaglio('guerriero', 'm', 'spada_45', 'corazza_52').some((x) => /modelli\/arm/.test(x))).toBe(false);

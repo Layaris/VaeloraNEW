@@ -13,10 +13,11 @@ const mosseDi = (c: NomeCorredo) => `${D}guerriero_mosse_${c === 'campana' ? 've
 
 export function bagaglio(classe: string, corpo: string, arma?: string, armatura?: string): string[] {
   const id = corpoDi(classe, corpo, TUTTI), [ferro, mosse] = NASCE[id.replace(/_f$/, '')] ?? ['sciabola', ''], c = corredoPer(ferro as NomeCorredo, arma ?? 'mano'), via = [`${L}${id}_l1.glb`, `${L}${id}_l2.glb`, `${L}${ferro}.glb`, `${D}guerriero_mosse${mosse}.glb`, `${D}tagli_${id}.glb`];
-  if (arma && c !== ferro && c !== 'sciabola') via.push(`${L}${c}.glb`, mosseDi(c));
+  // una serie con un modello suo non aspetta l'arma ricca di quel tipo (`caricaCorredo(nome, id)`): bastano le mosse. Il ferro di nascita invece resta: `arrivaCorpo` lo chiede sempre, insieme al corpo
+  const ferroSuo = aspettoArma(arma)?.file; if (arma && c !== ferro && c !== 'sciabola') via.push(...(ferroSuo ? [] : [`${L}${c}.glb`]), mosseDi(c));
   if (aspettoDi(armatura) !== null) for (const x of [id, PRESTA[id]]) if (x) via.push(`${PRESTA[x] ? D : L}pesante${PESANTE[x]}_l1.glb`, `${D}pesante${PESANTE[x]}_l2.glb`);
   // il ferro e i pezzi cuciti della serie che porta (dalla 32 in su c'è solo la tinta); i rari della Cripta hanno i loro
-  const ferroSuo = aspettoArma(arma)?.file, s = serieDi(armatura); if (ferroSuo) via.push(`/modelli/armi/${ferroSuo}.glb`);
+  const s = serieDi(armatura); if (ferroSuo) via.push(`/modelli/armi/${ferroSuo}.glb`);
   if (s !== null && (s === OSSIDIANA || CON_PEZZI.includes(s))) via.push(`/modelli/armature/${id}_${s === OSSIDIANA ? '20_cripta' : s}.glb`);
   return via;
 }
