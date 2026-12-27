@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ripartenza } from './regista.ts';
+import { ripartenza } from './continuo.ts';
 describe('righe rade nella folla', () => {
   it('chi era fermo e riparte non scivola prima del tempo', () => expect(ripartenza({ t: 10, x: 0, z: 0 }, { x: 0.6, z: 0 }, 15)).toBeCloseTo(14.9));
   it('chi correva lontano si muove per tutto il buco, senza scatti', () => {
