@@ -16,7 +16,7 @@ RITMI = dict(attacco1=(.52, .40), attacco2=(.55, .40), attacco3=(.66, .40), atta
 CODA = .42
 GO = dict(gor=(-.75, .45, -.45), gol=(.80, .30, -.50))
 # lb è la parte del mignolo: (1, 0, 0) = palmo avanti, (-1, 0, 0) = palmo in su, (0, 0, -1) = mano di taglio
-FERMO = dict(bac=(-.030, .010, -.030), bacr=(-2, 3, -8), tes=(3, 1, 9), pugno=.6, md=(-.335, -.165, -.505), lama=(-.50, -.80, .30), gor=(-.42, 1, -.10), **{k: v for k, v in posa(pet=(-4, -2, -12), l=(.17, -.13, -.98, .960), lb=(.10, -.25, -1)).items()}, gol=(.32, 1, -.05))
+FERMO = dict(bac=(-.030, .010, -.030), bacr=(-2, 3, -8), tes=(3, 1, 9), pugno=.6, md=(-.335, -.165, -.505), lama=(-.63, -.64, .44), gor=(-.42, 1, -.10), **{k: v for k, v in posa(pet=(-4, -2, -12), l=(.17, -.13, -.98, .960), lb=(.10, -.25, -1)).items()}, gol=(.32, 1, -.05))
 PF = dict(l=(.190, -.060, 20), r=(-.180, .060, -36))
 GUARDIA = dict(bac=(-.01, .010, -.135), bacr=(6, 0, -26), tes=(2, 0, 4), pugno=.35, tr=8, tl=0, md=(-.46, -.02, -.42), lama=(-.52, -.80, .30), gor=(-.60, .80, -.10), **posa(pet=(8, 0, -38), l=(.34, -.86, -.34, .92), lb=(.80, .0, -.55)), gol=(.80, .30, -.50))
 PG = dict(l=(.13, -.33, 2), r=(-.15, .27, -54))
@@ -39,7 +39,7 @@ def cammina(f):
     g0 = pu_cammina(f)
     def g(p, u, t):
         g0(p, u, t); a = 2 * math.pi * u; q = math.cos(a - .45); d = math.cos(a - 1.75); s2 = math.sin(2 * a - 1.1); k = urto(u - .10, .14, .18); p['pet'] = p['pet'] - V(3, 0, 0)
-        p['md'] = V(-.335 + .012 * q, -.130 - .095 * q, -.500 + .028 * q * q + .010 * s2); p['lama'] = mv.punta(44. - 6. * d, 20. + 6. * d - 5. * k) @ eul(p['pet'] * V(1, 1, .6)); p['gor'] = V(-.38, 1., -.05); p['sr'] = V(1.5 * s2 - 1.5 * k, 11 * q); p['pugno'] = V(.55)
+        p['md'] = V(-.335 + .012 * q, -.130 - .095 * q, -.500 + .028 * q * q + .010 * s2); p['lama'] = mv.punta(55. - 6. * d, 29. + 6. * d - 5. * k) @ eul(p['pet'] * V(1, 1, .6)); p['gor'] = V(-.38, 1., -.05); p['sr'] = V(1.5 * s2 - 1.5 * k, 11 * q); p['pugno'] = V(.55)
     return g
 def corre(f):
     """Corsa: busto poco avanti e fermo, la lama davanti a sé dal fianco, quasi piatta, come chi sta già per infilzare; la mano ad artiglio taglia l'aria davanti al petto."""
@@ -47,7 +47,7 @@ def corre(f):
     def g(p, u, t):
         g0(p, u, t); a = 2 * math.pi * u; q = math.cos(a - .15); d = math.cos(a - 1.35); s2 = math.sin(2 * a - .9); k = urto(u - .07, .12, .17); p['pet'] = p['pet'] * V(1, .9, .75) + V(1, 0, -5)
         dentro(p, l=(.26, -.62 + .26 * q, -.52 + .06 * s2, .74), lb=(.75, .1, -.6)); p['gol'] = V(.70, .70, -.25); p['sl'] = V(-1 + 2 * s2, -9 * q); p['pugno'] = V(.40)
-        p['md'] = V(-.335 + .030 * max(q, 0.), -.120 - .170 * q, -.420 + .050 * q * q + .015 * s2 - .035 * urto(u, .10, .17)); p['lama'] = mv.punta(40. - 7. * d, 14. + 8. * d - 8. * k) @ eul(p['pet'] * V(1, 1, .7)); p['gor'] = V(-.40, 1., -.05); p['sr'] = V(-3 + 3 * s2 - 2.5 * k, 10 * q)
+        p['md'] = V(-.335 + .030 * max(q, 0.), -.120 - .170 * q, -.420 + .050 * q * q + .015 * s2 - .035 * urto(u, .10, .17)); p['lama'] = mv.punta(48. - 7. * d, 22. + 8. * d - 8. * k) @ eul(p['pet'] * V(1, 1, .7)); p['gor'] = V(-.40, 1., -.05); p['sr'] = V(-3 + 3 * s2 - 2.5 * k, 10 * q)
     return g
 R = lambda a, *v: _gz(a, *v)
 def colpi(M):

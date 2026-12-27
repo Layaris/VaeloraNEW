@@ -23,7 +23,7 @@ class Presa:
             for i in range(3):
                 q = d2(P[i+1] - P[i]) if i < 2 else d2(P[2] - P[1]); L = np.linalg.norm(q) if i < 2 else CIMA[f]; ang = math.atan2(q[1], q[0]); R = s.r + sp[i]; v = c - p; d = np.linalg.norm(v); fi = math.atan2(v[1], v[0]) - (math.asin(min(1, R / d))); fi = ang + (fi - ang + math.pi / 2) % (2 * math.pi) - math.pi / 2; giro = fi - ang
                 giro = piega + float(np.clip(giro - piega, math.radians(-8), math.radians(FINE[i]))); piega = giro; giro += math.radians(s.CHIUDE[i]); out[f'{f}_0{i+1}_{k}'] = rv(s.ax * giro); fi = ang + giro; p = p + L * np.array([math.cos(fi), math.sin(fi)])
-        t = math.degrees(math.atan2(h @ s.dm, h @ s.lat)); T = sorted(range(-30, 31, 10), key=lambda a: abs(a - t))[:2]; w = abs(t - T[1]) / 10 if abs(T[0] - T[1]) == 10 else 1.; w = min(max(w, 0), 1); a = s.pollice(T[0]) * w + s.pollice(T[1]) * (1 - w); G = s._pol(a)
+        t = math.degrees(math.atan2(h @ s.dm, h @ s.lat)); T = sorted(range(-30, 31, 10), key=lambda a: abs(a - t))[:2]; w = abs(t - T[1]) / 10 if abs(T[0] - T[1]) == 10 else 1.; w = min(max(w, 0), 1); a = s.pollice(T[0]) * w + s.pollice(T[1]) * (1 - w); a = a + np.array([0, 0, 0, .30, .60]); G = s._pol(a)      # il pollice si chiude sul manico: prima restava disteso lungo il palmo (parte B, 27/12/2026)
         for i in range(3): out[f'thumb_0{i+1}_{k}'] = G[i]
         return out
     def _pol(s, a):
