@@ -18,6 +18,11 @@ class Sola(Mossa):
         try: return super().campiona(sk)
         finally:
             for k, v in prima.items(): setattr(sk, k, v)
+def carica(pose, prima=True, dopo=True):
+    """Il corpo non aspetta: in fondo al colpo comincia già a caricare il prossimo (peso indietro e giù, busto che si torce ancora) e all'inizio di quello dopo finisce di farlo. Senza, fra un colpo e l'altro resta una statua per un terzo di secondo."""
+    for q, k in [*([(pose[0][2], 1.)] if prima else []), *([(pose[-1][2], .55)] if dopo else [])]:
+        g = (q['pet'][2] + 180) % 360 - 180; s = 1 if g > 0 else -1; b = q['bac']; r = q['bacr']; p = q['pet']; h = q.get('tes', (0, 0, 0))
+        q['bac'] = (b[0], b[1] + .09 * k, b[2] - .065 * k); q['bacr'] = (r[0] + 2 * k, r[1], r[2] + 8 * s * k); q['pet'] = (p[0] + 5 * k, p[1], p[2] + 14 * s * k); q['tes'] = (h[0], h[1], h[2] - 6 * s * k)
 def colpi(M):
     """W è la strada già fatta dal bacino, che corre davanti allo spostamento del gioco; i piedi si scrivono rispetto al punto d'arrivo."""
     D = mv.SPOSTA; prima = None; GU = con(mv.GUARDIA, sr=(-6, -6), sl=(0, 0), yl=0, yr=0, zl=0, zr=0, tl=0)
