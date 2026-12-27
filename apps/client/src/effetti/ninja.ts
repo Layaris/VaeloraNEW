@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { Autore } from './abilita.ts';
 import { BRACE, FOGLIA, LAMA, POLVERE, SCINTILLA } from './particelle.ts';
 import { Arte, type Attrezzi, caso, DEL_GRADO, ORLO } from './arte.ts';
-import { BERSAGLIO, type Disegno, FALCE, GIRANDOLA, LANCIA, SegniNinja } from './ninja-forme.ts';
+import { type Disegno, FALCE, GIRANDOLA, LANCIA, SegniNinja } from './ninja-forme.ts';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 /** il verde e il blu restano loro a ogni grado: dicono la Via. L'argento prende il colore del grado (grado.ts) */
@@ -149,12 +149,12 @@ export class ArteNinja extends Arte {
       const l2 = Math.min(q.d, 6.5); this.striscia(q.x + q.s * l2, q.y + ((q.y1 - q.y) * l2) / q.d, q.z + q.c * l2, q.vx, q.vy, q.vz, 0.28 * r, l2, 0.5 - i * 0.05, T.notte, l2 / VELOCITA); /* il ventaglio che resta */ this.brucia(q, 14, 0.36 * r, [T.cielo], 0.35); this.ago(q.x, q.y, q.z, q.s, 0, q.c, 3.4 * r, 0.12 * r, 0.3, T.lampo); if (!i) this.scocca(q.x, q.y, q.z, q.s, 0, q.c, 1.1 * r);
       if (q.d < 13.5) this.k.tra(q.t, () => this.esplode(q.x1, q.y1, q.z1, 0.8, true)); else for (const m of (a.tutti?.(14, 0.6) ?? [])) { const l = Math.abs((m.x - q.x) * q.c - (m.z - q.z) * q.s), d = (m.x - q.x) * q.s + (m.z - q.z) * q.c; if (l < 0.6 && d > 0) this.k.tra(d / VELOCITA, () => this.esplode(m.x, m.y + Math.min(1.2, m.alto * 0.6), m.z, 0.7, true)); } if (a.mio) this.k.scuoti(0.07); });
   }
-  /** cinque frecce salgono, mezzo secondo di vuoto con il segno acceso a terra, poi per tre secondi una colonna di pioggia larga otto metri */
+  /** cinque frecce salgono, mezzo secondo di vuoto con una nebbia bassa che gira sul bordo, poi per tre secondi una colonna di pioggia larga otto metri */
   private cieloFrecce(a: Autore) {
     const [t0, ogni] = TEMPI_NINJA.cielo_frecce, g = this.k.grado(), r = this.cresce; this.k.tra(t0, () => {
       const m = this.k.sul(a, 8, 14, 0.5), cx = m.x, cz = m.z, cy = this.k.altezza(cx, cz), p = a.petto(), s = Math.sin(a.dir), c = Math.cos(a.dir), px = p.x + s * 0.4, py = p.y + 0.5, pz = p.z + c * 0.4; this.scocca(px, py, pz, s * 0.2, 1, c * 0.2, 1.2 * r);
       for (let i = 0; i < 5; i++) { const l = (i - 2) * 1.5; this.freccia(px, py, pz, s * 4 + c * l, 24, c * 4 - s * l, 0.42, 6, i * 0.03, 1.5); }
-      const nx = (this.k.altezza(cx - 2.5, cz) - this.k.altezza(cx + 2.5, cz)) / 5, nz = (this.k.altezza(cx, cz - 2.5) - this.k.altezza(cx, cz + 2.5)) / 5; /* il segno si adagia sul pendio */ this.segno(BERSAGLIO, cx, cy + 0.14, cz, 4.1, 4.1, 3.3, T.nubeNotte, [0, 0, 0, 0], { verso: new THREE.Quaternion().setFromUnitVectors(Z.set(0, 0, 1), X.set(nx, 1, nz).normalize()), gira: 0.35, terra: true, ritardo: 0.02 });
+      for (let j = 0; j < 13; j++) this.k.tra(0.05 + j * 0.25, () => { for (let w = 0; w < 5; w++) { const b = w * 1.2566 + j * 0.42, dx = Math.sin(b), dz = Math.cos(b), x = cx + dx * 3.9, z = cz + dz * 3.9, giu = dz * this.k.destra.x - dx * this.k.destra.z > 0.3; this.boato(x, this.k.altezza(x, z) + 0.2, z, giu ? 0.34 : 0.6, 0.85, w % 2 ? T.notte : T.viola, 0.75, 0, w * 0.03, [dz * 2.6, 0.25, -dx * 2.6]); } }); /* il bordo si legge da una nebbia bassa che gira: niente disegni a terra */
       for (let i = 0; i < 6; i++) this.k.tra(0.3 + i * ogni, () => { if (i % 2 === 0) { this.tenda(cx, cy, cz, 2.6 * r, 6.5, 0.9, i % 4 ? T.viola : T.cielo); this.boato(cx, cy, cz, 4.2, 1, T.cielo, 0.5, 1); } this.k.lampo(cx, cy + 1.2, cz, T.notte, 3.5, 0.4);
         const n = this.quanti(26 + g * 5), grandi = 6 + (g >= 3 ? 2 : 0); for (let j = 0; j < grandi; j++) { const b = j * 2.399 + i * 1.3, d = 3.5 * Math.sqrt((j + 0.5) / grandi), x = cx + Math.sin(b) * d, z = cz + Math.cos(b) * d, y = this.k.altezza(x, z), t = 0.26, ritardo = (j / grandi) * ogni; this.freccia(x - s * 1.8, y + 7, z - c * 1.8, (s * 1.8) / t, -7 / t, (c * 1.8) / t, t + 0.02, 4.5, ritardo, 1.25); this.boato(x, y + 0.4, z, 0.85 * r, 0.7, j % 3 ? T.cielo : T.viola, 0.5, 0, ritardo + t, [0, 1, 0]); if (j % 2) for (let w = -1; w <= 1; w++) this.ago(x, y + 0.1, z, w * 0.5 * this.k.destra.x, 1, w * 0.5 * this.k.destra.z, caso(0.9, 1.6) * r, 0.07, 0.3, T.lampo, 0, ritardo + t); }
         for (let j = 0; j < n; j++) { const b = caso(0, 6.28), d = 3.8 * Math.sqrt(Math.random()), x = cx + Math.sin(b) * d, z = cz + Math.cos(b) * d, y = this.k.altezza(x, z), t = 0.28, ritardo = (j / n) * ogni, col = j % 4 ? T.notte : T.argento;
