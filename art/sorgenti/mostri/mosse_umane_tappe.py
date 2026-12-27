@@ -157,4 +157,4 @@ def incassa(f, g=1., curvo=0.):
      (.48, dict(h=(0, 3 * f, 0), t=(0, 4 * f, 1 * f), b=(0, -.03 * f, -.01)))])
 for _n, _a in {'predone': (1.0, 1.0), 'predone_b': (.95, .95), 'predona': (1.1, 1.05), 'bruto': (.72, .85), 'bruto_b': (.68, .8), 'gobbo': (.8, .8)}.items(): MOSSE_UMANE[_n]['colpito'] = incassa(*_a)
 # mosse gia' buone che cominciavano o finivano lontano dalla guardia: (secondi per entrare, secondi per tornare)
-LEGATE = dict(tiro=(.26, .40), caduto=(.12, .55), morte=(.12, 0))
+LEGATE = dict(tiro=(.48, .40), caduto=(.12, .55), morte=(.12, 0))

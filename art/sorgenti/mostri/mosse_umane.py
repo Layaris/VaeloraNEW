@@ -165,7 +165,7 @@ if __name__ == '__main__':
     if sys.argv[2] == 'ossa':      # scheletro e Re: le mosse sono gia' le loro; qui solo la corsa che non scivola e l'inizio del tiro. Le altre ossa (mascella, stracci) restano com'erano
         for nome in sys.argv[3:]:
             c = Corpo(leggi(f'{cart}/{nome}.json')); R = {}; T, D, pos, v, nota = passi(c, 'corre'); R['corre'] = dict(scrivi(c, T, D, pos), velocita=['velocitaCorsa', round(v, 2)]); print(nome, 'corre', v, nota)
-            if 'tiro' in c.d['clip']: R['tiro'] = scrivi(c, *raccorda(c, 'tiro', .26, 0))
+            if 'tiro' in c.d['clip']: R['tiro'] = scrivi(c, *raccorda(c, 'tiro', .48, 0))
             json.dump(dict(ossa=c.ossa, mosse=R, parziale=1), open(f'{cart}/{nome}_umane.json', 'w'))
         sys.exit()
     for nome in sys.argv[2:]:
