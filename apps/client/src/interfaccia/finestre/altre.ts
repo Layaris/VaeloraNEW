@@ -15,7 +15,7 @@ import { sfida } from './duello.ts';
 import { richiesteAltri } from './persone.ts';
 import { soglie } from '../veloce.ts';
 import type { Corpo, Costruttore } from './telaio.ts';
-import { inCripta, siRicomincia } from './cripta.ts';
+import { daSolo, inCripta, siRicomincia } from './cripta.ts';
 import { inGuerra, rientroTra } from './guerra.ts';
 
 /** Prima le cose che finiscono sempre (pozioni, pergamene), poi i pezzi della serie giusta per il livello, poi le serie passate dalla più vicina, in fondo quelle di domani. */
@@ -98,7 +98,7 @@ export const impostazioni: Costruttore = (cx) => {
 };
 
 /** chi mi ha battuto e, se è un mostro molto più forte, il consiglio di tornarci dopo: chi comincia altrimenti non capisce perché è caduto */ const TROPPO = 3;
-function battuto(cx: Contesto) { const d = cx.arch.battutoDa; return d ? [el('p', 'da-chi', t('morte.da', { nome: d.nome, n: d.livello })), ...(d.mostro && d.livello - (cx.arch.stato?.livello ?? 99) >= TROPPO ? [el('p', 'spiega', t('morte.troppo_forte'))] : [])] : []; }
+function battuto(cx: Contesto) { const d = cx.arch.battutoDa; return d ? [el('p', 'da-chi', t('morte.da', { nome: d.nome, n: d.livello })), ...(d.mostro && d.livello - (cx.arch.stato?.livello ?? 99) >= TROPPO ? [el('p', 'spiega', t(inCripta(cx) ? 'cripta.consiglio' : 'morte.troppo_forte'))] : [])] : []; }
 /** A terra (docs/02.5): aspettare un compagno, rialzarsi, o usare la Lacrima dell'Eco se si è appena persa esperienza */
 export const morte: Costruttore = (cx) => {
   const vai = (dove: 'qui' | 'villaggio') => () => cx.invia({ t: 'rialzati', dove }), LACRIMA = 'lacrima_dell_eco', dove = () => cx.arch.stato!.borsa.findIndex((o) => o?.id === LACRIMA && !o.bloccato), chi = el('p', 'chi-rialza'), eco = el('p', 'spiega'), posto = el('div', 'posto-lacrima'), perso = el('div', 'perso'); let prima = '', visto: unknown = null;
@@ -107,6 +107,6 @@ export const morte: Costruttore = (cx) => {
     const persa = cx.arch.ecoPersa, n = persa <= 0 ? 0 : cx.arch.stato!.borsa.reduce((s, o) => s + (o?.id === LACRIMA ? o.quanti : 0), 0), k = `${persa}|${n}`; if (k === prima) return; prima = k; scrivi(eco, persa <= 0 ? t('morte.niente_perso') : t('morte.eco', { n: num(persa) }));
     posto.replaceChildren(...(n && dove() >= 0 ? [bottone(t('morte.lacrima', { n }), () => cx.operazione((op) => ({ t: 'usa', op, casella: dove() }) as Comando, (e) => { if (!e.ok) return; cx.arch.ecoPersa = 0; cx.avviso(t('lacrima.torna', { n: num((e.dati as { torna: number }).torna) }), 'buono'); disegna(); }), 'grande')] : []));
   }
-  const dentro = inCripta(cx), campo = inGuerra(cx), ogni = () => { if (campo) { scrivi(chi, t('guerra.rialza_tra', { n: rientroTra(cx) })); classe(chi, 'si', true); return; } const da = dentro ? siRicomincia(cx) : 0; if (da) { scrivi(chi, t('cripta.ricomincia', { n: da })); classe(chi, 'si', true); return; } const r = (cx.arch.effettiMiei.get('rialza')?.finoA ?? 0) - cx.arch.ora; scrivi(chi, r > 0 ? t('morte.ti_rialza', { n: Math.ceil(r) }) : t('morte.aspetta')); classe(chi, 'si', r > 0); };
-  disegna(); ogni(); return { larga: 440, nodo: el('div', 'morte', el('p', '', t('morte.testo')), ...battuto(cx), ...(campo ? [chi, el('p', 'spiega', t('guerra.rialza_spiega'))] : [perso, eco, posto, chi]), ...(dentro ? [bottone(t('cripta.rialzati'), vai('villaggio'), 'forte grande'), el('p', 'spiega', t('cripta.rialzati_spiega'))] : []), !dentro && !campo && el('div', 'due', bottone(t('morte.qui'), vai('qui')), bottone(t('morte.villaggio'), vai('villaggio'), 'forte'))), ogni, aggiorna: disegna };
+  const dentro = inCripta(cx), campo = inGuerra(cx), ogni = () => { if (campo) { scrivi(chi, t('guerra.rialza_tra', { n: rientroTra(cx) })); classe(chi, 'si', true); return; } const da = dentro ? siRicomincia(cx) : 0; if (da) { scrivi(chi, t(daSolo(cx) ? 'cripta.ricomincia_solo' : 'cripta.ricomincia', { n: da })); classe(chi, 'si', true); return; } const r = (cx.arch.effettiMiei.get('rialza')?.finoA ?? 0) - cx.arch.ora; scrivi(chi, r > 0 ? t('morte.ti_rialza', { n: Math.ceil(r) }) : t('morte.aspetta')); classe(chi, 'si', r > 0); };
+  disegna(); ogni(); return { larga: 440, nodo: el('div', 'morte', el('p', '', t('morte.testo')), ...battuto(cx), ...(campo ? [chi, el('p', 'spiega', t('guerra.rialza_spiega'))] : [perso, eco, posto, chi]), ...(dentro ? [bottone(t('cripta.rialzati'), vai('villaggio'), 'forte grande'), ...(daSolo(cx) ? [] : [el('p', 'spiega', t('cripta.rialzati_spiega'))])] : []), !dentro && !campo && el('div', 'due', bottone(t('morte.qui'), vai('qui')), bottone(t('morte.villaggio'), vai('villaggio'), 'forte'))), ogni, aggiorna: disegna };
 };

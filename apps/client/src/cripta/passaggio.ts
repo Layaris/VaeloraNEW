@@ -32,7 +32,7 @@ export function creaPassaggio(viva: ReturnType<typeof mappaViva>, a: Aiuti) {
     await a.prepara().catch((e) => console.error('cripta', e)); await new Promise((f) => setTimeout(f, Math.max(60, VELO_MS - (performance.now() - da)))); if (questa === volta) cala(false);
   }
   return {
-    get dentro() { return dentro; }, get scena() { return sotto; }, get velato() { return velo?.style.opacity === '1'; },
+    get dentro() { return dentro; }, get scena() { return sotto; }, /** l'ultimo stato detto dal server: serve alle prove che si attaccano dopo l'ingresso */ get stato() { return ultimo; }, get velato() { return velo?.style.opacity === '1'; },
     /** da chiamare con ogni 'benvenuto', prima che il personaggio sia messo al suo posto */
     mappa(id: string) { if (viva.mappa.id === id) return; viva.diventa(id); dentro = id === MAPPA_CRIPTA; void cambia(); },
     evento(e: Evento) {
