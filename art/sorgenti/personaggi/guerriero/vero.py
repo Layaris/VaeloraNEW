@@ -71,8 +71,8 @@ class Vero:
     """Una mossa nostra. pezzi: [(istante nostro in secondi, fonte, clip, istante originale)…]; un cambio di clip si sfuma in `sfuma_s` secondi.
     strada: metri che il gioco fa fare, uno ogni 1/240 s; via: quanta strada in più o in meno si dà ai piedi mentre sono in aria. mano: 'spada' = la destra stringe il ferro."""
     ciclo = False; due = False; giri = None
-    def __init__(s, nome, durata, pezzi, coda=0., eventi=(), fps=60, ciclo=False, tagli=None, giu=0., piega=(0, 0, 0), sfuma_s=.12, gira=0., fine=None, extra=None, strada=None, largo=0., inizio=None, colpo=None, tiene=None, centro=None):
-        s.nome, s.durata, s.coda, s.eventi, s.fps, s.ciclo, s.tagli, s.giu, s.piega, s.sf, s.gira0, s.fine, s.extra, s.largo, s.inizio = nome, durata, coda, list(eventi), fps, ciclo, tagli, giu, piega, sfuma_s, gira, fine, extra, largo, inizio; s.colpo, s.tiene, s.centro = colpo, tiene, centro
+    def __init__(s, nome, durata, pezzi, coda=0., eventi=(), fps=60, ciclo=False, tagli=None, giu=0., piega=(0, 0, 0), sfuma_s=.12, gira=0., fine=None, extra=None, strada=None, largo=0., inizio=None, colpo=None, tiene=None, centro=None, alto=1.):
+        s.nome, s.durata, s.coda, s.eventi, s.fps, s.ciclo, s.tagli, s.giu, s.piega, s.sf, s.gira0, s.fine, s.extra, s.largo, s.inizio = nome, durata, coda, list(eventi), fps, ciclo, tagli, giu, piega, sfuma_s, gira, fine, extra, largo, inizio; s.colpo, s.tiene, s.centro, s.alto = colpo, tiene, centro, alto   # alto: quanta parte della discesa del bacino resta
         s.pezzi = pezzi; s.tot = durata + coda; s.n = int(round(s.tot * fps)) + 1; s.viene = None
         s.strada = strada if strada is not None else mv.passo_moto(*mv.SPOSTA.get(nome, (0, 0, 0)), durata, coda); s.arrivo = float(s.strada[-1])
     def metri(s, t): return np.interp(t, np.arange(len(s.strada)) / 240, s.strada)
@@ -98,6 +98,7 @@ class Vero:
             for q in Q: s._ruota(q, G)
         # i pezzi cominciano ognuno dove vuole: si ricuciono sul piede che in quel momento è a terra
         P = {l: np.array([getattr(q, 'piede_'+l) for q in Q]) for l in 'lr'}; B = np.array([q.bac for q in Q])
+        if s.alto < 1 and s.fine is not None: z0 = s.fine['b'][2]; B[:, 2] = np.where(B[:, 2] < z0, z0 + (B[:, 2] - z0) * s.alto, B[:, 2])
         for l in 'lr': P[l][:, 0] += (1 if l == 'l' else -1) * s.largo
         if not s.ciclo: s._cuci(P, B, t, st)
         else:          # sul posto: il gioco fa camminare
@@ -179,7 +180,7 @@ def serie(sk, D):
     M = {}; f = lambda n: D + n
     G = M['guardia'] = Vero('guardia', 142 / 60, [(0, f(A), 'Idle', 0), (142 / 60, f(A), 'Idle', 142 / 60)], ciclo=True, fps=30, strada=np.zeros(1200)); G.campiona(sk); g = G.dove(0)
     def colpo(n, d, coda, pezzi, prima=None, scia=(.25, .60), c=.40, **k):
-        x = M[n] = Vero(n, d, [(t * d, f(a), b, o) for t, a, b, o in pezzi], coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine')], inizio=prima and M[prima].dove(M[prima].durata), fine=g, colpo=c * d, tiene=k.pop('tiene', .80) * d, **k); x.campiona(sk); return x
+        x = M[n] = Vero(n, d, [(t * d, f(a), b, o) for t, a, b, o in pezzi], coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine')], inizio=prima and M[prima].dove(M[prima].durata), fine=g, colpo=c * d, tiene=k.pop('tiene', .80) * d, alto=k.pop('alto', .66), **k); x.campiona(sk); return x
     L = 'SS_Main_Light_Attack_0'
     colpo('attacco1', .50, .42, [(0, A, L + '1', .16), (.20, A, L + '1', .33), (.40, A, L + '1', .475), (.62, A, L + '1', .60), (1., A, L + '1', .76), (1.84, A, L + '1', 1.066)])
     colpo('attacco2', .50, .42, [(0, A, L + '2', .10), (.20, A, L + '2', .32), (.40, A, L + '2', .475), (.62, A, L + '2', .60), (1., A, L + '2', .76), (1.84, A, L + '2', 1.066)], 'attacco1')
