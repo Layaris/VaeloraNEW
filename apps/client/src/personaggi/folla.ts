@@ -178,7 +178,7 @@ export class Folla {
 
   private costruisci(maglie: THREE.SkinnedMesh[], ossa: string[]) {
     const vertici = maglie.reduce((s, m) => s + m.geometry.attributes.position.count, 0), indici = maglie.reduce((s, m) => s + m.geometry.index!.count, 0), veste = maglie[0].material as THREE.MeshStandardMaterial, gambe = ossa.map((o, i) => (/^(pelvis|thigh|calf|foot|ball)/.test(o) ? i : -1)).filter((i) => i >= 0).map((i) => `o == ${i}`).join(' || ');
-    this.tDati = new THREE.DataTexture(this.dati, 4, POSTI, THREE.RGBAFormat, THREE.FloatType); const tinte = this.tinte(veste);
+    this.gambe = gambe; this.tDati = new THREE.DataTexture(this.dati, 4, POSTI, THREE.RGBAFormat, THREE.FloatType); const tinte = this.tinte(veste);
     const muove = (s: { vertexShader: string; uniforms: Record<string, THREE.IUniform> }) => { Object.assign(s.uniforms, { fMosse: { value: this.mosse!.tela }, fDati: { value: this.tDati }, fSole: this.uSole }); s.vertexShader = VERTICI.replace('GAMBE', `(${gambe})`) + s.vertexShader.replace('#include <batching_vertex>', OSSA_ORA.replace('TESTA', `(int(aOssa.x + .5) == ${ossa.indexOf('head')} || int(aOssa.x + .5) == ${ossa.indexOf('neck_01')})`)).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = vec4(objectNormal, 0.) * fM;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = vec4(transformed, 1.) * fM;').replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\nworldPosition.xyz += fSole * .55; // l\'ombra degli altri sì, la propria no: è più grossa del corpo\n#endif\n#include <shadowmap_vertex>'); };
     const m = new THREE.MeshStandardMaterial({ map: veste.map, roughnessMap: veste.roughnessMap, metalnessMap: veste.metalnessMap, roughness: 1, metalness: 1, alphaTest: 0.5, side: THREE.DoubleSide }); for (const t of [m.map, m.roughnessMap]) if (t) { t.anisotropy = 1; this.corte(t); }
     m.onBeforeCompile = (s) => { muove(s); tinte(s); }; m.customProgramCacheKey = () => 'folla';
@@ -223,7 +223,7 @@ export class Folla {
   /** elsa e punta dell'arma nella destra, nello spazio della figura a riposo */
   private lama(g: THREE.BufferGeometry, presa: number, inverse: THREE.Matrix4[]) { const p = g.attributes.position, osso = g.attributes.skinIndex, inversa = inverse[presa], mano = new THREE.Vector3().setFromMatrixPosition(m0.copy(inversa).invert()), punta = new THREE.Vector3(); let d0 = 0; for (let i = 0; i < p.count; i++) { if (osso.getX(i) !== presa) continue; const d = v0.fromBufferAttribute(p, i).distanceTo(mano); if (d > d0) { d0 = d; punta.copy(v0); } } return { base: mano.clone().lerp(punta, 0.14), punta }; }
 
-  private maglie = new Map<string, THREE.SkinnedMesh>(); private vestaglia = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
+  private gambe = ''; private maglie = new Map<string, THREE.SkinnedMesh>(); private vestaglia = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
   /** Un corpo vero fa ombra con la figura ricca invece che con le sue maglie: stesse ossa, stessa posa, un ottavo dei triangoli. forma null = torna la sua. */
   ombraLeggera(radice: THREE.Object3D, ossa: Map<string, THREE.Bone>, forma: string | null, arma: string, riserva = arma) {
     const chiave = forma ? forma + arma : '', u = radice.userData as { folla?: { chiave: string; mie: THREE.SkinnedMesh[]; sue: THREE.Object3D[] } }, prima = u.folla; if ((prima?.chiave ?? '') === chiave) return;
@@ -234,6 +234,16 @@ export class Folla {
   entra(f: Figura) { this.tutte.add(f); this.mosse?.chiedi(f.corredo); }
   /** se ne va: si spegne a puntini e libera il posto da sola */
   esce(f: Figura) { f.meta = 0; f.vista = f.vista && f.velo > 0; (f as { via?: boolean }).via = true; }
+  private profilo: { reti: [THREE.Mesh, THREE.Mesh]; riga: { value: number } } | null = null;
+  /** Una figura sola con la sua arma, tutta bianca e senza luce: serve a disegnarne il contorno (guerra/contorno.ts). Stessa posa di quella in campo; null se adesso non è disegnata. Le maglie sono sempre le stesse due. */
+  sagoma(f: Figura): THREE.Mesh[] | null {
+    if (!this.pronta || f.posto < 0 || f.velo < 0.05) return null; const g = this.corpi.geometry;
+    if (!this.profilo) {
+      const riga = { value: 0 }, m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { fMosse: { value: this.mosse!.tela }, fDati: { value: this.tDati }, map: { value: (this.corpi.material as THREE.MeshStandardMaterial).map }, fRigaMia: riga }, vertexShader: VERTICI.replace(/flat varying \w+ \w+;/g, '').replace('uniform vec3 fSole;', 'uniform int fRigaMia; varying vec2 vQ;').replace('GAMBE', `(${this.gambe})`) + 'void main() { vec4 fP = texelFetch(fDati, ivec2(0, fRigaMia), 0), fQ = texelFetch(fDati, ivec2(1, fRigaMia), 0); mat3x4 fM = fOsso(aOssa.x, fP, fQ); if (aPeso < .99) fM = fM * aPeso + fOsso(aOssa.y, fP, fQ) * (1. - aPeso); vQ = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(vec4(position, 1.) * fM, 1.); }', fragmentShader: 'uniform sampler2D map; varying vec2 vQ; void main() { if (texture2D(map, vQ).a < .5) discard; gl_FragColor = vec4(1.); }' });
+      const rete = () => { const q = new THREE.BufferGeometry(); q.setIndex(g.index); for (const k of ['position', 'uv', 'aOssa', 'aPeso']) q.setAttribute(k, g.attributes[k]); const r = new THREE.Mesh(q, m); r.frustumCulled = false; r.matrixAutoUpdate = r.matrixWorldAutoUpdate = false; return r; }; this.profilo = { reti: [rete(), rete()], riga };
+    }
+    const { reti, riga } = this.profilo, a = f.disarmato ? undefined : this.arma(f); riga.value = f.posto; [this.forme.get(f.forma), a].forEach((q, i) => { const r = reti[i]!; if ((r.visible = !!q)) { const t = this.corpi.getGeometryRangeAt(q!.id[f.livello])!; r.geometry.setDrawRange(t.start, t.count); r.matrixWorld.copy(f.matrice); } }); return reti;
+  }
   private arma(f: Figura) { return this.armi.get(f.ferro) ?? this.armi.get(f.corredo); }
   costo(f: Figura): number[] { const c = this.forme.get(f.forma)?.costo ?? NIENTE, a = this.arma(f)?.costo ?? NIENTE, o = f.ombra ? c[2] + a[2] : 0; return c.map((v, i) => v + a[i] + o); }
   /** si può disegnare adesso? servono la forma e le sue mosse */
