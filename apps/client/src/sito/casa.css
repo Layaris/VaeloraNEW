@@ -12,11 +12,11 @@ html.gioco :is(#casa,#sfondo):not(.resta){display:none}
 .bruma.due{animation-duration:71s;animation-direction:alternate-reverse;opacity:.7;scale:1.25 1.1}
 @keyframes bruma{from{transform:translate3d(-14%,0,0)}to{transform:translate3d(14%,1.5%,0)}}
 #casa{position:relative;z-index:1;font-size:clamp(17px,.55vw + 14px,21px);line-height:1.5;font-weight:500}
-#casa :is(h1,h2,h3,p,ul,dl,dd,figure){margin:0;padding:0}#casa ul{list-style:none}
+#casa,#casa *{box-sizing:border-box}#casa :is(h1,h2,h3,p,ul,dl,dd,figure){margin:0;padding:0}#casa ul{list-style:none}
 #casa :is(h2,h3){font-family:var(--titoli);font-weight:400;line-height:1.06;letter-spacing:.005em;text-wrap:balance}
 #casa h2{font-size:clamp(34px,5vw,84px)}#casa h3{font-size:clamp(28px,2.7vw,46px)}
 #casa p{text-wrap:pretty;max-width:36em}
-#casa a{color:inherit}
+#casa a{color:inherit}#casa [hidden]{display:none!important}
 #casa picture{display:contents}
 #casa :focus-visible,.soglia :focus-visible{outline:2px solid #f3d9a4;outline-offset:4px}
 .salta{position:absolute;left:12px;top:-80px;background:var(--osso);color:#14110e!important;padding:12px 18px;z-index:9}.salta:focus{top:12px}
@@ -40,18 +40,18 @@ html.gioco :is(#casa,#sfondo):not(.resta){display:none}
 /* sezioni a tutta pagina */
 .piena,.terre,.forgia,.fine{position:relative;background:var(--notte);overflow:clip}
 .piena>img,.piena picture img{width:100%;height:auto;display:block}
-.pietre img{height:min(100vh,62vw)!important;object-fit:cover;object-position:50% 60%}
+.quadro{overflow:clip}.pietre img{height:min(100vh,62vw)!important;object-fit:cover;object-position:50% 60%}
 .pietre::before{content:'';position:absolute;inset:0 0 auto;height:min(100vh,62vw);background:linear-gradient(0deg,var(--notte) 2%,#0d0b0999 26%,transparent 56%),linear-gradient(0deg,transparent 78%,#0d0b09cc);z-index:1}
 .pietre .testo{position:relative;z-index:2;margin:-19vw var(--lato) 0;display:grid;grid-template-columns:1.25fr 1fr;gap:18px clamp(28px,5vw,90px);align-items:start}.pietre h2{grid-row:1/3;max-width:9em}
-.leggi{position:relative;z-index:2;padding:clamp(50px,7vw,110px) var(--lato) clamp(70px,9vw,150px)!important;display:grid;grid-template-columns:repeat(3,1fr);gap:34px clamp(24px,4vw,70px)}
+.leggi{position:relative;z-index:2;padding:clamp(44px,5vw,90px) var(--lato) clamp(50px,5vw,90px)!important;display:grid;grid-template-columns:repeat(3,1fr);gap:34px clamp(24px,4vw,70px)}
 .leggi>div{border-top:1px solid var(--riga);padding-top:16px}.leggi dt{font-family:var(--titoli);font-size:1.35em;color:var(--bronzo)}.leggi dd{color:#d3c9b6}.leggi .filo{justify-self:start}
-.intro{display:grid;grid-template-columns:1.25fr 1fr;gap:20px clamp(28px,5vw,90px);align-items:end;padding:clamp(80px,10vw,170px) var(--lato) clamp(36px,4vw,64px)}
+.intro{display:grid;grid-template-columns:1.25fr 1fr;gap:20px clamp(28px,5vw,90px);align-items:end;padding:clamp(64px,7vw,130px) var(--lato) clamp(34px,3.6vw,60px)}
 .scelta{background:var(--notte)}
 .quattro{display:flex;height:min(86vh,58vw);min-height:560px}
 .quattro>li{flex:1 1 0;min-width:0;position:relative;overflow:hidden;transition:flex-grow .9s var(--calma)}
 .quattro>li+li::before{content:'';position:absolute;z-index:2;inset:0 auto 0 0;width:1px;background:linear-gradient(transparent,#e9dfcb40 30%,#e9dfcb40 70%,transparent)}
-.quattro a{position:absolute;inset:0;text-decoration:none}.quattro img{position:absolute;top:0;left:50%;height:100%;width:auto;max-width:none;transform:translateX(-50%);transition:filter .9s}
-.quattro a>div{position:absolute;inset:auto 0 0;padding:38% clamp(18px,1.9vw,36px) clamp(22px,2.4vw,44px);background:linear-gradient(0deg,#0b0908f5 12%,#0b0908b8 46%,transparent)}
+.quattro a{position:absolute;inset:0;text-decoration:none}.quattro img{position:absolute;top:0;left:50%;height:100%;width:auto;max-width:none;transform:translateX(-50%);transition:filter .9s}.quattro .sciamana img{transform:translateX(-64%)}
+.quattro a>div{position:absolute;inset:auto 0 0;height:max(50%,300px);padding:clamp(70px,11vh,120px) clamp(18px,1.9vw,36px) 0;background:linear-gradient(0deg,#0b0908 6%,#0b0908c4 52%,transparent)}
 .quattro p{font-size:.95em;margin-top:.5em!important;max-width:25em!important}.quattro ul{margin-top:.8em;font-size:.9em;color:var(--cenere)}.quattro ul b{color:var(--bronzo);font-weight:700}
 @media (hover:hover) and (min-width:761px){.quattro:hover>li{flex-grow:.8}.quattro>li:hover,.quattro>li:focus-within{flex-grow:1.55!important}.quattro:hover img{filter:brightness(.62)}.quattro>li:hover img{filter:none}}
 .terre .cieli{position:relative;height:min(100vh,60vw);min-height:560px;overflow:hidden}
@@ -63,7 +63,7 @@ html.gioco :is(#casa,#sfondo):not(.resta){display:none}
 .regno{position:absolute;bottom:0;width:50%;padding:22vh max(var(--lato),20px) clamp(28px,4vw,64px);background:linear-gradient(0deg,#0b0908e0,transparent);pointer-events:none;z-index:2}
 .regno.umbrar{right:0;text-align:right}.regno.umbrar p{margin-left:auto!important}.regno p{max-width:22em!important}.regno h3{font-size:clamp(38px,5vw,86px)!important}.regno small{display:inline-block;margin-top:14px;font-size:.88em;color:var(--bronzo)}.umbrar small{color:#a9b6dd}
 .forgia{min-height:min(100vh,62vw);display:flex;align-items:center}
-.lame,.lame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.lame img{opacity:0;transition:opacity .8s}.lame img.si{opacity:1}
+.lame,.lame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.lame img{opacity:0;transition:opacity .8s}.lame img.si{opacity:1}.lame:not(.tutte) img:not(.si){display:none}
 .lame::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--notte) 4%,#0d0b09d9 32%,transparent 66%),linear-gradient(var(--notte),transparent 22%,transparent 80%,var(--notte))}
 .forgia .testo{position:relative;padding:clamp(80px,9vw,150px) var(--lato);max-width:min(54vw,900px);display:grid;gap:22px;justify-items:start}
 .gradi{width:min(100%,520px);margin:14px 0 8px}.quale{font:400 clamp(72px,9vw,150px)/.9 var(--titoli);color:#f2dfbd;font-variant-numeric:lining-nums;display:block}
@@ -72,29 +72,33 @@ html.gioco :is(#casa,#sfondo):not(.resta){display:none}
 .gradi input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:34px;margin-top:-16px;background:linear-gradient(90deg,#8a6a43,#ecd3a4 45%,#7a5a35);border:0;box-shadow:0 2px 10px #000}.gradi input::-moz-range-thumb{width:14px;height:34px;border-radius:0;background:linear-gradient(90deg,#8a6a43,#ecd3a4 45%,#7a5a35);border:0}
 .tacche{display:flex;justify-content:space-between;padding:0 3px;font-size:.8em;color:var(--cenere)}.tacche i{font-style:normal;width:10px;text-align:center}
 .gradi dl{display:grid;grid-template-columns:auto 1fr;gap:6px 26px;margin-top:22px!important}.gradi dl div{display:contents}.gradi dt{color:var(--cenere)}.gradi dd{font-weight:700}
-.patti{background:var(--notte);padding:clamp(90px,11vw,190px) var(--lato);display:grid;grid-template-columns:1fr 1.25fr;gap:34px clamp(28px,5vw,90px)}
+/* la Cripta: la foto occupa tutto, il testo sta sul pavimento */
+.sotto picture img{height:min(100vh,58vw)!important;object-fit:cover;object-position:50% 62%}.sotto::before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(var(--notte),transparent 24%,transparent 38%,#0d0b09d9 78%,var(--notte))}
+.sotto .testo{position:absolute;z-index:2;inset:auto var(--lato) clamp(30px,4vw,70px);display:grid;grid-template-columns:1.25fr 1fr;gap:14px clamp(28px,5vw,90px);align-items:end}.sotto h2{grid-row:1/3;max-width:10em}.sotto .filo{justify-self:start}
+.patti{background:var(--notte);padding:clamp(70px,8vw,140px) var(--lato);display:grid;grid-template-columns:1fr 1.25fr;gap:34px clamp(28px,5vw,90px)}
 .patti li{font-family:var(--titoli);font-size:clamp(21px,2vw,34px);line-height:1.25;padding:.62em 0;border-top:1px solid var(--riga)}.patti li:last-child{border-bottom:1px solid var(--riga)}
 .fine{min-height:min(100vh,900px);display:flex;align-items:flex-end}.fine img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.fine::before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(var(--notte),transparent 26%,transparent 40%,var(--notte) 98%)}
 .fine>div{position:relative;z-index:2;padding:0 var(--lato) clamp(60px,8vw,120px);display:grid;gap:22px}
 .piede{background:var(--notte);padding:20px var(--lato) max(30px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 30px;font-size:.88em;color:var(--cenere)}.piede nav{display:flex;flex-wrap:wrap;gap:4px 24px}
-/* le cose salgono dalla nebbia una volta sola */
-.js .sale{opacity:0;transform:translateY(26px);transition:opacity 1.1s var(--calma),transform 1.3s var(--calma)}.js .sale.su{opacity:1;transform:none}
+/* scorrendo, le foto grandi respirano e i titoli salgono: lo fa il browser da solo, senza programma, dove lo sa fare */
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){.pietre picture img,.sotto picture img,.fine picture img,.cieli img{animation:respira linear both;animation-timeline:view();transform-origin:50% 60%}.intro h2,.patti h2,.patti li,.pietre h2,.sotto h2,.leggi>div,.forgia h2{animation:sale linear both;animation-timeline:view();animation-range:entry 0% entry 90%}}}
+@keyframes respira{from{transform:scale(1.12)}to{transform:none}}@keyframes sale{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
 /* passare dalla pagina al gioco: il testo si dissolve, l'alba resta */
 #casa{transition:opacity .7s}.parte #casa{opacity:0;pointer-events:none}
 @media (max-aspect-ratio:4/5){
  #sfondo :is(img,video,canvas){object-position:50% 100%}
  .apre::before{background:linear-gradient(0deg,#0b0a09fa 6%,#0b0a09b8 30%,transparent 56%),linear-gradient(#0a0c13b3,transparent 32%)}
  .apre{padding-bottom:max(34px,env(safe-area-inset-bottom))}.nome-gioco{max-width:none;width:100%;display:contents}.apre{flex-direction:column;align-items:stretch;justify-content:flex-end}
- .nome-gioco h1{position:absolute;top:calc(64px + env(safe-area-inset-top));left:var(--lato);right:var(--lato);text-align:center;margin:0!important}.nome-gioco :is(.motto,.gesti,.dove){position:relative}.motto{margin-bottom:.9em!important}.gesti .gioca{flex:1 1 60%}.scendi{display:none}
+ .nome-gioco h1{position:absolute;top:calc(82px + env(safe-area-inset-top));left:var(--lato);right:var(--lato);text-align:center;margin:0!important}.nome-gioco :is(.motto,.gesti,.dove){position:relative}.motto{margin-bottom:.9em!important}.gesti .gioca{flex:1 1 60%}.scendi{display:none}
 }
 @media (max-width:760px){
  .intro,.pietre .testo,.patti{grid-template-columns:1fr}.pietre h2{grid-row:auto}
  .pietre img,.pietre::before{height:118vw!important}.pietre .testo{margin-top:-34vw}.leggi{grid-template-columns:1fr;gap:24px}
  .quattro{height:auto;min-height:0;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:0;scrollbar-width:none;overscroll-behavior-x:contain}.quattro::-webkit-scrollbar{display:none}
- .quattro>li{flex:0 0 82vw;height:148vw;max-height:86svh;scroll-snap-align:start}.quattro a>div{padding-top:30%}
- .terre .cieli{height:auto;min-height:0;aspect-ratio:3/4.6}.regno{padding:90px 18px 26px;width:50%}.regno p{font-size:.92em;line-height:1.4}
- .forgia{display:block}.lame{position:relative;height:96vw}.lame::after{background:linear-gradient(var(--notte),transparent 22%,transparent 60%,var(--notte))}.forgia .testo{max-width:none;padding-top:0}
+ .quattro>li{flex:0 0 82vw;height:148vw;max-height:86svh;scroll-snap-align:start}.quattro a>div{height:300px;padding-top:88px}
+ .terre .cieli{height:auto;min-height:0;aspect-ratio:3/4.6}.regno{padding:90px 14px 26px;width:50%}.regno.solenne{padding-left:var(--lato)}.regno.umbrar{padding-right:var(--lato)}.regno h3{font-size:clamp(31px,9.4vw,60px)!important}.regno p{font-size:.92em;line-height:1.4;text-wrap:balance}
+ .forgia{display:block}.lame{position:relative;height:104vw}.lame img{object-position:81% 50%}.sotto picture img{height:128vw!important;object-position:46% 60%}.sotto::before{inset:0 0 auto;height:calc(128vw + 1px)}.sotto .testo{grid-template-columns:1fr;position:relative;margin-top:-40vw;padding-bottom:20px;inset:auto;margin-left:var(--lato);margin-right:var(--lato)}.sotto h2{grid-row:auto}.lame::after{background:linear-gradient(var(--notte),transparent 22%,transparent 60%,var(--notte))}.forgia .testo{max-width:none;padding-top:0}
 }
 @media (max-height:480px) and (min-aspect-ratio:4/5){.nome-gioco h1{font-size:52px}.nome-gioco{max-width:52vw}.motto{margin:.3em 0 .7em!important;font-size:18px}.dove{display:none}.apre{padding-bottom:22px}.gioca{padding:14px 34px 12px;min-width:140px}}
-@media (prefers-reduced-motion:reduce){html:not(.gioco){scroll-behavior:auto}.bruma,.scendi::after{animation:none}.js .sale{opacity:1;transform:none;transition:none}#casa *{transition-duration:.01s!important}}
+@media (prefers-reduced-motion:reduce){html:not(.gioco){scroll-behavior:auto}.bruma,.scendi::after{animation:none}#casa *{transition-duration:.01s!important}}
 @media (prefers-contrast:more){:root{--cenere:#d8cfbd;--riga:#e9dfcb80}}

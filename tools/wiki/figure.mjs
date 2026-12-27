@@ -1,6 +1,6 @@
 // Ritratti delle creature e segni delle abilità per la guida, presi dal gioco vero. Serve il gioco in sviluppo acceso (npm run avvio) e Chromium di Playwright.
 //   node tools/wiki/figure.mjs [http://localhost:5173] [solo questi id…]
-import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import sharp from 'sharp'; import { chromium } from 'playwright';
+import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import sharp from 'sharp'; import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
 import { CREATURE } from './pagine.mjs';
 const RADICE = fileURLToPath(new URL('../../', import.meta.url)), FUORI = RADICE + 'apps/client/public/sito/figure/', ELENCO = RADICE + 'apps/client/src/sito/figure.json', [dove = 'http://localhost:5173', ...solo] = process.argv.slice(2);
 const classi = JSON.parse(readFileSync(RADICE + 'dati/classi.json', 'utf8')).classi, abilita = classi.flatMap((c) => [c.arteBase, ...c.dottrine.flatMap((d) => d.abilita)]).map((a) => a.id), elenco = existsSync(ELENCO) ? JSON.parse(readFileSync(ELENCO, 'utf8')) : { mostri: {}, abilita: {} }; mkdirSync(FUORI, { recursive: true });

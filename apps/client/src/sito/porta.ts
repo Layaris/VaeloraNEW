@@ -19,11 +19,10 @@ function casa() {
   let partito = false; for (const b of tutti<HTMLElement>('[data-gioca]')) b.addEventListener('click', (e) => { const m = e as MouseEvent; if (m.metaKey || m.ctrlKey || m.shiftKey || m.button) return; e.preventDefault(); if (partito) return; partito = true; history.pushState({ gioca: 1 }, '', '/?gioca'); void gioca(io && b.dataset.gioca === '' ? 'continua' : 'ingresso'); });
   for (const a of tutti<HTMLElement>('[data-lingua]')) a.addEventListener('click', () => { try { localStorage.setItem('vaelora.lingua', a.dataset.lingua!); } catch { /* memoria vietata */ } });
 
-  const guarda = new IntersectionObserver((l) => { for (const q of l) if (q.isIntersecting) { q.target.classList.add('su'); guarda.unobserve(q.target); } }, { rootMargin: '0px 0px -8% 0px' }); for (const q of tutti('.sale')) guarda.observe(q);
-  const cieli = document.querySelector<HTMLElement>('.cieli'), taglio = cieli?.querySelector('input'); taglio?.addEventListener('input', () => cieli!.style.setProperty('--taglio', taglio.value + '%'));
+  const cieli = document.querySelector<HTMLElement>('.cieli'), taglio = cieli?.querySelector('input'); if (cieli && taglio) { const metti = () => cieli.style.setProperty('--taglio', taglio.value + '%'); if (innerWidth < 761) taglio.value = '50'; metti(); taglio.addEventListener('input', metti); }
   const forgia = document.querySelector<HTMLElement>('.forgia'), grado = forgia?.querySelector<HTMLInputElement>('.gradi input'); if (forgia && grado) {
     const dati = JSON.parse(forgia.querySelector('.dati-gradi')!.textContent!) as [string, string][], lame = tutti<HTMLElement>('.lame img'), mostra = () => { const g = +grado.value, quale = g < 7 ? 0 : g; forgia.querySelector('.quale')!.textContent = '+' + g; forgia.querySelector('.riesce')!.textContent = dati[g]![0]; forgia.querySelector('.forza')!.textContent = dati[g]![1]; for (const l of lame) l.classList.toggle('si', l.classList.contains('g' + quale)); };
-    grado.addEventListener('input', mostra); mostra();
+    grado.addEventListener('input', mostra); mostra(); /* le altre lame si scaricano solo quando qualcuno si avvicina alla leva */ for (const e of ['pointerenter', 'focus', 'pointerdown'] as const) grado.addEventListener(e, () => document.querySelector('.lame')!.classList.add('tutte'), { once: true, passive: true });
   }
   // il cielo si muove davvero, ma arriva dopo e solo se la rete e la batteria non lo pagano
   const rete = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection, parco = !!rete?.saveData || /2g|3g/.test(rete?.effectiveType ?? ''), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;

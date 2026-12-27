@@ -36,9 +36,9 @@ export function casa(lingua, im) {
  <div class="gesti"><a class="gioca" href="/?gioca" data-gioca data-continua="${h(S.continua)}">${pezzo('gioca')}</a><a class="cambia filo" href="/?gioca" data-gioca="cambia" hidden>${pezzo('cambia')}</a><a class="filo" href="${V.guida}">${pezzo('guida')}</a></div><p class="dove">${pezzo('dove')}</p></div>
  <a class="scendi" href="#pietre"><span>${pezzo('scendi')}</span></a>
 </section>
-<section id="pietre" class="piena pietre">${figura(im, 'pietra', { dritta: 'pietra-dritta', alt: S.pietre.immagine })}
+<section id="pietre" class="piena pietre"><div class="quadro">${figura(im, 'pietra', { dritta: 'pietra-dritta', alt: S.pietre.immagine })}</div>
  <div class="testo"><h2>${pezzo('pietre.titolo')}</h2><p>${pezzo('pietre.uno')}</p><p>${pezzo('pietre.due')}</p></div>
- <dl class="leggi">${leggi3.map((p) => `<div><dt>${h(tr(p.nome))}</dt><dd>${h(maiuscola(tr(p.legge)))}</dd></div>`).join('')}<a class="filo" href="${V.pietre}">${pezzo('pietre.tutte')}</a></dl>
+ <dl class="leggi">${leggi3.map((p) => `<div><dt>${h(tr(p.nome))}</dt><dd>${h(maiuscola(tr(p.legge)))}.</dd></div>`).join('')}<a class="filo" href="${V.pietre}">${pezzo('pietre.tutte')}</a></dl>
 </section>
 <section id="classi" class="scelta">
  <div class="intro"><h2>${pezzo('scelta.titolo')}</h2><p>${pezzo('scelta.testo', { n: regole.abilita.livelloDottrina })}</p></div>
@@ -58,6 +58,7 @@ export function casa(lingua, im) {
  <script type="application/json" class="dati-gradi">${JSON.stringify(gradi.map((g, i) => [i ? riempi(S.forgia.volte, { n: num(Math.round(g.riesce * 100)) }) : S.forgia.inizio, i ? `+${num(Math.round((g.forza - 1) * 100))}%` : '–']))}</script></div>
  <a class="filo" href="${V.fabbro}">${pezzo('forgia.tutto')}</a></div>
 </section>
+<section id="cripta" class="piena sotto"><div class="quadro">${figura(im, 'cripta', { alt: '' })}</div><div class="testo"><h2>${pezzo('cripta.titolo')}</h2><p>${pezzo('cripta.testo', { n: leggi('dati/dungeon.json').dungeon.find((d) => d.id === 'cripta').giocatori[1] })}</p><a class="filo" href="${V.cripta}">${pezzo('cripta.tutto')}</a></div></section>
 <section class="patti"><h2>${pezzo('patti.titolo')}</h2><ul>${Object.values(S.patti.elenco).map((p) => `<li>${h(p)}</li>`).join('')}</ul></section>
 <section class="fine">${figura(im, 'palco', { dritta: 'palco-dritto', alt: '' })}<div><h2>${pezzo('fine.titolo')}</h2><p>${pezzo('fine.testo')}</p><div class="gesti"><a class="gioca" href="/?gioca" data-gioca>${pezzo('gioca')}</a><a class="filo" href="${V.stato}">${pezzo('fine.stato')}</a></div></div></section>
 </main>
