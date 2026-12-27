@@ -8,12 +8,12 @@ from vero_due import Due, da_mossa, presa
 LUNGA = .42          # dal manico alla punta, metri
 class Paio(Due):
     """tagli: {'r': [(da, a)…], 'l': […]} in frazioni della durata: quando quella lama taglia, il filo guarda dove va."""
-    due = False
+    due = False; lunga = LUNGA
     def campiona(s, sk):
         import due_mani as dm
         s.scelte = None; s.righe = [None] * s.n; Vero.campiona(s, sk); R = s.righe; u = s.t / s.durata; filo = {}
         for k in 'rl':
-            b = np.array([r['b_' + k] for r in R]); X = np.array([r['g_' + k] for r in R]) + b * LUNGA * .8 - np.stack([0 * s.t, s.metri(s.t), 0 * s.t], 1); v = np.gradient(X, 1 / s.fps, axis=0); w = np.zeros(s.n)
+            b = np.array([r['b_' + k] for r in R]); X = np.array([r['g_' + k] for r in R]) + b * s.lunga * .8 - np.stack([0 * s.t, s.metri(s.t), 0 * s.t], 1); v = np.gradient(X, 1 / s.fps, axis=0); w = np.zeros(s.n)
             for a, z in (s.tagli or {}).get(k, ()): w = np.maximum(w, liscio(a - .06, a + .04, u) * (1 - liscio(z - .02, z + .10, u)))
             v = v - b * (v * b).sum(1, keepdims=True); sp = np.linalg.norm(v, axis=1); filo[k] = (v / np.maximum(sp, 1e-6)[:, None], w * liscio(3, 8, sp) * s.filo)
         s.scelte = dm.scegli(sk, R, s.fps, s.ciclo, filo, s.capi); return s._tutte(sk)
@@ -25,7 +25,7 @@ class Paio(Due):
                 a = P['spine_03'] + Rt @ (H('upperarm_' + l) - H('spine_03')); u, v, pie = getattr(q, 'braccio_' + l); L1, L2 = np.linalg.norm(H('lowerarm_' + l) - H('upperarm_' + l)), np.linalg.norm(H('hand_' + l) - H('lowerarm_' + l)); b = norm(X @ getattr(q, 'lama_' + l)[0]); g = a + X @ (u * L1 + v * L2) + X @ q.D['hand_' + l] @ sk.presa[l]
                 d = g - a; n = np.linalg.norm(d)
                 if n > .94 * m: g = a + d / n * (m - .06 * m * np.exp(-(n - .94 * m) / (.06 * m)))      # il braccio arriva disteso con dolcezza, mai con uno scatto del gomito
-                z = s.terra - g[2] - b[2] * LUNGA; g = g + V(0, 0, .03 * np.log1p(np.exp(np.clip(z / .03, -40, 40))))      # la punta non entra a terra
+                z = s.terra - g[2] - b[2] * s.lunga; g = g + V(0, 0, .03 * np.log1p(np.exp(np.clip(z / .03, -40, 40))))      # la punta non entra a terra
                 e = np.linalg.norm(pie); r['p_' + l] = norm(X @ pie / max(e, 1e-6) * min(1, e / .06) + Rt @ V(seg * .5, .15, -.55) * .8); r['b_' + l], r['g_' + l] = b, g; r['a_' + l] = sk._clavicola({}, l, Rt, g, testa).copy(); P['presa_' + l] = g
             s.righe[i] = r; info['b'], info['f'] = r['b_r'], V(0, 0, 1)
             for n in ('upperarm', 'lowerarm', 'hand', 'presa'):
