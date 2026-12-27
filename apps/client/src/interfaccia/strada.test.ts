@@ -45,3 +45,8 @@ test('una strada lunga si cerca un po\' per fotogramma: il gioco non si ferma ad
   const P = creaPercorsi(mappa), v = P.viaggio(qui, { x: 404, z: -74 }); let pezzi = 0, r = null; while (!r && ++pezzi < 9999) { let n = 0; r = v.avanza(() => ++n > 8); } // otto blocchi di 64 celle alla volta
   expect(r!.completa).toBe(true); expect(pezzi).toBeGreaterThan(5); expect(r!.punti).toEqual(P.viaggio(qui, { x: 404, z: -74 }).avanza()!.punti);
 }, 30000);
+test('mentre si sta fermi le strade lunghe si guardano prima: poi si parte senza pensarci', () => {
+  let guardate = 0; const contata = { ...mappa, altezza: (x: number, z: number) => { guardate++; return mappa.altezza(x, z); } }; const parti = (s: ReturnType<typeof creaStrada>, detti: AzioneGioco[]) => { s.ogni(DT, qui); guardate = 0; detti.length = 0; s.va(404, -74); for (let i = 0; i < 5000 && !detti.length; i++) s.ogni(DT, qui); expect(detti.length).toBe(1); s.lascia(); return guardate; };
+  const a: AzioneGioco[] = [], b: AzioneGioco[] = [], fredda = creaStrada((q) => a.push(q), () => contata), calda = creaStrada((q) => b.push(q), () => contata), prima = parti(fredda, a); let ferme = 0; for (let i = 0, n = 0; i < 60000 && ferme < 1500; i++) { n = guardate; calda.ogni(DT, qui); ferme = i > 300 && guardate === n ? ferme + 1 : 0; } expect(b.length).toBe(0);
+  expect(parti(calda, b)).toBeLessThan(prima / 2);
+}, 120000);
