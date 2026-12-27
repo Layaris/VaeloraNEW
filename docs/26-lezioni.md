@@ -385,3 +385,6 @@ Formato da usare:
 - 2026-12-26. [ME] Alzandosi dal fuoco l'arma saltava in mano da sola e cambiava colore → **un oggetto passa di mano solo se la mano lo raggiunge, e lo stesso oggetto ha lo stesso aspetto posato, in volo e in mano.**
 - 2026-12-27. [ME] Un nome senza corpo è un errore. Finché qualcosa carica si mostra una versione pronta, mai niente.
 - 2026-12-27. [ME] Dando il corpo vero ai vicini "anche a quadro pieno" la piazza piena ha superato il limite di 7 mila triangoli → **una regola nuova sulla folla può superare la sua parte, mai il tetto di tutto il quadro; dopo ogni modifica a `folla.ts` o `altri.ts` si lancia `npm run folla`, non solo la prova della guerra.**
+- 2026-12-27. [ME] I lampi delle abilità coprivano il nemico proprio nel momento del colpo → **la luce grande sta dietro al corpo colpito, davanti resta solo una scintilla: chi incassa si vede sempre.**
+- 2026-12-27. [ME] I segnali a terra coprivano piedi e gonne → **un segno a terra segue le gobbe con la sua maglia, non tirandolo verso la camera.**
+- 2026-12-27. [ME] Foto con una telecamera spostata a mano mostravano figure povere → **chi fotografa la folla sposta la telecamera del gioco e aspetta due secondi, se no giudica il dettaglio sbagliato. Una fila di cambi non deve mai fermarsi sul primo che non è pronto.**
