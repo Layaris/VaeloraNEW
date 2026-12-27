@@ -1,6 +1,6 @@
 // Le Tre Torri: iscrizione, squadre, conquista, punti, chi si può colpire, rientro, fine, linea caduta. Tutto con la simulazione vera.
 import { describe, expect, it } from 'vitest';
-import { caricaMappa, MAPPA_TORRI, torri as L } from '@vaelora/mappe';
+import { caricaMappa, MAPPA_CRIPTA, MAPPA_TORRI, torri as L } from '@vaelora/mappe';
 import { type Evento, PASSO, type StatoGuerra } from '@vaelora/protocol';
 import { DATI, EVENTO_GUERRA, GUERRA, oraItaliana } from '@vaelora/shared';
 import { salvatoPer } from '../cripta/squadra.ts';
@@ -199,3 +199,13 @@ describe('la fine e la linea', () => {
   }, 60_000);
 });
 void DATI;
+it('dalla Cripta non si parte per la guerra: niente invito, e il biglietto resta buono per dopo', () => {
+  const s = salvatoPer('via_lama', 20, 'Aldo'); (s.extra.oggetti as any).guerra = { id: '180000000000100', inizio: SERA, fino: SERA + DURATA + 45, squadra: 0, da: { x: 100, z: 50, canale: 3 } };
+  (s.extra.oggetti as any).cripta = { id: '180000000000101', fino: SERA + 2000, sala: 0, da: { x: 436, z: -421, canale: 3 } };
+  const p = apri(MAPPA_CRIPTA, SERA + 120), e = entra(p, 'Aldo', s); p.vai(1.5); expect(p.eventi.filter((x) => x.t === 'guerra' && x.invito?.entra)).toEqual([]);
+  cmd(p, e, 'entra', 'g'); expect(esito(p, 'g')).toMatchObject({ ok: false, motivo: 'cripta.non_qui' }); expect(p.passa).toEqual([]); expect(bigliettoGuerra(p.sim.salva(e.id))!.da).toEqual({ x: 100, z: 50, canale: 3 });
+});
+it('fare le squadre costa poco anche con il campo pieno', () => {
+  const C = ['guerriero', 'ninja', 'eclissario', 'sciamana'], l = Array.from({ length: 160 }, (_, i) => ({ id: i, livello: 15 + ((i * 37) % 80), classe: C[(i * 7 + (i >> 3)) % 4]!, ...(i % 5 === 0 && { gruppo: i >> 4 }) }));
+  faiSquadre(l); const tempi = [1, 2, 3].map(() => { const t = performance.now(); faiSquadre(l); return performance.now() - t; }); expect(Math.min(...tempi)).toBeLessThan(25);   // prima 130 ms: più di due passi del server
+});

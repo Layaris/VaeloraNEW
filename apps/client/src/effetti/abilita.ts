@@ -69,7 +69,8 @@ export class Effetti {
 
   polvere(x: number, z: number, quanti: number, spinta: number, su = 0.6) {
     const y = this.altezza(x, z) + 0.12;
-    for (let i = 0; i < quanti; i++) { const a = caso(0, 6.28), v = spinta * caso(0.5, 1); this.particelle.nasce({ x, y, z, vx: Math.sin(a) * v, vy: caso(0.2, su), vz: Math.cos(a) * v, durata: caso(0.45, 1), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.18, 0.42), freno: 3 }); }
+    const n = Math.max(3, Math.ceil(quanti * 0.8)), b = caso(0, 6.28); // larghi e bassi: si toccano e fanno un velo solo, niente palline sparse
+    for (let i = 0; i < n; i++) { const a = b + (i / n) * 6.283 + caso(-0.4, 0.4), v = spinta * caso(0.35, 0.8), s = Math.sin(a), k = Math.cos(a); this.particelle.nasce({ x: x + s * 0.12, y, z: z + k * 0.12, vx: s * v, vy: caso(0.12, su * 0.7), vz: k * v, durata: caso(0.55, 1.1), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.36, 0.68), freno: 3.4 }); }
   }
   scintille(x: number, y: number, z: number, dir: number, quanti: number, colore: THREE.Color, apertura = 1.1, forza = 7) {
     for (let i = 0; i < quanti; i++) { const a = dir + caso(-apertura, apertura), v = caso(forza * 0.35, forza); this.particelle.nasce({ x, y, z, vx: Math.sin(a) * v, vy: caso(-0.5, forza * 0.6), vz: Math.cos(a) * v, durata: caso(0.18, 0.5), colore, tipo: SCINTILLA, grandezza: caso(0.018, 0.036), peso: 14, freno: 2 }); }

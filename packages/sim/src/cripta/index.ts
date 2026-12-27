@@ -46,7 +46,9 @@ function creaPorta(m: Mondo, canale?: number): SistemaCripta {
     leva(e.g!.stato.borsa, SIGILLO_CRIPTA, 1); m.sporca(e, 'borsa');
     // unico per sempre: il secondo, il canale, il numero d'ordine. Da soli il canale non c'è e vale zero
     const id = `${Math.floor(m.adesso())}${String(canale ?? 0).padStart(3, '0')}${String(aperte++ % 100).padStart(2, '0')}`, fino = Math.floor(m.adesso()) + CRIPTA_DATI.limiteMinuti * 60;
-    const membri = m.s.gruppo.membri(e).filter((x) => x.livello >= LIVELLO).sort((a, b) => +(a === e) - +(b === e));   // il capo esce per ultimo: di là il gruppo si ritrova con lui a capo
+    // chi non parte adesso e ha ancora aperta una Cripta sua se la tiene: non gliela si cancella da lontano
+    const sua = (x: Entita) => { const b = privato(x).cripta; return !!impedito(x) && !!b && !b.fatta && restaDi(b, m.adesso()) > 0; };
+    const membri = m.s.gruppo.membri(e).filter((x) => x.livello >= LIVELLO && !sua(x)).sort((a, b) => +(a === e) - +(b === e));   // il capo esce per ultimo: di là il gruppo si ritrova con lui a capo
     for (const x of membri) privato(x).cripta = { id, fino, sala: 0, da: { x: x === e || vicino(x) ? x.x : porta.x, z: x === e || vicino(x) ? x.z : porta.z, ...(canale !== undefined && { canale }) } };
     for (const x of membri) if (!impedito(x)) vaiA(m, x, zonaDellaCripta(privato(x).cripta!)); else m.manda({ t: 'annuncio', chiave: 'cripta.ti_aspettano' }, { solo: x.id });
     return { ok: true };
@@ -163,6 +165,7 @@ function creaDentro(m: Mondo): SistemaCripta {
         if (combattono() || ricomincia) { m.manda({ t: 'esito', op: 'rialzati', ok: false, motivo: 'cripta.combattono' }, { solo: e.id }); return true; }
         return m.s.giocatore.comando!(e, { t: 'rialzati', dove: 'villaggio' });
       }
+      if (c.t === 'segnalibro') { m.manda({ t: 'esito', op: c.op, ok: false, motivo: 'cripta.non_qui' }, { solo: e.id }); return true; }   // ogni Cripta è nuova: un posto segnato in un'altra porterebbe oltre le porte chiuse
       if (c.t !== 'cripta') return false; if (c.azione === 'guarda') return true;
       unaVolta(m, e, c.op, () => (c.azione === 'premio' ? (dist(e, FORZIERE) <= PRESSO_FORZIERE ? premio(m, e, c.scelta) : no('cripta.lontano_forziere')) : c.azione !== 'esci' ? no('cripta.non_qui') : !e.morto && !fatta && m.s.combattimento.inCombattimento(e) ? no('in_combattimento') : (fuori(e), { ok: true })), true);
       return true;

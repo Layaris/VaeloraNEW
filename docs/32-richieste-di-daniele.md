@@ -101,8 +101,19 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 07:06 UTC, scheda "Con quali dungeon partiamo?": **solo la Cripta di Lumeria** (livello 18, da 1 a 4 persone, circa 15 minuti, con il Re Sepolto). Gli altri aspettano.
 - 09:13 UTC, scheda "Come facciamo le Compagnie, cioè le gilde?": **prima la parte semplice** (fondarla, invitare, gradi, chat e stendardo); guerre tra Compagnie e sala dopo.
 - 09:14 UTC, scheda "Quando facciamo le guerre tra regni?": **subito, tra due squadre di Solenne**, come guerra di prova dello stesso regno, senza aspettare la mappa di Umbrar.
+
+**26 e 27/12/2026, parte A**
 - 26/12, 09:14: **«Non ho capito perché ti sei fermato a sviluppare e non continui.»** → non ci si ferma mai ad aspettare un giudizio: si va avanti con il pezzo più lontano dal livello voluto, e i commenti passano davanti quando arrivano.
 - 26/12, 09:15: ha dato il comando all'altro Claude; «tu intanto continua a sviluppare. Aggiornami dopo con i **video aggiornati**».
 - 27/12, 03:34: richiesta 4 della parte B: **«Aspetta»**. Non si unisce finché non lo scrive.
 - 27/12, 03:34: **bocciato il Guerriero**: «quando cammina la spada la porta come un imbecille»; gli attacchi dello **spadone** «non puoi muoverlo come la spada», guardare i video dello spadone di Metin 2; «il combattimento non sembra per niente naturale e fluido».
 - 27/12, 03:36: **bocciato l'Eclissario**: le abilità «fanno schifo di grafica e la spada la muove malissimo». È la seconda volta (la prima il 26/12).
+
+**27/12/2026, parte B**
+- 03:32 UTC: **5 agenti** insieme. Alle 09:20 altri 3 se servono a finire prima.
+- 03:38 UTC, alla parte B:
+  - Tre Torri «fino ad almeno 85», e chiudere i controlli su peso e folla.
+  - «Poi fermati con le aggiunte alla pull request 4: solo correzioni di errori. Le cose nuove vanno in una pull request nuova.»
+  - Unire l'ultimo lavoro della parte A, rifare tutte le prove e scrivere ultimo commit, prove riuscite, peso d'ingresso e difetti rimasti: «Con quel messaggio decido se unire la 4. Prima non unire niente.»
+  - Movimenti, armi in mano ed effetti di Guerriero ed Eclissario li rifà la parte A: non si toccano.
+  - «Nessun numero e nessuna regola cambia senza di me, niente pubblicato, niente speso.»

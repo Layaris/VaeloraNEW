@@ -1,6 +1,6 @@
 // LE TRE TORRI, guerra di prova tra due squadre dello stesso regno (docs/11.4, dati/guerra.json). Come la Cripta: nella valle questo sistema fa l'iscrizione e le squadre,
 // nel campo (una simulazione a parte) fa la battaglia. Tutto quello che deve sopravvivere sta nel biglietto (biglietto.ts). Nessuno perde oggetti né Fama, e il regno non conta: conta la squadra.
-import { MAPPA_TORRI, torri as L } from '@vaelora/mappe';
+import { istanza, MAPPA_TORRI, torri as L } from '@vaelora/mappe';
 import type { ClassificaGuerra, FattoGuerra, InvitoGuerra, RigaGuerra, Squadra, StatoGuerra } from '@vaelora/protocol';
 import { curvaDi, DATI, EVENTO_GUERRA, GUERRA, oraItaliana } from '@vaelora/shared';
 import type { Entita, Mondo, Salvataggio, SistemaGuerra } from '../nucleo.ts';
@@ -24,6 +24,7 @@ const vaiA = (m: Mondo, e: Entita, verso: string) => m.annuncia('passa', { chi: 
 function creaIscrizione(m: Mondo, canale?: number): SistemaGuerra {
   /** le guerre partite da qui, e quanti ci sono andati */ let mie: { id: string; inizio: number; quanti: number }[] = [], fatte = 0, detto = -1, prova: { attesa: number; inizio: number } | null = null, fase: InvitoGuerra['fase'] = 'niente', chiuso = 0;
   /** iscritti che alla chiusura stavano combattendo o erano a terra: partono appena possono, se la guerra non è già avviata */ const aspettati = new Set<number>(), ANCORA = 60;
+  /** dentro la Cripta non si parte per la guerra: si tornerebbe nella valle con le misure della Cripta. Prima si esce */ const dentro = istanza(m.mappa.id);
   const minimo = () => (prova ? 1 : P.minimoGiocatori), chiude = (i: number) => i - (prova ? prova.attesa : P.chiudeSecondi);
   /** la guerra di adesso: quando comincia (orologio vero). Da soli non c'è: gli avversari sono persone */
   function quando(): { inizio: number; fase: InvitoGuerra['fase'] } | null {
@@ -37,7 +38,7 @@ function creaIscrizione(m: Mondo, canale?: number): SistemaGuerra {
   const iscritti = (inizio: number) => [...m.giocatori.values()].filter((e) => privato(e).iscritto === inizio);
   const posto = (inizio: number) => (m.adesso() < inizio + P.ritardoMinuti * 60 ? mie.filter((g) => g.inizio === inizio && g.quanti < INTERO).sort((a, b) => a.quanti - b.quanti)[0] : undefined);
   function invito(e: Entita): InvitoGuerra {
-    const q = quando(), b = privato(e).guerra, mia = guerraAperta(b, m.adesso()), aOra = (v: number) => m.ora + (v - m.adesso());
+    const q = quando(), b = privato(e).guerra, mia = !dentro && guerraAperta(b, m.adesso()), aOra = (v: number) => m.ora + (v - m.adesso());
     if (!q && !mia) return { fase: 'niente', ...(prossima() !== undefined && { prossima: prossima() }), iscritti: 0, minimo: minimo(), iscritto: false, puo: false, ...(e.livello < LIVELLO && { motivo: 'livello' }) };
     const inizio = q?.inizio ?? b!.inizio, f = q?.fase ?? 'chiusa', entra = mia || (f === 'chiusa' && !!posto(inizio)), motivo = impedito(e) ?? (f === 'chiusa' && !entra ? 'guerra.chiusa' : undefined);
     return { fase: f, inizio: aOra(inizio), chiude: aOra(chiude(inizio)), iscritti: detto < 0 ? 0 : detto, minimo: minimo(), iscritto: privato(e).iscritto === inizio, puo: !motivo || (f === 'aperta' && motivo !== 'livello'), ...(motivo && { motivo }), ...(entra && { entra }) };
@@ -57,7 +58,7 @@ function creaIscrizione(m: Mondo, canale?: number): SistemaGuerra {
     }
   }
   function entra(e: Entita): Esito {
-    const p = privato(e), b = p.guerra, q = impedito(e); if (q) return no(q); aspettati.delete(e.id);
+    if (dentro) return no('cripta.non_qui'); const p = privato(e), b = p.guerra, q = impedito(e); if (q) return no(q); aspettati.delete(e.id);
     if (guerraAperta(b, m.adesso())) { b!.da = { x: e.x, z: e.z, ...(canale !== undefined && { canale }) }; vaiA(m, e, zonaGuerra(b!)); return { ok: true }; }
     const w = quando(), g = w?.fase === 'chiusa' ? posto(w.inizio) : undefined; if (!g) return no('guerra.chiusa'); g.quanti++; p.iscritto = undefined; p.guerra = biglietto(e, g.id, g.inizio); vaiA(m, e, zonaGuerra(p.guerra)); return { ok: true };
   }

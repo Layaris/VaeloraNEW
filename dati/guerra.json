@@ -34,5 +34,5 @@
   { "id": "falchi", "nome": "Falchi", "segno": "triangolo" },
   { "id": "orsi", "nome": "Orsi", "segno": "quadrato" }
  ],
- "premi": { "_nota": "docs/11.4: chi vince e chi perde riceve Fama e Aurei. Quanti non è scritto: proposta, da confermare da Daniele. Finché approvato è false nessuno riceve niente. L'8% di esperienza vale nelle mappe neutrali, che non ci sono ancora: domanda aperta.", "approvato": false, "vince": { "fama": 60, "aureiMinutiDiCaccia": 15 }, "perde": { "fama": 30, "aureiMinutiDiCaccia": 8 } }
+ "premi": { "_nota": "docs/11.4: chi vince e chi perde riceve Fama e Aurei. Quanti non è scritto: proposta, da confermare da Daniele. Sono solo numeri: la consegna non è ancora costruita, nessuno riceve niente. L'8% di esperienza vale nelle mappe neutrali, che non ci sono ancora: domanda aperta.", "approvato": false, "vince": { "fama": 60, "aureiMinutiDiCaccia": 15 }, "perde": { "fama": 30, "aureiMinutiDiCaccia": 8 } }
 }

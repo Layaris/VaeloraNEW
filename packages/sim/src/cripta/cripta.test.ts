@@ -143,7 +143,17 @@ describe('il forziere e i rientri', () => {
     // arrivati insieme, prima ancora del primo passo; e il Re già battuto non ricompare
     const z = apri(MAPPA_CRIPTA, 5); entra(z, 'Bice', indietro()); entra(z, 'Aldo', avanti({ extra: { fatta: true, avuto: true } })); z.vai(1); expect(stato(z)).toMatchObject({ sala: 2, fatta: true }); expect(mostri(z).length).toBe(0);
   });
+  it('un segnalibro messo in un\'altra Cripta non fa saltare le porte', () => {
+    const { p, e } = (() => { const p = apri(MAPPA_CRIPTA), s = salvatoPer('via_lama', 20, 'Aldo', {}); s.stato.segnalibri = { [MAPPA_CRIPTA]: [{ x: 0, z: -25, nome: 'Trono' }] }; return { p, e: entra(p, 'Aldo', s) }; })(), z = e.z;
+    p.sim.comando(e.id, { t: 'segnalibro', op: 's', azione: 'vai', quale: 0 }); p.vai(9); expect(esito(p, 's')).toMatchObject({ ok: false, motivo: 'cripta.non_qui' }); expect(Math.abs(e.z - z)).toBeLessThan(1);
+  });
   it('una squadra finta la finisce: il Re dura quanto dice docs/09 per due e per quattro', () => {
     const due = giocaCripta({ vie: ['via_scudo', 'via_fenice'], livello: 20, seme: 1 }), quattro = giocaCripta({ vie: ['via_scudo', 'via_arco', 'via_eclissi', 'via_fulmine'], livello: 20, seme: 1 }); for (const r of [due, quattro]) { expect(r.finita).toBe(true); expect(r.re).toBeGreaterThan(110); expect(r.re).toBeLessThan(260); }
   }, 60_000);
+});
+it('aprire una Cripta nuova non cancella quella ancora aperta di un compagno lontano', () => {
+  const p = apri('valle_lumeria', 5, ADESSO, 1), s = salvatoPer('via_lama', 20, 'Bice'), sua = { id: '179999990000101', fino: ADESSO + 1500, sala: 2, da: { x: 436, z: -421, canale: 1 } }; (s.extra.oggetti as any).cripta = sua;
+  const a = entra(p, 'Aldo', nuovo('Aldo'), PORTA), b = entra(p, 'Bice', s, { x: 0, z: 0 }), ogg = p.sim.mondo.s.oggetti; ogg.dai(a, ogg.crea(SIGILLO_CRIPTA, { quanti: 1 }));
+  p.sim.comando(a.id, { t: 'gruppo', azione: 'invita', chi: b.id }); p.sim.comando(b.id, { t: 'gruppo', azione: 'accetta', chi: a.id }); p.vai(1); b.x = 0; b.z = 0; cmd(p, a, 'apri', 'x');
+  expect(p.passa.map((x) => x.chi.nome)).toEqual(['Aldo']); expect(bigliettoDi(p.sim.salva(b.id))).toMatchObject({ id: sua.id, sala: 2 });
 });
