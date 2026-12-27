@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { ABILITA } from '../gioco/azioni.ts';
 import { Effetti, type Autore, type Mira } from './abilita.ts';
 import { DEL_ECLISSARIO, dellEclissario, TEMPI_ECLISSARIO, TINTE_ECLISSARIO } from './eclissario.ts';
-vi.mock('./leone.ts', async () => { const { Texture } = await import('three'); return { disegnaLeone: () => new Texture() }; });
 const crea = (grado: number, mire: Mira[] = []) => { const scena = new THREE.Scene(), e = new Effetti(scena, () => 0, 900, { scuoti() {}, ferma() {} }), pos = new THREE.Vector3(), petto = new THREE.Vector3(), a: Autore = { pos, dir: 0.4, petto: () => petto.copy(pos).setY(1.2), mio: true, grado: () => grado, mira: () => mire[0] ?? null, tutti: () => mire }; let t = 0; const avanti = (s: number) => { for (const fine = t + s; t < fine; ) { t += 1 / 60; e.aggiorna(t); } }; avanti(0.05); return { scena, e, a, avanti }; };
 const spia = (e: Effetti) => vi.spyOn(e.particelle, 'nasce');
 describe('effetti dell\'Eclissario', () => {
