@@ -1,7 +1,7 @@
 // La Storia nella finestra Missioni (docs/10.2, 17): i passaggi dell'atto accanto agli incarichi (incarichi.ts) e alle Cacce del Capitano, che cosa fare adesso e un tocco per andarci. Con la storia spenta (dati/missioni-storia.json) restano solo le cacce.
 // Qui stanno anche le parole e la strada di ogni passo: le usano il riquadro a destra (hud.ts) e il dialogo (dialogo.ts).
 import type { MappaSim, StatoGiocatore, StatoMissione } from '@vaelora/protocol';
-import { apparizioniDi, missioneScritta, MOSTRI, mostriDi, oraItaliana, preventivo, puntiDi, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce, voceCatalogo } from '@vaelora/shared';
+import { apparizioniDi, dovCacciare, missioneScritta, MOSTRI, mostriDi, oraItaliana, preventivo, puntiDi, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce, voceCatalogo } from '@vaelora/shared';
 import type { Archivio } from '../archivio.ts';
 import { carta } from '../carta.ts';
 import type { Contesto } from '../contesto.ts';
@@ -36,18 +36,16 @@ const cacciaDi = (s: StatoGiocatore, p?: PassoStoria) => (p?.fai === 'caccia' ? 
 const indossabile = (s: StatoGiocatore) => s.borsa.some((o) => { const v = o && voceCatalogo(o.id); return !!v?.posto && v.livello <= s.livello && v.classi.includes(s.classe); });
 /** che cosa manca per il prossimo grado che la storia chiede, sul pezzo più avanti che si ha (addosso o nella borsa): "Per il +1: 220 Aurei e 1 Zanna di Lupo". Niente = si può andare dal Fabbro */
 export function mancaPerIlGrado(s: StatoGiocatore, p?: PassoStoria): string {
-  if (p?.fai !== 'grado') return ''; const o = [...Object.values(s.indossato), ...s.borsa].filter((k) => !!k && !!voceCatalogo(k.id).serie && (p.cosa === '*' || voceCatalogo(k.id).posto === p.cosa)).sort((a, b) => b!.piu - a!.piu)[0]; if (!o || o.piu >= p.quanti) return ''; const q = preventivo(o); if (!q.si) return '';
+  if (p?.fai !== 'grado') return ''; const o = [...Object.values(s.indossato), ...s.borsa].filter((k) => !!k && !!voceCatalogo(k.id).serie && (p.cosa === '*' || voceCatalogo(k.id).posto === p.cosa)).sort((a, b) => b!.piu - a!.piu)[0]; if (!o) return ''; const q = preventivo(o); if (!q.si) return '';
   const cose = q.materiali.map((m) => [m.quanti - s.borsa.reduce((n, k) => n + (k && k.id === m.id && k.livello >= (m.livelloMinimo ?? 0) ? k.quanti : 0), 0), tr(voceCatalogo(m.id).nome)] as const).filter(([n]) => n > 0).map(([n, nome]) => `${n} × ${nome}`);
   if (q.aurei > s.aurei) cose.unshift(`${num(q.aurei - s.aurei)} ${t('aurei_nome')}`); return cose.length ? t('storia.manca_grado', { n: q.a, cose: cose.join(' + ') }) : '';
 }
+/** l'arma è già al grado che la storia chiede (un premio la dà a +3), ma il colpo di martello va dato lo stesso: chi legge "a +3" non capirebbe perché non basta */
+const giaAlGrado = (s: StatoGiocatore, p?: PassoStoria) => p?.fai === 'grado' && [...Object.values(s.indossato), ...s.borsa].some((k) => !!k && k.piu >= p.quanti && !!voceCatalogo(k.id).serie && (p.cosa === '*' || voceCatalogo(k.id).posto === p.cosa));
 /** la caccia che si può fare intanto, quando nessuna è in corso: da prendere nel menu, oppure quanto manca al suo livello. La storia da sola lascerebbe senza niente da fare tra un passaggio e l'altro */
 export function guidaCaccia(a: Pick<Archivio, 'mappa' | 'stato'>): { id: string; livello: number; testo: string; conto?: string; prendi: boolean } | undefined {
   const s = a.stato; if (!s || !storiaAccesa() || (s.missioni ?? []).some((m) => m.tipo === 'caccia')) return undefined; const c = prossima(s), q = storiaDi(s, qui(a)), m = q && inCorso(s, q); if (!c || (q && !m?.pronta && q.livello <= s.livello && (m ? q.passi[passoAdesso(q, m)]?.fai === 'caccia' : q.passi.some((p) => p.fai === 'caccia' && p.cosa === String(c.livello))))) return undefined; /* la storia sta già dicendo la stessa cosa */
   const prendi = daPrendere(s); return { id: 'guida_' + c.livello + (prendi ? '' : '_livello'), livello: c.livello, prendi, testo: t(prendi ? 'missioni.guida_prendi' : 'missioni.guida_livello', { n: c.livello }), ...(!prendi && c.livello === s.livello + 1 && { conto: Math.floor((s.esp / s.espPerSalire) * 100) + '%' }) };
-}
-/** dove si sale di livello adesso: tra i mostri comuni del proprio livello, o di uno sotto, il branco più numeroso. In un branco da tre si passerebbe il tempo ad aspettare che tornino */
-export function dovCacciare(M: Pick<MappaSim, 'branchi'>, livello: number): string | undefined {
-  return M.branchi.map((b) => ({ b, d: MOSTRI.get(b.mostro) })).filter(({ d }) => !!d && d.livello <= livello && d.livello >= livello - 1 && (d.tipo === 'normale' || d.tipo === 'veloce')).sort((x, y) => y.b.quanti - x.b.quanti || y.d!.livello - x.d!.livello)[0]?.b.mostro;
 }
 /** porta dove si può cacciare intanto: la caccia in corso, quella da prendere, o i mostri del proprio livello */
 export function vaiACaccia(cx: Contesto) {
@@ -57,7 +55,7 @@ export function vaiACaccia(cx: Contesto) {
 export function vocePasso(s: StatoGiocatore, q: MissioneStoria): { testo: string; conto?: string } {
   const m = inCorso(s, q); if (!m) return { testo: t('storia.parla.' + q.da) }; if (m.pronta) return { testo: t('storia.torna.' + q.a) }; const i = passoAdesso(q, m), p = q.passi[i]!, c = cacciaDi(s, p), manca = c?.passi.find((k) => k.fatti < k.quanti);
   if (c) return manca ? { testo: tr(MOSTRI.get(manca.cosa)?.nome ?? manca.cosa), conto: `${manca.fatti}/${manca.quanti}` } : { testo: t('storia.torna.capitano') };
-  const no = mancaPerIlGrado(s, p); return { testo: no || (p.fai === 'indossa' && !indossabile(s) ? t('storia.compra_pezzo') : parolePasso(p)), ...(p.quanti > 1 && { conto: `${m.passi[i]?.fatti ?? 0}/${p.quanti}` }) };
+  const no = mancaPerIlGrado(s, p); return { testo: no || (p.fai === 'indossa' && !indossabile(s) ? t('storia.compra_pezzo') : giaAlGrado(s, p) ? t('storia.un_grado_ancora') : parolePasso(p)), ...(p.quanti > 1 && { conto: `${m.passi[i]?.fatti ?? 0}/${p.quanti}` }) };
 }
 /** questa persona ha qualcosa da dire a chi gioca, adesso */
 export const voceAdesso = (a: Pick<Archivio, 'mappa' | 'stato'>, chi: string): Voce | undefined => { const m = qui(a), s = a.stato; return s && m && storiaAccesa() ? voci(s, m, oggi()).find((v) => v.chi === chi && (v.che !== 'da' || v.q.livello <= s.livello)) : undefined; };
@@ -102,7 +100,7 @@ export function vaiAlPasso(cx: Contesto, q: MissioneStoria, quale?: number) {
 export function cartaMissione(cx: Contesto, k: MissioneStoria, inFondo?: Node | false): HTMLElement {
   const s = cx.arch.stato!, m = inCorso(s, k), presto = !m && k.livello > s.livello, chi = m?.pronta ? k.a : k.da;
   const passi = k.passi.map((p, j) => { const v = m?.passi[j], n = v?.fatti ?? 0, basta = n >= p.quanti, chiusa = !!k.fila && k.passi.slice(0, j).some((x, i) => (m?.passi[i]?.fatti ?? 0) < x.quanti), vai = el('button', 'tondo vai', copia(simbolo('freccia'))); vai.title = t('missioni.portami'); vai.addEventListener('click', () => vaiAlPasso(cx, k, j));
-    const sotto = p.fai === 'cura' && v?.giorno === oggi() && !basta ? t('incarichi.oggi_fatto') : (m && !basta && mancaPerIlGrado(s, p)) || daChi(p); return el('div', 'passo-m' + (basta ? ' fatto' : chiusa ? ' dopo' : ''), el('div', 'chi', el('span', '', parolePasso(p)), !!sotto && el('small', '', sotto)), p.quanti > 1 && el('div', 'conto', el('b', '', `${n} / ${p.quanti}`)), basta ? copia(simbolo('fatto', 48, VERDE)) : m && !chiusa && vai); });
+    const sotto = p.fai === 'cura' && v?.giorno === oggi() && !basta ? t('incarichi.oggi_fatto') : (m && !basta && (mancaPerIlGrado(s, p) || (giaAlGrado(s, p) && t('storia.un_grado_ancora')))) || daChi(p); return el('div', 'passo-m' + (basta ? ' fatto' : chiusa ? ' dopo' : ''), el('div', 'chi', el('span', '', parolePasso(p)), !!sotto && el('small', '', sotto)), p.quanti > 1 && el('div', 'conto', el('b', '', `${n} / ${p.quanti}`)), basta ? copia(simbolo('fatto', 48, VERDE)) : m && !chiusa && vai); });
   const via = (!m || m.pronta) && bottone(presto ? t('storia.dal_livello', { n: k.livello }) : t((m ? 'storia.torna.' : 'storia.parla.') + chi), () => raggiungi(cx, chi), 'forte grande'); if (via) via.disabled = presto;
   const nota = !!via && !presto && !cx.dove(chi) && el('p', 'manca', t('storia.lontana'));
   return el('div', 'caccia' + (m?.pronta ? ' pronta' : ''), el('h4', '', titoloStoria(k), el('small', '', t(m ? (m.pronta ? 'missioni.pronta' : 'missioni.in_corso') : presto ? 'missioni.presto' : 'missioni.nuova'))), el('div', 'passi', ...passi), inFondo, nota, via);
