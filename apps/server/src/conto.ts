@@ -48,7 +48,8 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     crea('recupero (uno INTEGER PRIMARY KEY CHECK (uno = 1), impronta TEXT NOT NULL)'); crea('magazzino (uno INTEGER PRIMARY KEY CHECK (uno = 1), cose TEXT NOT NULL)');
     crea('bloccato (nome TEXT PRIMARY KEY) WITHOUT ROWID'); crea('sanzione (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL, motivo TEXT NOT NULL, quando INTEGER NOT NULL, fino INTEGER NOT NULL, tolta INTEGER NOT NULL DEFAULT 0)');
     // Solo aggiunte: nessuna istruzione di questo file cambia o toglie una riga del registro.
-    crea('movimento (id INTEGER PRIMARY KEY AUTOINCREMENT, quando INTEGER NOT NULL, dove TEXT NOT NULL, sessione TEXT NOT NULL, aurei INTEGER NOT NULL, cose TEXT NOT NULL, perche TEXT NOT NULL)');
+    // Senza AUTOINCREMENT: quello scrive una riga in più a ogni aggiunta (la tabella sqlite_sequence), e qui il numero cresce comunque, perché non si toglie mai niente.
+    crea('movimento (id INTEGER PRIMARY KEY, quando INTEGER NOT NULL, dove TEXT NOT NULL, sessione TEXT NOT NULL, aurei INTEGER NOT NULL, cose TEXT NOT NULL, perche TEXT NOT NULL)');
   }
   private sql<R>(testo: string, ...v: (string | number | null)[]) { return this.ctx.storage.sql.exec<R>(testo, ...v).toArray(); }
   private scheda(chiave: string): Scheda | null { const [r] = this.sql<{ scheda: string }>('SELECT scheda FROM personaggio WHERE chiave = ?', chiave); return r ? (JSON.parse(convertiTesto(r.scheda)) as Scheda) : null; }
