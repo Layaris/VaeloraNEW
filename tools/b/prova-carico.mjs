@@ -4,18 +4,13 @@
 // (150 ms andata e ritorno, 2% di pacchetti persi e rispediti), poi: caccia, linee tagliate in combattimento, telefoni spenti, caso peggiore, server ucciso di colpo mentre cacciano, tutti fuori.
 // Alla fine controlla che nessuno abbia perso o raddoppiato oggetti, Aurei, esperienza o missioni, che chi rientra ritrovi posto e gruppo, e che il mondo resti vuoto. Esce con 1 se qualcosa non torna.
 import { fork, spawn } from 'node:child_process'; import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'; import { createServer } from 'node:net'; import { cpus, loadavg, tmpdir } from 'node:os'; import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
+import { impacchetta } from './carico/impacchetta.mjs';
 const radice = fileURLToPath(new URL('../../', import.meta.url)), qui = fileURLToPath(new URL('./carico/', import.meta.url)), opz = (n) => process.argv.find((a) => a.startsWith(`--${n}`)), dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 const quanti = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number), CACCIA = opz('corta') ? 20 : 45, cartella = mkdtempSync(tmpdir() + '/carico-'), codice = cartella + '/gioco.mjs', tutto = [];
 const libera = () => new Promise((f) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => f(port)); }); });
 const parte = (l, q) => { const v = [...l].sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.floor(v.length * q))] ?? 0; }, um = (x, c = 1) => (x === undefined ? '-' : x.toFixed(c).replace('.', ','));
 
-/** il codice del server in un file solo. L'unica aggiunta: il perito vede ogni mondo che si accende */
-await build({ stdin: { contents: `export * from '${radice}apps/server/src/index.ts'; export { default } from '${radice}apps/server/src/index.ts'; import { CATALOGO, DATI, curvaDi, listino } from '@vaelora/shared'; import { caricaMappa } from '@vaelora/mappe'; export { CATALOGO, DATI, listino, caricaMappa }; export const espLivello = (l) => curvaDi(l).expPerSalire;`, resolveDir: radice + 'apps/server', loader: 'ts' }, outfile: codice, bundle: true, platform: 'node', format: 'esm', target: 'es2022', logLevel: 'error',
-  plugins: [{ name: 'locale', setup(b) {
-    b.onResolve({ filter: /^cloudflare:workers$/ }, () => ({ path: 'oggetto', namespace: 'locale' })); b.onLoad({ filter: /^oggetto$/, namespace: 'locale' }, () => ({ contents: 'export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }' }));
-    b.onResolve({ filter: /^@vaelora\/sim$/ }, (a) => (a.namespace === 'locale' ? undefined : { path: 'sim', namespace: 'locale' })); b.onLoad({ filter: /^sim$/, namespace: 'locale' }, () => ({ resolveDir: radice, contents: `export * from '${radice}packages/sim/src/index.ts'; import { creaSimulazione as vera } from '${radice}packages/sim/src/index.ts'; export const creaSimulazione = (o) => { const s = vera(o); globalThis.__mondo?.(s); return s; };` }));
-  } }] });
+await impacchetta(codice);
 const { caricaMappa, DATI, CATALOGO, listino } = await import(codice), mappa = caricaMappa('valle_lumeria'), VOCI = listino('mercante_generale', 10).map((v) => v.voce).filter((v) => CATALOGO.get(v));
 /** dove caccia ognuno: i branchi normali della valle, con la Caccia del Capitano che chiede quel mostro */
 const mete = {}; for (const b of mappa.branchi) (mete[b.mostro] ??= []).push({ x: b.x, z: b.z, raggio: b.raggio + 14 });

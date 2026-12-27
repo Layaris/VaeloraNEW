@@ -33,6 +33,7 @@ export interface Simulazione {
   esci(id: IdEntita): Salvataggio | null;
   /** avanza di PASSO secondi */
   passo(): void;
+  /** Chi ospita la simulazione ha perso questi secondi senza fare i passi: l'orologio vero li recupera, il gioco (`ora`) no. Senza, `adesso()` resterebbe indietro per sempre */ salta(secondi: number): void;
   /** eventi per quel giocatore dall'ultima volta, in ordine; li svuota */
   ritira(id: IdEntita): Evento[];
   salva(id: IdEntita): Salvataggio | null;
@@ -61,14 +62,14 @@ const FORMA: { [K in keyof Required<Entita>]: Entita[K] | undefined } = {
 export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: number; canale?: number; /** i regni aperti (dati/regole.json): con uno solo non c'è nessuno da combattere e chi nasce parte in Pace. Assente = tutti */ regni?: readonly string[] }): Simulazione {
   const griglia = creaGriglia(), elenco: Entita[] = [];
   const ascolti: { [K in keyof FattiInterni]?: ((d: any) => void)[] } = {};
-  let ultimoId = 0, ordine = 0;
+  let ultimoId = 0, ordine = 0, inizio = opz.inizio ?? 0;
   /** quello che deve succedere più avanti, diviso per il passo in cui tocca */
   const attese = new Map<number, { a: number; n: number; f: () => void }[]>();
 
   const mondo: Mondo = {
     ora: 0, passo: 0, seme: opz.seme, mappa: opz.mappa, caso: creaCaso(opz.seme),
     entita: new Map(), elenco, giocatori: new Map(), s: {} as Sistemi,
-    adesso: () => (opz.inizio ?? 0) + mondo.ora,
+    adesso: () => inizio + mondo.ora,
     nuovoId: () => ++ultimoId,
     aggiungi(p) {
       const e = { ...FORMA } as Entita; e.effetti = []; Object.assign(e, p); e.id = p.id ?? mondo.nuovoId();
@@ -141,6 +142,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
       griglia.rifaiTutte(elenco);
       vista.passo();
     },
+    salta(secondi) { inizio += Math.max(0, secondi); },
     ritira: (id) => vista.ritira(id), affanno: (volte) => vista.affanno(volte),
     rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); const gruppo = s.gruppo.stato(e); if (gruppo) vista.manda({ t: 'gruppo', gruppo }, { solo: id }); s.oggetti.rientra?.(e); s.combattimento.rientra(e); s.mestieri?.rientra(e); s.sociale?.rientra(e); s.bancarelle?.rientra(e); s.famigli?.rientra(e); s.cripta?.rientra(e); s.guerra?.rientra(e); } return !!e; },   // il client che torna riparte a contare da 1
     compagnia(id, segno) { const e = mondo.giocatori.get(id); if (e && JSON.stringify(e.compagnia ?? null) !== JSON.stringify(segno)) e.compagnia = segno ?? undefined; },

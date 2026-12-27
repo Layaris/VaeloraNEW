@@ -70,6 +70,7 @@ export interface FattiInterni {
   /** a chi vale la caduta di un mostro o di una Pietra: chi l'ha abbattuto o aiutato abbastanza, e tutti i suoi compagni vicini e attivi */ abbattuto: { chi: Entita; cosa: Entita };
   /** scambio diretto riuscito: per il registro e per salvare insieme tutti e due (docs/13.4) */ scambio: { da: Entita; a: Entita; aureiDa: number; aureiA: number; daDa: PezzoScambiato[]; daA: PezzoScambiato[] };
   /** la bancarella di `nome` è cambiata: `stato` è quella vera e va salvata subito, anche se il padrone non è qui. vendita: chi ha comprato va salvato insieme (docs/13.4) */ bancarella: { nome: string; padrone?: Entita; stato: StatoBancarella; vendita?: { /** assente = ha comprato da lontano */ a?: Entita; nome: string; cosa: PezzoScambiato; prezzo: number; tassa: number } };
+  /** guerre partite da questa valle: chi ospita la simulazione le tiene scritte e le ridà con `riprendi` quando la valle si riaccende. chi: quelli a cui è cambiato il biglietto, da salvare nella stessa scrittura */ guerre_partite: { chi: Entita[]; guerre: GuerraPartita[] };
   /** cambia zona: chi ospita la simulazione lo fa uscire da qui (salvato) ed entrare in `verso`, 'mappa' o 'mappa/canale' */ passa: { chi: Entita; verso: string };
   /** vita davvero ridata: per la minaccia (0,5 a punto) */ cura: { da: Entita; a: Entita; quanta: number };
 }
@@ -229,7 +230,9 @@ export interface SistemaCripta extends Sistema {
   rientra(e: Entita): void;
 }
 /** la guerra delle Tre Torri: nella valle l'iscrizione, nel campo la battaglia */
+export interface GuerraPartita { id: string; /** orologio vero, secondi */ inizio: number; quanti: number }
 export interface SistemaGuerra extends Sistema {
+  /** solo nella valle: le guerre partite da qui prima che si spegnesse o cadesse */ riprendi?(guerre: GuerraPartita[]): void;
   arriva(s: Salvataggio): Salvataggio; rientra(e: Entita): void;
   /** nel campo nessuno si può colpire: non è ancora cominciata, o è finita */ ferma: boolean;
   /** SOLO per provarla da soli: apre l'iscrizione adesso, comincia tra tanti secondi, basta un giocatore. Il server non la chiama mai */ prova?(o: { iscrizione: number; attesa: number }): void;
