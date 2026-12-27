@@ -136,8 +136,10 @@ class Vero:
         if s.salto:      # (da, a, metri): il corpo intero vola come un sasso lanciato, i piedi con lui
             u = np.clip((t - s.salto[0]) / (s.salto[1] - s.salto[0]), 0, 1); z = 4 * s.salto[2] * u * (1 - u); B[:, 2] += z
             for l in 'lr': P[l][:, 2] += z
-        s.piedi_m, W, X, s.pose, s.info, s.lame = P, [], [], [], [], []
-        for i, q in enumerate(Q): D, b = s._posa(sk, q, B[i], P['l'][i], P['r'][i], t[i]); W.append(D); X.append(b)
+        s.piedi_m, s.Q, s.t = P, Q, t; return s._tutte(sk)
+    def _tutte(s, sk):
+        W, X, s.pose, s.info, s.lame = [], [], [], [], []
+        for i, q in enumerate(s.Q): s.i = i; D, b = s._posa(sk, q, s.B[i], s.piedi_m['l'][i], s.piedi_m['r'][i], s.t[i]); W.append(D); X.append(b)
         return W, np.array(X)
     def _ruota(s, q, G):
         for k in q.D: q.D[k] = G @ q.D[k]
@@ -191,7 +193,7 @@ class Vero:
         for n in sk.ordine:
             if n not in D: D[n] = D[o[n][0]]
             if n not in P: testa(n)
-        s.info.append({**info, 'P': dict(P)}); s.pose.append({**pp, 'due': 0.}); return {n: D[n] for n in sk.ordine}, P['pelvis'] - H('pelvis')
+        s.info.append({**info, 'P': dict(P)}); s.pose.append({**pp, 'due': float(s.due)}); return {n: D[n] for n in sk.ordine}, P['pelvis'] - H('pelvis')
     def _braccia(s, sk, q, D, P, info, testa):
         H, o = sk.H, sk.o; S3 = q.D['spine_03']
         for l, seg in (('l', 1), ('r', -1)):
