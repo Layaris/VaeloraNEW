@@ -117,4 +117,4 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
   - Unire l'ultimo lavoro della parte A, rifare tutte le prove e scrivere ultimo commit, prove riuscite, peso d'ingresso e difetti rimasti: «Con quel messaggio decido se unire la 4. Prima non unire niente.»
   - Movimenti, armi in mano ed effetti di Guerriero ed Eclissario li rifà la parte A: non si toccano.
   - «Nessun numero e nessuna regola cambia senza di me, niente pubblicato, niente speso.»
-- 16:19 UTC: lista nuova per la parte B, al massimo **due agenti insieme**, salvataggio su GitHub ogni 20 minuti. Testo intero in `docs/PROMPT-PARTE-B-6.md`. Prima di tutto il resto, dopo la 4: «Il combattimento non mi piace: va a scatti, non è fluido e continuo.»
+- 16:19 UTC: lista nuova per la parte B, prima **due agenti insieme**, un minuto dopo **sei** («aumenta a 6 agenti insieme»), salvataggio su GitHub ogni 20 minuti. Testo intero in `docs/PROMPT-PARTE-B-6.md`. Prima di tutto il resto, dopo la 4: «Il combattimento non mi piace: va a scatti, non è fluido e continuo.»
