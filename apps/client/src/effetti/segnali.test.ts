@@ -16,4 +16,9 @@ describe('segnali di pericolo', () => {
     const scena = new THREE.Group(), s = new Segnali(scena, () => 0); let vivo = true; s.aggiorna(0); s.pericolo(1, { tipo: 'cerchio', raggio: 3 }, 0, 0, 0, 1, () => vivo);
     s.aggiorna(0.3); expect(visibili(scena)).toBe(1); vivo = false; s.aggiorna(0.4); s.aggiorna(0.65); expect(visibili(scena)).toBe(0);
   });
+  it('dove due zone si sovrappongono si riempie solo la prima che colpisce', () => {
+    const scena = new THREE.Group(), s = new Segnali(scena, () => 0); s.aggiorna(0); s.pericolo(1, { tipo: 'cerchio', raggio: 4 }, 0, 0, 0, 1); s.pericolo(2, { tipo: 'cerchio', raggio: 3 }, 2, 0, 0, 0.6); s.pericolo(3, { tipo: 'cerchio', raggio: 3 }, 20, 0, 0, 1);
+    const pieni = () => scena.children.filter((m) => m.visible && m.renderOrder === 20).map((m) => ((m as THREE.Mesh).material as THREE.ShaderMaterial).uniforms.pieno1!.value as number);
+    s.aggiorna(0.3); expect(pieni()).toEqual([0, 1, 1]); s.aggiorna(0.8); expect(pieni()).toEqual([1, 1]);
+  });
 });
