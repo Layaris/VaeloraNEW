@@ -1,12 +1,23 @@
-// Quanto dura la Cripta con squadre finte: node tools/b/cripta.mjs [--livelli=18,20,22] [--prove=2] [--schiva=0.7] [--soli] [--custode=20 --re=1 --ondate=6,9,12,16]: gli ultimi tre provano altri numeri senza toccare i dati
-// Da soli con le quattro classi (due Vie l'una), in due e in quattro. Minuti in tutto; secondi per gli Ossari, il Custode e il Re.
-import { NUMERI_CRIPTA as N } from '../../packages/shared/src/index.ts';
-import { DUE, giocaCripta } from '../../packages/sim/src/cripta/squadra.ts';
-const opz = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d, livelli = opz('livelli', '18,20,22').split(',').map(Number), prove = +opz('prove', '2'), schiva = +opz('schiva', '0.7');
-N.custode.vita = +opz('custode', N.custode.vita); N.re.vita = +opz('re', N.re.vita); if (opz('ondate')) N.ossari.ondate = opz('ondate').split(',').map(Number);
-const vie = Object.values(DUE).flat(), squadre = [...vie.map((v) => [v]), ['via_scudo', 'via_fenice'], ['via_pugnale', 'via_lama_oscura'], ['via_scudo', 'via_arco', 'via_eclissi', 'via_fulmine'], ['via_lama', 'via_pugnale', 'via_lama_oscura', 'via_fenice']].filter((s) => s.length === 1 || !process.argv.includes('--soli'));
-console.log('liv  squadra'.padEnd(66), 'finite  minuti  ossari  custode  re    cadute  da capo  pozioni a testa');
-for (const livello of livelli) for (const s of squadre) {
-  const r = Array.from({ length: prove }, (_, k) => giocaCripta({ vie: s, livello, seme: livello * 100 + k, schiva })), media = (k) => (r.reduce((a, b) => a + b[k], 0) / r.length);
-  console.log(String(livello).padEnd(4), s.join(' ').padEnd(61), `${r.filter((x) => x.finita).length}/${prove}`.padEnd(7), media('minuti').toFixed(1).padEnd(7), media('ossari').toFixed(0).padEnd(7), media('custode').toFixed(0).padEnd(8), media('re').toFixed(0).padEnd(5), media('cadute').toFixed(1).padEnd(7), media('ripartenze').toFixed(1).padEnd(8), (media('pozioni') / s.length).toFixed(0));
+// Quanto dura la Cripta e quante volte si vince, con squadre finte che giocano da persone (packages/sim/src/cripta/squadra.ts).
+//   node tools/b/cripta.mjs [--livelli=18,20,23] [--prove=6] [--mano=normale|attenta|distratta] [--persone=1,2,4] [--processi=2] [--dettagli] [--pozioni=60] [--vestiti=3: pezzi comuni veri, +3] [--corredo=12+2: arma e corredo di livello 12, +2] [--json=file]
+//   altri numeri, senza toccare i dati: --custode=24 --re=1 --ondate=8,14,20,26
+// Da soli: ogni Via. In due: tutte le 28 coppie di Vie diverse. In quattro: 14 squadre in cui ogni Via compare 7 volte e ogni coppia 3 (così nessuna Via è favorita dai compagni).
+import { fork } from 'node:child_process'; import { writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+const opz = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d, ha = (n) => process.argv.includes('--' + n);
+if (process.send) {
+  const { NUMERI_CRIPTA: N } = await import('../../packages/shared/src/index.ts'), { giocaCripta, MANI } = await import('../../packages/sim/src/cripta/squadra.ts');
+  N.custode.vita = +opz('custode', N.custode.vita); N.re.vita = +opz('re', N.re.vita); if (opz('ondate')) N.ossari.ondate = opz('ondate').split(',').map(Number);
+  process.on('message', (l) => (l ? process.send({ ...l, r: giocaCripta({ vie: l.vie, livello: l.livello, seme: l.seme, mano: MANI[opz('mano', 'normale')], ...(opz('vestiti') && { vestiti: +opz('vestiti') }), ...(opz('pozioni') && { pozioni: +opz('pozioni') }), ...(opz('corredo') && { corredo: { livello: +opz('corredo').split('+')[0], piu: +opz('corredo').split('+')[1] } }) }) }) : process.exit(0))); process.send('pronto');
+} else {
+  const VIE = ['via_lama', 'via_scudo', 'via_pugnale', 'via_arco', 'via_lama_oscura', 'via_eclissi', 'via_fulmine', 'via_fenice'], livelli = opz('livelli', '18,20,23').split(',').map(Number), prove = +opz('prove', '6'), persone = opz('persone', '1,2,4').split(',').map(Number);
+  const coppie = VIE.flatMap((a, i) => VIE.slice(i + 1).map((b) => [a, b])), quattro = []; for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) for (let c = b + 1; c < 8; c++) { const d = a ^ b ^ c; if (d > c) quattro.push([a, b, c, d].map((i) => VIE[i])); }
+  const squadre = { 1: VIE.map((v) => [v]), 2: coppie, 4: quattro }, coda = livelli.flatMap((livello) => persone.flatMap((n) => squadre[n].flatMap((vie, q) => Array.from({ length: prove }, (_, k) => ({ livello, vie, seme: livello * 1000 + q * 50 + k })))));
+  const fatti = await new Promise((fine) => { const f = [], tutti = coda.length; for (let i = 0; i < +opz('processi', '1'); i++) { const p = fork(fileURLToPath(import.meta.url), process.argv.slice(2)); p.on('message', (x) => { if (x !== 'pronto') { f.push(x); if (f.length === tutti) fine(f); } p.send(coda.shift() ?? null); }); } });
+  if (opz('json')) writeFileSync(opz('json'), JSON.stringify(fatti));
+  const media = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN), num = (x, c = 1) => (Number.isFinite(x) ? x.toFixed(c).replace('.', ',') : '-');
+  const riga = (nome, l) => { const v = l.filter((x) => x.r.finita), g = (k) => l.reduce((a, x) => a + x.r.gesti[k], 0), min = v.map((x) => x.r.minuti).sort((a, b) => a - b); return `| ${nome} | ${Math.round(100 * v.length / l.length)}% | ${Math.round(100 * l.filter((x) => x.r.finita && !x.r.ripartenze).length / l.length)}% | ${num(media(min))} | ${min.length ? num(min[0]) + '-' + num(min.at(-1)) : '-'} | ${num(media(v.map((x) => x.r.ossari)), 0)} | ${num(media(v.map((x) => x.r.custode)), 0)} | ${num(media(v.map((x) => x.r.re)), 0)} | ${num(media(l.map((x) => x.r.cadute / x.vie.length)))} | ${num(media(l.map((x) => x.r.pozioni / x.vie.length)), 0)} |` + (ha('dettagli') ? ` ${num(g('abilita') / l.reduce((a, x) => a + x.r.minuti * x.vie.length, 0))} | ${g('scansati')}/${g('cerchi')} | ${num(g('cure') / l.length)} | ${num(g('rialzati') / l.length)} | ${num(g('ritirate') / l.length)} | ${[0, 1, 2].map((i) => l.reduce((a, x) => a + x.r.dove[i], 0)).join('/')} |` : ''); };
+  for (const livello of livelli) for (const n of persone) {
+    const l = fatti.filter((x) => x.livello === livello && x.vie.length === n); console.log(`\n### Livello ${livello}, ${n === 1 ? 'da soli' : 'in ' + (n === 2 ? 'due' : 'quattro')} (${l.length} partite)\n| Via | vinte | al primo colpo | minuti | da-a | ossari s | Custode s | Re s | cadute a testa | pozioni a testa |${ha('dettagli') ? ' abilità/min | cerchi scansati | cure | rialzati | ritirate | cadute per sala |' : ''}\n|---|---|---|---|---|---|---|---|---|---|${ha('dettagli') ? '---|---|---|---|---|---|' : ''}`);
+    for (const v of VIE) console.log(riga((n > 1 ? 'con ' : '') + v.slice(4).replace('_', ' '), l.filter((x) => x.vie.includes(v)))); if (n > 1) console.log(riga('**tutte**', l));
+  }
 }
