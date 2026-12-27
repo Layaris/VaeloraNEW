@@ -12,7 +12,7 @@ import type { AzioneGioco } from '../contratti.ts';
 /** metri entro cui ci si parla, con un po' di margine (PORTATA_MANO in hud.ts è 4,2) */ const VOCE = 3.5;
 
 export function creaStrada(manda: (a: AzioneGioco) => void, mappa: () => MappaSim | null, cerca: (m: MappaSim) => Percorsi = creaPercorsi) {
-  let P: Percorsi | null = null, di: MappaSim | null = null, punti: Vec2[] = [], arrivo: Vec2 | null = null, io: Vec2 = { x: 0, z: 0 }, fermo = { x: 0, z: 0, t: 0 }, volte = 0, verso: Vec2 = { x: 0, z: 0 }, cercando: Viaggio | null = null;
+  let P: Percorsi | null = null, di: MappaSim | null = null, punti: Vec2[] = [], arrivo: Vec2 | null = null, io: Vec2 = { x: 0, z: 0 }, fermo = { x: 0, z: 0, t: 0 }, volte = 0, verso: Vec2 = { x: 0, z: 0 }, cercando: Viaggio | null = null, inMoto = false;
   const lontano = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
   /** al prossimo punto: la meta di una svolta sta un metro oltre, così ci si passa sopra e non si taglia lo spigolo */ function vai() { const p = punti[0]!, d = lontano(io, p) || 1, k = punti.length > 1 ? OLTRE : 0; verso = { x: (p.x - io.x) / d, z: (p.z - io.z) / d }; manda({ a: 'vai', x: p.x + verso.x * k, z: p.z + verso.z * k }); }
   /** arrivato alla svolta, o già oltre */ const passata = (p: Vec2) => lontano(io, p) < SVOLTA || (lontano(io, p) < 2 && (io.x - p.x) * verso.x + (io.z - p.z) * verso.z > 0);
@@ -48,11 +48,11 @@ export function creaStrada(manda: (a: AzioneGioco) => void, mappa: () => MappaSi
   }
   const via = {
     /** sta portando qualcuno da qualche parte */ get attiva() { return arrivo !== null; },
-    va(x: number, z: number) { arrivo = { x, z }; volte = 0; fermo = { ...io, t: 0 }; trova(arrivo); },
+    va(x: number, z: number) { arrivo = { x, z }; volte = 0; fermo = { ...io, t: 0 }; trova(arrivo); if (cercando && inMoto) manda({ a: 'vai', x: io.x, z: io.z }); /* mentre si cerca non si continua verso la meta di prima */ },
     /** chi gioca ha preso i comandi, o è successo altro: non si dà più nessuna svolta */ lascia() { arrivo = null; punti = []; cercando = null; },
     /** ... e l'eroe si ferma dov'è */ ferma() { if (!arrivo) return; via.lascia(); manda({ a: 'vai', x: io.x, z: io.z }); },
     /** a ogni fotogramma, con la posizione vera dell'eroe */ ogni(dt: number, qui: Vec2) {
-      const saltato = lontano(io, qui) > SALTO; io = { x: qui.x, z: qui.z }; if (!arrivo) return rodaggio(dt); if (saltato) return via.lascia(); // cambio di posto: la strada di prima non vale più
+      const saltato = lontano(io, qui) > SALTO; inMoto = !saltato && lontano(io, qui) > 0.001; io = { x: qui.x, z: qui.z }; if (!arrivo) return rodaggio(dt); if (saltato) return via.lascia(); // cambio di posto: la strada di prima non vale più
       if (cercando) return prosegui(Math.min(A_PEZZI[1], Math.max(A_PEZZI[0], dt * 600)));
       if (punti.length > 1 && passata(punti[0]!)) { punti.shift(); vai(); } else if (punti.length === 1 && lontano(io, punti[0]!) < ARRIVO) return via.lascia();
       if (lontano(io, fermo) > 0.8) fermo = { ...io, t: 0 }; else if ((fermo.t += dt) > FERMO) { if (++volte > VOLTE) return via.lascia(); fermo = { ...io, t: 0 }; trova(arrivo); }
