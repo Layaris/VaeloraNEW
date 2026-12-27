@@ -269,7 +269,7 @@
   "Corona Spezzata"
  ],
  "rariCriptaPezzi": {
-  "_nota": "Che pezzo è ognuno dei rari della Cripta: stesse statistiche del raro di quella serie, nome e aspetto propri. Cadono solo dal forziere della Cripta. Lo Scettro come campana (Sciamana) è una proposta della parte B, da confermare (docs/29).",
+  "_nota": "Che pezzo è ognuno dei rari della Cripta: stesse statistiche del raro di quella serie, nome e aspetto propri. Cadono solo dal forziere della Cripta. Lo Scettro come campana (Sciamana) è una proposta della parte B, da confermare (docs/29, riga 85).",
   "serie": 20,
   "tipi": {
    "Lama del Re Sepolto": "spada",
