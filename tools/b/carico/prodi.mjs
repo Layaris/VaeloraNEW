@@ -1,0 +1,12 @@
+// Solo per le prove di carico, dentro al pacchetto di prova: chi nasce con un nome della tabella è già cresciuto, vestito, con la sua Via e al suo posto. Il gioco vero non carica mai questo file.
+import { readFileSync } from 'node:fs';
+/** tabella: nome -> { via, livello, x, z, cacce? } */
+export const prodi = (tabella) => ({ name: 'prodi', setup(b) { b.onLoad({ filter: /sim[\\/]src[\\/]simulazione\.ts$/ }, (a) => ({ loader: 'ts', contents: readFileSync(a.path, 'utf8').replace('export function creaSimulazione(', 'function creaVera(') + `
+// @ts-nocheck
+import { salvatoPer as salvatoVero } from './cripta/squadra.ts'; import { ARMA as ARMI } from './combattimento/duellanti.ts'; import { CATALOGO as CAT } from '@vaelora/shared';
+const TABELLA = ${JSON.stringify(tabella)}, modelli = new Map(); let nelModello = false; const VESTI = { guerriero: ['corazza', 'scudo'], ninja: ['tenuta', 'faretra'], sciamana: ['veste', 'catalizzatore'], eclissario: ['giaco_oscuro', 'catalizzatore'] };
+function pronto(c, o) { const k = o.via + o.livello; let s = modelli.get(k); if (!s) { nelModello = true; try { s = salvatoVero(o.via, o.livello, 'Modello'); } finally { nelModello = false; } delete s.extra.oggetti.cripta; delete s.extra.oggetti.chiave; modelli.set(k, s); }
+  const r = structuredClone(s), st = r.stato, grado = Math.max(1, Math.floor(o.livello / 5) * 5), [veste, mano] = VESTI[c.classe]; st.nome = c.nome; st.corpo = c.corpo; r.x = o.x; r.z = o.z; st.borsa.forEach((q, i) => { if (q) q.uid = 'suo' + i + '@' + c.nome; }); st.indossato = {}; if (o.cacce) st.cacciaFatta = o.cacce;
+  for (const [p, che] of [['arma', ARMI[o.via]], ['armatura', veste], ['mano2', mano], ['elmo', 'elmo'], ['stivali', 'stivali'], ['bracciali', 'bracciali'], ['collana', 'collana']]) if (CAT.has(che + '_' + grado)) st.indossato[p] = { uid: p + '@' + c.nome, id: che + '_' + grado, quanti: 1, piu: 4, rarita: 'comune', livello: grado };
+  const libera = st.borsa.indexOf(null); st.borsa[libera] = { uid: 'segnata@' + c.nome, id: 'collana_5', quanti: 1, piu: 1, rarita: 'comune', livello: 5 }; st.aurei = 5000; return r; }
+export function creaSimulazione(o) { const s = creaVera(o), entra = s.entra.bind(s), M = s.mondo; s.entra = (c, sal) => { const q = !sal && !nelModello && TABELLA[c.nome]; if (!q) return entra(c, sal); const id = entra(c, pronto(c, q)), e = M.giocatori.get(id); M.s.giocatore.ricalcola(e); e.vita = e.vitaMax; s.rientra(id); return id; }; return s; }` })); } });
