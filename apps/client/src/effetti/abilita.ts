@@ -57,7 +57,6 @@ export class Effetti {
     for (let i = 0; i < n; i++) { const b = a.dir + caso(-apertura, apertura), r = raggio * caso(0.25, 1); this.particelle.nasce({ x: x + Math.sin(b) * r, y: y + caso(0.05, 0.4), z: z + Math.cos(b) * r, vx: Math.sin(b) * caso(0.2, 1.2), vy: caso(1, 3.8), vz: Math.cos(b) * caso(0.2, 1.2), durata: caso(0.7, 1.7), colore: g >= 4 && i % 3 === 0 ? REGNO.due.value : g >= 4 && i % 3 === 1 ? REGNO.uno.value : colore, tipo: BRACE, grandezza: caso(0.025, 0.06), freno: 1.2, ritardo: caso(0, 0.25) }); }
     if (g >= 4) a.energia?.scatta(colore, REGNO.due.value, 0.55, 0.45);
   }
-  private orbita(x: number, y: number, z: number, raggio: number, durata: number, colore: THREE.Color, colore2: THREE.Color, inclina: number, rolla: number, ritardo = 0, segui?: () => THREE.Vector3) { this.forme.nasce('orbita', { x, y, z, dir: caso(0, 6.28), raggio: raggio * 0.8, raggioFinale: raggio, durata, colore, colore2, inclina, rolla, ritardo, segui, seme: caso(0, 1) }); }
   /** dove cade il colpo: sul corpo che c'è davanti, altrimenti a `d` metri */
   private sul(a: Autore, d: number, raggio: number, arco: number): Mira { const m = a.mira?.(raggio, arco); if (m) return m; const [x, z] = this.avanti(a, d); return { x, z, y: this.altezza(x, z), alto: 1.2 }; }
   private arrivo = -9; private attesi: { t: number; fa: () => void; gia?: () => boolean }[] = [];
@@ -191,14 +190,12 @@ export class Effetti {
   ruotaTempesta(a: Autore, durata: number) {
     this.guerriero.ruota(a, durata); const raggio = 4; if (a.mio) this.accendi(COLORI.oro, COLORI.brace, durata * 0.95, 0.9);
     this.tinta(a, COLORI.oro, COLORI.brace, 1.2, 0.32, 1.9); a.energia?.avvolgi(COLORI.oro, COLORI.brace, durata, 0.7, 0.04, 0.02); this.raccogli(a, 18, durata * 0.2, COLORI.oro);
-    this.forme.nasce('ruota', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio, durata: durata * 0.88, ritardo: durata * 0.14, colore: COLORI.oro, colore2: COLORI.oroScuro });
     for (let k = 0; k < 3; k++) { const alto = 0.3 + k * 0.28; this.forme.nasce('arco', { x: a.pos.x, y: a.pos.y + alto, z: a.pos.z, dir: a.dir + k * 2.2, raggio: 2.5 + (k % 3) * 0.55, raggioFinale: 3.3 + (k % 3) * 0.5, durata: 0.36, ritardo: durata * (0.14 + k * 0.26), colore: k % 2 ? COLORI.aria : COLORI.oro, colore2: k % 2 ? COLORI.ariaScura : COLORI.oroScuro, inclina: caso(-0.2, 0.2), rolla: caso(-0.14, 0.14), giraAl: 15, segui: () => this.tmp.set(a.pos.x, a.pos.y + alto, a.pos.z) }); }
     for (let g = 0; g < 3; g++) this.tra(durata * (0.27 + g * 0.27), () => {
       this.regia.scuoti(0.25 + g * 0.18); if (g < 2) a.energia?.scatta(COLORI.oro, COLORI.oroScuro, 0.22, 0.3); this.detriti.lancia(a.pos.x, a.pos.z, 7, 4.5, 4.5, 0.08, 0, Math.PI, 3); this.forme.nasce('soffio', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 4.4, durata: 0.42, colore: COLORI.aria, colore2: COLORI.ariaScura });
       for (let i = 0; i < 24; i++) { const b = caso(0, 6.28), r = caso(1.4, raggio), v = caso(4, 8); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + caso(0.1, 1.6), z: a.pos.z + Math.cos(b) * r, vx: Math.cos(b) * v - Math.sin(b) * 2, vy: caso(0.8, 3), vz: -Math.sin(b) * v - Math.cos(b) * 2, durata: caso(0.7, 1.5), colore: Math.random() < 0.5 ? COLORI.foglia : COLORI.fogliaSecca, tipo: FOGLIA, grandezza: caso(0.035, 0.08), peso: 1.6, freno: 1.4 }); }
       for (let i = 0; i < 12; i++) { const b = caso(0, 6.28); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * 3, y: a.pos.y + 0.15, z: a.pos.z + Math.cos(b) * 3, vx: Math.cos(b) * 5, vy: 0.6, vz: -Math.sin(b) * 5, durata: caso(0.5, 1), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.3, 0.6), freno: 2.4 }); }
-      if (this.g >= 1) for (let k = 0; k < 1; k++) this.orbita(a.pos.x, a.pos.y + 0.7 + g * 0.35 + k * 0.3, a.pos.z, 2.9 + g * 0.35, 0.42, k ? COLORI.brace : COLORI.oro, COLORI.oroScuro, caso(-0.25, 0.25), caso(-0.25, 0.25), k * 0.05, () => this.tmp.set(a.pos.x, a.pos.y + 0.8 + g * 0.35, a.pos.z));
-      if (g === 2) { for (let k = 0; k < 1 + Math.ceil(this.g / 2); k++) this.forme.nasce('orbita', { x: a.pos.x, y: a.pos.y + 0.12 + k * 0.13, z: a.pos.z, dir: k * 2.1, raggio: 4.1 - k * 0.25, raggioFinale: 0.9, durata: 0.5 + k * 0.05, colore: k % 2 ? COLORI.brace : COLORI.oro, colore2: COLORI.oroScuro, giraAl: 9, inclina: 0.05, seme: k / 5, segui: () => this.tmp.set(a.pos.x, a.pos.y + 0.12 + k * 0.13, a.pos.z) }); this.faville(a, a.pos.x, a.pos.z, 3.6, COLORI.oro); this.risucchio(a, 4.6); this.lampo(a.pos.x, a.pos.y + 0.3, a.pos.z, COLORI.oro, 7, 0.25); this.regia.scuoti(0.6); }
+      if (g === 2) { this.faville(a, a.pos.x, a.pos.z, 3.6, COLORI.oro); this.risucchio(a, 4.6); this.lampo(a.pos.x, a.pos.y + 0.3, a.pos.z, COLORI.oro, 7, 0.25); this.regia.scuoti(0.6); }
     });
   }
   /** l'ultimo giro tira verso il centro: polvere bassa e foglie corrono dentro a spirale, e i nemici con loro */
@@ -291,7 +288,7 @@ export class Effetti {
     this.raccogli(a, 20, durata * 0.27, COLORI.rosso, 2.6);
     this.tra(durata * 0.305, () => {
       const { x, z } = a.pos; a.energia?.avvolgi(COLORI.oro, COLORI.oroScuro, 0.9, 0.5, 0.05, 0.03);
-      const s = Math.sin(a.dir), c = Math.cos(a.dir), m = this.sul(a, 4, 5.6, 1.6), verso = Math.atan2(m.x - x, m.z - z), vs = Math.sin(verso), vc = Math.cos(verso), lungo = Math.max(1.2, Math.hypot(m.x - x, m.z - z) - 0.5), giu = Math.max(-0.6, Math.min(0.2, (m.y + m.alto * 0.6 - a.pos.y - 1.5) / lungo)); this.guerriero.urlo(a, verso, giu);
+      const s = Math.sin(a.dir), c = Math.cos(a.dir), m = this.sul(a, 4, 5.6, 1.6), verso = Math.atan2(m.x - x, m.z - z), lungo = Math.max(1.2, Math.hypot(m.x - x, m.z - z) - 0.5), giu = Math.max(-0.6, Math.min(0.2, (m.y + m.alto * 0.6 - a.pos.y - 1.5) / lungo)); this.guerriero.urlo(a, verso, giu);
       this.faville(a, x, z, 4.6, COLORI.oro); this.nuvola(x, z, 30, 11, 0.55); this.detriti.lancia(x, z, 12, 5, 2.6, 0.07, 0, Math.PI, 2); this.lampo(x + s * 1.6, a.pos.y + 0.7, z + c * 1.6, COLORI.oro, 16, 0.35); this.regia.scuoti(1);
     });
   }
