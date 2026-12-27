@@ -1,0 +1,55 @@
+"""Il Ninja con due pugnali, mosso da chi lo muove davvero: stessa fonte e stesso metodo di vero_due.py (clip SS_DW, due lame, CC0, CREDITS.md), ma ogni mano ha il suo ferro e la sua strada.
+Corpo, passi, braccia e lame sono dell'animatore; polsi e gomiti si scelgono guardando tutta la mossa insieme (due_mani.py), un braccio per volta. Si parte dalla guardia nostra e ci si torna."""
+import numpy as np
+import movimenti as mv
+from movimenti import V, norm, liscio
+from vero import Vero, A
+from vero_due import Due, da_mossa, presa
+LUNGA = .42          # dal manico alla punta, metri
+class Paio(Due):
+    """tagli: {'r': [(da, a)…], 'l': […]} in frazioni della durata: quando quella lama taglia, il filo guarda dove va."""
+    due = False
+    def campiona(s, sk):
+        import due_mani as dm
+        s.scelte = None; s.righe = [None] * s.n; Vero.campiona(s, sk); R = s.righe; u = s.t / s.durata; filo = {}
+        for k in 'rl':
+            b = np.array([r['b_' + k] for r in R]); X = np.array([r['g_' + k] for r in R]) + b * LUNGA * .8 - np.stack([0 * s.t, s.metri(s.t), 0 * s.t], 1); v = np.gradient(X, 1 / s.fps, axis=0); w = np.zeros(s.n)
+            for a, z in (s.tagli or {}).get(k, ()): w = np.maximum(w, liscio(a - .06, a + .04, u) * (1 - liscio(z - .02, z + .10, u)))
+            v = v - b * (v * b).sum(1, keepdims=True); sp = np.linalg.norm(v, axis=1); filo[k] = (v / np.maximum(sp, 1e-6)[:, None], w * liscio(3, 8, sp) * s.filo)
+        s.scelte = dm.scegli(sk, R, s.fps, s.ciclo, filo, s.capi); return s._tutte(sk)
+    def _braccia(s, sk, q, D, P, info, testa):
+        H = sk.H; S3 = q.D['spine_03']; Rt = D['spine_03']; X = Rt @ S3.T; i = s.i
+        if s.scelte is None:
+            r = {}; sk.P, sk.D = P, D; L = sum(np.linalg.norm(H(a) - H(b)) for a, b in (('upperarm_l', 'lowerarm_l'), ('lowerarm_l', 'hand_l'))) + .10; m = .985 * L
+            for l, seg in (('r', -1), ('l', 1)):
+                a = P['spine_03'] + Rt @ (H('upperarm_' + l) - H('spine_03')); u, v, pie = getattr(q, 'braccio_' + l); L1, L2 = np.linalg.norm(H('lowerarm_' + l) - H('upperarm_' + l)), np.linalg.norm(H('hand_' + l) - H('lowerarm_' + l)); b = norm(X @ getattr(q, 'lama_' + l)[0]); g = a + X @ (u * L1 + v * L2) + X @ q.D['hand_' + l] @ sk.presa[l]
+                d = g - a; n = np.linalg.norm(d)
+                if n > .94 * m: g = a + d / n * (m - .06 * m * np.exp(-(n - .94 * m) / (.06 * m)))      # il braccio arriva disteso con dolcezza, mai con uno scatto del gomito
+                z = s.terra - g[2] - b[2] * LUNGA; g = g + V(0, 0, .03 * np.log1p(np.exp(np.clip(z / .03, -40, 40))))      # la punta non entra a terra
+                e = np.linalg.norm(pie); r['p_' + l] = norm(X @ pie / max(e, 1e-6) * min(1, e / .06) + Rt @ V(seg * .5, .15, -.55) * .8); r['b_' + l], r['g_' + l] = b, g; r['a_' + l] = sk._clavicola({}, l, Rt, g, testa).copy(); P['presa_' + l] = g
+            s.righe[i] = r; info['b'], info['f'] = r['b_r'], V(0, 0, 1)
+            for n in ('upperarm', 'lowerarm', 'hand', 'presa'):
+                for l in 'lr': D[f'{n}_{l}'] = Rt; P.setdefault(f'{n}_{l}', r['g_' + l])
+            return
+        r = s.righe[i]; p = {'pugnor': 1., 'due': 1.}; sk.P, sk.D, sk.info = P, D, {}
+        for l in 'rl': p['e_' + l], p['s_' + l + '_'], p['q_' + l] = s.scelte['e_' + l][i], s.scelte['s_' + l][i], r['p_' + l]; sk._deciso(p, l, Rt, r['g_' + l], r['b_' + l], testa)
+        info.update(sk.info); info['b'], info['f'] = r['b_r'], s.scelte['e_r'][i]
+def serie(sk, D, G):
+    """I cinque colpi. G: la nostra guardia, già calcolata. 1 e 2 incrociano le due lame una dopo l'altra, 3 le porta insieme, 4 riapre di colpo le braccia incrociate, 5 si gira di schiena e affonda con tutte e due."""
+    from pugnali_avanti import RITMI, CODA
+    M = {}; f = D + A; W, _ = G.campiona(sk); P = {n: v for n, v in G.info[0]['P'].items()}; pg = {k: np.array(G.pose[0][k], float) for k in ('pl', 'pr')}; g = da_mossa(sk, W[0], P, pg); fine = dict(b=g.bac.copy(), **{k: v.copy() for k, v in pg.items()}); mia = {l: (np.asarray(G.pose[0]['e_' + l], float), 0.) for l in 'rl'}
+    def colpo(n, pezzi, prima=None, tagli=None, scia=(.22, .62), **k):
+        d, c = k.pop('ritmo', None) or RITMI[n]; coda = k.pop('coda', CODA); stretto = k.pop('corto', {}); x = M[n] = Paio(n, d, [(t * d, f, b, o) for t, b, o in pezzi], coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine'), *k.pop('poi', ())], inizio=prima and M[prima].dove(M[prima].durata), fine=fine, colpo=c * d, tiene=k.pop('tiene', .82) * d, guardia=g, capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), entra=k.pop('entra_', 0. if prima else .10), esce=k.pop('esce', .44), alto=k.pop('alto', .60), passo=k.pop('passo', .8), polso=k.pop('polso', 4), sfuma_s=k.pop('sfuma_s', .10), centro=k.pop('centro', (0, -.36)), tagli=tagli or {'r': [scia], 'l': [scia]}, **k); x.corto = stretto; x.campiona(sk); return x
+    A1, A2, A3, H1, RA = 'SS_DW_Light_Attack_01', 'SS_DW_Light_Attack_02', 'SS_DW_Light_Attack_03', 'SS_DW_Charge01_Heavy', 'SS_DW_Run_Attack'
+    # dopo ogni colpo la lama torna in guardia per la via più corta: per questo l'ultimo istante di ogni clip non è la sua fine
+    colpo('attacco1', [(0, A1, 0), (.12, A1, .14), (.23, A1, .30), (.31, A1, .385), (.40, A1, .465), (.52, A1, .54), (.68, A1, .61), (1, A1, .72), (2, A1, .80)], polso=7, tagli={'r': [(.30, .56)], 'l': [(.26, .54)]})
+    colpo('attacco2', [(0, A2, .02), (.16, A2, .15), (.27, A2, .345), (.40, A2, .445), (.54, A2, .535), (.70, A2, .60), (1, A2, .72), (1.6, A2, .86), (2, A2, .90)], 'attacco1', tagli={'r': [(.28, .60)], 'l': [(.28, .56)]})
+    colpo('attacco3', [(0, A3, .02), (.16, A3, .16), (.28, A3, .37), (.40, A3, .465), (.54, A3, .54), (.70, A3, .60), (1, A3, .70), (1.84, A3, .78)], 'attacco2', tagli={'r': [(.26, .60)], 'l': [(.26, .60)]})
+    colpo('attacco4', [(0, A3, .70), (.04, A3, .71), (.16, RA, .29), (.27, RA, .375), (.40, RA, .455), (.54, RA, .53), (.70, RA, .58), (1, RA, .66), (1.84, RA, .73)], 'attacco3', centro=(0, -.36), tagli={'r': [(.26, .60)], 'l': [(.26, .60)]})
+    colpo('attacco5', [(0, RA, .66), (.03, RA, .67), (.07, A3, .125), (.11, A3, .155), (.18, H1, .34), (.25, H1, .42), (.33, H1, .485), (.40, H1, .54), (.52, H1, .60), (.70, H1, .65), (1, H1, .72), (1.12, RA, .56), (1.6, RA, .68)], 'attacco4', centro=(0, -.40), sfuma_s=.07, scia=(.20, .66), tagli={'r': [(.24, .60)], 'l': [(.24, .60)]})
+    # le abilità: tempi e istanti dei colpi sono quelli della simulazione (gioco/azioni.ts). Le altre restano quelle di pugnali_avanti.py: lì non si taglia da vicino
+    H2 = 'SS_DW_Charge02_Heavy'
+    colpo('lame_gemelle', [(0, A1, .02), (.08, A1, .16), (.17, A1, .31), (.24, A1, .37), (.313, A1, .43), (.40, A1, .49), (.45, A1, .535), (.49, H2, .455), (.563, H2, .515), (.625, H2, .59), (.688, H2, .665), (.75, H2, .72), (.813, H2, .775), (.90, H2, .85), (1, H2, .93), (1.25, H2, 1.10), (1.525, H2, 1.17)], ritmo=(.80, .313), scia=(.18, .92), sfuma_s=.07, centro=(0, -.50), corto={0: .55, 1: .7}, tiene=.93, alto=.9, poi=[(.30, 'passo'), (.92, 'passo')], tagli={'r': [(.26, .46), (.52, .66)], 'l': [(.24, .44), (.60, .84)]})
+    colpo('passo_ombra', [(0, RA, .345), (.30, RA, .385), (.66, RA, .455), (.84, RA, .505), (1, RA, .545), (1.35, RA, .60), (2.2, RA, .72)], ritmo=(.35, .66), scia=(.30, 1.), entra_=0., tiene=1.05, alto=.9, tagli={'r': [(.40, .95)], 'l': [(.40, .95)]})
+    colpo('lama_volante', [(0, A3, .10), (.12, A3, .15), (.25, H1, .36), (.38, H1, .43), (.52, H1, .49), (.62, H1, .53), (.76, H1, .585), (.95, H1, .635), (1.3, H1, .67), (1.7, RA, .60), (2.05, RA, .68)], ritmo=(.40, .62), scia=(.40, .84), tiene=1.02, entra_=.06, sfuma_s=.07, alto=.9, tagli={'r': [(.38, .84)], 'l': []}, poi=[(.60, 'passo')])
+    return M
