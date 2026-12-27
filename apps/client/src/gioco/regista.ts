@@ -75,7 +75,7 @@ export class Regista {
       case 'caduto': if (e.chi === this.io) this.aiuti.ioMorto(); else { const a = this.attori.get(e.chi); if (a) { a.azione = 'morto'; a.corpo?.stato('morto', 0); this.posto(a); a.urto.da = this.t - 0.03; a.urto.resta = true; this.effetti.caduta(a.x + Math.sin(a.urto.dir) * a.urto.forza, a.z + Math.cos(a.urto.dir) * a.urto.forza); } if (this.bersaglio === e.chi) this.bersaglio = null; } break;
       case 'rialzato': if (e.chi === this.io) this.aiuti.ioRialzato(e.x, e.z); break;
       case 'correggi': this.aiuti.correggi(e.x, e.z, e.n); break;
-      case 'livello': { const a = this.attori.get(e.chi); if (a) a.scheda.livello = e.livello; break; }
+      case 'livello': { const a = this.attori.get(e.chi), io = e.chi === this.io; if (a) a.scheda.livello = e.livello; if (a?.scheda.tipo === 'giocatore' || (io && this.aiuti.io?.())) this.effetti.canti?.salita(() => { const q = (io ? this.aiuti.io?.() : undefined) ?? a!; return { x: q.x, y: this.altezza(q.x, q.z), z: q.z }; }); break; }
       case 'pietra': {
         const a = this.attori.get(e.id);
         if (e.fase === 'cade' || e.fase === 'annuncio') { if (!a?.pietra) this.pietra(e.id, e.x, e.z, a?.scheda.modello ?? 'branco')?.cade(this.t, e.tra ?? 2.6); }
