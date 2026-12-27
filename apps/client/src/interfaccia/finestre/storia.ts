@@ -60,9 +60,12 @@ export function vocePasso(s: StatoGiocatore, q: MissioneStoria): { testo: string
 /** questa persona ha qualcosa da dire a chi gioca, adesso */
 export const voceAdesso = (a: Pick<Archivio, 'mappa' | 'stato'>, chi: string): Voce | undefined => { const m = qui(a), s = a.stato; return s && m && storiaAccesa() ? voci(s, m, oggi()).find((v) => v.chi === chi && (v.che !== 'da' || v.q.livello <= s.livello)) : undefined; };
 export const parlaPer = (a: Pick<Archivio, 'mappa' | 'stato'>, chi: string) => !!voceAdesso(a, chi);
+/** un incarico che chiede più persone di quelle che ci sono adesso */
+export const servonoCompagni = (a: Partial<Pick<Archivio, 'gruppo'>>, k: StatoMissione & { storia?: MissioneStoria }) => !k.pronta && !!k.storia && (k.storia.passi[passoAdesso(k.storia, k)]?.insieme ?? 1) > (a.gruppo?.membri.length ?? 1);
+/** da questi metri in giù si è arrivati */ const SUL_POSTO = 8;
 /** quello che il riquadro a destra segue: prima la storia (anche il passaggio ancora da prendere, se il livello basta), poi gli incarichi presi, poi le cacce. Il telefono ne mostra una sola. La caccia che la storia sta chiedendo non si ripete: è già nella sua riga */
-export function daSeguire(a: Pick<Archivio, 'mappa' | 'stato'>): (StatoMissione & { storia?: MissioneStoria })[] {
-  const s = a.stato; if (!s) return []; const q = storiaDi(s, qui(a)), presi = (s.missioni ?? []).filter((m) => m.tipo === 'incarico').map((m) => ({ ...m, storia: missioneScritta(m.id) })), altre = [...presi, ...(s.missioni ?? []).filter((m) => m.tipo !== 'storia' && m.tipo !== 'incarico')], m = q && inCorso(s, q); if (!q || (!m && q.livello > s.livello)) return altre;
+export function daSeguire(a: Pick<Archivio, 'mappa' | 'stato'> & Partial<Pick<Archivio, 'gruppo'>>): (StatoMissione & { storia?: MissioneStoria })[] {
+  const s = a.stato; if (!s) return []; const q = storiaDi(s, qui(a)), presi = (s.missioni ?? []).filter((m) => m.tipo === 'incarico').map((m) => ({ ...m, storia: missioneScritta(m.id) })), dopo = presi.filter((k) => servonoCompagni(a, k)), /* da soli non si possono fare: vanno in fondo, sul telefono si vede una riga sola */ altre = [...presi.filter((k) => !dopo.includes(k)), ...(s.missioni ?? []).filter((m) => m.tipo !== 'storia' && m.tipo !== 'incarico'), ...dopo], m = q && inCorso(s, q); if (!q || (!m && q.livello > s.livello)) return altre;
   const p = m && !m.pronta ? q.passi[passoAdesso(q, m)] : undefined, sua = cacciaDi(s, p), lei = { ...(m ?? { id: q.id, tipo: 'storia' as const, livello: q.livello, passi: [], pronta: false }), storia: q }, resto = altre.filter((k) => k !== sua);
   /* alla storia mancano ancora monete o materiali: davanti va quello che si può fare intanto */ return mancaPerIlGrado(s, p) ? [...resto, lei] : [lei, ...resto];
 }
@@ -89,9 +92,9 @@ export function vaiAlPasso(cx: Contesto, q: MissioneStoria, quale?: number) {
     case 'pesca': { const k = [...(qui(cx.arch)?.acque ?? [])].sort((x, y) => via(x) - via(y))[0]; return k ? verso(k, parolePasso(p)) : raggiungi(cx, 'pescatore'); }
     case 'sella': return cammina(() => cx.invia({ t: 'sella' })); case 'uccidi': return cammina(() => portami(cx, p.cosa));
     case 'caccia': { const c = s.missioni?.find((k) => k.id === 'caccia_' + p.cosa), manca = c && !c.pronta && c.passi.find((k) => k.fatti < k.quanti); return manca ? cammina(() => portami(cx, manca.cosa)) : cx.apri('missioni', 'capitano'); }
-    case 'pietra': { // la Pietra che si vede, se ce n'è una; altrimenti il posto più vicino dove cadono
-      const vere = [...cx.arch.enti.values()].filter((e) => e.e.tipo === 'pietra' && e.azione !== 'morto'), k = [...(vere.length ? vere : (carta(cx.arch.mappa || 'valle_lumeria').mappa?.pietre ?? []))].sort((a, b) => via(a) - via(b))[0];
-      return k ? verso(k, t('storia.una_pietra')) : cx.apri('mappa');
+    case 'pietra': { // la Pietra che si vede o che è stata annunciata; se non ce n'è, il posto più vicino dove cadono, e lo si dice: chi arriva deve sapere che c'è da aspettare
+      const k = cx.arch.pietraPiuVicina(); if (k) return verso(k, t('storia.una_pietra')); const posto = [...(carta(cx.arch.mappa || 'valle_lumeria').mappa?.pietre ?? [])].sort((a, b) => via(a) - via(b))[0]; if (!posto) return cx.apri('mappa');
+      return via(posto) < SUL_POSTO ? cammina(() => cx.avviso(t('storia.aspetta_pietra'), 'normale')) : verso(posto, t('storia.dove_cadono'));
     }
   }
 }

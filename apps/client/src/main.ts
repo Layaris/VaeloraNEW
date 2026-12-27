@@ -348,4 +348,4 @@ async function avvia() {
   if (!manuale) { let ultimo = performance.now(); renderer.setAnimationLoop((ora) => { const ms = Math.max(0, ora - ultimo); ultimo = ora; /* il primo fotogramma può essere "prima" di adesso: un tempo negativo mandava la camera lontanissima (schermo nero) */ motore.bilancia(ms); passo(Math.min(0.05, ms / 1000)); ritratti.aggiorna(Math.min(0.1, ms / 1000)); motore.disegna(); }); }
   Object.assign(W.VAELORA as object, { azioni, scena3d }); W.PRONTO = true; if (!manuale) setTimeout(() => void apriFila(), 700); // chi gioca comincia subito, il resto arriva mentre cammina
 }
-avvia().catch((e) => { console.error(e); document.querySelector('#caricamento p')!.textContent = 'Qualcosa non è partito. Ricarica la pagina.'; });
+avvia().catch((e) => { console.error(e); document.querySelector('#caricamento p')!.textContent = /* qui i file dei testi possono non essere arrivati: si dice nelle due lingue */ 'Qualcosa non è partito. Ricarica la pagina. · Something didn’t start. Reload the page.'; });
