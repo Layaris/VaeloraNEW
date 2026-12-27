@@ -9,7 +9,7 @@ import immagini from './immagini.json';
 
 export interface Nato { classe: string; corpo: 'm' | 'f'; regno: 'solenne' | 'umbrar'; fattezze?: Fattezze }
 export interface Palco {
-  /** chi si vede, con che arma; gesto: fa vedere una mossa appena arriva */ mostra(p: Nato, arma: string, gesto?: boolean): Promise<void>; mossa(): void; /** il viso, o tutta la figura */ vicino(si: boolean): void; gira(d: number): void;
+  /** chi si vede, con che arma ('mano' = nessuna); gesto: fa vedere una mossa appena arriva */ mostra(p: Nato, arma: string, gesto?: boolean): Promise<void>; mossa(): void; /** il viso, o tutta la figura */ vicino(si: boolean): void; gira(d: number): void;
   /** la parte dello schermo senza pannelli, in pixel */ quadro(r: { x: number; y: number; w: number; h: number }): void; riposa(si: boolean): void; libera(tieni?: { classe: string; corpo: string }): void;
 }
 interface Corpo { radice: THREE.Object3D; stato(a: 'fermo', v: number): void; aggiorna(dt: number, d: number): void; mossa(id: string, durata: number, k?: number): void; sa?(id: string): boolean; libera?(): void; impugna?(id?: string): void; indossa?(id?: string): void; suolo?: (x: number, z: number) => number; vicino?: number; ossa?: Map<string, THREE.Bone> }
@@ -39,9 +39,9 @@ void main(){ vec2 u=fin.xy+q*fin.zw; vec3 c; if(sfuoca<.02) c=texture2D(foto,u).
 
   // ------------------------------------------------ le luci: la lanterna a sinistra, la nebbia chiara tutto attorno, un taglio freddo dietro
   const cielo = new THREE.Scene(); cielo.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 d; void main(){ vec3 c=mix(vec3(.30,.36,.50),vec3(.42,.50,.68),smoothstep(-.05,.9,d.y)); c=mix(vec3(.055,.043,.035),c,smoothstep(-.18,.10,d.y)); float a=max(0.,dot(d,normalize(vec3(-.75,.28,.60)))), b=max(0.,dot(d,normalize(vec3(.70,.35,-.62)))); c+=vec3(5.2,3.0,1.35)*pow(a,26.)+vec3(1.1,1.5,2.3)*pow(b,12.); gl_FragColor=vec4(c,1.); }' })));
-  const gen = new THREE.PMREMGenerator(r), ambiente = gen.fromScene(cielo, 0.02); gen.dispose(); scena.environment = ambiente.texture; scena.environmentIntensity = 0.85;
+  const gen = new THREE.PMREMGenerator(r), ambiente = gen.fromScene(cielo, 0.02); gen.dispose(); scena.environment = ambiente.texture; scena.environmentIntensity = 1.05;
   const luce = (c: number, f: number, x: number, y: number, z: number) => { const l = new THREE.DirectionalLight(c, f); l.position.set(x, y, z); scena.add(l, l.target); return l; };
-  const chiave = luce(0xffc58a, 3.0, -2.6, 3.3, 3.4), taglio = luce(0xa9c4ff, 3.4, 2.6, 3.2, -3.6), lanterna = luce(0xff9a4a, 1.5, -3.6, 1.7, -2.2); const poste = [chiave, taglio, lanterna].map((l) => l.position.clone());
+  const chiave = luce(0xffd3a6, 2.7, -2.4, 3.1, 3.6), taglio = luce(0xa9c4ff, 4.2, 2.7, 3.0, -3.3), lanterna = luce(0xff9a4a, 2.2, -3.4, 1.8, -2.6); const poste = [chiave, taglio, lanterna].map((l) => l.position.clone());
   chiave.castShadow = true; chiave.shadow.mapSize.set(1536, 1536); Object.assign(chiave.shadow.camera, { left: -1.7, right: 1.7, top: 2.3, bottom: -1.2, near: 0.5, far: 12 }); chiave.shadow.camera.updateProjectionMatrix(); chiave.shadow.bias = -0.0004; chiave.shadow.normalBias = 0.012; chiave.shadow.radius = 3;
   const terra = new THREE.Mesh(new THREE.PlaneGeometry(7, 7).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42, color: 0x05060a, depthWrite: false })); terra.receiveShadow = true; terra.renderOrder = -50; const macchia = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ float r=length(v); gl_FragColor=vec4(.004,.005,.008,.72*pow(max(0.,1.-r),1.7)); }' })); macchia.position.y = 0.004; macchia.renderOrder = -49; const posto = new THREE.Group(); posto.add(terra, macchia); scena.add(posto);
 
@@ -51,7 +51,7 @@ void main(){ vec2 u=fin.xy+q*fin.zw; vec3 c; if(sfuoca<.02) c=texture2D(foto,u).
   const [cx, cy, cz] = PRESA.da, verso = Math.atan2(PRESA.a[0] - cx, -(PRESA.a[2] - cz));
   function meta(): number[] {
     const k = tipo(), q = PRESA[k], W = innerWidth, H = innerHeight, forma = W / H, stretto = area.h < H * 0.8, tan = Math.tan(q.campo / 2 * GRADO), oriz = sulla(k, cx + Math.sin(verso) * 60, cy, cz - Math.cos(verso) * 60).y;
-    const alto = 2.12, basso = stretto ? 0.36 : -0.16, su = area.y + Math.min(76, area.h * 0.1), giu = area.y + area.h - (stretto ? 0 : area.h * 0.03), s = (giu - su) / (alto - basso), hp = (su + (alto - cy) * s) / H; // pixel per metro, e dove cade l'orizzonte sullo schermo
+    const alto = 2.2, basso = stretto ? 0.36 : -0.16, su = area.y + Math.min(76, area.h * 0.1), giu = area.y + area.h - (stretto ? 0 : area.h * 0.03), s = (giu - su) / (alto - basso), hp = (su + (alto - cy) * s) / H; // pixel per metro, e dove cade l'orizzonte sullo schermo
     const h = Math.min(1, oriz / hp, (1 - oriz) / Math.max(0.05, 1 - hp), q.forma / forma), d = H / (h * 2 * tan * s), y0 = oriz - hp * h, w = h * forma;
     // la finestra sta dentro la fotografia: la figura si sposta di lato finché cade in mezzo alla parte libera
     const mezzo = (area.x + area.w / 2) / W, x0 = Math.min(q.forma - w, Math.max(0, q.forma / 2 - mezzo * w)), xf = x0 + mezzo * w, lato = (xf - q.forma / 2) * 2 * tan * d; dove = { x: cx + Math.sin(verso) * d + Math.cos(verso) * lato, z: cz - Math.cos(verso) * d + Math.sin(verso) * lato };
@@ -76,7 +76,7 @@ void main(){ vec2 u=fin.xy+q*fin.zw; vec3 c; if(sfuoca<.02) c=texture2D(foto,u).
   const via = (c: Corpo | null, tieni = false) => { if (!c) return; scena.remove(c.radice); void tieni; c.libera?.(); };
   return {
     async mostra(p, arma, conGesto) {
-      const n = ++turno; await corpi.carica(p.classe, p.corpo); if (!vivo || n !== turno) return; const c = corpi.pronto(p.classe, p.corpo, p.fattezze) as Corpo | null; if (!c) return; c.suolo = () => 0; c.vicino = 0; c.impugna?.(`${arma}_38`);
+      const n = ++turno; await corpi.carica(p.classe, p.corpo); if (!vivo || n !== turno) return; const c = corpi.pronto(p.classe, p.corpo, p.fattezze) as Corpo | null; if (!c) return; c.suolo = () => 0; c.vicino = 0; c.impugna?.(arma === 'mano' ? arma : `${arma}_38`);
       for (let k = 0; k < 10; k++) { c.stato('fermo', 0); c.aggiorna(1 / 20, 3); } await motore.prepara(c.radice, scena, camera).catch((e) => console.error('palco', e)); if (!vivo || n !== turno) return c.libera?.(); const cambia = classe !== p.classe || !chi; via(chi); chi = c; classe = p.classe; scena.add(c.radice); if (cambia) { arrivo = 0; voglio = Math.round(voglio / 6.2832) * 6.2832 + 0.32; } gesto = conGesto && cambia ? 0.7 : -1;
       void corpi.daVicino(p.classe, p.corpo)?.catch((e) => console.error('palco', e));
     },
