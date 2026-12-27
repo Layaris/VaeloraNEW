@@ -359,3 +359,4 @@ Formato da usare:
 - 2026-12-27. [EF] La polvere ai piedi era fatta di batuffoli bianchi staccati → **gli sbuffi simulati solo da mezzo metro in su; più piccoli si usa un velo morbido (`velo` in `effetti/arte-pietra.ts`).**
 - 2026-12-27. [EF] La polvere del Guerriero era una macchia marrone piatta e per un attimo copriva lui e i lupi → **la polvere prende luce da un lato (`rilievo` in `effetti/magia.ts`), è mezza trasparente e sta sempre dietro chi la solleva.**
 - 2026-12-27. [EF] Le ali di Ali di Seta erano petali ritagliati col bordo → **niente sagome col contorno: le ali sono fibre di luce lunghe, bianche alla spalla e azzurre in punta, che ondeggiano e svaniscono nell'aria.**
+- 2026-12-27. [EF] Dietro chi si potenziava restava per un attimo un disco grigio liscio → **il fumo scuro arriva dopo, in tre sbuffi, e anche dove il calore è finito ha volute sue. Lo Scudo di Giada è fatto di cristalli sfaccettati, non di figurine.**
