@@ -77,7 +77,7 @@ export function creaPercorsi(mappa: MappaSim) {
     const t = Math.max(0, TAGLIE.findIndex((r) => r >= raggio)), taglia = TAGLIE[t]!, kt = t * 2 + (evita ? 1 : 0);
     let chiuse = tavole.get(kt); if (!chiuse) tavole.set(kt, (chiuse = new Uint8Array(N * N)));
     if (!g) { g = new Float32Array(N * N); padre = new Int32Array(N * N); visto = new Int32Array(N * N); alto = new Float32Array(N * N); }
-    const G = g, C = chiuse, mio = ++giro;   // visto = 2·giro se in lista, 2·giro+1 se chiuso
+    const G = g, C = chiuse, mio = ++giro;   // visto = 4·giro se in lista, 4·giro+1 se chiuso: la stessa numerazione di viaggio, che usa gli stessi fogli
     const px = (i: number) => (i % N) + 0.5 - meta, pz = (i: number) => Math.floor(i / N) + 0.5 - meta;
     const ok = (i: number) => { if (!C[i]) C[i] = libero(px(i), pz(i), taglia + ARIA) && !(evita && sicuro(px(i), pz(i), taglia)) ? 1 : 2; return C[i] === 1; };
     const quota = (i: number) => { const h = alto[i]!; return h || (alto[i] = mappa.altezza(px(i), pz(i)) || 1e-6); };   // 0 = da calcolare
@@ -104,22 +104,22 @@ export function creaPercorsi(mappa: MappaSim) {
       let k = 0; for (;;) { let f = 2 * k + 1; if (f >= mucchio.length) break; if (f + 1 < mucchio.length && prima(mucchio[f + 1]!, mucchio[f]!)) f++; if (!prima(mucchio[f]!, e)) break; mucchio[k] = mucchio[f]!; k = f; }
       mucchio[k] = e; return cima;
     };
-    G[inizio] = 0; padre[inizio] = -1; visto[inizio] = mio * 2; metti(inizio, stima(inizio));
+    G[inizio] = 0; padre[inizio] = -1; visto[inizio] = mio * 4; metti(inizio, stima(inizio));
     let costo = 0, arrivo = -1, vicino = inizio, dv = stima(inizio);
     while (mucchio.length && costo < tetto) {
-      const { i } = togli(); if (visto[i] === mio * 2 + 1) continue;
-      visto[i] = mio * 2 + 1; costo++;
+      const { i } = togli(); if (visto[i] === mio * 4 + 1) continue;
+      visto[i] = mio * 4 + 1; costo++;
       if (i === fine) { arrivo = i; break; }
       const h = stima(i); if (h < dv) { dv = h; vicino = i; }
       const x = i % N, z = Math.floor(i / N);
       for (const [ax, az] of DIR) {
         const nx = x + ax, nz = z + az; if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
-        const j = nz * N + nx; if (visto[j] === mio * 2 + 1 || !ok(j)) continue;
+        const j = nz * N + nx; if (visto[j] === mio * 4 + 1 || !ok(j)) continue;
         const storto = ax !== 0 && az !== 0; if (storto && (!ok(z * N + nx) || !ok(nz * N + x))) continue;   // niente spigoli tagliati
         const lungo = storto ? OBLIQUO : 1; if ((quota(j) - quota(i)) / lungo > salita) continue;
-        const c = G[i]! + lungo; if (visto[j] === mio * 2 && c >= G[j]!) continue;
+        const c = G[i]! + lungo; if (visto[j] === mio * 4 && c >= G[j]!) continue;
         if (opz.pendii && quota(j) - quota(i) > GRADINO && !piana({ x: px(i), z: pz(i) }, { x: px(j), z: pz(j) })) continue;   // per ultimo: guardare il terreno costa
-        G[j] = c; padre[j] = i; visto[j] = mio * 2; metti(j, c + stima(j) * fretta);
+        G[j] = c; padre[j] = i; visto[j] = mio * 4; metti(j, c + stima(j) * fretta);
       }
     }
     const celle: Vec2[] = []; for (let i = arrivo >= 0 ? arrivo : vicino; i >= 0; i = padre[i]!) celle.push({ x: px(i), z: pz(i) });

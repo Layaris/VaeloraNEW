@@ -50,3 +50,13 @@ test('mentre si sta fermi le strade lunghe si guardano prima: poi si parte senza
   const a: AzioneGioco[] = [], b: AzioneGioco[] = [], fredda = creaStrada((q) => a.push(q), () => contata), calda = creaStrada((q) => b.push(q), () => contata), prima = parti(fredda, a); let ferme = 0; for (let i = 0, n = 0; i < 60000 && ferme < 1500; i++) { n = guardate; calda.ogni(DT, qui); ferme = i > 300 && guardate === n ? ferme + 1 : 0; } expect(b.length).toBe(0);
   expect(parti(calda, b)).toBeLessThan(prima / 2);
 }, 120000);
+
+test('chi cammina e chiede una meta lontana si ferma ad aspettare: non va avanti verso quella di prima', () => {
+  const detti: AzioneGioco[] = [], s = creaStrada((q) => detti.push(q), () => ({ ...mappa })); s.ogni(DT, qui); s.va(qui.x + 6, qui.z); const passo = { x: qui.x + 0.1, z: qui.z }; s.ogni(DT, passo); detti.length = 0;
+  s.va(404, -74); expect(detti[0]).toEqual({ a: 'vai', ...passo }); expect(s.attiva).toBe(true); for (let i = 0; i < 5000 && detti.length < 2; i++) s.ogni(DT, passo); expect(detti.length).toBe(2);
+}, 60000);
+
+test('le due ricerche usano gli stessi fogli senza confondersi: alternate danno le stesse strade di una ricerca nuova', () => {
+  const m = mappa, usati = creaPercorsi(m), c = m.png.find((q) => q.id === 'capitano')!, da = { x: c.x + Math.sin(c.dir) * 1.6, z: c.z + Math.cos(c.dir) * 1.6 }, opz = { raggio: 0.55, pendii: true, nodi: 6000 }, mete = [...m.branchi].sort((p, q) => Math.hypot(p.x - da.x, p.z - da.z) - Math.hypot(q.x - da.x, q.z - da.z)).slice(0, 6);
+  for (let g = 0; g < 4; g++) for (const b of mete) { usati.viaggio(da, b, { raggio: 0.55 }).avanza(); expect(usati.percorso(da, b, opz)).toEqual(creaPercorsi(m).percorso(da, b, opz)); }
+}, 60000);
