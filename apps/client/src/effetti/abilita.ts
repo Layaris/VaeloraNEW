@@ -107,7 +107,9 @@ export class Effetti {
   /** il corpo colpito striscia all'indietro: terra sotto le zampe, a sbuffi lungo la strada */
   trascina(x: number, z: number, dir: number, forza: number) { for (let k = 0; k < 4; k++) this.tra(k * 0.035, () => { const d = (forza * k) / 4; this.polvere(x + Math.sin(dir) * d, z + Math.cos(dir) * d, 4, 1.3 + forza * 0.5, 0.9); }); this.detriti.lancia(x, z, 4, 2.4, 2.6, 0.05, dir, 0.7); }
   /** il colpo di un mostro o di una Pietra arriva dove il segnale di pericolo lo aveva detto (docs/04.6) */
-  arriva(tra: number, f: FormaPericolo, x: number, z: number, dir: number, che: string, tinta: THREE.Color | null, vale: () => boolean) { this.tra(tra, () => { if (!vale()) return; this.pietra.colpo(f, x, z, dir, che, tinta); if (f.tipo === 'cerchio' && che === 'terra') this.detriti.lancia(x, z, 5 + Math.round(f.raggio * 2), 1.6 + f.raggio * 0.5, 3.6, 0.07, dir, Math.PI, f.raggio * 0.4); }); }
+  arriva(tra: number, f: FormaPericolo, x: number, z: number, dir: number, che: string, tinta: THREE.Color | null, vale: () => boolean) { this.tra(tra, () => { if (!vale()) return; this.pietra.colpo(f, x, z, dir, che, tinta); if (che !== 'terra') return; const s = Math.sin(dir), k = Math.cos(dir); /* zolle vere che saltano: lungo la corsa, davanti all'artiglio, o tutto intorno */
+      if (f.tipo === 'linea') for (let d = 0.6; d < f.lunghezza; d += 1.3) this.tra(d * 0.03, () => this.detriti.lancia(x + s * d, z + k * d, 3, 1.8, 3, 0.06, dir, 1.2, 0.4)); else if (f.tipo === 'cono') this.detriti.lancia(x + s * f.raggio * 0.4, z + k * f.raggio * 0.4, 10, f.raggio * 1.1, 2.8, 0.065, dir, f.angolo * 0.5, 0.6);
+      if (f.tipo === 'cerchio') this.detriti.lancia(x, z, 5 + Math.round(f.raggio * 2), 1.6 + f.raggio * 0.5, 3.6, 0.07, dir, Math.PI, f.raggio * 0.4); }); }
   caduta(x: number, z: number) { this.tra(0.42, () => { this.nuvola(x, z, 10, 2.6, 0.4); }); }
   /** il tallone frena dopo la corsa: terra spinta in avanti, bassa e larga; sull'erba fili e zolle */
   frenata(x: number, z: number, dir: number) {
@@ -119,7 +121,7 @@ export class Effetti {
   lavoro(f: string, x: number, y: number, z: number, forza = 1, dir = 0) {
     const schizzi = (n: number, su: number, largo: number, anello: number) => { for (let i = 0; i < n; i++) { const b = caso(0, 6.28), v = caso(0.2, largo); this.particelle.nasce({ x: x + Math.sin(b) * 0.05, y: y + 0.03, z: z + Math.cos(b) * 0.05, vx: Math.sin(b) * v, vy: caso(su * 0.4, su), vz: Math.cos(b) * v, durata: caso(0.3, 0.65), colore: COLORI.goccia, tipo: i % 3 ? FOGLIA : POLVERE, grandezza: i % 3 ? caso(0.018, 0.036) : caso(0.13, 0.26), peso: 8.5 }); }
       for (let i = 0; i < 26; i++) { const b = (i / 26) * 6.283, v = anello * caso(0.9, 1.1); this.particelle.nasce({ x: x + Math.sin(b) * 0.06, y: y + 0.015, z: z + Math.cos(b) * 0.06, vx: Math.sin(b) * v, vy: 0, vz: Math.cos(b) * v, durata: caso(0.7, 1.0), colore: COLORI.goccia, tipo: POLVERE, grandezza: 0.075, freno: 1.2 }); } };
-    if (f === 'zoccolo') { if (forza > 1.5) { this.nuvola(x, z, 14, 3.6, 0.5); this.detriti.lancia(x, z, 9, 3, 3.6, 0.06, dir, Math.PI, 0.3); this.forme.nasce('soffio', { x, y, z, raggio: 2.2, durata: 0.4, colore: COLORI.aria, colore2: COLORI.ariaScura }); this.regia.scuoti(0.35); return; }
+    if (f === 'zoccolo') { if (forza > 1.5) { this.nuvola(x, z, 14, 3.6, 0.5); this.detriti.lancia(x, z, 9, 3, 3.6, 0.06, dir, Math.PI, 0.3); this.pietra.soffia(x, z, 2.2, 0.4); this.regia.scuoti(0.35); return; }
       if (forza < 0.3) return; this.passo(x, z, true, dir); if (forza > 0.75) { this.passo(x, z, true, dir); if (Math.random() < 0.3) this.detriti.lancia(x, z, 1, 2.2, 2.4, 0.035, dir + Math.PI, 0.6); } }
     else if (f === 'cavallo_arriva' || f === 'cavallo_parte') { this.nuvola(x, z, 16, 2.4, 0.75); this.polvere(x, z, 8, 1.4, 1.4); for (let i = 0; i < 12; i++) { const b = caso(0, 6.28); this.particelle.nasce({ x: x + Math.sin(b) * caso(0.2, 0.8), y: y + caso(0.2, 1.5), z: z + Math.cos(b) * caso(0.2, 0.8), vx: Math.sin(b) * 0.5, vy: caso(0.3, 1), vz: Math.cos(b) * 0.5, durata: caso(0.4, 0.8), colore: COLORI.oro, tipo: SCINTILLA, grandezza: caso(0.010, 0.020), freno: 1.5 }); } }
     else if (f === 'piccone') { this.scintille(x, y, z, dir + Math.PI, 12, COLORI.oro, 1.0, 4.2); this.polvereA(x, y, z, 5); this.detriti.lancia(x, z, 3, 1.8, 2.6, 0.04, dir + Math.PI, 0.8, 0.1); this.lampo(x, y + 0.1, z, COLORI.brace, 2.2, 0.12); }
@@ -136,7 +138,7 @@ export class Effetti {
     for (let i = 0; i < Math.round(6 * terra); i++) { const l = caso(-0.5, 0.5), v = caso(0.25, 0.9); this.particelle.nasce({ x: x - s * 0.12 + c * l * 0.3, y: y + 0.05, z: z - c * 0.12 - s * l * 0.3, vx: -s * v + c * l, vy: caso(0.08, 0.32), vz: -c * v - s * l, durata: caso(0.45, 0.95), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.10, 0.24), freno: 3 }); }
     for (let i = 0; i < Math.round(3 * erba); i++) this.particelle.nasce({ x: x - s * 0.1 + caso(-0.1, 0.1), y: y + 0.08, z: z - c * 0.1 + caso(-0.1, 0.1), vx: -s * caso(0.5, 1.4) + caso(-0.4, 0.4), vy: caso(0.8, 1.7), vz: -c * caso(0.5, 1.4) + caso(-0.4, 0.4), durata: caso(0.35, 0.7), colore: Math.random() < 0.7 ? COLORI.foglia : COLORI.fogliaSecca, tipo: FOGLIA, grandezza: caso(0.012, 0.024), peso: 5, freno: 1 });
   }
-  schivata(a: Autore) { if (a.energia) a.energia.grado = 0; this.polvere(a.pos.x, a.pos.z, 9, 1.8, 0.8); this.forme.nasce('soffio', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 1.5, durata: 0.4, colore: COLORI.aria, colore2: COLORI.ariaScura }); a.energia?.striscia(COLORI.oro, COLORI.oroScuro, 0.24, 0.06); }
+  schivata(a: Autore) { if (a.energia) a.energia.grado = 0; this.polvere(a.pos.x, a.pos.z, 9, 1.8, 0.8); this.pietra.soffia(a.pos.x, a.pos.z, 1.5, 0.4); a.energia?.striscia(COLORI.oro, COLORI.oroScuro, 0.24, 0.06); }
 
   private q = new THREE.Quaternion(); private m4 = new THREE.Matrix4(); private ax = new THREE.Vector3(); private ay = new THREE.Vector3(); private az = new THREE.Vector3(); private o = new THREE.Vector3();
   /** mezzaluna d'energia nel piano vero della lama; senza lama vera usa la direzione di chi colpisce */
@@ -173,7 +175,7 @@ export class Effetti {
   private conficca(a: Autore) {
     const p = a.mio ? this.lamaP : this.nastri.get(a)!.p, x = p.x, z = p.z, s = Math.sin(a.dir), c = Math.cos(a.dir); this.spacca(x, z, a.dir, 2.3, 0.6, COLORI.oro, COLORI.brace, 3); a.energia?.scatta(COLORI.oro, COLORI.oroScuro, 0.3, 0.5); this.regia.scuoti(0.5);
     for (const [lato, av, g] of [[1, 0.05, 0.30], [-1, 0.1, 0.27], [1, -0.35, 0.22], [-1, -0.4, 0.2], [0.25, 0.4, 0.26]] as const) this.detriti.alza(x + c * lato * 0.24 + s * av, z - s * lato * 0.24 + c * av, a.dir + lato * 1.35, g, 0, 1.6);
-    this.detriti.lancia(x, z, 14, 2.6, 5.2, 0.085, a.dir, Math.PI, 0.3); this.forme.nasce('soffio', { x, y: this.altezza(x, z), z, raggio: 1.8, durata: 0.36, colore: COLORI.aria, colore2: COLORI.ariaScura }); this.nuvola(x, z, 9, 2.6, 0.42);
+    this.detriti.lancia(x, z, 14, 2.6, 5.2, 0.085, a.dir, Math.PI, 0.3); this.pietra.soffia(x, z, 1.8, 0.36); this.nuvola(x, z, 9, 2.6, 0.42);
     for (let i = 0; i < 16; i++) { const b = caso(0, 6.28), v = caso(0.3, 1.5); this.particelle.nasce({ x, y: this.altezza(x, z) + 0.05, z, vx: Math.sin(b) * v, vy: caso(2.2, 5), vz: Math.cos(b) * v, durata: caso(0.45, 0.85), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.05, 0.14), peso: 9, freno: 0.6 }); }
   }
 
@@ -184,7 +186,7 @@ export class Effetti {
     if (!a.mio && !this.nastri.has(a)) this.tra(durata * 0.28, () => this.mezzaluna(a, 2.2, 0.28, chiaro, scuro, rolla));
     this.tra(durata * 0.4, () => {
       const [x, z] = this.avanti(a, 1.2); this.polvere(x, z, forte ? 8 : 3, forte ? 2 : 1.1);
-      if (forte) { this.forme.nasce('soffio', { x, y: a.pos.y, z, raggio: 1.7, durata: 0.36, colore: COLORI.aria, colore2: COLORI.ariaScura }); this.detriti.lancia(x, z, 4, 2.6, 3, 0.05, a.dir, 0.9); }
+      if (forte) { this.pietra.soffia(x, z, 1.7, 0.36); this.detriti.lancia(x, z, 4, 2.6, 3, 0.05, a.dir, 0.9); }
       if (n === 5 && !this.lunga(a) && !(a.mio && this.scia.coppia)) { // i due pugnali salgono: la terra non si spacca
          this.spacca(x, z, a.dir, 2, 0.7, chiaro, a.classe && a.classe !== 'guerriero' ? scuro : COLORI.brace, 2.6); a.energia?.scatta(chiaro, scuro, 0.3, 0.5); this.regia.scuoti(0.35); }
     });
@@ -196,7 +198,7 @@ export class Effetti {
     this.tinta(a, COLORI.oro, COLORI.brace, 1.2, 0.32, 1.9); a.energia?.avvolgi(COLORI.oro, COLORI.brace, durata, 0.7, 0.04, 0.02); this.raccogli(a, 18, durata * 0.2, COLORI.oro);
     for (let k = 0; k < 3; k++) { const alto = 0.3 + k * 0.28; this.forme.nasce('arco', { x: a.pos.x, y: a.pos.y + alto, z: a.pos.z, dir: a.dir + k * 2.2, raggio: 2.5 + (k % 3) * 0.55, raggioFinale: 3.3 + (k % 3) * 0.5, durata: 0.36, ritardo: durata * (0.14 + k * 0.26), colore: k % 2 ? COLORI.aria : COLORI.oro, colore2: k % 2 ? COLORI.ariaScura : COLORI.oroScuro, inclina: caso(-0.2, 0.2), rolla: caso(-0.14, 0.14), giraAl: 15, segui: () => this.tmp.set(a.pos.x, a.pos.y + alto, a.pos.z) }); }
     for (let g = 0; g < 3; g++) this.tra(durata * (0.27 + g * 0.27), () => {
-      this.regia.scuoti(0.25 + g * 0.18); if (g < 2) a.energia?.scatta(COLORI.oro, COLORI.oroScuro, 0.22, 0.3); this.detriti.lancia(a.pos.x, a.pos.z, 7, 4.5, 4.5, 0.08, 0, Math.PI, 3); this.forme.nasce('soffio', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 4.4, durata: 0.42, colore: COLORI.aria, colore2: COLORI.ariaScura });
+      this.regia.scuoti(0.25 + g * 0.18); if (g < 2) a.energia?.scatta(COLORI.oro, COLORI.oroScuro, 0.22, 0.3); this.detriti.lancia(a.pos.x, a.pos.z, 7, 4.5, 4.5, 0.08, 0, Math.PI, 3); this.pietra.soffia(a.pos.x, a.pos.z, 4.4, 0.42);
       for (let i = 0; i < 24; i++) { const b = caso(0, 6.28), r = caso(1.4, raggio), v = caso(4, 8); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + caso(0.1, 1.6), z: a.pos.z + Math.cos(b) * r, vx: Math.cos(b) * v - Math.sin(b) * 2, vy: caso(0.8, 3), vz: -Math.sin(b) * v - Math.cos(b) * 2, durata: caso(0.7, 1.5), colore: Math.random() < 0.5 ? COLORI.foglia : COLORI.fogliaSecca, tipo: FOGLIA, grandezza: caso(0.035, 0.08), peso: 1.6, freno: 1.4 }); }
       for (let i = 0; i < 12; i++) { const b = caso(0, 6.28); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * 3, y: a.pos.y + 0.15, z: a.pos.z + Math.cos(b) * 3, vx: Math.cos(b) * 5, vy: 0.6, vz: -Math.sin(b) * 5, durata: caso(0.5, 1), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.3, 0.6), freno: 2.4 }); }
       if (g === 2) { this.faville(a, a.pos.x, a.pos.z, 3.6, COLORI.oro); this.risucchio(a, 4.6); this.lampo(a.pos.x, a.pos.y + 0.3, a.pos.z, COLORI.oro, 7, 0.25); this.regia.scuoti(0.6); }
@@ -212,7 +214,7 @@ export class Effetti {
   // ---------------------------------------------------------------- Carica del Leone: si raccoglie, sparisce in uno scatto, schianta
   caricaLeone(a: Autore, durata: number) {
     const via = durata * 0.3, schianto = durata * 0.72; this.guerriero.carica(a, via, schianto); if (a.mio) this.accendi(COLORI.oro, COLORI.brace, durata * 0.95, 0.9); this.raccogli(a, 26, via, COLORI.brace); a.energia?.avvolgi(COLORI.oro, COLORI.brace, durata * 1.1, 0.42, 0.05, 0.03); this.tinta(a, COLORI.oro, COLORI.brace, 1.1, 0.3, 1.5);
-    this.tra(via * 0.8, () => { this.nuvola(a.pos.x, a.pos.z, 16, 6, 0.6); this.forme.nasce('soffio', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 2.6, durata: 0.4, colore: COLORI.aria, colore2: COLORI.ariaScura }); this.detriti.lancia(a.pos.x, a.pos.z, 8, 4, 4, 0.08, a.dir + Math.PI, 0.9); this.spacca(a.pos.x, a.pos.z, a.dir + Math.PI, 1.6, 0.6, COLORI.oro, COLORI.brace, 2.5); a.energia?.striscia(COLORI.oro, COLORI.brace, schianto - via * 0.8, 0.13); this.regia.scuoti(0.35); });
+    this.tra(via * 0.8, () => { this.nuvola(a.pos.x, a.pos.z, 16, 6, 0.6); this.pietra.soffia(a.pos.x, a.pos.z, 2.6, 0.4); this.detriti.lancia(a.pos.x, a.pos.z, 8, 4, 4, 0.08, a.dir + Math.PI, 0.9); this.spacca(a.pos.x, a.pos.z, a.dir + Math.PI, 1.6, 0.6, COLORI.oro, COLORI.brace, 2.5); a.energia?.striscia(COLORI.oro, COLORI.brace, schianto - via * 0.8, 0.13); this.regia.scuoti(0.35); });
     for (let k = 0; k < 10; k++) this.tra(via + (schianto - via) * (k / 10), () => { this.polvere(a.pos.x, a.pos.z, 4, 1.6, 0.9); this.scintille(a.pos.x, a.pos.y + caso(0.3, 1.6), a.pos.z, a.dir + Math.PI, 5, COLORI.brace, 0.4, 7); });
     this.arrivo = this.t + schianto - 0.02;
     this.tra(schianto, () => {
@@ -300,7 +302,7 @@ export class Effetti {
     a.energia?.avvolgi(COLORI.bronzo, COLORI.bronzoScuro, durata * 0.42, 0.7, 0.04, 0.04); this.raccogli(a, 18, durata * 0.36, COLORI.bronzo, 2);
     this.tra(durata * 0.421, () => {
       const [x, z] = this.avanti(a, 0.55), g = caso(0, 6.28); const quante = this.g >= 4 ? 6 : this.g >= 2 ? 5 : 3; for (let k = 0; k < quante; k++) this.spacca(x, z, g + (k * 6.283) / quante, k % 2 ? 4 : 4.6, 1.35, COLORI.oro, COLORI.brace, 6);
-      this.guerriero.pestone(x, a.pos.y, z); this.forme.nasce('soffio', { x, y: a.pos.y, z, raggio: 6, durata: 0.5, colore: COLORI.aria, colore2: COLORI.ariaScura });
+      this.guerriero.pestone(x, a.pos.y, z); this.pietra.soffia(x, z, 6, 0.5);
       for (let i = 0; i < 16; i++) { const b = (i / 16) * 6.283, r = i % 2 ? 1.5 : 2.9; this.detriti.alza(x + Math.sin(b) * r, z + Math.cos(b) * r, b, i % 2 ? 0.24 : 0.36, r * 0.035, 1.9); } this.detriti.lancia(x, z, 26, 5, 5.2, 0.13, 0, Math.PI, 2.5); this.nuvola(x, z, 34, 14, 0.7);
       for (let k = 0; k < (this.g >= 3 ? 14 : 0); k++) { const b = (k / 14) * 6.283 + 0.2; this.detriti.alza(x + Math.sin(b) * 4, z + Math.cos(b) * 4, b, 0.42, 0.13, 1.7); } this.faville(a, x, z, 4.3, COLORI.brace);
       this.lampo(x, a.pos.y + 0.5, z, COLORI.brace, 11, 0.35); this.regia.scuoti(1.5); this.regia.ferma(a.mio ? 0.06 : 0);
@@ -313,11 +315,11 @@ export class Effetti {
   private manto(a: Autore, durata: number, colore: THREE.Color, colore2: THREE.Color, sale: boolean) {
     if (sale) this.guerriero.spirito(a, durata); else this.guerriero.bronzo(a, durata); this.raccogli(a, sale ? 20 : 60, durata * (sale ? 0.6 : 0.45), colore, 2.4);
     if (sale) { // la linfa risale dalla terra fino alla spada piantata
-      for (let k = 0; k < 6; k++) if (k < 4 + Math.min(2, this.g)) this.forme.nasce('radice', { x: a.pos.x, y: a.pos.y, z: a.pos.z, dir: a.dir + k * 1.047 + caso(-0.2, 0.2), raggio: 2.1 + this.g * 0.16, durata: durata * 1.15, ritardo: durata * (0.06 + k * 0.03), colore, colore2 }); a.energia?.avvolgi(colore, colore2, durata * 0.72, 0.75, 0.04, 0.03); this.lampo(a.pos.x, a.pos.y + 0.35, a.pos.z, colore, 6, durata * 0.65);
+      a.energia?.avvolgi(colore, colore2, durata * 0.72, 0.75, 0.04, 0.03); this.lampo(a.pos.x, a.pos.y + 0.35, a.pos.z, colore, 6, durata * 0.65);
       for (let i = 0; i < 40; i++) { const b = caso(0, 6.28), r = caso(0.3, 1.7), t0 = caso(0.15, 0.6) * durata; this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + 0.05, z: a.pos.z + Math.cos(b) * r, vx: -Math.sin(b) * r * 0.7, vy: caso(0.5, 1.9), vz: -Math.cos(b) * r * 0.7, durata: caso(0.4, 0.9), colore, tipo: BRACE, grandezza: caso(0.025, 0.055), ritardo: t0 }); }
     } else { a.energia?.avvolgi(colore, colore2, durata * 0.24, 0.6, 0.03, 0.02); this.tra(durata * 0.22, () => { a.energia?.metallo(colore, colore2, 1.9 + durata * 0.3, durata * 0.62); for (let i = 0; i < 26; i++) { const b = caso(0, 6.28); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * 0.45, y: a.pos.y + 0.05, z: a.pos.z + Math.cos(b) * 0.45, vx: 0, vy: caso(0.7, 2.2), vz: 0, durata: caso(0.35, 0.8), colore, tipo: BRACE, grandezza: caso(0.02, 0.05), ritardo: caso(0, durata * 0.28) }); } }); this.lampo(a.pos.x, a.pos.y + 0.35, a.pos.z, colore, 6, durata * 0.45); }
     this.tra(durata * (sale ? 0.671 : 0.52), () => {
-      if (sale) a.energia?.avvolgi(colore, colore2, 1.6, 0.9, 0.07, 0.05); this.forme.nasce('soffio', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 3, durata: 0.5, colore: sale ? colore : COLORI.aria, colore2: sale ? colore2 : COLORI.ariaScura });
+      if (sale) a.energia?.avvolgi(colore, colore2, 1.6, 0.9, 0.07, 0.05); this.pietra.soffia(a.pos.x, a.pos.z, 3, 0.5, sale ? colore : null);
       this.faville(a, a.pos.x, a.pos.z, 1.9, colore);
       if (sale && this.g >= 3) for (let i = 0; i < 30; i++) { const b = caso(0, 6.28), r = caso(0.5, 1.6); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + caso(0.1, 0.8), z: a.pos.z + Math.cos(b) * r, vx: Math.cos(b) * 1.6, vy: caso(1.2, 3), vz: -Math.sin(b) * 1.6, durata: caso(1, 2), colore, tipo: FOGLIA, grandezza: caso(0.04, 0.085), peso: 0.8, freno: 0.9 }); }
       this.lampo(a.pos.x + Math.sin(a.dir) * 0.5, a.pos.y + 0.45, a.pos.z + Math.cos(a.dir) * 0.5, colore, 11, 0.5); this.regia.scuoti(0.35); this.nuvola(a.pos.x, a.pos.z, 12, 4, 0.45);
