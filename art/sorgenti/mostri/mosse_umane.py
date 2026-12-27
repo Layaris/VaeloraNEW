@@ -71,7 +71,7 @@ def curva(tappe, voce, base, T):
     if K and K[0][0] == 0: v[0] = np.array(K[0][1], float)
     if t[-1] < T[-1] - 1e-6: t.append(T[-1]); v.append(np.atleast_1d(base).astype(float))
     t, v = np.array(t), np.stack(v); m = np.stack([PchipInterpolator(t, v[:, i]).derivative()(t) if len(t) > 2 else np.zeros(len(t)) for i in range(n)], 1); m[0] = m[-1] = 0; return CubicHermiteSpline(t, v, m)(T)
-def cuoci(c, tappe, dura, arma=(.95, .03), ritardo=1., tieni=True):
+def cuoci(c, tappe, dura, arma=(.95, .03), ritardo=1., tieni=True, aiuto=None, giri=0):
     """Dalle tappe alle ossa. arma = (quanto sporge dal pugno, raggio della punta): non entra nel terreno."""
     n = int(round(dura * FPS)) + 1; T = np.linspace(0, dura, n); G, P0, J, k = c.G, c.P, c.J, c.k; E_ = lambda v: curva(tappe, v[0], v[1], T); q0 = c.base(); K = {v: curva(tappe, v, q0[v], T) for v in q0}
     def dopo(x, r): return np.stack([np.interp(T - r, T, x[:, i]) for i in range(x.shape[1])], 1) if r > 0 else x      # chi sta in cima arriva un attimo dopo
@@ -92,7 +92,7 @@ def cuoci(c, tappe, dura, arma=(.95, .03), ritardo=1., tieni=True):
         ch = eul(K['r'][i] + tt['torace'][i]); hh = eul(K['h'][i]); metti('collo'); D['collo'] = frazione(hh @ ch.T, .5) @ ch @ G['collo']; metti('testa'); D['testa'] = hh @ G['testa']
         for l in ('_d', '_s'):
             v = l[1]; o1, o2, o3 = 'omero' + l, 'avambraccio' + l, 'mano' + l; ls = np.sign(J[o1][0]); a_, e_, x_ = K[v][i]; base = q0[v]; cl = 'clavicola' + l; su = np.clip(math.radians(min(e_, 180 - e_) - base[1]) * .22, -.06, .42); av_ = np.clip(math.sin(math.radians(a_)) * -ls * .20 * x_ - math.sin(math.radians(base[0])) * -ls * .20 * base[2], -.35, .30)
-            metti(cl); D[cl] = ch @ giro((0, 1, 0), -ls * av_) @ giro((0, 0, 1), ls * su) @ G[cl]; metti(o1); l1, l2 = np.linalg.norm(J[o2] - J[o1]), np.linalg.norm(J[o3] - J[o2]); sp = D[cl] @ G[cl].T; S = X[o1]; d = ch @ dire(math.radians(a_), math.radians(e_)); Lu = np.clip(x_, .30, .995) * (l1 + l2); W = S + d * Lu; po = ch @ unita(K['g' + v][i])
+            metti(cl); D[cl] = ch @ giro((0, 1, 0), -ls * av_) @ giro((0, 0, 1), ls * su) @ G[cl]; metti(o1); l1, l2 = np.linalg.norm(J[o2] - J[o1]), np.linalg.norm(J[o3] - J[o2]); sp = D[cl] @ G[cl].T; S = X[o1]; d = ch @ dire(math.radians(a_), math.radians(e_)); Lu = np.clip(x_, .30, .995) * (l1 + l2); W = S + d * Lu + (aiuto[i] if aiuto is not None and l == '_d' else 0); po = ch @ unita(K['g' + v][i])
             def braccio(W, po):
                 d = W - S; L_ = np.clip(np.linalg.norm(d), abs(l1 - l2) + .02, .995 * (l1 + l2)); d = unita(d); po = po - d * (po @ d); po = unita(po); ca = (l1 * l1 + L_ * L_ - l2 * l2) / (2 * l1 * L_); el = d * l1 * ca + po * l1 * math.sqrt(max(0, 1 - ca * ca)); O = minima(sp @ (P0[o2] - P0[o1]), el) @ sp @ G[o1]; r_ = O @ G[o1].T; A = minima(r_ @ (P0[o3] - P0[o2]), d * L_ - el) @ r_ @ G[o2]; return O, A, S + el, S + d * L_
             O, A, el, W = braccio(W, po)
@@ -107,14 +107,40 @@ def cuoci(c, tappe, dura, arma=(.95, .03), ritardo=1., tieni=True):
             pug = X['mano_d'] + D['mano_d'] @ (J['arma'] - J['mano_d']); ax = D['mano_d'] @ lame['_d']; me = pug - ax * c.sotto; o1, o2, o3 = 'omero_s', 'avambraccio_s', 'mano_s'; S = X[o1]; l1, l2 = np.linalg.norm(J[o2] - J[o1]), np.linalg.norm(J[o3] - J[o2]); sp = D['clavicola_s'] @ G['clavicola_s'].T; po = ch @ unita(K['gs'][i]); W0 = X[o3]; pre = J['arco'] - J['mano_s']; H = D[o3]; asta = unita(J[o3] - J[o2]); segno = c.segno
             A = D[o2]
             for _ in range(4): H1 = minima((A @ G[o2].T @ G[o3]) @ lame['_s'], ax * segno) @ A @ G[o2].T @ G[o3]; W1 = me - H1 @ pre; O, A, el, W = braccio(W0 * (1 - due) + W1 * due, po)
-            H = D[o3] @ frazione(D[o3].T @ H1, due); q = torsione(A.T @ H @ (G[o2].T @ G[o3]).T, asta); A = A @ giro(asta, q * .5); D[o1], D[o2], D[o3] = O, A, H; X[o2], X[o3] = el, W; L.setdefault('manca', []).append(np.linalg.norm(W - W1) * (due > .95))
+            H = D[o3] @ frazione(D[o3].T @ H1, due); q = torsione(A.T @ H @ (G[o2].T @ G[o3]).T, asta); A = A @ giro(asta, q * .5); D[o1], D[o2], D[o3] = O, A, H; X[o2], X[o3] = el, W; L.setdefault('manca', []).append(np.linalg.norm(W - W1) * (due > .95)); L.setdefault('verso', np.zeros((n, 3)))[i] = (W - W1) * due
         for l in ('_s', '_d'):
             R, an, Rp = piede(i, l); metti('femore' + l); h = X['femore' + l]; d = an - h; Ld = min(np.linalg.norm(d), .9985 * (ga[l] + gb[l])); d = unita(d); g0 = P0['tibia' + l] - P0['femore' + l]; d0 = unita(P0['piede' + l] - P0['femore' + l]); po = unita(g0 - d0 * (g0 @ d0)); po = giro((0, 1, 0), math.radians(.45 * K['r'][i][0] + .55 * K['p' + l[1]][i][3])) @ po; po = unita(po - d * (po @ d)); ca = (ga[l] ** 2 + Ld * Ld - gb[l] ** 2) / (2 * ga[l] * Ld); kn = d * ga[l] * ca + po * ga[l] * math.sqrt(max(0, 1 - ca * ca))
             D['femore' + l] = minima(rb @ g0, kn) @ rb @ G['femore' + l]; r_ = D['femore' + l] @ G['femore' + l].T; D['tibia' + l] = minima(r_ @ (P0['piede' + l] - P0['tibia' + l]), d * Ld - kn) @ r_ @ G['tibia' + l]; D['piede' + l], D['punta' + l] = R, Rp
         for o in ('arma', 'arco', 'corda'):
             if o in c.pa: D[o] = D[c.pa[o]] @ c.L0[o]
         for o in c.ossa: fuori[o][i] = D[o]
+    if 'verso' in L and giri < 4 and max(L['manca']) > .01:
+        import scipy.ndimage as nd; a = nd.gaussian_filter1d(L['verso'] * .9, 1.5, axis=0, mode='nearest'); return cuoci(c, tappe, dura, arma, ritardo, tieni, a if aiuto is None else aiuto + a, giri + 1)
     return T, fuori, pos, dict(gambe=tende, manico=round(100 * max(L.get('manca', [0])), 1))
+def raccorda(c, clip, entra=0., esce=0.):
+    """Una mossa che c'e' gia' (tiro, caduta, morte): i primi e gli ultimi istanti si legano alla guardia, il resto non cambia."""
+    n = int(round(c.durata(clip) * FPS)) + 1; T = np.linspace(0, c.durata(clip), n); D, P, L = c.serie(clip, T); m = lambda x: x ** 3 * (x * (6 * x - 15) + 10); k = np.ones(n)
+    if entra: k = np.minimum(k, m(np.clip(T / entra, 0, 1)))
+    if esce: k = np.minimum(k, m(np.clip((T[-1] - T) / esce, 0, 1)))
+    F = {}
+    for o in c.ossa:
+        q, g = quat(L[o]), quat(c.L0[o])[0]; q = np.where((q @ g)[:, None] < 0, -q, q); q = g * (1 - k)[:, None] + q * k[:, None]; R = Rq(q / np.linalg.norm(q, axis=1, keepdims=True)); F[o] = R if c.pa[o] is None else F[c.pa[o]] @ R
+    return T, F, c.P['bacino'] * (1 - k)[:, None] + P['bacino'] * k[:, None]
+def passi(c, clip, v=None, orlo=.016):
+    """Passo e corsa: mentre un piede tocca terra scorre indietro a velocita' costante, quella del corpo. La punta o il tallone che tocca non scivola piu'; la gamba si adatta. Rende anche la velocita' vera."""
+    dura = c.durata(clip); n = int(round(dura * FPS)); T = np.arange(n + 1) * dura / n; D, P, L = c.serie(clip, T); J, G, P0 = c.J, c.G, c.P; h = dura / n; V_, tutte = {}, []
+    for l in ('_s', '_d'):      # i due punti che toccano: tallone (dietro la caviglia, a terra) e punta
+        gi = J['piede' + l]; av = J['punta' + l] - gi; av = unita(av * V(1, 0, 1)); tal = gi - av * .055 * c.k; tal[1] = 0; pun = J['punta' + l] + av * .02 * c.k; pun[1] = 0
+        A = P['piede' + l] + np.einsum('nij,j->ni', D['piede' + l], tal - gi); B = P['punta' + l] + np.einsum('nij,j->ni', D['punta' + l], pun - J['punta' + l]); y = np.stack([A[:, 1], B[:, 1]]); y0 = np.percentile(y.min(0), 8); w = np.exp(-np.clip(y - y0, 0, None) / .008) + 1e-9; w /= w.sum(0); d = lambda X: np.vstack([(X[1] - X[-2])[None], (X[2:] - X[:-2]), (X[1] - X[-2])[None]]) / (2 * h)
+        ve = d(A) * w[0][:, None] + d(B) * w[1][:, None]; te = np.clip(1.6 - (y.min(0) - y0) / orlo, 0, 1); V_[l] = (ve, te); tutte += list(ve[te > .8][:, 2])
+    v = v or -float(np.median(tutte)); F = {o: D[o].copy() for o in c.ossa}; nota = {}
+    for l in ('_s', '_d'):
+        ve, te = V_[l]; e = -(ve + V(0, 0, v)) * te[:, None]; e[:, 1] = 0; q = np.zeros((n + 1, 3)); q[1:] = np.cumsum((e[1:] + e[:-1]) / 2 * h, 0)
+        giu = te[:-1] > .3; k0 = next(i for i in range(n) if giu[i] and not giu[i - 1]); e2 = np.roll(e[:-1], -k0, 0); q = np.cumsum(e2, 0) * h; g2 = np.roll(giu, -k0); m = int(np.max(np.nonzero(g2)[0])) + 1; q -= (q[:m].max(0) + q[:m].min(0)) / 2; r = n - m; a, b = q[m - 1], q[0]; x = np.arange(1, r + 1) / (r + 1); x = x * x * (3 - 2 * x); q[m:] = a + (b - a) * x[:, None]; q = np.roll(q, k0, 0); q = np.vstack([q, q[:1]]); nota[l] = round(float(np.abs(q).max() * 100), 1)
+        ga, gb = np.linalg.norm(J['tibia' + l] - J['femore' + l]), np.linalg.norm(J['piede' + l] - J['tibia' + l])
+        for i in range(n + 1):
+            A = P['femore' + l][i]; K = P['tibia' + l][i]; C = P['piede' + l][i]; C2 = C + q[i]; d = C2 - A; Ld = min(np.linalg.norm(d), .9985 * (ga + gb)); d = unita(d); po = K - A; po = unita(po - d * (po @ d)); ca = (ga * ga + Ld * Ld - gb * gb) / (2 * ga * Ld); kn = d * ga * ca + po * ga * math.sqrt(max(0, 1 - ca * ca)); F['femore' + l][i] = minima(K - A, kn) @ D['femore' + l][i]; F['tibia' + l][i] = minima(C - K, d * Ld - kn) @ D['tibia' + l][i]
+    return T, F, P['bacino'], v, nota
 def scrivi(c, T, D, pos): 
     f = lambda a: [round(float(x), 5) for x in np.asarray(a).ravel()]; return dict(t=f(T), pos=f(pos), q=[f(quat(D[o] if c.pa[o] is None else np.swapaxes(D[c.pa[o]], 1, 2) @ D[o])) for o in c.ossa])
 def base(c, tiene_s=False, sotto=.24, segno=1.):
@@ -122,14 +148,23 @@ def base(c, tiene_s=False, sotto=.24, segno=1.):
     G, P, J = c.G, c.P, c.J; g = lambda v: (math.degrees(math.atan2(v[0], v[2])), math.degrees(math.asin(np.clip(v[1] / np.linalg.norm(v), -1, 1)))); q = dict(b=V(0, 0, 0), r=V(0, 0, 0), t=V(0, 0, 0), h=V(0, 0, 0), due=V(0), pd=V(0, 0, 0, 0, 0), ps=V(0, 0, 0, 0, 0), l=V(*g(G['arma'][:, 1])), m=V(*g(G['arco'][:, 1]))); c.tiene_s, c.sotto, c.segno = tiene_s, sotto * c.k, segno
     for l in ('_d', '_s'): d = P['mano' + l] - P['omero' + l]; L = np.linalg.norm(J['avambraccio' + l] - J['omero' + l]) + np.linalg.norm(J['mano' + l] - J['avambraccio' + l]); q[l[1]] = V(*g(d), np.linalg.norm(d) / L); e = P['avambraccio' + l] - P['omero' + l]; u = unita(d); q['g' + l[1]] = unita(e - u * (e @ u))
     c.base = lambda: q; return q
+def corpo(d, chi, z=''):
+    from mosse_umane_tappe import MOSSE_UMANE, ARMI, LEGATE
+    c = Corpo(d, 'fermo' + z); base(c, **ARMI[chi].get('presa', {})); R = {}
+    for m, (dura, colpo, tappe) in MOSSE_UMANE[chi].items():
+        T, D, pos, nota = cuoci(c, tappe, dura, ARMI[chi]['arma']); R[m + z] = dict(scrivi(c, T, D, pos), **({'colpo': colpo} if colpo else {})); print(f'  {chi} {m}{z}: {dura:.2f} s, colpo a {colpo}, gambe tese {nota["gambe"]}, mano dal manico {nota["manico"]} cm')
+    for m, (e, u) in LEGATE.items():
+        if m + z not in d['clip']: continue
+        R[m + z] = scrivi(c, *raccorda(c, m + z, e, u)); k = next((x for x in d['clip'][m + z] if d['nodi'][x['nodo']]['nome'] == 'corda' and x['via'] == 'translation'), None)
+        if k: T = np.array(R[m + z]['t']); v = np.array(k['v'], float); R[m + z]['corda'] = [round(float(x), 5) for x in np.stack([np.interp(T, k['t'], v[:, i]) for i in range(3)], 1).ravel()]
+    for m, k in (('cammina', 'velocitaPasso'), ('corre', 'velocitaCorsa')): T, D, pos, v, nota = passi(c, m + z); R[m + z] = dict(scrivi(c, T, D, pos), velocita=[k, round(v, 2)]); print(f'  {chi} {m}{z}: {v:.2f} m/s, piedi spostati al massimo {nota} cm')
+    return c, R
 if __name__ == '__main__':
-    from mosse_umane_tappe import MOSSE_UMANE, ARMI
+    from mosse_umane_tappe import MOSSE_UMANE
     cart = sys.argv[1]
     for nome in sys.argv[2:]:
         d = leggi(f'{cart}/{nome}.json'); R = {}; O = None
         for z in ('', '~b'):
             chi = nome + ('_b' if z else '')
-            if chi not in MOSSE_UMANE or 'fermo' + z not in d['clip']: continue
-            c = Corpo(d, 'fermo' + z); O = c.ossa; base(c, **ARMI[chi].get('presa', {})); print(chi, {k: np.round(v, 2).tolist() for k, v in c.base().items()} if '-v' in sys.argv else '')
-            for m, (dura, colpo, tappe) in MOSSE_UMANE[chi].items(): T, D, pos, nota = cuoci(c, tappe, dura, ARMI[chi]['arma']); R[m + z] = dict(scrivi(c, T, D, pos), colpo=colpo); print(f'  {m}{z}: {dura:.2f} s, colpo a {colpo}, gambe tese {nota["gambe"]}, mano dal manico {nota["manico"]} cm')
+            if chi in MOSSE_UMANE and 'fermo' + z in d['clip']: c, r = corpo(d, chi, z); O = c.ossa; R.update(r)
         json.dump(dict(ossa=O, mosse=R), open(f'{cart}/{nome}_umane.json', 'w'))
