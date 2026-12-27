@@ -24,7 +24,7 @@ def appoggi(m):
     out = {}; n = m.n; st = np.interp(np.arange(n) / m.fps, np.arange(len(m.strada)) / 240, m.strada)
     for k in 'lr':
         A = np.array([p['p' + k] for p in m.pose]); A[:, 1] -= st;      # le pose sono rispetto al personaggio che avanza: si torna nel mondo
-        v = np.hypot(*np.diff(A[:, :2], axis=0).T) * m.fps; v = np.minimum(np.r_[v, v[-1]], np.r_[v[0], v]); ok = (A[:, 2] < .006) & (v < .2); g = []; i = 0
+        v = np.hypot(*np.diff(A[:, :2], axis=0).T) * m.fps; v = np.minimum(np.r_[v, v[-1]], np.r_[v[0], v]); ok = (A[:, 2] < (.014 if getattr(m, 'passo', 1) < 1 else .006)) & (v < .2); g = []; i = 0
         while i < n:
             if ok[i]:
                 j = i

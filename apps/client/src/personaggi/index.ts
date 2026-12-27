@@ -272,7 +272,7 @@ export class Personaggio {
     if (nome !== 'colpito_forte' || !this.attesa) this.attesa = null;
     const scala = d / dati.durata; this.chiudiScia(); let libera = 0.66; for (const [u, n] of dati.eventi) if (n === 'colpo') libera = Math.max(libera, u + 0.1); if (nome === 'carica_leone' || nome === 'schivata') libera = 1;
     this.spinge = 0; this.corso = { nome, t: 0, durata: d, scala, fine: d + (dati.coda ?? 0) * scala, soloSopra: this.vel > 2.6 && /^attacco|^colpito/.test(nome), k, libera }; this.corso.frenato = !this.corso.soloSopra && this.vista > 1 && /^attacco|^colpito/.test(nome); this.reggi = -1; if (this.corso.frenato || (!dati.vera && /^attacco[12]$/.test(nome) && !this.corso.soloSopra)) this.posaPiedi(this.corso.frenato ? 0.13 : 0.15);
-    this.taglio = nome === 'morte' ? 18 : nome === 'saluto' ? 10 : 34; this.ritmi = this.taglio === 34 ? (/^colpito/.test(nome) ? [34, 30, 24, 16] : [34, 30, 28, 28]) : null; if (nome !== 'morte' && nome !== 'saluto' && nome !== 'salto') this.guardia = 5;
+    this.taglio = nome === 'morte' ? 18 : nome === 'saluto' ? 10 : 34; this.ritmi = this.taglio === 34 ? (/^colpito/.test(nome) ? [34, 30, 24, 16] : dati.vera && /^attacco[2-4]$/.test(nome) && !(c && /^attacco/.test(c.nome)) ? [34, 28, 18, 15] /* un colpo di mezzo cominciato dalla guardia: la spada parte da più lontano, la mano ci arriva più morbida */ : [34, 30, 28, 28]) : null; if (nome !== 'morte' && nome !== 'saluto' && nome !== 'salto') this.guardia = 5;
   }
   /** Colpito: la reazione dipende da dove arriva il colpo (da: chi ha colpito, nel mondo) e da quanto è forte. */
   colpitoDa(da: { x: number; z: number } | null, forte = false, pesante = false) { // pesante: un'abilità in pieno interrompe anche l'attacco base
@@ -435,7 +435,7 @@ export class Personaggio {
   /** Apertura di un colpo: un piede regge e spinge, l'altro fa il passo e arriva prima del fendente; poi il primo lo raggiunge. Mai tutti e due staccati. */
   private posaPiedi(dura = 0.13) {
     this.reggi = -1; if (this.livello > 1) return; const a = this.radice.rotation.y, q = this.piedi.map((p) => { v0.setFromMatrixPosition(p.pianta.matrixWorld); return [v0.x * Math.sin(a) + v0.z * Math.cos(a), v0.y]; }), [s, d] = this.piedi; const regge = s.fermo !== d.fermo ? (s.fermo ? 0 : 1) : s.fermo ? (q[0][0] < q[1][0] ? 0 : 1) : q[0][1] < q[1][1] ? 0 : 1;
-    const r = this.piedi[regge], altro = this.piedi[1 - regge]; if (r.fermo) { this.reggi = regge; r.passo = 0; } else { this.passetto(r, 0.09); r.perno = true; } this.passetto(altro, r.fermo ? dura : dura + 0.09); altro.perno = true;
+    const r = this.piedi[regge], altro = this.piedi[1 - regge]; if (r.fermo) { this.reggi = regge; r.passo = 0; } else { this.passetto(r, 0.08); r.perno = true; } this.passetto(altro, r.fermo ? dura : dura + 0.05); altro.perno = true;
   }
   /** Chi comanda lascia i tasti: il piede che sta arrivando diventa il passo di frenata. */
   private provaArresto() {
