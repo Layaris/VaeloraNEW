@@ -77,6 +77,13 @@ class Mosse {
   ha(corredo: string, nome: string) { return this.tratti.get(corredo)?.has(nome) ?? false; }
   /** le righe da mostrare a un dato secondo della mossa */
   posa(corredo: string, nome: string, t: number, su: Posa): Posa { const c = this.tratti.get(this.quali(corredo) ?? corredo), q = c?.get(nome) ?? c?.get('guardia') ?? c?.get('fermo'); if (!q) { su.r0 = su.r1 = su.m = 0; return su; } let u = q.giro ? (t / q.durata) % 1 : Math.min(1, t / q.durata); if (u < 0) u += 1; const f = u * (q.n - 1), i = Math.min(q.n - 2, Math.floor(f)); su.r0 = q.da + i; su.r1 = q.da + i + 1; su.m = f - i; return su; }
+  /** dov'è un osso nella posa di adesso (testa, petto); coordinate della figura */
+  osso(nome: string, f: Figura, v: THREE.Vector3) {
+    const j = this.ossa.indexOf(nome); if (j < 0) return false; let p = this.riposi.get(nome); if (!p) this.riposi.set(nome, (p = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(this.inverse[j]).invert()))); const w = this.ossa.length * 3;
+    const riga = (r: number, k: number, o: number[]) => { const q = (r * w + j * 3) * 4; for (let y = 0; y < 3; y++) { let s = 0; for (let x = 0; x < 4; x++) s += THREE.DataUtils.fromHalfFloat(this.dati[q + y * 4 + x]) * (x < 3 ? p!.getComponent(x) : 1); o[y] += s * k; } }, o = [0, 0, 0], k = f.sopra;
+    riga(f.a.r0, (1 - f.a.m) * (1 - k), o); if (f.a.m > 0) riga(f.a.r1, f.a.m * (1 - k), o); if (k > 0) riga(f.b, k, o); v.set(o[0], o[1], o[2]); return true;
+  }
+  private riposi = new Map<string, THREE.Vector3>();
   durata(corredo: string, nome: string) { return this.tratti.get(this.quali(corredo) ?? corredo)?.get(nome)?.durata ?? 1; }
   get usate() { return this.libera; }
 }
