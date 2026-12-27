@@ -1,5 +1,5 @@
 // LA CRIPTA GIOCATA DAVVERO: il gioco com'è nel browser, il server vero in locale (wrangler dev), nemici a forza piena, dalla porta al premio e di nuovo fuori.
-//   node tools/b/cripta-giocata.mjs <cartella> [--solo=computer|dritto|dilato] [--porta=8811] [--qualita=bassa]
+//   node tools/b/cripta-giocata.mjs <cartella> [--solo=computer|dritto|dilato] [--via=via_lama: solo insieme a --solo, il nome nasce dalla Via] [--porta=8811] [--qualita=bassa]
 // Tre partite: da soli al computer; in due al telefono dritto; in quattro al telefono di lato, in inglese. In tutte si perde la linea a metà; in quella da soli si chiude anche la pagina e si rientra dalla porta.
 // Di finto c'è solo chi gioca: chi nasce si chiama come una Via e ha il livello, le abilità e i pezzi comuni di un giocatore di livello 20. Mostri, capi, porte, tempi e premi sono quelli veri. Non pubblica niente.
 import { build } from 'esbuild'; import { spawn, execSync } from 'node:child_process'; import { randomBytes } from 'node:crypto'; import { mkdirSync, readFileSync, rmSync } from 'node:fs'; import { createRequire } from 'node:module'; import net from 'node:net'; import { fileURLToPath } from 'node:url'; import { createServer } from 'vite';
