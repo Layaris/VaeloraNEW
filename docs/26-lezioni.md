@@ -347,3 +347,4 @@ Formato da usare:
 - 2026-12-27. [EF] Cose che corrono veloci (la Ruota, la Carica) lasciavano palline staccate → **fra un fotogramma e l'altro gli sbuffi riempiono la strada fatta.** Davanti al corpo piccoli e bassi, dietro grandi.
 - 2026-12-27. [CO] La spada della Via della Luce risultava "azzurra" nelle prove e viola nel gioco: la prova dava sempre un grado, un eroe giovane non ne ha → **una cosa è fatta solo quando si vede nel gioco vero, con un personaggio di livello basso.** Nello stesso modo è uscito che chi gioca non vedeva partire le proprie schegge.
 - 2026-12-27. [EF] Un anello con una perla sopra la testa sembrava un occhio → **niente segni sopra la testa: lì sta il nome.**
+- 2026-12-27. [EF] Il leone di luce della Carica, un modello a ciocche, tagliava il fuoco e si leggeva come uno scarabocchio → **il leone lo fa il fuoco: una scia piena che parte dal petto e uno schianto grande.**
