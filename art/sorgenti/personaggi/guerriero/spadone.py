@@ -4,6 +4,7 @@ Ogni attacco comincia dove finisce quello prima: il ferro non si ferma mai del t
 import math
 import numpy as np
 import movimenti as mv
+from spada import carica
 from movimenti import V, T, Passo, Mossa, con, eul, norm, liscio, punta, urto
 ELSA, LAMA = .195, 1.405          # distanza fra i pugni e lunghezza dal pugno destro alla punta (art/sorgenti/armi/spadone/ricetta.py)
 # ritmi in un posto solo, secondi: durata dei cinque colpi base (docs/19) e frazione dell'istante forte (packages/sim: 0,40 dell'intervallo). In gioco si allungano o stringono sull'intervallo vero, 1 / 1,75
@@ -41,6 +42,7 @@ def colpi(M):
     D = mv.SPOSTA; prima = None
     def m(n, pose, l, r, scia, giro=0, **k):
         nonlocal prima
+        carica(pose, n not in ('attacco1', 'attacco4', 'attacco5'), n in ('attacco1', 'attacco2', 'attacco3')) if n in RITMI else None
         G = {**GUARDIA, **{x: tuple(V(*GUARDIA[x]) + V(0, 0, giro)) for x in ('bacr', 'pet', 'tes')}}
         d, c = RITMI[n]; s = D[n][0]; coda = k.pop('coda', CODA); tardi = k.pop('tardi', 0.); via = mv.passo_moto(*D[n], d, coda); adv = lambda u: float(via[min(len(via) - 1, int(u * d * 240))]); fine = T(1 + coda * .94 / d, **con(G, terra=.06, tl=0)); F = lambda a, b, x, y, *z: Passo(a, b, x, y - s, *z)
         a = 1 + (.16 + tardi) / d; b = 1 + (.50 + tardi) / d; q = (a + b) / 2; primo, dopo = ('r', 'l') if k.pop('destro', True) else ('l', 'r'); piedi = dict(l=[mv.PG['l'], *[F(*i) for i in l]], r=[mv.PG['r'], *[F(*i) for i in r]])      # si rimette in guardia con due passi corti: prima il piede che ha più strada
