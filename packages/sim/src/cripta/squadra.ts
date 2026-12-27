@@ -28,7 +28,7 @@ export function vesti(s: Salvataggio, via: string, piu: number): Salvataggio {
 }
 export interface EsitoCripta {
   finita: boolean; minuti: number; /** secondi: ossari, dal primo colpo al Custode alla sua fine, lo stesso per il Re */ ossari: number; custode: number; re: number; cadute: number;
-  /** quante volte sono caduti tutti e la sala è ricominciata */ ripartenze: number; pozioni: number;
+  /** quante volte il capo è tornato a posto e guarito con qualcuno ancora in piedi */ guariti: number; /** quante volte sono caduti tutti e la sala è ricominciata */ ripartenze: number; pozioni: number;
   /** quanto giocano da persone: abilità partite, colpi a terra che li avrebbero presi e quanti ne hanno scansati, cure date, compagni rialzati, volte in cui si sono tirati indietro */
   gesti: { abilita: number; cerchi: number; scansati: number; cure: number; rialzati: number; ritirate: number };
   /** cadute per sala */ dove: [number, number, number]; /** quanti mostri aveva addosso chi cadeva, in media lo fa chi legge */ addosso: number;
@@ -43,9 +43,9 @@ export function giocaCripta(o: { vie: string[]; livello: number; seme: number; m
   const cl = o.corredo?.livello ?? L, cp = o.corredo?.piu ?? piu(L);
   if (o.vestiti === undefined) O.bonus = (e) => ({ ...vero(e), arma: { tipo: ARMA[e.g!.stato.via ?? ''] ?? 'spada', livello: cl, piu: 0 }, attArma: attArma(cl) * moltPiu(cp), difesa: difSet(cl) * moltPiu(cp) * (['via_lama', 'via_pugnale', 'via_arco', 'via_fenice'].includes(e.g!.stato.via ?? '') ? 0.78 : 1), incisioni: INC(L) });
   interface Cerchio { x: number; z: number; dir: number; forma: FormaPericolo; fine: number; si: Map<number, boolean>; contato?: true }
-  let cerchi: Cerchio[] = []; const r: EsitoCripta = { finita: false, minuti: 0, ossari: 0, custode: 0, re: 0, cadute: 0, ripartenze: 0, pozioni: 0, gesti: { abilita: 0, cerchi: 0, scansati: 0, cure: 0, rialzati: 0, ritirate: 0 }, dove: [0, 0, 0], addosso: 0 };
+  let cerchi: Cerchio[] = []; const r: EsitoCripta = { finita: false, minuti: 0, ossari: 0, custode: 0, re: 0, cadute: 0, guariti: 0, ripartenze: 0, pozioni: 0, gesti: { abilita: 0, cerchi: 0, scansati: 0, cure: 0, rialzati: 0, ritirate: 0 }, dove: [0, 0, 0], addosso: 0 };
   const suDi = (e: Entita) => m.elenco.filter((x) => x.tipo === 'mostro' && !x.morto && mente(x).bersaglio === e.id && mente(x).stato === 'insegue');
-  let sala = 0, da = -1; const manda = m.manda; m.manda = (e: Evento, a) => {
+  let sala = 0, da = -1, tornava = false; const manda = m.manda; m.manda = (e: Evento, a) => {
     spia.f?.(m, e);
     if (e.t === 'pericolo') cerchi.push({ x: e.x, z: e.z, dir: e.dir, forma: e.forma, fine: m.ora + e.durata, si: new Map() });
     if (e.t === 'annuncio' && e.chiave === 'cripta.da_capo') r.ripartenze++; if (e.t === 'annuncio' && e.chiave === 'rialza.da') r.gesti.rialzati++;
@@ -53,8 +53,8 @@ export function giocaCripta(o: { vie: string[]; livello: number; seme: number; m
   m.quando('danno', ({ da: chi, a }) => { if (da < 0 && chi.g && sala && (a.modello === 'custode_cripta' || a.modello === 're_sepolto')) da = m.ora; }); m.quando('morte', ({ chi }) => { if (chi.g) { r.cadute++; r.dove[sala]!++; r.addosso += suDi(chi).length; } });
   const gente = o.vie.map((via, i) => m.giocatori.get(sim.entra({ t: 'entra', nome: 'Finto' + 'abcd'[i], classe: VIE.find((v) => v.via === via)!.classe, corpo: 'm', regno: 'solenne' }, o.vestiti === undefined ? salvatoPer(via, L, 'Finto' + 'abcd'[i]) : vesti(salvatoPer(via, L, 'Finto' + 'abcd'[i]), via, o.vestiti)))!);
   for (const e of gente) { m.s.giocatore.ricalcola(e); e.vita = e.vitaMax; if (o.pozioni !== undefined) e.g!.stato.pozioni = { vita: o.pozioni, mana: o.pozioni }; } for (const e of gente.slice(1)) { sim.comando(gente[0]!.id, { t: 'gruppo', azione: 'invita', chi: e.id }); sim.comando(e.id, { t: 'gruppo', azione: 'accetta', chi: gente[0]!.id }); }
-  interface Testa { fermo: { x: number; z: number; da: number; gira: number; verso: number }; pensaA: number; /** si sta tirando indietro */ indietro: boolean; verso: 1 | -1 }
-  const teste = gente.map((e): Testa => ({ fermo: { x: e.x, z: e.z, da: 0, gira: 0, verso: 1 }, pensaA: 0, indietro: false, verso: 1 })); let k = 0; const PICCHI = new Map([...ABILITA.values()].map((a) => [a.id, a.coefficiente]));
+  interface Testa { fermo: { x: number; z: number; da: number; gira: number; verso: number; /** quante volte di fila: ogni volta insiste di più */ volte: number }; pensaA: number; /** si sta tirando indietro */ indietro: boolean; verso: 1 | -1 }
+  const teste = gente.map((e): Testa => ({ fermo: { x: e.x, z: e.z, da: 0, gira: 0, verso: 1, volte: 0 }, pensaA: 0, indietro: false, verso: 1 })); let k = 0; const PICCHI = new Map([...ABILITA.values()].map((a) => [a.id, a.coefficiente]));
 
   function pensa(e: Entita, i: number) {
     const st = e.g!.stato, T = teste[i]!, cmd = (c: any) => sim.comando(e.id, { n: ++k, ...c }), l = lavoro(e);
@@ -62,7 +62,7 @@ export function giocaCripta(o: { vie: string[]; livello: number; seme: number; m
     if (e.morto) { T.indietro = false; if (m.passo % 40 === 0 && !m.s.canti.occupato(gente.find((x) => !x.morto && Math.hypot(x.x - e.x, x.z - e.z) < 3) ?? e)) cmd({ t: 'rialzati', dove: 'villaggio' }); return; }
     if (m.s.canti.occupato(e)) return;   // sta rialzando un compagno: fermo
     // chi spinge contro un pilastro o un braciere senza avanzare gli gira attorno, come fa una persona
-    const muovi = (dir: number | null) => { const f = T.fermo; if (dir === null || Math.hypot(e.x - f.x, e.z - f.z) > 0.5) Object.assign(f, { x: e.x, z: e.z, da: m.ora }); else if (m.ora - f.da > 0.8) Object.assign(f, { da: m.ora, gira: m.ora + 0.7, verso: -f.verso }); vai(dir !== null && m.ora < f.gira ? dir + 1.7 * f.verso : dir); };
+    const muovi = (dir: number | null) => { const f = T.fermo; if (dir === null || Math.hypot(e.x - f.x, e.z - f.z) > 0.5) Object.assign(f, { x: e.x, z: e.z, da: m.ora }); else if (m.ora - f.da > 0.8) { f.volte++; Object.assign(f, { da: m.ora, gira: m.ora + 0.5 + 0.3 * f.volte, verso: -f.verso }); } if (m.ora - f.gira > 2) f.volte = 0; vai(dir !== null && m.ora < f.gira ? dir + 1.7 * f.verso : dir); };
     const verso = (x: { x: number; z: number }) => Math.atan2(x.x - e.x, x.z - e.z), lontano = (x: { x: number; z: number }) => Math.hypot(x.x - e.x, x.z - e.z);
     if (e.vita < e.vitaMax * mano.pozione && st.pozioni.vita && l.pozione.vita.prontaA <= m.ora) { cmd({ t: 'pozione', tipo: 'vita' }); r.pozioni++; } if (st.mana < st.manaMax * 0.35 && l.pozione.mana.prontaA <= m.ora) cmd({ t: 'pozione', tipo: 'mana' });
     for (const c of cerchi) {   // via dal cerchio, con il tempo di reazione di una persona
@@ -87,6 +87,8 @@ export function giocaCripta(o: { vie: string[]; livello: number; seme: number; m
     const guida = gente[0]!; if (!b || (i && !guida.morto && d > 22 && lontano(guida) > 5)) { b = null; if (i === 0 || guida.morto) return muovi(null); }
     const meta = b ?? guida, porta = lontano(meta) > 12 && (LUOGO.salaDi(e.z) < LUOGO.salaDi(meta.z) || e.z > 39) ? { x: 0, z: e.z - 8 } : meta, dir = verso(porta); if (!b || porta !== meta) return muovi(dir);
     if (d > 15 && e.vita < e.vitaMax * 0.6) return muovi(null);
+    // il capo si batte nella sua sala: dalla porta i colpi non contano, e il gioco lo dice
+    if (sala) { const q = LUOGO.SALE[sala as 1].stanza; if (e.z > q.z1 - 0.5) return muovi(verso({ x: 0, z: q.z1 - 3 })); }
     // chi tira da lontano arretra davanti al Re, che è più lento di lui, girando attorno alla sala
     if (l.arma.portata > 5 && b.modello === 're_sepolto' && d < 5.5 && caso.prova(0.6)) return muovi(Math.atan2(-e.x, -36 - e.z) + (Math.hypot(e.x, e.z + 36) > 6 ? 0.9 : 1.7));
     d = lontano(b) - b.raggio; const tiro = l.arma.portata > 5, ideale = tiro ? Math.min(l.arma.portata - 1.5, 11) : l.arma.portata * 0.75; muovi(d > ideale ? dir : null);
@@ -101,7 +103,7 @@ export function giocaCripta(o: { vie: string[]; livello: number; seme: number; m
   while (!r.finita && r.ripartenze < mano.resa && m.ora < (o.tetto ?? 2390)) {
     // chi era nel cerchio quando è comparso: scansato se all'arrivo del colpo è fuori, o sta schivando
     for (const c of cerchi) { if (!c.contato && c.fine - m.ora < 0.03) { c.contato = true; r.gesti.cerchi += c.si.size; for (const id of c.si.keys()) { const e = m.giocatori.get(id); if (e && !e.morto && (e.g!.invulnerabileFinoA > m.ora || !C.nellaForma(c.forma, c.x, c.z, c.dir, e))) r.gesti.scansati++; } } }
-    gente.forEach(pensa); sim.passo(); if (m.passo % 100 === 0) { for (const e of gente) sim.ritira(e.id); cerchi = cerchi.filter((c) => c.fine >= m.ora); }
+    gente.forEach(pensa); sim.passo(); { const c = m.elenco.find((x) => x.modello === 'custode_cripta' || x.modello === 're_sepolto'), torna = !!c && !c.morto && mente(c).stato === 'ritorno'; if (torna && !tornava && gente.some((g) => !g.morto)) r.guariti++; tornava = torna; } if (m.passo % 100 === 0) { for (const e of gente) sim.ritira(e.id); cerchi = cerchi.filter((c) => c.fine >= m.ora); }
   }
   if (!r.finita) r.minuti = m.ora / 60; return r;
 }
