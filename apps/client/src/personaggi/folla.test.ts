@@ -33,6 +33,14 @@ describe('chi ha il corpo vero', () => {
   it('in mezzo alla folla: solo i posti concessi, e il bersaglio c\'è anche se è lontano', () => { const s = scena('media', (id) => (id === 90 ? 3 : 0)), g = Array.from({ length: 125 }, (_, i) => s.nuovo(i)); s.passa(g, 90); const v = g.filter((p) => p.vero); expect(v.length).toBeLessThanOrEqual(FOLLA.media.veri + 1); expect(g[90].vero).toBeTruthy(); });
   it('in mezzo alla folla il corpo vero va a chi è vicino e davanti; chi è addosso alla camera resta figura e sfuma', () => { const s = scena('media'), lontani = Array.from({ length: 60 }, (_, i) => s.nuovo(i, (i % 11) - 5, 20 + i * 0.3)), davanti = [s.nuovo(200, 0, 1), s.nuovo(201, 1, 3)], dietro = s.nuovo(202, 0, -9), addosso = s.nuovo(203, 0.2, -3.6); s.passa([...lontani, ...davanti, dietro, addosso], 90); expect(davanti.every((p) => p.vero && !p.cede)).toBe(true); expect(lontani.some((p) => p.vero)).toBe(false); expect(dietro.vero).toBeNull(); expect(addosso.vero).toBeNull(); });
   it('se il quadro è già pesante i corpi veri diminuiscono da soli', () => { const conta = (altro: number) => { const s = scena('media', () => 0, altro), g = Array.from({ length: 125 }, (_, i) => s.nuovo(i)); s.passa(g, 150); return g.filter((p) => p.vero).length; }; expect(conta(300_000)).toBeGreaterThan(conta(FOLLA.media.tetto)); expect(conta(FOLLA.media.tetto)).toBe(0); });
+  it('chi è in sella sta nel conto: il suo corpo toglie un posto agli altri, il quadro non passa il tetto', () => {
+    const pesa = new THREE.BufferGeometry(); pesa.setIndex(new THREE.BufferAttribute(new Uint16Array(6500 * 3), 1)); pesa.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    for (const q of ['bassa', 'media', 'alta'] as const) {
+      const l = FOLLA[q], altro = l.tetto - l.minimo - 3 * 6500 - 2000, s = scena(q, () => 0, altro), c = s.c as never as { nostri: number; o: { crea: () => unknown; disegnati: () => [number, number] } }, o = c.o, crea = o.crea; let quadro = 0; o.disegnati = () => [++quadro, altro + c.nostri]; o.crea = () => { const a = crea() as { radice: THREE.Group }; a.radice.add(new THREE.Mesh(pesa)); return a; };
+      const g = Array.from({ length: 60 }, (_, i) => s.nuovo(i, (i % 11) - 5, 2 + i * 0.3)); g[30].scheda({ ...g[30].chi, sella: 1 }); s.passa(g, 120);
+      expect(g[30].vero, q).toBeTruthy(); expect(g.filter((p) => p.vero && !p.cede).length, q).toBe(3);
+    }
+  });
   it('quando il quadro si riempie i corpi veri restano ai più vicini alla camera, senza mai passare il tetto; chi non ce l\'ha si vede come figura', () => {
     const pesa = new THREE.BufferGeometry(); pesa.setIndex(new THREE.BufferAttribute(new Uint16Array(6500 * 3), 1)); pesa.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
     for (const q of ['bassa', 'media', 'alta'] as const) for (const posti of [0, 1, 2, 3]) {

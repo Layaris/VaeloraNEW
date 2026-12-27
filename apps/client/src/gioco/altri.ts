@@ -130,8 +130,8 @@ export class Comparse {
     // due conti separati: le figure, e i corpi veri dei più vicini, che diminuiscono da soli quando il quadro è già pesante
     const perCorpi = folla ? Math.max(0, Math.min(l.corpi, l.tetto - this.altro - l.minimo)) : 1e9; let spesa = 0;
     this.voluti.clear(); let n = 0, s = 0; for (const { p } of fila) if (p.daQuando === 0) p.daQuando = ora;
-    if (folla) for (const giro of [0, 1]) for (const { p, conta } of fila) if (p.speciale && !this.voluti.has(p) && conta < 3) { const tiene = !!p.vero && !p.cede; if (giro ? s < l.speciali && (ora - p.daQuando < 1.2 || !this.tronco.intersectsSphere(this.radiceDi(p))) : tiene) { this.voluti.add(p); s++; } }
-    for (const { p, conta, d } of fila) { if (this.voluti.has(p) || (folla && p.speciale && conta < 3)) continue; const quanti = folla ? l.veri + (conta >= 3 ? 1 : 0) : l.pochi; if (n >= quanti) break; const suo = !!p.vero && !p.cede, costo = (p.vero ? this.triangoli(p.vero, !pochi) : CORPO) * (suo ? 0.85 : 1), addosso = conta < 2 && this.folla.pronta && this.dallaCamera(p) < (suo ? ADDOSSO : ADDOSSO + 0.3);
+    if (folla) for (const giro of [0, 1]) for (const { p, conta } of fila) if (p.speciale && !this.voluti.has(p) && conta < 3) { const tiene = !!p.vero && !p.cede; if (giro ? s < l.speciali && (ora - p.daQuando < 1.2 || !this.tronco.intersectsSphere(this.radiceDi(p))) : tiene) { this.voluti.add(p); s++; spesa += this.pesoDi(p, pochi); /* anche chi è in sella o seduto sta nel conto: prima la piazza sforava di un corpo */ } }
+    for (const { p, conta, d } of fila) { if (this.voluti.has(p) || (folla && p.speciale && conta < 3)) continue; const quanti = folla ? l.veri + (conta >= 3 ? 1 : 0) : l.pochi; if (n >= quanti) break; const suo = !!p.vero && !p.cede, costo = this.pesoDi(p, pochi) * (suo ? 0.85 : 1), addosso = conta < 2 && this.folla.pronta && this.dallaCamera(p) < (suo ? ADDOSSO : ADDOSSO + 0.3);
       if (!addosso && (pochi || conta > 0 || (d < (suo ? VICINI + 1.5 : VICINI) && spesa + costo <= perCorpi && (suo || this.tronco.intersectsSphere(this.radiceDi(p)))))) { this.voluti.add(p); n++; spesa += costo; } }
     const spazio = folla ? Math.max(l.minimo, Math.min(l.triangoli, l.scena - this.altro - spesa)) : l.triangoli;
     // chi è fuori dal quadro restituisce il corpo subito, tanto nessuno lo vede cambiare: chi arriva davanti non deve aspettare
@@ -154,5 +154,6 @@ export class Comparse {
   /** le stesse maglie con meno triangoli, o di nuovo quelle intere */
   private snellisci(radice: Object3D, si: boolean) { radice.traverse((o) => { const m = o as Mesh & { userData: { intera?: BufferGeometry } }; if (!m.isMesh) return; const intera = m.userData.intera; if (si) { const g = this.folla.snella(m.geometry); if (g !== m.geometry) { m.userData.intera = m.geometry; m.geometry = g; } } else if (intera) { if (m.geometry === this.folla.snella(intera)) m.geometry = intera; m.userData.intera = undefined; } }); }
   /** quello che si disegna davvero, adesso: maglie visibili, più l'ombra */
+  private pesoDi(p: Presenza, pochi: boolean) { return p.vero ? this.triangoli(p.vero, !pochi) : CORPO; }
   private triangoli(a: AltroGiocatore, senzaOmbra: boolean) { let n = 0; if (!a.radice.visible) return CORPO; /* aspetta sotto la sua figura: il posto è già suo */ a.radice.traverseVisible((o) => { const m = o as Mesh; if (!m.isMesh) return; const t = (m.geometry.index?.count ?? 0) / 3; if (m.castShadow) n += t; if (!(m.material as Material).colorWrite) return; n += t; }); return n + (senzaOmbra ? 270 : 0); }
 }
