@@ -10,7 +10,7 @@ import { tempoEnergia, type EnergiaCorpo } from './corpo.ts';
 import { REGNO } from './grado.ts';
 import { ArteNinja, TINTE_NINJA } from './ninja.ts';
 import { ArteCanti } from './canti.ts';
-import { ArteEclissario, TINTE_ECLISSARIO } from './eclissario.ts';
+import { ArteEclissario, DEL_ECLISSARIO, DELLA_LUCE, TINTE_ECLISSARIO } from './eclissario.ts';
 import { ArteSciamana, TINTE_SCIAMANA } from './sciamana.ts';
 import { portatore, type Arte, type Attrezzi, type Portatore } from './arte.ts';
 import { POSTI_AURA } from './sagome.ts';
@@ -27,8 +27,9 @@ const caso = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** colore dei colpi normali per classe: chi guarda sa chi sta combattendo anche senza leggere il nome */
 const DELLA_CLASSE: Record<string, readonly [THREE.Color, THREE.Color]> = { ninja: [C(0.30, 1.22, 1.02), C(0.02, 0.26, 0.36)], eclissario: [C(0.62, 0.22, 1.25), C(0.10, 0.02, 0.36)], sciamana: [C(1.15, 0.80, 0.34), C(0.42, 0.24, 0.05)] };
-/** il colore di quello che un colpo normale fa sul nemico: come la classe, ma la campana suona e non brucia */ export const coloreColpo = (classe?: string, arma?: string) => classe === 'sciamana' && arma?.startsWith('campana') ? TINTE_SCIAMANA.oroChiaro : coloriBase(classe)[0];
-export const coloriBase = (classe?: string) => DELLA_CLASSE[classe ?? ''] ?? ([COLORI.oro, COLORI.oroScuro] as const);
+/** il colore di quello che un colpo normale fa sul nemico: come la classe, ma la campana suona e non brucia */ export const coloreColpo = (classe?: string, arma?: string, luce = false) => classe === 'sciamana' && arma?.startsWith('campana') ? TINTE_SCIAMANA.oroChiaro : coloriBase(classe, luce)[0];
+/** l'Eclissario della Via della Luce taglia in azzurro, come le sue magie */ const DI_LUCE = [C(0.20, 0.72, 1.30), C(0.02, 0.10, 0.36)] as const;
+export const coloriBase = (classe?: string, luce = false) => luce && classe === 'eclissario' ? DI_LUCE : DELLA_CLASSE[classe ?? ''] ?? ([COLORI.oro, COLORI.oroScuro] as const);
 
 /** il corpo che riceve l'effetto: posizione viva e altezza */
 export interface Mira { readonly x: number; readonly y: number; readonly z: number; readonly alto: number }
@@ -39,7 +40,7 @@ export interface Regia { scuoti(f: number): void; ferma(sec: number): void; lamp
 const RAGGIERA = { fendente: [22, 1, 0, 0.87], affondo: [15, 1, 0.75, 0.78], spirito: [9, 0, 1.2, 4] } as const;
 
 export class Effetti {
-  /** la classe del proprio eroe, per il colore di quello che colpisce */ classe?: string; /** e la sua arma, dall'ultimo colpo dato */ armaMia?: string;
+  /** la classe del proprio eroe, per il colore di quello che colpisce */ classe?: string; /** e la sua arma, dall'ultimo colpo dato */ armaMia?: string; /** e se è della Via della Luce */ luceMia = false;
   readonly particelle: Particelle; readonly forme: Forme; readonly scia: Scia; readonly lama: LamaViva; readonly detriti: Detriti; private braci = 0; private lamaP = new THREE.Vector3(); private lamaQ = new THREE.Vector3(); private lamaB = new THREE.Vector3(); private lamaV = new THREE.Vector3(); private coda: { t: number; fa: () => void }[] = []; private t = 0;
   private luci: { luce: THREE.PointLight; da: number; durata: number; forza: number }[] = [];
   constructor(private scena: THREE.Scene, private altezza: (x: number, z: number) => number, massimo: number, private regia: Pick<Regia, 'scuoti' | 'ferma'>, luci = 1, sassi = 72) {
@@ -78,7 +79,7 @@ export class Effetti {
   impatto(p: THREE.Vector3, dir: number, forte: boolean, colore = COLORI.oro, mio = true, taglio = true, alto = 1.6) { this.conGrado(mio ? this.gradoMio : 0, () => this.segna(p, dir, forte, colore, mio, taglio, alto)); }
   private gradoMio = 0; private quale = 0;
   private segna(p: THREE.Vector3, dir: number, forte: boolean, colore: THREE.Color, mio: boolean, taglio: boolean, alto: number) {
-    const k = Math.max(0.6, Math.min(1.1, alto / 1.6)), delNinja = colore === TINTE_NINJA.acqua || colore === TINTE_NINJA.notte || colore === TINTE_ECLISSARIO.azzurro || colore === TINTE_ECLISSARIO.viola || colore === TINTE_SCIAMANA.arancio || colore === TINTE_SCIAMANA.saetta || colore === TINTE_SCIAMANA.oroChiaro, coda = delNinja ? colore : colore === DELLA_CLASSE.ninja[0] ? TINTE_NINJA.acqua : colore === DELLA_CLASSE.eclissario[0] ? TINTE_ECLISSARIO.viola : colore === DELLA_CLASSE.sciamana[0] ? TINTE_SCIAMANA.arancio : COLORI.brace; /* anche i colpi normali hanno l'orlo del loro colore, non arancio per tutti */ if (delNinja) colore = TINTE_NINJA.argento; // l'argento prende il colore del grado, l'orlo resta della Via
+    const k = Math.max(0.6, Math.min(1.1, alto / 1.6)), delNinja = colore === TINTE_NINJA.acqua || colore === TINTE_NINJA.notte || colore === TINTE_ECLISSARIO.azzurro || colore === TINTE_ECLISSARIO.viola || colore === TINTE_SCIAMANA.arancio || colore === TINTE_SCIAMANA.saetta || colore === TINTE_SCIAMANA.oroChiaro, coda = delNinja ? colore : colore === DELLA_CLASSE.ninja[0] ? TINTE_NINJA.acqua : colore === DELLA_CLASSE.eclissario[0] ? TINTE_ECLISSARIO.viola : colore === DI_LUCE[0] ? TINTE_ECLISSARIO.azzurro : colore === DELLA_CLASSE.sciamana[0] ? TINTE_SCIAMANA.arancio : COLORI.brace; /* anche i colpi normali hanno l'orlo del loro colore, non arancio per tutti */ if (delNinja) colore = TINTE_NINJA.argento; // l'argento prende il colore del grado, l'orlo resta della Via
     let giro = mio ? this.giroLama() : caso(-0.7, 0.7); if (Math.abs(Math.sin(giro)) > 0.8) giro += this.quale++ % 2 ? 0.75 : -0.75; // mai una riga dritta in piedi: sembra una candela
     this.forme.nasce('stella', { x: p.x, y: p.y, z: p.z, raggio: forte ? 0.5 : 0.34, raggioFinale: forte ? 1.0 : 0.62, durata: forte ? 0.2 : 0.15, colore, colore2: coda });
     if (taglio) this.forme.nasce('taglio', { x: p.x, y: p.y, z: p.z, raggio: (forte ? 1.0 : 0.7) * k, raggioFinale: (forte ? 1.6 : 1.05) * k, durata: forte ? 0.22 : 0.15, colore, colore2: coda, giro });
@@ -151,6 +152,7 @@ export class Effetti {
   private nuvola(x: number, z: number, quanti: number, forza: number, grande = 0.6) { for (let i = 0; i < quanti; i++) { const b = (i / quanti) * 6.283 + caso(-0.2, 0.2), v = forza * caso(0.6, 1); this.particelle.nasce({ x: x + Math.sin(b) * 0.4, y: this.altezza(x, z) + caso(0.1, 0.35), z: z + Math.cos(b) * 0.4, vx: Math.sin(b) * v, vy: caso(0.3, 1.1), vz: Math.cos(b) * v, durata: caso(0.7, 1.5), colore: Math.random() < 0.6 ? COLORI.terra : COLORI.fumo, tipo: POLVERE, grandezza: grande * caso(0.5, 1), freno: 3.2 }); } }
   /** braci risucchiate verso un punto: la carica */
   private raccogli(a: Autore, quanti: number, tempo: number, colore: THREE.Color, raggio = 2.4) { for (let i = 0; i < quanti; i++) { const b = caso(0, 6.28), r = raggio * caso(0.6, 1), alto = caso(-0.6, 1.2), T = caso(0.6, 1) * tempo; this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + 1.1 + alto, z: a.pos.z + Math.cos(b) * r, vx: (-Math.sin(b) * r) / T, vy: -alto / T, vz: (-Math.cos(b) * r) / T, durata: T, colore, tipo: SCINTILLA, grandezza: caso(0.012, 0.026), ritardo: caso(0, tempo * 0.35) }); } }
+  /** chi è della Via della Luce: il proprio eroe lo dicono i gradi, gli altri l'ultima magia che hanno fatto */ private chiari = new WeakSet<Autore>(); diLuce(a: Autore) { return a.classe === 'eclissario' && (this.chiari.has(a) || !!a.mio && !!a.grado?.('globo_vuoto') && !a.grado('balzo_infernale')); }
   private tinta(a: Autore, c: THREE.Color, c2: THREE.Color, forza = 1, durata = 0.24, lunga = 1.12) { (a.mio ? this.scia : this.nastri.get(a)?.scia)?.tinta(c, c2, forza, durata, lunga, this.g); }
   /** le lame degli altri giocatori vicini lasciano la stessa scia della nostra: tre nastri in tutto, a chi è più vicino */
   private o1 = new THREE.Vector3(); private o2 = new THREE.Vector3(); private o3 = new THREE.Vector3(); private q1 = new THREE.Quaternion(); private q2 = new THREE.Quaternion(); private riserva: Scia[] = []; private nastri = new Map<Autore, { scia: Scia; t: number; p: THREE.Vector3; b: THREE.Vector3 }>();
@@ -176,7 +178,7 @@ export class Effetti {
 
   // ---------------------------------------------------------------- colpi di base: leggeri, poi il finale pesa
   fendente(a: Autore, n: number, durata: number) {
-    if (a.mio) this.armaMia = a.arma; const forte = n === 3 || n === 5, [chiaro, scuro] = coloriBase(a.classe); this.tinta(a, chiaro, scuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18); if (a.classe === 'sciamana') return this.sciamana.base(a, n, durata); if (n === 4) { const s = a.mio ? this.scia : this.nastri.get(a)?.scia; if (s) s.stretta = 0.42; }
+    if (a.mio) { this.armaMia = a.arma; this.luceMia = this.diLuce(a); } const forte = n === 3 || n === 5, [chiaro, scuro] = coloriBase(a.classe, this.diLuce(a)); this.tinta(a, chiaro, scuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18); if (a.classe === 'sciamana') return this.sciamana.base(a, n, durata); if (n === 4) { const s = a.mio ? this.scia : this.nastri.get(a)?.scia; if (s) s.stretta = 0.42; }
     const rolla = [0.32, Math.PI - 0.28, 1.15, 0.12, Math.PI / 2][n - 1] ?? 0; if (n === 5) this.tra(durata * 0.45, () => { if (this.lunga(a)) this.conficca(a); });
     if (!a.mio && !this.nastri.has(a)) this.tra(durata * 0.28, () => this.mezzaluna(a, 2.2, 0.28, chiaro, scuro, rolla));
     this.tra(durata * 0.4, () => {
@@ -337,6 +339,7 @@ export class Effetti {
   private gradoLama = 0;
   private fai(id: string, a: Autore, durata: number) {
     const base = id.match(/^(?:base|attacco)(\d)$/); if (base) return this.fendente(a, +base[1], durata);
+    if (a.classe === 'eclissario') { if (id === 'schegge_luce' || DELLA_LUCE.has(id)) this.chiari.add(a); else if (id !== 'morso_ombra' && DEL_ECLISSARIO.has(id)) this.chiari.delete(a); }
     switch (id) {
       case 'schivata': return this.schivata(a);
       case 'schegge_luce': return void this.tra(Math.min(0.24, durata * 0.4), () => this.eclissario.schegge(a)); // il colpo base della Via della Luce: partono quando la lama arriva davanti
