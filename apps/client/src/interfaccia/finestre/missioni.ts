@@ -13,17 +13,26 @@ import type { Costruttore } from './telaio.ts';
 export const VERDE = { chiaro: '#eaffd4', medio: '#7fd858', scuro: '#1f5a18' };
 const CACCE = DATI.cacce.cacce, QUANTE_DOPO = 3;
 const quota = (testo: string) => Number(/^\d+/.exec(testo)?.[0] ?? 0) / 100;
-/** il branco più vicino di quel mostro nella mappa in cui si è */
-export function branco(cx: Contesto, mostro: string): { x: number; z: number } | null {
+type Branco = { x: number; z: number; raggio?: number };
+/** i branchi di quel mostro nella mappa in cui si è, dal più vicino */
+function branchi(cx: Pick<Contesto, 'arch'>, mostro: string): Branco[] {
   const io = cx.arch.enti.get(cx.arch.io), lontano = (b: { x: number; z: number }) => Math.hypot(b.x - (io?.x ?? 0), b.z - (io?.z ?? 0));
-  const M = carta(cx.arch.mappa || 'valle_lumeria').mappa; return (M ? [...M.branchi, ...apparizioniDi(M)] : []).filter((b) => b.mostro === mostro).sort((a, b) => lontano(a) - lontano(b))[0] ?? null;
+  const M = carta(cx.arch.mappa || 'valle_lumeria').mappa; return (M ? [...M.branchi, ...apparizioniDi(M)] : []).filter((b) => b.mostro === mostro).sort((a, b) => lontano(a) - lontano(b));
+}
+/** il più vicino */
+export const branco = (cx: Contesto, mostro: string): { x: number; z: number } | null => branchi(cx, mostro)[0] ?? null;
+/** dove andare a cacciarlo adesso: se si è già dentro al suo branco e non ne è rimasto nessuno, si va al prossimo; se quello è l'unico si aspetta (null) */
+export function dovePortare(cx: Pick<Contesto, 'arch'>, mostro: string): Branco | null | undefined {
+  const v = branchi(cx, mostro), b = v[0]; if (!b) return undefined; const io = cx.arch.enti.get(cx.arch.io), attorno = Math.max(10, b.raggio ?? 0);
+  if (!io || Math.hypot(b.x - io.x, b.z - io.z) > attorno || [...cx.arch.enti.values()].some((n) => n.e.tipo === 'mostro' && n.e.modello === mostro && n.azione !== 'morto' && Math.hypot(n.x - b.x, n.z - b.z) < attorno * 2)) return b;
+  return v[1] ?? null;
 }
 /** dove vive quel mostro: la zona, se è in questa mappa, altrimenti l'altra mappa */
 function luogo(cx: Contesto, mostro: string): string {
   const z = MOSTRI.get(mostro)?.zona, qui = cx.arch.mappa || 'valle_lumeria', m = DATI.mappe.mappe.find((k) => k.zone.some((a) => a.id === z)) ?? DATI.mappe.mappe.find((k) => k.dungeon?.some((d) => d === z));
   if (!m) return ''; const zona = m.zone.find((a) => a.id === z); return tr(m.id === qui && zona ? zona.nome : m.nome);
 }
-export function portami(cx: Contesto, mostro: string) { const giu = MOSTRI.get(mostro)?.zona === 'cripta' && portaCripta(cx); if (giu) { cx.azione({ a: 'vai', x: giu.x, z: giu.z }); return cx.avviso(t('missioni.vado', { nome: t('cripta.nome') }), 'strada'); } const b = branco(cx, mostro); if (!b) { cx.apri('mappa'); const l = luogo(cx, mostro); return cx.avviso(l ? t('missioni.vive_a', { nome: tr(MOSTRI.get(mostro)?.nome ?? ''), luogo: l }) : t('missioni.non_qui'), 'strada'); } cx.azione({ a: 'vai', x: b.x, z: b.z }); cx.avviso(t('missioni.vado', { nome: tr(MOSTRI.get(mostro)?.nome ?? '') }), 'strada'); }
+export function portami(cx: Contesto, mostro: string) { const giu = MOSTRI.get(mostro)?.zona === 'cripta' && portaCripta(cx); if (giu) { cx.azione({ a: 'vai', x: giu.x, z: giu.z }); return cx.avviso(t('missioni.vado', { nome: t('cripta.nome') }), 'strada'); } const b = dovePortare(cx, mostro); if (b === null) return cx.avviso(t('missioni.rinascono'), 'normale'); if (!b) { cx.apri('mappa'); const l = luogo(cx, mostro); return cx.avviso(l ? t('missioni.vive_a', { nome: tr(MOSTRI.get(mostro)?.nome ?? ''), luogo: l }) : t('missioni.non_qui'), 'strada'); } cx.azione({ a: 'vai', x: b.x, z: b.z }); cx.avviso(t('missioni.vado', { nome: tr(MOSTRI.get(mostro)?.nome ?? '') }), 'strada'); }
 /** la caccia che si può prendere adesso, o quella che aspetta il livello giusto */
 export const prossima = (s: StatoGiocatore) => CACCE.find((c) => c.livello === (s.cacciaFatta ?? 0) + 1);
 export const daPrendere = (s: StatoGiocatore) => { const c = prossima(s); return !!c && c.livello <= s.livello && !(s.missioni ?? []).some((m) => m.id === 'caccia_' + c.livello); };
