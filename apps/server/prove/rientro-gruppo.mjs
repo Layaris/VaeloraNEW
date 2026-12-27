@@ -16,7 +16,7 @@ const rapporto = async (c = 1) => (await fetch(`http://127.0.0.1:${PORTA}/stato/
 await build({ entryPoints: [qui + 'src/index.ts'], outfile: stato + '/codice/server.mjs', bundle: true, format: 'esm', target: 'es2022', external: ['cloudflare:workers'], logLevel: 'error' });
 async function accendi() {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CF_|CLOUDFLARE_)/.test(k)));
-  w = spawn(process.execPath, [fileURLToPath(new URL('../../../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'dev', stato + '/codice/server.mjs', '--no-bundle', '--config', qui + 'wrangler.jsonc', '--local', '--port', PORTA, '--inspector-port', '9292', '--var', 'PROVA:1', '--persist-to', stato + '/dati', '--show-interactive-dev-session=false'], { cwd: qui, env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, detached: true });
+  w = spawn(process.execPath, [fileURLToPath(new URL('../../../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'dev', stato + '/codice/server.mjs', '--no-bundle', '--config', qui + 'wrangler.jsonc', '--local', '--port', PORTA, '--inspector-port', '9292', '--var', 'PROVA:1', '--persist-to', stato + '/dati', '--show-interactive-dev-session=false'], { cwd: qui, env: { ...env, WRANGLER_SEND_METRICS: 'false', X_LOCAL_OBSERVABILITY: 'false', CI: '1' }, detached: true });
   w.stdout.on('data', (d) => (log += d)); w.stderr.on('data', (d) => (log += d));
   if (!(await finche(async () => { try { await rapporto(); return true; } catch { return false; } }, 40000))) { console.log(log); throw new Error('wrangler dev non parte'); }
 }

@@ -19,7 +19,7 @@ async function accendi() {
   const { build } = await import('esbuild'), radice = fileURLToPath(new URL('../../', import.meta.url)); cartella = mkdtempSync(tmpdir() + '/finti-'); let log = '';
   await build({ entryPoints: [radice + 'apps/server/src/index.ts'], outfile: cartella + '/codice/server.mjs', bundle: true, format: 'esm', target: 'es2022', external: ['cloudflare:workers'], logLevel: 'error' });
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CF_|CLOUDFLARE_)/.test(k))), porta = new URL(url).port;
-  server = spawn(process.execPath, [radice + 'node_modules/wrangler/bin/wrangler.js', 'dev', cartella + '/codice/server.mjs', '--no-bundle', '--config', radice + 'apps/server/wrangler.jsonc', '--local', '--port', porta, '--inspector-port', String(+porta + 500), '--persist-to', cartella + '/stato', '--var', 'PROVA:1'], { env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, detached: true, stdio: 'pipe' });
+  server = spawn(process.execPath, [radice + 'node_modules/wrangler/bin/wrangler.js', 'dev', cartella + '/codice/server.mjs', '--no-bundle', '--config', radice + 'apps/server/wrangler.jsonc', '--local', '--port', porta, '--inspector-port', String(+porta + 500), '--persist-to', cartella + '/stato', '--var', 'PROVA:1'], { env: { ...env, WRANGLER_SEND_METRICS: 'false', X_LOCAL_OBSERVABILITY: 'false', CI: '1' }, detached: true, stdio: 'pipe' });
   server.stdout.on('data', (d) => (log += d)); server.stderr.on('data', (d) => (log += d));
   for (let i = 0; i < 40; i++) { if (await fetch(indirizzo.replace(/^ws/, 'http').replace('/zona/', '/stato/'), { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false)) return; await dorme(500); }
   console.error(log); throw new Error('il server locale non parte');
