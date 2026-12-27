@@ -345,3 +345,5 @@ Formato da usare:
 - 2026-12-27. [EF] Le nuvole riempivano il loro riquadro e nel filmato sembravano quadrate → **il bordo si consuma in modo irregolare da fuori verso dentro** (`effetti/magia.ts`).
 - 2026-12-27. [EF] Aghi del colore del grado sopra il blu sembravano bastoncini beige; fuoco giallo chiaro sembrava popcorn → **aghi dello stesso colore della magia, e il fuoco parte arancio: il bianco lo fa già il cuore.**
 - 2026-12-27. [EF] Cose che corrono veloci (la Ruota, la Carica) lasciavano palline staccate → **fra un fotogramma e l'altro gli sbuffi riempiono la strada fatta.** Davanti al corpo piccoli e bassi, dietro grandi.
+- 2026-12-27. [CO] La spada della Via della Luce risultava "azzurra" nelle prove e viola nel gioco: la prova dava sempre un grado, un eroe giovane non ne ha → **una cosa è fatta solo quando si vede nel gioco vero, con un personaggio di livello basso.** Nello stesso modo è uscito che chi gioca non vedeva partire le proprie schegge.
+- 2026-12-27. [EF] Un anello con una perla sopra la testa sembrava un occhio → **niente segni sopra la testa: lì sta il nome.**
