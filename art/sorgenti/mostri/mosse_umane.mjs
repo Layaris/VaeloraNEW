@@ -13,7 +13,7 @@ for (const [n, m] of Object.entries(D.mosse)) {
   const T = acc('SCALAR', m.t), T0 = acc('SCALAR', [0]), N = m.t.length, metti = (nodo, via, tipo, v) => { const l = v.length / N; let fermo = true; for (let i = l; i < v.length && fermo; i++) fermo = Math.abs(v[i] - v[i % l]) < 1e-5; const p = doc.createAnimationSampler().setInput(fermo ? T0 : T).setOutput(acc(tipo, fermo ? v.slice(0, l) : v)).setInterpolation('LINEAR'); a.addSampler(p).addChannel(doc.createAnimationChannel().setTargetNode(nodo).setTargetPath(via).setSampler(p)); };
   metti(nodi.get('bacino'), 'translation', 'VEC3', m.pos); D.ossa.forEach((o, i) => metti(nodi.get(o), 'rotation', 'VEC4', m.q[i])); if (m.corda) metti(nodi.get('corda'), 'translation', 'VEC3', m.corda);
 }
-// istanti dei colpi in secondi di mossa e velocita' vere di passo e corsa: li legge gioco/creatura.ts
-for (const n of R.listNodes()) { const e = n.getExtras(); if (e.colpo) { const colpo = { ...e.colpo }; for (const [m, x] of Object.entries(D.mosse)) if (x.colpo) colpo[m] = x.colpo; n.setExtras({ ...e, colpo, ...(D.extra ?? {}) }); } }
+// istanti dei colpi in secondi di mossa e velocita' vere di passo e corsa: li legge gioco/creatura.ts. 'gemello' = i valori del modello '_b', li mette a posto varianti.mjs sdoppia
+for (const n of R.listNodes()) { const e = n.getExtras(); if (!e.colpo) continue; const colpo = { ...e.colpo }, x = { ...e }; for (const [m, q] of Object.entries(D.mosse)) { if (q.colpo) colpo[m] = q.colpo; if (q.velocita) { const [k, v] = q.velocita; if (m.endsWith('~b')) x.gemello = { ...x.gemello, [k]: v }; else x[k] = v; } } n.setExtras({ ...x, colpo }); }
 for (const a of R.listAccessors()) if (a.listParents().every((x) => x === R || x.propertyType === 'Root')) a.dispose();
 await io.write(a_, doc); console.log(a_, (statSync(da).size / 1e6).toFixed(2), '->', (statSync(a_).size / 1e6).toFixed(2), 'MB');
