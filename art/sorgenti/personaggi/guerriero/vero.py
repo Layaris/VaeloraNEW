@@ -51,10 +51,15 @@ def leggi(sk, F, nome, t):
         else: la = perp(r['thumb_01_'+l][0] - r['hand_'+l][0], dm)
         q.D['hand_'+l] = D['hand_'+l] @ terna(dm, la) @ terna(sk.mano[l][1], sk.mano[l][0]).T      # la mano vuota
     return q
+def osso(q, k):
+    """il giro di un osso; se quell'animatore aveva una schiena più semplice, si ricava da quelli vicini"""
+    if k in q.D: return q.D[k]
+    if k == 'neck_01': return mescola(q.D['spine_03'], q.D['head'], .5)
+    return mescola(q.D['pelvis'], q.D['spine_03'], {'spine_01': .33, 'spine_02': .66}[k])
 def fondi(a, b, w):
     if w <= 0: return a
     if w >= 1: return b
-    q = Posa(); q.D = {k: mescola(a.D[k], b.D[k], w) for k in a.D}; m = lambda x, y: x + (y - x) * w; q.bac = m(a.bac, b.bac)
+    q = Posa(); q.D = {k: mescola(osso(a, k), osso(b, k), w) for k in {**a.D, **b.D}}; m = lambda x, y: x + (y - x) * w; q.bac = m(a.bac, b.bac)
     for l in 'lr':
         setattr(q, 'piede_'+l, m(getattr(a, 'piede_'+l), getattr(b, 'piede_'+l)))
         for n in ('braccio_', 'gamba_'): x, y = getattr(a, n+l), getattr(b, n+l); setattr(q, n+l, (norm(m(x[0], y[0])), norm(m(x[1], y[1])), m(x[2], y[2])))
@@ -71,8 +76,8 @@ class Vero:
     """Una mossa nostra. pezzi: [(istante nostro in secondi, fonte, clip, istante originale)…]; un cambio di clip si sfuma in `sfuma_s` secondi.
     strada: metri che il gioco fa fare, uno ogni 1/240 s; via: quanta strada in più o in meno si dà ai piedi mentre sono in aria. mano: 'spada' = la destra stringe il ferro."""
     ciclo = False; due = False; giri = None
-    def __init__(s, nome, durata, pezzi, coda=0., eventi=(), fps=60, ciclo=False, tagli=None, giu=0., piega=(0, 0, 0), sfuma_s=.12, gira=0., fine=None, extra=None, strada=None, largo=0., inizio=None, colpo=None, tiene=None, centro=None, alto=1.):
-        s.nome, s.durata, s.coda, s.eventi, s.fps, s.ciclo, s.tagli, s.giu, s.piega, s.sf, s.gira0, s.fine, s.extra, s.largo, s.inizio = nome, durata, coda, list(eventi), fps, ciclo, tagli, giu, piega, sfuma_s, gira, fine, extra, largo, inizio; s.colpo, s.tiene, s.centro, s.alto = colpo, tiene, centro, alto   # alto: quanta parte della discesa del bacino resta
+    def __init__(s, nome, durata, pezzi, coda=0., eventi=(), fps=60, ciclo=False, tagli=None, giu=0., piega=(0, 0, 0), sfuma_s=.12, gira=0., fine=None, extra=None, strada=None, largo=0., inizio=None, colpo=None, tiene=None, centro=None, alto=1., salto=None, posto=None):
+        s.nome, s.durata, s.coda, s.eventi, s.fps, s.ciclo, s.tagli, s.giu, s.piega, s.sf, s.gira0, s.fine, s.extra, s.largo, s.inizio = nome, durata, coda, list(eventi), fps, ciclo, tagli, giu, piega, sfuma_s, gira, fine, extra, largo, inizio; s.salto, s.posto = salto, posto; s.colpo, s.tiene, s.centro, s.alto = colpo, tiene, centro, alto   # alto: quanta parte della discesa del bacino resta
         s.pezzi = pezzi; s.tot = durata + coda; s.n = int(round(s.tot * fps)) + 1; s.viene = None
         s.strada = strada if strada is not None else mv.passo_moto(*mv.SPOSTA.get(nome, (0, 0, 0)), durata, coda); s.arrivo = float(s.strada[-1])
     def metri(s, t): return np.interp(t, np.arange(len(s.strada)) / 240, s.strada)
@@ -100,11 +105,17 @@ class Vero:
         P = {l: np.array([getattr(q, 'piede_'+l) for q in Q]) for l in 'lr'}; B = np.array([q.bac for q in Q])
         if s.alto < 1 and s.fine is not None: z0 = s.fine['b'][2]; B[:, 2] = np.where(B[:, 2] < z0, z0 + (B[:, 2] - z0) * s.alto, B[:, 2])
         for l in 'lr': P[l][:, 0] += (1 if l == 'l' else -1) * s.largo
+        if s.posto:      # l'originale viaggia per metri, da noi è il gioco che porta avanti: la sua strada si toglie, fino all'istante posto
+            i = np.minimum(np.arange(s.n), int(round(s.posto * s.fps))); d = B[i, :2] - B[0, :2]; B[:, :2] -= d
+            for l in 'lr': P[l][:, :2] -= d
         if not s.ciclo: s._cuci(P, B, t, st)
         else:          # sul posto: il gioco fa camminare
             m = B[:, 1].mean(); B[:, 1] -= m
             for l in 'lr': P[l][:, 1] -= m
             s.B = B
+        if s.salto:      # (da, a, metri): il corpo intero vola come un sasso lanciato, i piedi con lui
+            u = np.clip((t - s.salto[0]) / (s.salto[1] - s.salto[0]), 0, 1); z = 4 * s.salto[2] * u * (1 - u); B[:, 2] += z
+            for l in 'lr': P[l][:, 2] += z
         s.piedi_m, W, X, s.pose, s.info, s.lame = P, [], [], [], [], []
         for i, q in enumerate(Q): D, b = s._posa(sk, q, B[i], P['l'][i], P['r'][i], t[i]); W.append(D); X.append(b)
         return W, np.array(X)
@@ -200,6 +211,16 @@ def misto(a, b):
     q = Posa(); q.__dict__.update(a.__dict__); q.D = dict(a.D); X = a.D['spine_03'] @ b.D['spine_03'].T
     for k in ('clavicle_l', 'upperarm_l', 'hand_l'): q.D[k] = X @ b.D[k]
     q.braccio_l = tuple(X @ x for x in b.braccio_l); q.lama_l = tuple(X @ x for x in b.lama_l); return q
+FERME = dict(ruota_tempesta=[(.97, 1.16, 1.03)], pestone_sismico=[(.47, .94, .66)], lama_ardente=[(.61, .84, .69)], pelle_bronzo=[(.52, .80, .64)], urlo_guerra=[(.36, .56, .46), (.57, .82, .66)], spirito_indomito=[(.71, .90, .79)], furia=[(.585, .80, .69)])
+def scorre(m):
+    """Le abilità scritte a mano restavano ferme in posa dopo il colpo, come statue: la posa dura meno e il ritorno in guardia prende il tempo che avanza. Prima della posa non cambia niente, quindi il colpo cade dove deve."""
+    for da, a, na in FERME.get(m.nome, ()):
+        u = m.tot / m.durata; f = lambda x: float(np.interp(x, [-9, da, a, u, u + 9], [-9, da, na, u, u + 9]))
+        for k, (T, Y) in m.can.items(): T[:] = [f(t / m.durata) * m.durata for t in T]
+        for l in 'lr':
+            for p in (m.piedi.get(l) or [None])[1:]: p.a, p.b = f(p.a), f(p.b)
+        m.eventi = [(f(t), n) for t, n in m.eventi]
+    return m
 def passi(sk, D, mosse):
     """La spada si porta come la porta chi l'ha in mano davvero: bassa e avanti al passo, il braccio che pompa nella corsa, la punta verso terra da fermi (Daniele, 27/12: \"come mantengono le spade\")."""
     f = D + A; F = Fonte(f); cache = {}
@@ -214,6 +235,7 @@ def passi(sk, D, mosse):
             o, n = tempi[m.nome]; return posa(c, o + t / m.durata * n)
         return q
     for n, m in M.items():
+        scorre(m)
         if n.startswith('cammina'): porta(m, passo('Walk_F'))
         elif n.startswith('corre'): porta(m, passo('Sprint'))
         elif n == 'fermo': porta(m, lambda m, t: riposo)
@@ -234,4 +256,10 @@ def serie(sk, D):
     colpo('attacco3', .60, .42, [(0, A, L + '3', .12), (.20, A, L + '3', .34), (.40, A, L + '3', .515), (.60, A, L + '3', .64), (1., A, L + '3', .84), (1.70, A, L + '3', 1.116)], 'attacco2')
     colpo('attacco4', .55, .46, [(0, U2, 'Sword_Regular_Combo', .04), (.18, U2, 'Sword_Regular_Combo', .34), (.27, U2, 'Sword_Regular_Combo', .52), (.40, U2, 'Sword_Regular_Combo', .665), (.62, U2, 'Sword_Regular_Combo', .80), (1., U2, 'Sword_Regular_Combo', 1.0), (1.30, U2, 'Sword_Regular_Combo', 1.08), (1.84, A, 'Idle', 0)], 'attacco3', sfuma_s=.36)
     colpo('attacco5', .80, .70, [(0, U2, 'Sword_Regular_Combo', 1.08), (.22, U2, 'Sword_Regular_Combo', 1.38), (.42, U2, 'Sword_Regular_Combo', 1.58), (.55, U2, 'Sword_Regular_Combo', 1.70), (1., U2, 'Sword_Regular_Combo', 1.98), (1.40, U2, 'Sword_Regular_Combo', 2.24), (1.875, A, 'Idle', 0)], 'attacco4', c=.45, scia=(.34, .56), sfuma_s=.36)
+    # le abilità: stessi animatori, tempi nostri. Dopo il colpo il corpo non si ferma mai in posa: la spada finisce la corsa e torna in guardia (Daniele, 27/12: "non è morbido")
+    R, C1, C2, RC, DA = 'SS_Main_Run_Attack', 'SS_Main_Charge01_Heavy', 'SS_Main_Charge02_Heavy', 'Sword_Regular_C', 'Sword_Dash_RM'
+    colpo('colpo_spaccaguardia', .95, .45, [(0, A, 'SS_Main_Charge01_Start', .06), (.17, A, 'SS_Main_Charge01_Start', .34), (.20, A, C1, .40), (.316, A, C1, .53), (.45, A, C1, .63), (.75, A, C1, .84), (1.05, A, C1, 1.0), (1.47, A, C1, 1.08)], c=.316, scia=(.22, .46), sfuma_s=.08, tiene=.70, alto=.9)
+    colpo('affondo_ruggente', 1.0, .45, [(0, A, 'Idle', 0), (.07, U2, DA, .10), (.20, U2, DA, .24), (.35, U2, DA, .385), (.47, U2, DA, .50), (.52, A, C2, .30), (.62, A, C2, .44), (.70, A, C2, .53), (.82, A, C2, .66), (1.05, A, C2, .90), (1.45, A, C2, 1.33)], c=.35, scia=(.24, .80), tiene=.92, alto=.9, posto=.62, centro=(0, -.25))
+    colpo('carica_leone', .78, .60, [(0, A, 'Idle', 0), (.08, A, 'Sprint', .0), (.50, A, 'Sprint', .42), (.55, A, R, .33), (.64, A, R, .42), (.72, A, R, .50), (.84, A, R, .60), (1.10, A, R, .76), (1.77, A, R, .98)], c=.72, scia=(.60, .98), sfuma_s=.10, tiene=.98, alto=.9)
+    colpo('fendente_sole', 1.15, .55, [(0, A, 'Idle', 0), (.09, U2, RC, .16), (.22, U2, RC, .30), (.38, U2, RC, .48), (.46, U2, RC, .59), (.522, U2, RC, .70), (.60, U2, RC, .82), (.70, U2, RC, 1.08), (.86, U2, RC, 1.26), (1.08, U2, RC, 1.48), (1.478, U2, RC, 1.95)], c=.522, scia=(.40, .62), sfuma_s=.16, tiene=.80, alto=1., salto=(.18 * 1.15, .515 * 1.15, .85), posto=.53 * 1.15, centro=(0, -.12))
     return M
