@@ -61,8 +61,8 @@ export class Morbido {
   metti(x: number) { this.x = x; this.v = 0; return x; }
 }
 
-/** Passo in avanti di un colpo: tutti i suoi metri nel suo tempo, partendo dalla velocità che si ha già e finendo fermi. `u` va da 0 a 1; `v0` sono i metri che si farebbero restando alla velocità di partenza. */
-export function passoAvanti(u: number, metri: number, v0 = 0) { const k = Math.max(0, Math.min(1, u)), a = Math.max(0, Math.min(3 * metri, v0)); return (k ** 3 - 2 * k * k + k) * a + (3 * k * k - 2 * k ** 3) * metri; }
+/** Passo in avanti di un colpo: dopo la parte `u` (0..1) del suo tempo, a che punto si è. Parte con la velocità che si ha già (`da`: i metri che si farebbero continuando così) e finisce fermo, esattamente a `metri` nella direzione del colpo. */
+export function passoAvanti(u: number, metri: number, dir: number, da: { x: number; z: number }): [number, number] { const k = Math.max(0, Math.min(1, u)), l = Math.hypot(da.x, da.z), m = 3 * Math.max(metri, 0.4), a = (u < 0 ? u /* non è ancora cominciato: si va come prima */ : k ** 3 - 2 * k * k + k) * (l > m ? m / l : 1), b = (3 * k * k - 2 * k ** 3) * metri; return [da.x * a + Math.sin(dir) * b, da.z * a + Math.cos(dir) * b]; }
 
 /** Tutto quello che serve a un corpo per muoversi senza scatti sullo schermo. */
 export class Moto {
