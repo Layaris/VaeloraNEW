@@ -388,3 +388,5 @@ Formato da usare:
 - 2026-12-27. [ME] I lampi delle abilità coprivano il nemico proprio nel momento del colpo → **la luce grande sta dietro al corpo colpito, davanti resta solo una scintilla: chi incassa si vede sempre.**
 - 2026-12-27. [ME] I segnali a terra coprivano piedi e gonne → **un segno a terra segue le gobbe con la sua maglia, non tirandolo verso la camera.**
 - 2026-12-27. [ME] Foto con una telecamera spostata a mano mostravano figure povere → **chi fotografa la folla sposta la telecamera del gioco e aspetta due secondi, se no giudica il dettaglio sbagliato. Una fila di cambi non deve mai fermarsi sul primo che non è pronto.**
+- 2026-12-27. [INT] Su computer a 1280x720 le scritte del forziere e della porta della Cripta erano alte 11-12 pixel: lì un'unità dell'interfaccia vale 0,77 pixel → **le finestre da leggere con calma usano almeno 19-20 unità, e la prova misura i pixel veri a 1280x720 e 1920x1080.**
+- 2026-12-27. [INT] In quattro, sul telefono di lato, il pulsante fisso "Apri la Cripta" copriva il costo → **quello che si spende sta sempre scritto dentro o accanto al pulsante.**
