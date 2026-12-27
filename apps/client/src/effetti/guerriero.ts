@@ -88,7 +88,7 @@ export class ArteGuerriero extends Arte {
   }
   /** Pelle di Bronzo: il metallo si salda addosso con un colpo di luce */
   bronzo(a: Autore, durata: number) {
-    const r = this.cresce, D = this.k.destra; for (let i = 0; i < 12; i++) this.k.tra(durata * (0.05 + i * 0.03), () => { const b = i * 1.05, { x, y, z } = a.pos, dx = Math.sin(b), dz = Math.cos(b), giu = this.davanti(dx, dz); this.boato(x + dx * 0.8, y + 0.2 + i * 0.13, z + dz * 0.8, (giu ? 0.26 : 0.6) * r, 0.45, i % 3 ? T.bronzo : T.oro, 0.8, giu ? 0 : 2, 0, [dz * 3 - dx, 0.8, -dx * 3 - dz]); });
+    const r = this.cresce, D = this.k.destra; this.avvolge(a, durata * 0.46, 1.7, [T.bronzo, T.oro], 1.15, 0.2 * r, 0.5, durata * 0.05);
     this.k.tra(durata * 0.52, () => { const { x, y, z } = a.pos, dx = D.z * 0.5, dz = -D.x * 0.5; this.palla(x + dx, y + 1.1, z + dz, 1.9 * r, 0.34, T.oro, 0, 0, [0, 0, 0], 1); this.boato(x + dx, y + 1.1, z + dz, 2.2 * r, 1, T.bronzo, 0.7, 2, 0, [0, 0.6, 0]); this.boato(x + dx, y + 1.6, z + dz, 2 * r, 1.2, T.terra, 1, 2, 0.14, [0, 0.9, 0]); this.raggiera(x + dx, y + 1.1, z + dz, 14, 2.7 * r, 0.11 * r, 0.5, [T.chiaro, T.oro], 0, 0.05); this.anello(x, y, z, 12, 0.6, 4.6, 0.9 * r, [T.terra, T.bronzo], 1); this.velame(a, 1.6 * r, 0.9, T.oro, 0.7); });
   }
   /** Spirito Indomito: la linfa sale dalla terra e gli brucia verde dietro le spalle */
