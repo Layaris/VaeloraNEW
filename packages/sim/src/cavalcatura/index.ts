@@ -1,7 +1,7 @@
 // CAVALCATURA (docs/14.1): in prestito dal 10 per un giorno, propria dal 25 dopo la prova dello Stalliere. Si sale e si scende con un fischio.
 // Non ci sono ancora, perché i documenti non dicono abbastanza (docs/35): fame, crescita con la prova del giorno, colpi pesanti che disarcionano.
 import type { StatoCavalcatura } from '@vaelora/protocol';
-import { DATI, MOSTRI } from '@vaelora/shared';
+import { DATI, MOSTRI, provaCavallo } from '@vaelora/shared';
 import type { Comando, Entita, Mondo, Sistema } from '../nucleo.ts';
 import { nomeValido } from '../codifica/comandi.ts';
 import { type Esito, no, unaVolta, vicinoA } from '../oggetti/privato.ts';
@@ -36,7 +36,7 @@ export function creaCavalcatura(m: Mondo): Sistema {
   const senzaStalliere = (e: Entita, c: { fai: string }) => c.fai === 'prestito' && !m.mappa.png.some((p) => STALLIERE.includes(p.id)) && !!m.s.missioni?.aperta(e, 'prestito');
   function prova(e: Entita): Esito {
     const st = e.g!.stato, c: StatoCavalcatura = (st.cavalcatura ?? { stadio: 0 }), s = STADI[c.stadio], P = s?.provaUccidi; if (!s) return no('massimo');
-    if (c.prova) return no('sella.gia_prova'); if (st.livello < s.personaggio) return no('livello'); if (!P || !MOSTRI.has(P.mostro)) return no('non_ancora');
+    if (c.prova) return no('sella.gia_prova'); if (st.livello < s.personaggio) return no('livello'); if (!P || !MOSTRI.has(P.mostro) || (m.mappa.branchi.length && !provaCavallo(m.mappa, c.stadio + 1))) return no('non_ancora');
     c.prova = { stadio: c.stadio + 1, cosa: P.mostro, fatti: 0, quanti: P.quanti, finoA: m.adesso() + P.minuti * 60 }; st.cavalcatura = c; m.sporca(e, 'cavalcatura'); return { ok: true };
   }
   function compra(e: Entita): Esito {
