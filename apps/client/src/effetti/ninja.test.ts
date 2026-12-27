@@ -9,7 +9,6 @@ import { SegniNinja } from './ninja-forme.ts';
 import { DEL_NINJA, delNinja, RIAPPARE, TEMPI_NINJA } from './ninja.ts';
 
 // il muso del leone è un disegno su tela, che fuori dal browser non c'è
-vi.mock('./leone.ts', async () => { const { Texture } = await import('three'); return { disegnaLeone: () => new Texture() }; });
 
 let grado = 2;
 const crea = () => {

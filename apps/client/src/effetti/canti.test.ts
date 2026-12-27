@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { Effetti, type Autore } from './abilita.ts';
 import { CANTI, CANTO } from './canti.ts';
 import { PALLA } from './magia.ts';
-vi.mock('./leone.ts', async () => { const { Texture } = await import('three'); return { disegnaLeone: () => new Texture() }; });
 const crea = (giu = false) => {
   const scena = new THREE.Scene(), e = new Effetti(scena, () => 0, 900, { scuoti() {}, ferma() {} }), pos = new THREE.Vector3(), petto = new THREE.Vector3(), corpo = new THREE.Vector3(1.5, 0.2, 0);
   const a: Autore = { pos, dir: 0.4, petto: () => petto.copy(pos).setY(1.2), mio: true, grado: () => 0, mira: () => null, tutti: () => [], giu, steso: () => corpo }; let t = 0; const suoni: string[] = []; e.canti.avvisa = (id) => void suoni.push(id);
