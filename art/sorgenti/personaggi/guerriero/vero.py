@@ -149,6 +149,13 @@ class Vero:
             u, v, pie = getattr(q, 'gamba_'+l); polo = pie / max(np.linalg.norm(pie), 1e-6) * min(1, np.linalg.norm(pie) / .03) + q.D[n1] @ V(0, -.6, 0)
             D[n1], D[n2] = sk.due(H(n1), H(n2), H(n3), a, an, polo, V(0, -1, 0)); P[n2] = a + D[n1] @ (H(n2) - H(n1)); P[n3] = P[n2] + D[n2] @ (H(n3) - H(n2)); D[n3] = F; testa(n4); D[n4] = T; x = P[n4]
             pp['p'+l] = V(x[0], x[1], max(0., min((P[n3] + F @ (V(H(n3)[0], H(n3)[1] + .045, 0) - H(n3)))[2], (x + T @ V(0, 0, -H(n4)[2]))[2])))
+        s._braccia(sk, q, D, P, info, testa); g = P['presa_r'] - V(0, float(s.metri(t)), 0); s.lame.append((g + info['b'] * .72, info['b'], info['f']))
+        for n in sk.ordine:
+            if n not in D: D[n] = D[o[n][0]]
+            if n not in P: testa(n)
+        s.info.append({**info, 'P': dict(P)}); s.pose.append({**pp, 'due': 0.}); return {n: D[n] for n in sk.ordine}, P['pelvis'] - H('pelvis')
+    def _braccia(s, sk, q, D, P, info, testa):
+        H, o = sk.H, sk.o; S3 = q.D['spine_03']
         for l, seg in (('l', 1), ('r', -1)):
             # braccio: stessi versi di omero e avambraccio, misure nostre; poi la mano
             cl, n1, n2, n3 = 'clavicle_'+l, 'upperarm_'+l, 'lowerarm_'+l, 'hand_'+l; testa(cl); D[cl] = D['spine_03'] @ mescola(np.eye(3), S3.T @ q.D[cl], .85); a = testa(n1); X = D['spine_03'] @ S3.T
@@ -164,16 +171,56 @@ class Vero:
             if ferro: s._dita(sk, l, Dm, b)
             else:
                 for n, R in rilassa(sk, l).items(): D[n] = Dm @ R
-            if l == 'r': g = P['presa_r'] - V(0, float(s.metri(t)), 0); s.lame.append((g + b * .72, b, f))
-        for n in sk.ordine:
-            if n not in D: D[n] = D[o[n][0]]
-            if n not in P: testa(n)
-        s.info.append({**info, 'P': dict(P)}); s.pose.append({**pp, 'due': 0.}); return {n: D[n] for n in sk.ordine}, P['pelvis'] - H('pelvis')
+            if l == 'r': info['b'], info['f'] = b, f
     def _dita(s, sk, k, Dm, b):
         from presa_vera import Presa
         if k not in sk.strette: sk.strette[k] = Presa(sk.H, k, sk.manico)
         for n, R in sk.strette[k].dita(Dm.T @ b).items(): sk.D[n] = Dm @ R
 
+def porta(m, fonte):
+    """Una mossa di gambe già pronta (camminata, corsa, fermata) con le braccia dell'animatore che porta davvero la spada. fonte(m, t) -> la posa da cui prendere le braccia."""
+    prima = m.campiona; m.due = False
+    def campiona(sk):
+        W, X = prima(sk); v = Vero.__new__(Vero); v.due = False
+        for i, D in enumerate(W):
+            for n in list(D):
+                if n.split('_')[0] in ('clavicle', 'upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky', 'presa', 'upperarm', 'lowerarm'): del D[n]
+            P = {'Root': sk.H('Root')}
+            def testa(n):
+                p = sk.o[n][0]
+                if p not in P: testa(p)
+                P[n] = sk.H('pelvis') + X[i] if n == 'pelvis' else P[p] + D.get(p, np.eye(3)) @ (sk.H(n) - sk.H(p)); return P[n]
+            sk.D, sk.P = D, P; info = {}; v._braccia(sk, fonte(m, i / m.fps), D, P, info, testa); m.info[i].update({k: x for k, x in info.items() if k not in 'bf'})
+            for n in sk.ordine:
+                if n not in D: D[n] = D[sk.o[n][0]]
+        return W, X
+    m.campiona = campiona; return m
+def misto(a, b):
+    """la destra di a, la sinistra di b"""
+    q = Posa(); q.__dict__.update(a.__dict__); q.D = dict(a.D); X = a.D['spine_03'] @ b.D['spine_03'].T
+    for k in ('clavicle_l', 'upperarm_l', 'hand_l'): q.D[k] = X @ b.D[k]
+    q.braccio_l = tuple(X @ x for x in b.braccio_l); q.lama_l = tuple(X @ x for x in b.lama_l); return q
+def passi(sk, D, mosse):
+    """La spada si porta come la porta chi l'ha in mano davvero: bassa e avanti al passo, il braccio che pompa nella corsa, la punta verso terra da fermi (Daniele, 27/12: \"come mantengono le spade\")."""
+    f = D + A; F = Fonte(f); cache = {}
+    def posa(c, t):
+        n = F[c][0] / F.fps; k = (c, round((t % n) * 240)); cache[k] = cache.get(k) or leggi(sk, F, c, (t % n)); return cache[k]
+    def fase(m, c):      # il passo dell'originale va a tempo col nostro
+        n = F[c][0] / F.fps; u = np.arange(48) / 48; d = np.array([x['pl'][1] - x['pr'][1] for x in m.pose]); d = np.interp(u, np.linspace(0, 1, len(d)), d); e = np.array([posa(c, x * n).piede_l[1] - posa(c, x * n).piede_r[1] for x in u]); e -= e.mean(); d = d - d.mean(); return n * int(np.argmax([(d * np.roll(e, -j)).sum() for j in range(48)])) / 48, n
+    riposo = misto(posa('Walk_F', .47), posa('Walk_F', .27)); M = {m.nome: m for m in mosse}; tempi = {}
+    def passo(c):
+        def q(m, t):
+            if m.nome not in tempi: tempi[m.nome] = fase(m, c)
+            o, n = tempi[m.nome]; return posa(c, o + t / m.durata * n)
+        return q
+    for n, m in M.items():
+        if n.startswith('cammina'): porta(m, passo('Walk_F'))
+        elif n.startswith('corre'): porta(m, passo('Sprint'))
+        elif n == 'fermo': porta(m, lambda m, t: riposo)
+        elif n.startswith(('arresto', 'ferma_')):
+            c = 'Sprint' if n.startswith('arresto') else 'Walk_F'; g = n.endswith('g'); da = posa(c, .23 if n.split('_')[1].startswith('l') else 0.)
+            porta(m, lambda m, t, da=da, g=g: fondi(da, posa('Idle', 0) if g else riposo, float(liscio(0, m.durata * .8, t))))
+    return mosse
 A, U1, U2 = 'anime.json', 'ual1.json', 'ual2.json'
 def serie(sk, D):
     """I cinque colpi del Guerriero con la spada. Ogni colpo comincia dove è arrivato quello prima."""

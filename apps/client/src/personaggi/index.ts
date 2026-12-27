@@ -164,7 +164,7 @@ export class Personaggio {
     }
     for (const l of this.livelli) for (const m of l) { m.castShadow = false; cuciTeli(m); }
     for (const l of [...this.livelli, this.ombra]) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }
-    this.corredo = modello.base ?? { nome: 'sciabola', arma: modello.arma, clip: modello.clip, mosse: MOSSE, piatto: [PIATTO, -PIATTO, 0, -0.94], tocca: TOCCA_TERRA }; this.voluto = this.corredo.nome; this.metti();
+    this.corredo = modello.base ?? { nome: 'sciabola', arma: modello.arma, clip: modello.clip, mosse: MOSSE, piatto: [0, 0, 0, 0], tocca: TOCCA_TERRA }; this.voluto = this.corredo.nome; this.metti();
     this.misto = new THREE.AnimationMixer(this.corpo); const mosse = this.prepara();
     this.inerzia = new Inerzia([...mosse].map((n) => this.ossa.get(n)!).filter(Boolean), this.ossa.get('pelvis')!);
     for (const l of ['l', 'r']) this.piedi.push({ coscia: this.ossa.get('thigh_' + l)!, stinco: this.ossa.get('calf_' + l)!, piede: this.ossa.get('foot_' + l)!, pianta: this.ossa.get('ball_' + l)!, fermo: false, dove: new THREE.Vector3(), scarto: new THREE.Vector3(), passo: 0, dura: PASSETTO, alto: 0, da: new THREE.Vector3(), pende: new THREE.Quaternion(), gira: new THREE.Quaternion(), tacco: 0, carico: 1, scivola: false, perno: false, via: 0, resto: new THREE.Vector3(), verso: 0, giro: 0, dritto: 0, base: new THREE.Vector3() });

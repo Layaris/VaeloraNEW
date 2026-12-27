@@ -49,7 +49,7 @@ if __name__ == '__main__':
     t0 = time.time(); sk = leggi(sys.argv[1]); mv.SK = sk; mv.DATI = os.path.dirname(os.path.abspath(sys.argv[1])) + '/'; out = {}; arma = os.environ.get('ARMA', '')
     if arma: import importlib; q = importlib.import_module({'pugnali': 'pugnali_avanti'}.get(arma, arma)); sk.elsa, sk.lama, sk.coppia = q.ELSA, q.LAMA, getattr(q, 'COPPIA', None); sk.coppia_r = getattr(q, 'COPPIA_R', 1); sk.arriva, sk.molla = getattr(q, 'ARRIVA', (.040, .86)); sk.vuota = getattr(q, 'VUOTA', False); sk.tira = getattr(q, 'TIRA', False)
     mosse = (q if arma else mv).tutte()
-    if not arma: import vero; nuove = vero.serie(sk, mv.DATI); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if not arma: import vero; nuove = vero.serie(sk, mv.DATI); vero.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
     for m in mosse:
         if len(sys.argv) > 3 and m.nome not in sys.argv[3:]: continue
         sk.arriva, sk.molla = getattr(m, 'arriva', q.ARRIVA if arma and hasattr(q, 'ARRIVA') else (.040, .86))      # una mossa può averne una sua
