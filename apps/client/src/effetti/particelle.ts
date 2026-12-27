@@ -2,14 +2,16 @@
 // Due soli disegni in tutto: "luce" (si somma) e "polvere" (copre). Niente si crea durante il gioco (docs/20.15).
 import * as THREE from 'three';
 import { copre, FUSIONE } from './fusione.ts';
+import { FLUIDO, MAGIA_FRAG, MAGIA_FRAG_FUNZIONI, MAGIA_VERT } from './magia.ts';
 import { POSTI_AURA, SAGOME_FRAG, SAGOME_VERT } from './sagome.ts';
 
 const VERT = `attribute vec4 aPos; attribute vec4 aVel; attribute vec4 aCol; attribute vec4 aDati; // aPos.w nascita, aVel.w durata, aCol.a tipo, aDati: grandezza, peso, freno, giro (per FILO e LAMA: metri di coda)
-uniform float tempo; uniform vec4 ancore[${POSTI_AURA}]; varying float vT; varying vec3 vMis; varying vec2 vUv; varying vec4 vCol; varying float vTipo; varying float vEta; varying float vSeme;
+uniform float tempo; uniform vec4 ancore[${POSTI_AURA}]; varying float vT; varying float vSuolo; varying vec3 vMis; varying vec2 vUv; varying vec4 vCol; varying float vTipo; varying float vEta; varying float vSeme;
 void main(){ float TY=aCol.a; vec3 PO=aPos.xyz; float LEG=step(50.,TY); vec4 ancora=vec4(0.); if(LEG>.5){ float posto=floor(TY/100.); TY-=100.*posto; ancora=ancore[int(posto)-1]; PO+=ancora.xyz; } /* legato: segue chi porta il potenziamento */ vSeme=aDati.w*7.; float eta=(tempo-aPos.w)/aVel.w; vUv=uv; vTipo=TY; vEta=eta;
  if(eta<0.||eta>1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
  vT=eta*aVel.w; vMis=vec3(0.); float t=eta*aVel.w; float f=aDati.z; float s=f>0.?(1.-exp(-f*t))/f:t; vec3 p=PO+aVel.xyz*s; p.y-=.5*aDati.y*t*t;
  vec3 v=aVel.xyz*exp(-f*t); v.y-=aDati.y*t; vec4 mv=viewMatrix*vec4(p,1.); vec2 q=position.xy; float g=aDati.x;
+ ${MAGIA_VERT}
  ${SAGOME_VERT}
  if(TY>3.5&&TY<4.5||TY>5.5&&TY<6.5||TY>9.5&&TY<10.5||TY>11.5&&TY<12.5){ /* FILO, LAMA, CRISTALLO e FULMINE: stesi nel mondo lungo la strada. Coda negativa = ferma, si ritira verso la testa */ vec3 d=normalize(aVel.xyz); float lama=step(5.5,TY)*step(TY,6.5), L=TY>11.5?abs(aDati.w):TY>9.5&&TY<10.5?(aDati.w>1.5?min(aDati.w,s*length(aVel.xyz)+.2):aDati.w):lama>.5?g*8.:aDati.w<0.?-aDati.w*(1.-eta*eta):min(aDati.w,s*length(aVel.xyz)+.02); vec3 capo=aDati.w<0.?PO:p; vec3 r=capo-d*L*(.5-.5*q.y), lato=cross(d,normalize(cameraPosition-r)); r+=lato/max(length(lato),.15)*q.x*g; vCol=vec4(aCol.rgb,1.); gl_Position=projectionMatrix*viewMatrix*vec4(r,1.); return; }
  if(TY>6.5&&TY<7.5){ /* FIAMMA: il piede sta fermo, la punta sale e ondeggia */ float nasce=smoothstep(0.,.16,eta), u=q.y*.5+.5; vec2 su=vec2(0.,1.); if(aDati.y<0.){ /* peso negativo: la lingua corre nel verso del soffio */ su=(viewMatrix*vec4(aVel.xyz,0.)).xy; su/=max(length(su),.001); } mv.xy+=vec2(su.y,-su.x)*q.x*g*(.8+.2*nasce)+su*u*g*3.6*nasce*(1.+.2*eta); vCol=vec4(aCol.rgb,1.); gl_Position=projectionMatrix*mv; return; }
@@ -21,11 +23,12 @@ void main(){ float TY=aCol.a; vec3 PO=aPos.xyz; float LEG=step(50.,TY); vec4 anc
  if(TY<.5){ vec3 vv=(viewMatrix*vec4(v,0.)).xyz; float l=length(vv.xy); vec2 d=l>.001?vv.xy/l:vec2(0.,1.); g*=1.-eta*.7; mv.xy+=(d*q.y*(1.+min(l*.55,7.))+vec2(-d.y,d.x)*q.x)*g; }
  else { float a=aDati.w+t*(TY>1.5&&TY<2.5?6.:.7); if(TY>.5&&TY<1.5) g*=.35+eta*1.3; float c=cos(a),n=sin(a); vec2 r=vec2(q.x*c-q.y*n,q.x*n+q.y*c); if(TY>1.5&&TY<2.5) r.x*=.25+.75*abs(sin(a*1.7)); mv.xy+=r*g; }
  vCol=vec4(aCol.rgb,1.); gl_Position=projectionMatrix*mv; }`;
-const FRAG = `uniform vec3 aria; uniform float asciutto; varying vec2 vUv; varying vec4 vCol; varying float vTipo; varying float vEta; varying float vSeme; varying float vT; varying vec3 vMis;
+const FRAG = `uniform vec3 aria; uniform float asciutto; varying vec2 vUv; varying vec4 vCol; varying float vTipo; varying float vEta; varying float vSeme; varying float vT; varying float vSuolo; varying vec3 vMis;
 float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+${MAGIA_FRAG_FUNZIONI}
 vec3 cuoreDi(vec3 c){ float m=max(c.r,max(c.g,c.b))+.001, rosso=smoothstep(.45,.85,(c.r-max(c.g,c.b))/m); return (c/m*.38+mix(vec3(.045,.12,.16),vec3(.13,.085,.01),rosso))*min(1.,m*1.05); } /* il centro resta nella sua tinta: il rosso si scalda verso l'arancio, mai rosa */
 void main(){ vec2 UV=clamp(vUv,0.,1.); /* sui bordi del quadrato il valore può uscire di poco e le potenze danno puntini bianchi */ vec2 q=UV*2.-1.; float a; vec3 c=vCol.rgb;
- ${SAGOME_FRAG} if(vTipo<.5){ a=smoothstep(1.,.0,abs(q.x))*smoothstep(1.,.2,abs(q.y)); a*=1.-vEta*vEta; }
+ ${MAGIA_FRAG} ${SAGOME_FRAG} if(vTipo<.5){ a=smoothstep(1.,.0,abs(q.x))*smoothstep(1.,.2,abs(q.y)); a*=1.-vEta*vEta; }
  else if(vTipo<1.5){ float r=length(q*vec2(1.,1.25)); float m=n(q*2.2+vSeme)*.55+n(q*5.+vSeme*2.)*.45; a=smoothstep(1.,.15,r+m*.95-.36)*.52*smoothstep(0.,.03,vEta)*(1.-vEta); c*=.62+.75*(q.y*.5+.5)*(.7+.6*m); }
  else if(vTipo<2.5){ float r=abs(q.x)-(1.-q.y*q.y)*.62; a=smoothstep(.06,-.02,r)*smoothstep(1.,.8,vEta); c*=.75+.4*smoothstep(-.6,.6,q.x); }
  else if(vTipo>13.5){ /* scudo di giada: largo in alto e a punta in basso, nervatura e tre foglie intagliate, orlo acceso, si vede attraverso */ float y=q.y, w=y>.22?.80*sqrt(max(0.,1.-pow((y-.22)/.72,2.))):.80*pow(clamp((y+.96)/1.18,0.,1.),.62), x=abs(q.x), d=(w-x)*.75, px=fwidth(q.y)*1.5; a=smoothstep(0.,px,d)*smoothstep(0.,.10,vEta)*(1.-smoothstep(.78,1.,vEta)); float orlo=1.-smoothstep(.05,.11+px,d), solco=smoothstep(.05+px,.0,abs(d-.20)), nerva=smoothstep(.05+px,.0,x)*step(-.72,y)*step(y,.72), foglia=smoothstep(.07+px,.01,abs(fract((y-x*.85)*1.7+.12)-.5)*.6)*step(.24,d)*step(.05,x), v=n(q*2.4+vSeme), dentro=smoothstep(.0,.55,d); float k=max(c.r,max(c.g,c.b))+.001; c=mix(c*(.42+.40*v+.26*y),c*.8+vec3(.32)*k,orlo); c+=c*.9*max(nerva,foglia)*(1.-orlo); c*=1.-.40*solco; a*=mix(mix(.62,.34,dentro)+.34*max(nerva,foglia),1.,orlo); }
@@ -44,7 +47,7 @@ void main(){ vec2 UV=clamp(vUv,0.,1.); /* sui bordi del quadrato il valore può 
  if(vTipo>14.5) a*=mix(.15,1.,smoothstep(1.6,4.4,1./gl_FragCoord.w)); /* le sagome grandi si aprono davanti alla telecamera: chi gioca vede sempre il nemico */ if(vTipo>.5&&vTipo<2.5){ c*=aria; if(vTipo<1.5) a*=asciutto; } /* polvere e foglie sono materia: di notte prendono la luce della luna, non brillano */ if(!(a>=.01)||!(c.r+c.g+c.b<1e3)) discard; gl_FragColor=vec4(c,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- if(vTipo>14.5&&(vTipo<18.5||vTipo>19.5)) ${copre(.80)} /* le sagome di luce coprono: sulla sabbia chiara il colore deve restare colore */ else if(vTipo>3.5) ${copre(.95)} /* righe, tagli e lame coprono: così il blu notte resta blu anche sulla sabbia chiara */ else if(vTipo<.5||vTipo>2.5) ${copre(.6)} }`;
+ if(vTipo>21.5) ${copre(1)} else if(vTipo>14.5&&(vTipo<18.5||vTipo>19.5)) ${copre(.80)} /* le sagome di luce coprono: sulla sabbia chiara il colore deve restare colore */ else if(vTipo>3.5) ${copre(.95)} /* righe, tagli e lame coprono: così il blu notte resta blu anche sulla sabbia chiara */ else if(vTipo<.5||vTipo>2.5) ${copre(.6)} }`;
 
 export const SCINTILLA = 0, POLVERE = 1, FOGLIA = 2, BRACE = 3, /** riga di luce lungo la velocità */ FILO = 4, /** taglio curvo e sottile, girato verso chi guarda */ CURVA = 5, /** lama da lancio */ LAMA = 6, /** lingua di fuoco: grandezza = mezza larghezza, alta quasi quattro volte tanto */ FIAMMA = 7, /** cerchio pieno col bordo acceso, girato verso chi guarda */ DISCO = 8, /** anello inclinato: giro = inclinazione; con 4π in più si allarga come uno scoppio */ ANELLO = 9, /** scheggia di cristallo lungo la velocità; giro = lunghezza in metri */ CRISTALLO = 10, /** ventaglio di madreperla che si apre dal piede; giro 8 = solo l'orlo */ CONCHIGLIA = 11, /** saetta spezzata, stesa come un FILO: giro = lunghezza (negativa = ferma) */ FULMINE = 12, /** un'ala: giro 1 o -1 di fuoco, 2 o -2 di seta sulla schiena (freno = verso) */ ALA = 13, /** tavoletta che gira attorno al punto: freno = raggio, giro = angolo, peso = ondeggia */ PIASTRA = 14;
 export interface Spruzzo { x: number; y: number; z: number; vx: number; vy: number; vz: number; durata: number; colore: THREE.Color; tipo: number; grandezza: number; peso?: number; freno?: number; ritardo?: number; /** FILO: metri di coda (negativi = ferma); CURVA: inclinazione sullo schermo. Se manca è a caso */ giro?: number }
@@ -55,7 +58,7 @@ class Riserva {
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     const a = (nome: string) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(nome, b); return b; };
     this.pos = a('aPos'); this.vel = a('aVel'); this.col = a('aCol'); this.dati = a('aDati'); for (let k = 0; k < n; k++) { this.pos.setW(k, -1e3); this.vel.setW(k, 0.01); }
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tempo: this.tempo, ancore, aria, asciutto }, side: THREE.DoubleSide, forceSinglePass: true, ...(luce ? FUSIONE : { transparent: true, depthWrite: false }) }));
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tempo: this.tempo, ancore, aria, asciutto, fluido: FLUIDO }, side: THREE.DoubleSide, forceSinglePass: true, ...(luce ? FUSIONE : { transparent: true, depthWrite: false }) }));
     this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = luce ? 12 : 9;
   }
   nasce(s: Spruzzo) {
@@ -70,6 +73,10 @@ export class Particelle {
   /** quante luci possono stare accese insieme: chi ne chiede molte si regola su questo */ readonly massimo: number;
   /** dove sta (x, y, z) e da che parte guarda (w) chi porta i potenziamenti: le particelle LEGATO gli stanno addosso */ readonly ancore = { value: Array.from({ length: POSTI_AURA }, () => new THREE.Vector4()) }; /** quanta luce c'è adesso su polvere e foglie: bianco di giorno, azzurro scuro di notte */ readonly aria = { value: new THREE.Color(1, 1, 1) }; /** 1 = terra asciutta, meno = bagnata: sotto la pioggia si alza poca polvere */ readonly asciutto = { value: 1 }; private luce: Riserva; private copre: Riserva;
   constructor(scena: THREE.Object3D, massimo: number) { this.massimo = massimo; this.luce = new Riserva(massimo, true, this.ancore, this.aria, this.asciutto); this.copre = new Riserva(Math.ceil(massimo / 2), false, this.ancore, this.aria, this.asciutto); scena.add(this.luce.mesh, this.copre.mesh); }
-  nasce(s: Spruzzo) { (s.tipo % 100 === SCINTILLA || s.tipo % 100 >= BRACE ? this.luce : this.copre).nasce(s); }
+  /** 1 = effetti pieni. Meno di 1 = sono di un altro giocatore: colonne, tende, fuochi e raggi nascono in meno, più bassi, più stretti e durano meno (richiesta della parte B, 27/12/2026) */ mia = 1;
+  nasce(s: Spruzzo) {
+    const t = s.tipo % 100, m = this.mia; if (m < 1 && (t === 15 || t > 21)) { if (Math.random() > 0.35 + 0.65 * m) return; const k = 0.5 + 0.5 * m; s = { ...s, grandezza: s.grandezza * k, durata: s.durata * (0.7 + 0.3 * m), giro: t === 15 || t === 24 || t === 27 ? (s.giro ?? 1) * k : s.giro }; }
+    (s.tipo % 100 === SCINTILLA || s.tipo % 100 >= BRACE ? this.luce : this.copre).nasce(s);
+  }
   aggiorna(t: number) { this.luce.aggiorna(t); this.copre.aggiorna(t); }
 }

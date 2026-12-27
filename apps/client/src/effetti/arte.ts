@@ -14,7 +14,7 @@ export const caso = (a: number, b: number) => a + Math.random() * (b - a);
 export interface Attrezzi {
   forme: Forme; particelle: Particelle; grado(): number; tra(sec: number, fa: () => void): void; altezza(x: number, z: number): number; sul(a: Autore, d: number, raggio: number, arco: number): Mira;
   nuvola(x: number, z: number, quanti: number, forza: number, grande: number): void; scintille(x: number, y: number, z: number, dir: number, quanti: number, colore: THREE.Color, apertura: number, forza: number): void;
-  tinta(a: Autore, c: THREE.Color, c2: THREE.Color, forza: number, durata: number): void; lampo(x: number, y: number, z: number, c: THREE.Color, forza: number, durata: number): void; scuoti(f: number): void; /** la destra dello schermo */ destra: THREE.Vector3;
+  tinta(a: Autore, c: THREE.Color, c2: THREE.Color, forza: number, durata: number): void; lampo(x: number, y: number, z: number, c: THREE.Color, forza: number, durata: number): void; scuoti(f: number): void; /** la destra dello schermo */ destra: THREE.Vector3; /** un punto della lama vera del proprio eroe, 0 = guardia, 1 = punta */ lama?(a: Autore, u: number): THREE.Vector3 | null;
 }
 /** quanto cresce tutto col grado: base, C, B, A, S */ export const CRESCE = [0.95, 0.94, 1.05, 1.2, 1.38];
 /** segnaposto: al quarto grado è il secondo colore del regno, agli altri è come l'argento. Solo per gli orli più esterni */ export const ORLO = new THREE.Color();

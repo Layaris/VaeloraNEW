@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 /** Tinta di una serie. Colori moltiplicati per il chiaro e scuro dipinto; quello che manca resta com'è. Il secondo colore, se c'è, vale per Umbrar. */
 export interface Tinta {
-  oro?: [string, string?]; /** lamiere smaltate */ piastra?: [string, string?]; /** panni; senza, seguono i colori del regno */ stoffa?: [string, string?];
+  oro?: [string, string?]; /** calzoni e stivali del corpo che stanno sotto la corazza; senza, restano com'erano */ cuoio?: string; /** lamiere smaltate */ piastra?: [string, string?]; /** panni; senza, seguono i colori del regno */ stoffa?: [string, string?];
   /** quanto le lamiere sono metallo nudo, 0..1 */ metallo?: number; /** 1 = ruvidità dipinta */ ruvido?: number;
   /** verderame o brina che cresce nelle cavità dell'oro */ patina?: [string, number]; /** crepe che brillano sulle lamiere */ crepe?: [string, number];
   /** 0..1: quanto si schiariscono i solchi. Serve alle tinte chiare: lo scuro dipinto, sul pallido, sembrava una macchia */ alza?: number;
@@ -11,7 +11,7 @@ export interface Tinta {
 /** la Corazza Ossidiana, rara della Cripta: stessa serie dei Tumuli (20), aspetto suo. Il mezzo la tiene fuori dalle serie vere */ export const OSSIDIANA = 20.5;
 export const TINTE: Record<number, Tinta> = {
   20: { oro: ['#a8763f'], piastra: ['#54452f'], stoffa: ['#3b382c', '#36303a'], metallo: 0.75, ruvido: 1.12, patina: ['#527f70', 0.62] },                                          // bronzo antico con verderame
-  [OSSIDIANA]: { oro: ['#b08a44'], piastra: ['#0c1018'], stoffa: ['#14171f'], metallo: 0.35, ruvido: 0.42, crepe: ['#35d9ae', 0.75] },                  // vetro nero, oro spento di corona, poche crepe di luce verde d'acqua
+  [OSSIDIANA]: { oro: ['#b08a44'], piastra: ['#0c1018'], stoffa: ['#14171f'], cuoio: '#1b1d25', metallo: 0.35, ruvido: 0.42, crepe: ['#35d9ae', 0.75] },                  // vetro nero, oro spento di corona, poche crepe di luce verde d'acqua
   26: { oro: ['#8c4c2e'], piastra: ['#43302a'], stoffa: ['#3c1d15', '#35171f'], metallo: 0.6, ruvido: 1.15, crepe: ['#ff5a14', 2.6] },                          // ferro arrugginito, rame e panno ruggine, poche crepe di brace
   32: { oro: ['#bd9355', '#a4aab8'], piastra: ['#c9c0ae', '#434857'], stoffa: ['#520d16', '#2f174e'], metallo: 0.1 },                                 // bianco, oro e cremisi; ardesia, viola e argento
   38: {},                                                                                                                                           // smalto del regno: la corazza come è nata
@@ -106,6 +106,14 @@ export function tingeAbito(m: THREE.MeshStandardMaterial, corpo: string, serie: 
     s.fragmentShader = `uniform vec4 vAbito; ${t.panno ? 'varying float vPanno;' : ''}\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 { vec3 a = sampledDiffuseColor.rgb;${t.panno ? ' vec3 b = texture2D(map, vMapUv, 1.5).rgb;' : ''} float l = dot(a, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vAbito.rgb * clamp(pow(l / ${t.rif.toFixed(3)}, .8), .12, 1.7), vAbito.a * ${t.zona}); }`); };
   n.customProgramCacheKey = () => chiave + 'abito' + classe; abiti.set(k, n); return n;
+}
+const scuri = new Map<string, THREE.MeshStandardMaterial>();
+/** Calzoni e stivali prendono il colore della corazza: gli schinieri sono aperti dietro e sotto l'ossidiana si vedeva lo stivale marrone (parte B, 27/12/2026). La pelle, che sta nello stesso materiale, non si tocca: decidono le ossa delle gambe. */
+export function tingeGambe(m: THREE.MeshStandardMaterial, g: THREE.BufferGeometry, ossa: readonly { name: string }[], serie: number): THREE.MeshStandardMaterial {
+  const q = TINTE[serie]?.cuoio; if (!q) return m; if (!g.getAttribute('aGamba')) { const si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), giu = ossa.map((o) => /^(thigh|calf|foot|ball|ginocchio)/.test(o.name)), a = new Uint8Array(si.count); for (let i = 0; i < a.length; i++) { let t = 0; for (let c = 0; c < 4; c++) if (giu[si.getComponent(i, c)]) t += sw.getComponent(i, c); a[i] = 255 * THREE.MathUtils.smoothstep(t, 0.3, 0.7); } g.setAttribute('aGamba', new THREE.BufferAttribute(a, 1, true)); }
+  const k = m.uuid + serie; let n = scuri.get(k); if (n) return n; n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(), c = new THREE.Color(q).toArray().map((v) => v.toFixed(4)).join(', ');
+  n.onBeforeCompile = (s, r) => { prima.call(m, s, r); s.vertexShader = 'attribute float aGamba; varying float vGamba;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGamba = aGamba;'); s.fragmentShader = 'varying float vGamba;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{ float l = dot(sampledDiffuseColor.rgb, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${c}) * clamp(pow(l / .06, .8), .35, 2.2), vGamba * .92); }`); };
+  n.customProgramCacheKey = () => chiave + 'gambe' + q; scuri.set(k, n); return n;
 }
 /** dove il corpo è vestito: 1 sui panni, 0 su testa, collo e mani. Una volta sola per forma. */
 export function segnaPanno(g: THREE.BufferGeometry, ossa: readonly { name: string }[], corpo: string) {
