@@ -78,7 +78,7 @@ export class ArteGuerriero extends Arte {
   /** l'Urlo: la voce è aria che brucia. Un muro di polvere si apre in cerchio, davanti alla bocca il fiato d'oro */
   urlo(a: Autore, dir: number, giu: number) {
     const r = this.cresce, { x, y, z } = a.pos, s = Math.sin(dir), c = Math.cos(dir), b = a.petto(), bx = b.x + s * 0.4, by = b.y + 0.3, bz = b.z + c * 0.4; this.palla(bx, by, bz, 0.8 * r, 0.3, T.oro, 0, 0, [0, 0, 0], 1);
-    for (let g = 0; g < 3; g++) this.k.tra(g * 0.13, () => { const p = a.pos; this.anello(p.x, p.y, p.z, 16, 1 + g * 0.3, 7.5 - g * 1.2, (1.15 - g * 0.12) * r, [T.terra], 1); for (let i = 0; i < 7; i++) { const u = caso(-0.32, 0.32), v = caso(7, 13); this.boato(bx, by, bz, caso(0.45, 0.8) * r, caso(0.4, 0.65), i % 2 ? T.oro : T.fuoco, 0.5, 0, i * 0.01, [Math.sin(dir + u) * v, giu * v + caso(-0.8, 1.2), Math.cos(dir + u) * v]); } this.raggiera(bx, by, bz, 10, (2.2 + g * 0.5) * r, 0.09, 0.32, [T.chiaro, T.oro], 0, 0.02); });
+    for (let g = 0; g < 3; g++) this.k.tra(g * 0.13, () => { const p = a.pos; this.anello(p.x, p.y, p.z, 16, 1 + g * 0.3, 7.5 - g * 1.2, (1.15 - g * 0.12) * r, [T.terra], 1); for (let i = 0; i < 7; i++) { const u = caso(-0.32, 0.32), v = caso(7, 13); this.boato(bx, by, bz, caso(0.45, 0.8) * r, caso(0.4, 0.65), i % 2 ? T.oro : T.fuoco, 0.5, 2, i * 0.01, [Math.sin(dir + u) * v, giu * v + caso(-0.8, 1.2), Math.cos(dir + u) * v]); } this.raggiera(bx, by, bz, 10, (2.2 + g * 0.5) * r, 0.09, 0.32, [T.chiaro, T.oro], 0, 0.02); });
     this.boato(x, y + 1.6, z, 2.4 * r, 1.2, T.terra, 1, 2, 0.1, [0, 0.8, 0]);
   }
   pestone(x: number, y: number, z: number) {
