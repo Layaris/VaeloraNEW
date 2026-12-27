@@ -274,13 +274,22 @@ def colpito_orso(F0, k):   # una montagna: il corpo ondeggia appena, la spalla r
         dict(Ad=[(.06, .20, P('Ad', .105, -.015), dict(alt=.05)), (.35, .48, P('Ad', 0, 0), dict(alt=.05))], Pd=[(.12, .25, P('Pd', .05, -.05), dict(alt=.04)), (.37, .50, P('Pd', 0, 0), dict(alt=.04))]), 1., tallone=0.)
 COLPITO = dict(lupo=colpito_lupo, volpe=colpito_volpe, cinghiale=colpito_cinghiale, orso=colpito_orso, iena=colpito_iena)
 
+def neutro(f, F0, lato=.45):
+    """Il gioco sa da che parte arriva il colpo e ci piega il corpo (reazione.ts); la clip e' una sola e pende a sinistra. Di suo tiene intero lo schiaccio e il rinculo, meno di meta' lo sbandamento: chi colpisce dall'altra parte non vede la bestia andargli incontro."""
+    def g(t):
+        q = f(t)
+        for n in ('rot', 'lombi', 'dorso', 'torace', 'collo1', 'collo2', 'testa'): v = np.array(q.get(n, (0., 0., 0.)), float); z = np.array(F0.get(n, (0., 0., 0.)), float); v[1:] = z[1:] + (v[1:] - z[1:]) * lato; q[n] = v
+        for n in ('pos', *ZAMPE): v = np.array(q[n], float); v[0] = F0[n][0] + (v[0] - F0[n][0]) * lato; q[n] = v
+        return q
+    return g
+
 BESTIE = dict(lupo=lupo, volpe=volpe, cinghiale=cinghiale, orso=orso, iena=iena)
 def rifai(m, r, F0, k):
     """Mette i movimenti nuovi al posto di quelli comuni."""
     if m.NOME not in COLPITO: return
     F0 = {n: v for n, v in dict(r['fermo2'][1](0.)).items() if not n[:4] == 'coda' or n in ('coda', 'codab')}   # il riposo di questa bestia
     import azioni_bestie; F0 = azioni_bestie.riposo(m.NOME, F0, k)
-    d, f = COLPITO[m.NOME](F0, k); r['colpito'] = (d, molle(f, d, False, k, **MOLLA.get(m.NOME, {})), False)
+    d, f = COLPITO[m.NOME](F0, k); f = neutro(f, F0); r['colpito'] = (d, molle(f, d, False, k, **MOLLA.get(m.NOME, {})), False)
     if m.NOME in BESTIE: BESTIE[m.NOME](m, r, F0, k)
     azioni_bestie.rifai(m, r, F0, k)
 MOLLA = dict(volpe=dict(coda=(20., .30), colpo_coda=.8), cinghiale=dict(coda=(34., .22)), orso=dict(colpo_coda=0., orecchie=.6), iena=dict(coda=(26., .34)))

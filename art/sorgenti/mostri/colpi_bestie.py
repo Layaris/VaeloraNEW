@@ -63,13 +63,13 @@ def testata_cinghiale(m, F0, k):
     return T, gesto(F0, T, [
         (.09, dict(pos=R(.012, -.035, -.050), rot=(1, 2, -1), collo1=(12, 4, 0), collo2=(8, 5, 0), testa=(4, 3, -5), **IRA, cresta=.6, bocca=.06)),
         (.20, dict(pos=R(.024, -.075, -.105), rot=(-3, 5, -3), lombi=(5, 3, 0), dorso=(2, 3, 0), torace=(3, 4, -2), collo1=(21, 9, 0), collo2=(14, 10, 0), testa=(13, 7, -15), cresta=.9, sc_s=7, sc_d=7, su_s=.020 * k, su_d=.026 * k, codab=14, coda=(8, 6), occhi=.12)),
-        (.335, dict(pos=R(.010, -.085, .110), rot=(3, 1, 0), lombi=(-4, 0, 0), dorso=(-2, 0, 0), torace=(3, 1, 0), collo1=(24, 4, 0), collo2=(15, 4, 0), testa=(14, 3, -13), cresta=1., sc_s=-10, sc_d=-8, codab=26)),
-        (.420, dict(pos=R(-.010, -.035, .195), rot=(-6, -3, -2), lombi=(-5, -1, 0), dorso=(-3, -2, 0), torace=(-4, -4, -2), collo1=(5, -5, -3), collo2=(0, -6, -4), testa=(-2, -4, 12), bocca=.12, occhi=.35, grugno=(-6, 0, 0), su_s=0, su_d=0)),
-        (.500, dict(pos=R(-.022, .000, .205), rot=(-11, -5, -3), lombi=(-2, -2, 0), torace=(-6, -6, -4), collo1=(-7, -10, -5), collo2=(-10, -10, -7), testa=(-13, -8, 27), grugno=(-9, 0, 0), codab=38, coda=(12, -8))),
-        (.610, dict(pos=R(-.012, -.062, .150), rot=(2, -2, -1), lombi=(4, 0, 0), dorso=(1, 0, 0), torace=(2, -2, 0), collo1=(8, -5, 0), collo2=(4, -4, 0), testa=(0, -3, 8), bocca=.06, occhi=.1, grugno=(4, 0, 0), su_s=.026 * k, su_d=.026 * k, sc_s=-2, sc_d=-2, codab=18)),
+        (.335, dict(pos=R(.010, -.085, .085), rot=(4, 1, 0), lombi=(-2, 0, 0), dorso=(-1, 0, 0), torace=(3, 1, 0), collo1=(24, 4, 0), collo2=(15, 4, 0), testa=(14, 3, -13), cresta=1., sc_s=-10, sc_d=-8, codab=26)),
+        (.420, dict(pos=R(-.010, -.040, .135), rot=(-1, -3, -2), lombi=(-2, -1, 0), dorso=(-3, -2, 0), torace=(-5, -4, -2), collo1=(5, -5, -3), collo2=(0, -6, -4), testa=(-2, -4, 12), bocca=.12, occhi=.35, grugno=(-6, 0, 0), su_s=0, su_d=0)),
+        (.500, dict(pos=R(-.022, -.020, .130), rot=(-4, -5, -3), lombi=(-1, -2, 0), dorso=(-4, -3, -1), torace=(-8, -6, -4), collo1=(-6, -10, -5), collo2=(-9, -10, -7), testa=(-13, -8, 27), grugno=(-9, 0, 0), codab=38, coda=(12, -8))),
+        (.610, dict(pos=R(-.012, -.062, .105), rot=(2, -2, -1), lombi=(4, 0, 0), dorso=(1, 0, 0), torace=(2, -2, 0), collo1=(8, -5, 0), collo2=(4, -4, 0), testa=(0, -3, 8), bocca=.06, occhi=.1, grugno=(4, 0, 0), su_s=.026 * k, su_d=.026 * k, sc_s=-2, sc_d=-2, codab=18)),
         (.740, dict(pos=R(0, -.040, .055), rot=(1, 0, 0), lombi=(1, 0, 0), dorso=(0, 0, 0), torace=(0, 0, 0), collo1=(9, 0, 0), collo2=(6, 0, 0), testa=(-1, 0, 1), grugno=(0, 0, 0), su_s=.006 * k, su_d=.006 * k, orecchie=(-20, 6), cresta=.7, codab=8, coda=(5, 0)))],
         dict(Ad=[(.115, .245, O('Ad', .235), dict(alt=.075 * k, m=-6)), (.660, .765, O('Ad'), dict(alt=.05 * k))], As=[(.225, .345, O('As', .175), dict(alt=.075 * k, m=-6)), (.745, .835, O('As'), dict(alt=.045 * k))],
-             Ps=[(.255, .350, O('Ps', .115), dict(alt=.05 * k)), (.590, .690, O('Ps'), dict(alt=.045 * k))], Pd=[(.300, .390, O('Pd', .095), dict(alt=.05 * k)), (.700, .795, O('Pd'), dict(alt=.045 * k))]), SUBITO, gamba=.67 * k)
+             Ps=[(.255, .350, O('Ps', .150), dict(alt=.05 * k)), (.590, .690, O('Ps'), dict(alt=.045 * k))], Pd=[(.300, .390, O('Pd', .120), dict(alt=.05 * k)), (.700, .795, O('Pd'), dict(alt=.045 * k))]), SUBITO, gamba=.67 * k)
 
 def carica_cinghiale(m, F0, k):
     """Carica: raspa due volte con lo zoccolo destro guardando fisso, si raccoglie sulle anche e a 0,80 parte. Da li' lo muove il server: qui galoppa sul posto, testa bassa e coda dritta, e alla fine punta i piedi e da' uno strappo in su. Quanto dura la corsa lo decide il gioco, che allunga o stringe solo questa parte."""
@@ -140,8 +140,8 @@ def balzo(m, F0, k, giu=-.27, dietro=-.23, su=.20, schiena=12, collo=(30, 0, 0),
     ta = [(.10, dict(pos=R(0, giu * .30, -.05), collo1=(collo[0] * .8, 0, 0), testa=(-26, 0, 0), bocca=.15, **{**RINGHIO, 'orecchie': orecchie})),
         (.27, dict(pos=R(0, giu * .80, dietro * .72), rot=(-7, 0, 0), lombi=(L * .8, 0, 0), dorso=(L * .55, 0, 0), torace=(2, 0, 0), collo1=(30, 0, 0), collo2=(-4, 0, 0), testa=basso, bocca=.30, sc_s=13, sc_d=13, su_s=.055 * k, su_d=.055 * k, codab=codab[0] * .6, coda=coda[0])),
         (.41, dict(pos=R(.030, giu * .86, dietro * .80), rot=(-7, sventola, 3), torace=(2, -sventola * .5, -2))), (.53, dict(pos=R(-.028, giu * .90, dietro * .86), rot=(-8, -sventola, -3), torace=(2, sventola * .5, 2))), (.64, dict(pos=R(.012, giu * .94, dietro * .94), rot=(-8, sventola * .5, 1), torace=(2, 0, 0))),
-        (.745, dict(pos=R(0, giu, dietro), rot=(-9, 0, 0), lombi=(L, 0, 0), dorso=(L * .7, 0, 0), collo1=(31, 0, 0), collo2=(-10, 0, 0), bocca=.5, codab=codab[0], sc_s=15, sc_d=15, su_s=.065 * k, su_d=.065 * k)),
-        (.855, dict(pos=R(0, -.015, .085), rot=(-25, 0, 0), lombi=(-L * .85, 0, 0), dorso=(-L * .65, 0, 0), torace=(-2, 0, 0), collo1=collo, collo2=collo2, testa=(-20, 0, 0), bocca=bocca * .7, sc_s=-26, sc_d=-22, su_s=0, su_d=0, codab=codab[1], coda=coda[1])),
+        (.730, dict(pos=R(0, giu, dietro), rot=(-9, 0, 0), lombi=(L, 0, 0), dorso=(L * .7, 0, 0), collo1=(31, 0, 0), collo2=(-10, 0, 0), bocca=.5, codab=codab[0], sc_s=15, sc_d=15, su_s=.065 * k, su_d=.065 * k)),
+        (.855, dict(pos=R(0, -.015, .085), rot=(-20, 0, 0), lombi=(-L * .85, 0, 0), dorso=(-L * .65, 0, 0), torace=(-2, 0, 0), collo1=collo, collo2=collo2, testa=(-20, 0, 0), bocca=bocca * .7, sc_s=-26, sc_d=-22, su_s=0, su_d=0, codab=codab[1], coda=coda[1])),
         (1.00, dict(pos=R(0, su, .060), rot=(-6, 0, 0), lombi=(-L, 0, 0), dorso=(-L * .8, 0, 0), testa=testa, bocca=bocca, sc_s=-32, sc_d=-28, codab=codab[0])),
         (1.13, dict(pos=R(0, su * .42, .060), rot=(12, 0, 0), lombi=(L * .1, 0, 0), dorso=(0, 0, 0), sc_s=-20, sc_d=-14)),
         (1.195, dict(pos=R(0, -.045, .070), rot=(16, 0, 0), lombi=(L * .5, 0, 0), dorso=(L * .3, 0, 0), torace=(1, 0, 0), collo1=(collo[0] + 2, 0, 0), testa=(testa[0] + 2, 0, testa[2] + 4), sc_s=-6, sc_d=-2, su_s=.030 * k, su_d=.030 * k)), (1.225, dict(bocca=.10, labbro=26, naso=.85, occhi=.5)),
@@ -192,8 +192,8 @@ def frustata_iena(m, F0, k):
     return T, gesto(F0, T, [
         (.090, dict(pos=R(.016, -.050, -.050), rot=(-1, 2, -1), collo1=(38, 6, 0), collo2=(12, 6, 0), testa=(-34, 4, -4), bocca=.25, labbro=36, naso=1., ciglio=1., orecchie=(-34, 10))),
         (.205, dict(pos=R(.034, -.110, -.115), rot=(-4, 6, -3), lombi=(8, 3, 0), dorso=(4, 4, 0), torace=(3, 6, -3), collo1=(48, 15, 0), collo2=(14, 17, 0), testa=(-32, 12, -18), bocca=.65, occhi=.12, sc_s=9, sc_d=9, su_s=.030 * k, su_d=.036 * k, codab=8, coda=(10, 8))),
-        (.335, dict(pos=R(.006, -.085, .120), rot=(-2, -1, 0), lombi=(-4, 0, 0), dorso=(-3, 0, 0), torace=(1, 0, 0), collo1=(43, 4, 0), collo2=(12, 3, 0), testa=(-44, 0, -4), bocca=1.45, sc_s=-16, sc_d=-10, su_s=.010 * k, su_d=.010 * k)),
-        (.410, dict(pos=R(-.026, -.060, .215), rot=(-3, -6, 3), lombi=(-4, -2, 0), dorso=(-3, -3, 0), torace=(-1, -6, 3), collo1=(31, -11, 0), collo2=(6, -14, 0), testa=(-38, -12, 26), bocca=1.50)),
+        (.335, dict(pos=R(.006, -.085, .100), rot=(0, -1, 0), lombi=(-4, 0, 0), dorso=(-3, 0, 0), torace=(1, 0, 0), collo1=(43, 4, 0), collo2=(12, 3, 0), testa=(-44, 0, -4), bocca=1.45, sc_s=-16, sc_d=-10, su_s=.010 * k, su_d=.010 * k)),
+        (.410, dict(pos=R(-.026, -.060, .175), rot=(0, -6, 3), lombi=(-4, -2, 0), dorso=(-3, -3, 0), torace=(-1, -6, 3), collo1=(31, -11, 0), collo2=(6, -14, 0), testa=(-38, -12, 26), bocca=1.50)),
         (.450, dict(bocca=.12, labbro=28, naso=.9, occhi=.55)),
         (.520, dict(pos=R(-.030, -.120, .170), rot=(-4, -7, 3), lombi=(6, -2, 0), dorso=(3, -3, 0), torace=(2, -7, 3), collo1=(37, -14, 0), collo2=(12, -17, 0), testa=(-26, -17, 32), su_s=.028 * k, su_d=.028 * k, codab=5, coda=(12, -10))),
         (.580, dict(bocca=.34)), (.625, dict(bocca=.10, pos=R(-.016, -.140, .085), rot=(-7, -2, 1), lombi=(10, 0, 0), dorso=(4, 0, 0), torace=(2, -2, 1), collo1=(28, -5, 0), collo2=(6, -6, 0), testa=(-18, -6, 12), sc_s=-4, sc_d=0)),

@@ -16,7 +16,7 @@ APE = .30   # la bocca si scolpisce aperta cosi'
 TESTA = dict(incl=.50, scala=1.36, occhio=(.0470, .0330, .0860), r_occhio=.0122, sguardo=(.86, .10, .50), taglio=.30, palpebra=.06, cipiglio=.20, palpebra_su=2.25, palpebra_sottile=.55, palpebra_larga=1.0, palpebra_tono=.80, palpebra_piega=.35, guancia_tesa=.024, bocca=(0, -.056, .100), apertura=APE, perno=.020, chiusa=1.27,
              bocca_fine=.300, largo_bocca=.036, naso_z=.33, muso=(.110, .300), canino=.62, orecchio=(.058, .066, -.052))
 LARGO = .25; ALTO = .33; MUSO = .49; LENTE = 1.75
-ANDATURE = dict(passo=1.57, corsa=5.2, Tp=.50, Tc=.42); COLPI = dict(attacca1=.50, attacca2=.86)
+ANDATURE = dict(passo=1.57, corsa=5.2, Tp=.50, Tc=.42); COLPI = dict(attacca1=.50, attacca2=.80, attacca3=.42)
 CER = V(0, TESTA['bocca'][1], TESTA['perno'])
 def J(x, a, g=0.):
     """Punto della mandibola scolpita aperta: x di lato, a in avanti dalla cerniera, g sotto il filo della bocca."""
