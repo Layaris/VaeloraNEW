@@ -7,29 +7,57 @@ Parole di Daniele (24/12/2026): "devi ottimizzarlo per nn far consumare tutto il
 - **Una zona (mappa + canale) = un Durable Object** con la stessa `packages/sim`. Il Worker davanti fa solo smistamento.
 - **Salvataggi** nel database SQLite dentro ai Durable Object: un oggetto per conto, uno per zona.
 
-## I numeri (pagine ufficiali lette il 24/12/2026)
+## I numeri (pagine ufficiali lette il 24/12/2026, rilette il 27/12: uguali)
 | Voce | Gratis al giorno | Che cosa vuol dire per noi |
 |---|---|---|
 | Durata | 13.000 GB-s | una zona accesa 24 ore ne usa 0,128 x 86.400 = 11.059: **ci sta una sola zona sempre accesa** |
-| Richieste | 100.000, i messaggi in arrivo contano 1 ogni 20 | misurati 3,5 messaggi al secondo a caccia = 630 richieste l'ora a testa, più una al minuto per salvare: circa 145 ore-giocatore al giorno |
+| Richieste | 100.000, i messaggi in arrivo contano 1 ogni 20 | con 3,5 messaggi al secondo sono 630 richieste l'ora a testa, più circa 140 per salvare: circa 130 ore-giocatore al giorno |
 | Messaggi in uscita | non si pagano | la vista può essere ricca, il limite è la rete del telefono |
-| Righe scritte | 100.000 | salvataggio raggruppato |
+| Righe scritte | 100.000 | misurate circa 380 l'ora a testa: circa 260 ore-giocatore al giorno |
 
 **Piano a pagamento** (minimo 5 $ al mese), stesse pagine: 1 milione di richieste al mese, poi 0,15 $ al milione; 400.000 GB-s, poi 12,50 $ al milione; 50 milioni di righe scritte, poi 1 $ al milione; 25 miliardi di righe lette, poi 0,001 $ al milione; 5 GB, poi 0,20 $ al GB al mese. I messaggi WebSocket in arrivo contano uno ogni 20, quelli in uscita e i ping con risposta automatica non si pagano. La durata si conta su 128 MB per oggetto acceso.
 
-Fonti ufficiali lette il 24/12/2026: developers.cloudflare.com/durable-objects/platform/pricing (aggiornata il 23/12/2026), …/platform/limits (22/12/2026), …/best-practices/websockets, …/workers/platform/limits.
+Fonti ufficiali lette il 24/12/2026 e rilette il 27/12/2026: developers.cloudflare.com/durable-objects/platform/pricing (aggiornata il 23/12/2026), …/platform/limits (22/12/2026), …/best-practices/websockets, …/workers/platform/limits.
 
 ## Quanto costerebbe
-**Misurato in locale**: 3,3-3,6 messaggi al secondo in arrivo a testa a caccia, 1,9-2,1 in corsa; memoria della stanza con 600-1.000 giocatori 27-53 MB (il limite è 128). **Stimato** (conti fatti sui prezzi qui sopra, mai provati su un conto vero):
+Rifatto il 27/12/2026 con `node tools/b/consumo.mjs <giocatori>`: il server vero gira nel motore di Cloudflare **sul nostro computer** (niente conto, niente rete), con giocatori finti che usano il client di rete vero. Nove su dieci cacciano, uno su dieci scambia, compra e vende senza fermarsi mai: un giocatore vero al mercato consuma meno.
 
-| Uso | Richieste al mese | Righe scritte al mese | Durata al mese | Totale stimato |
+**MISURATO in locale**, a testa, per un'ora di gioco, prima e dopo le riduzioni:
+
+| Giocatori | Messaggi in arrivo | Salvataggi e altre chiamate | Righe scritte, prima | Righe scritte, dopo | Righe lette | Dal server |
+|---|---|---|---|---|---|---|
+| 10 | 1,7 al secondo | 191 | 906 | **598** (-34%) | 729 | 3,8 MB |
+| 100 | 1,8 al secondo | 140 | 566 | **378** (-33%) | 523 | 4,5 MB |
+| 1.000 | 1,4 al secondo | 132 | 602 | **421** (-30%) | 2.131 | 7,1 MB |
+
+Con dieci giocatori i due al mercato pesano il doppio, quindi le righe a testa sono di più. Con mille il nostro computer era al limite: i messaggi, in arrivo e in uscita, sono meno di quelli veri. Un ingresso con la sua uscita: 8-9 richieste e circa 42 righe, contando la nascita del personaggio. Memoria della stanza con 600-1.000 giocatori: 27-53 MB, misurata il 24/12 (il limite è 128).
+
+**STIMATO** (mai provato su un conto vero): i conti sui prezzi qui sopra. Le differenze dai numeri misurati sono tutte prudenti: 3,5 messaggi in arrivo al secondo invece di 1,7-1,8, perché chi caccia stretto con il client vero ne manda di più; due ingressi e uscite al giorno, contati come se il personaggio nascesse ogni volta; la durata dei conti presa dai tempi di questo computer con cento giocatori (con mille era ingolfato e i tempi non valgono).
+
+| Uso | Richieste al mese | Righe scritte al mese, prima e dopo | Durata al mese | Costo al mese, prima e dopo |
 |---|---|---|---|---|
-| 10 amici, 2 ore al giorno | 0,4 milioni | circa 0,1 milioni | 28.000 GB-s | sta nel piano gratuito (circa 14.000 richieste al giorno) |
-| 100 insieme, 4 ore al giorno | 8,3 milioni | circa 2 milioni | 55.000 GB-s | circa 6 $ (5 più 1 di richieste) |
-| 1.000 insieme, 4 ore al giorno | 83 milioni | circa 22 milioni | 55.000 GB-s | circa 17 $ (5 più 12) |
-| 1.000 insieme, sempre | 497 milioni | circa 130 milioni | 332.000 GB-s | circa 160 $ (5, 74 di richieste, 80 di righe) |
+| 10 amici, 2 ore al giorno | 0,5 milioni | 0,6 -> 0,4 milioni | 28.000 GB-s | piano gratuito (17.000 richieste e 13.000 righe al giorno) |
+| 100 insieme, 4 ore al giorno | 9,3 milioni | 7,1 -> 4,8 milioni | 59.000 GB-s | circa 6 $, uguale (5 più 1 di richieste) |
+| 1.000 insieme, 4 ore al giorno | 92 milioni | 75 -> 53 milioni | 92.000 GB-s | circa 44 $ -> **22 $** (5, 14 di richieste, 3 di righe) |
+| 1.000 insieme, sempre | 549 milioni | 436 -> 306 milioni | 553.000 GB-s | circa 475 $ -> **345 $** (5, 82 di richieste, 256 di righe, 2 di durata) |
 
-Come si conta: una zona accesa un'ora = 0,128 x 3.600 = 461 GB-s, con dieci giocatori o con mille: **conviene un canale pieno, non tanti mezzi vuoti**. Righe: un salvataggio al minuto a testa, fino a 3 righe l'uno (scheda, registro, magazzino), contate tutte: è il caso peggiore. Non è contata la durata dei conti, che si svegliano per pochi millesimi a ogni salvataggio.
+I numeri di prima del 27/12 (17 $ e 160 $ per mille) erano troppo bassi: contavano 3 righe al minuto a testa; quelle vere sono tra 6 e 7 (9 o 10 prima delle riduzioni), perché un ritrovamento raro, uno scambio o una bancarella si scrivono subito e a caccia cambia sempre qualcosa.
+
+Come si conta: una zona accesa un'ora = 0,128 x 3.600 = 461 GB-s, con dieci giocatori o con mille: **conviene un canale pieno, non tanti mezzi vuoti**. La tabella vale per una zona sola; ogni altra zona accesa giorno e notte aggiunge circa 332.000 GB-s al mese (4 $, passati i 400.000 compresi).
+
+**Che cosa è stato ridotto** (senza toccare ritmo e precisione dei movimenti, né la regola "al massimo un minuto perso"):
+- registro di aurei e oggetti: 1 riga invece di 2 a ogni scrittura (il contatore automatico di SQLite ne scriveva una sua);
+- diario della zona, per scambi e bancarelle: 2 righe invece di 3 a ogni passaggio;
+- presenze: 1 riga invece di 2.
+Lo controlla `apps/server/src/righe.test.ts`.
+
+**Che cosa si può ancora ridurre, solo se un giorno i giocatori saranno davvero centinaia** (proposte, niente è fatto):
+1. **Messaggi**: il client raccoglie in uno solo i comandi partiti insieme (muovi, attacca, abilità). Non aggiunge ritardo se si uniscono solo quelli dello stesso fotogramma.
+2. **Registro a caccia**: una riga ogni dieci minuti per il bottino normale, subito per tutto il resto. Toglierebbe quasi metà delle righe di chi caccia, ma il registro sarebbe meno fine: si guadagna solo sopra i 50 milioni di righe al mese.
+
+**Quello che in locale non si può sapere**: quanto dura davvero una chiamata fra due oggetti lontani, quanto regge un processore di Cloudflare con mille persone nella stessa zona, se il limite di 1.000 richieste al secondo conta i messaggi, quanto cresce lo spazio del registro in mesi (fino a 5 GB è compreso).
+
+**Attenzione alle prove in locale**: `wrangler dev` tiene un suo registro di tutto quello che succede. Con 160 collegamenti si ingolfa e le richieste nuove restano appese per minuti: sembra il server che cade, e non lo è. Si spegne con `X_LOCAL_OBSERVABILITY=false`, già messo in tutte le prove e in `npm run avvio` del server. Con mille giocatori le richieste nuove possono restare in coda anche così.
 
 **Apertura del programma**: al massimo 1 secondo di calcolo fuori dalle funzioni, altrimenti la pubblicazione viene rifiutata (errore 10021; …/workers/platform/limits, letto il 25/12/2026). Il nostro ne usa circa 0,09, misurati in Node: niente conti lunghi quando un file si apre.
 
