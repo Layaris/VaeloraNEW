@@ -1,5 +1,5 @@
 // Worker d'ingresso: smista e basta. Una richiesta per collegamento, nessuna durante il gioco.
-import { esisteMappa, istanza } from '@vaelora/mappe';
+import { esisteMappa, istanza, MAPPA_SALA } from '@vaelora/mappe';
 import { accesso, rispondi, type AmbienteAccesso } from './accesso.ts';
 import { durataIstanza } from '@vaelora/sim/src/istanze.ts';
 import { DOVE, type PortaZona } from './ambiente.ts';
@@ -33,7 +33,7 @@ async function moderazione(r: Request, env: AmbienteAccesso): Promise<Response> 
 }
 
 /** Il numero di una Cripta o di una guerra comincia con il secondo in cui si è aperta (packages/sim/src/cripta e guerra): fuori dalla sua durata la zona non si crea nemmeno, così nessuno ne accende a caso. */
-const zonaValida = (mappa: string, canale: string | undefined, quanti: number) => { if (!istanza(mappa)) return canale === undefined || (/^\d{1,3}$/.test(canale) && +canale >= 1 && +canale <= quanti); const eta = canale && /^\d{15}$/.test(canale) ? Date.now() / 1000 - +canale.slice(0, 10) : NaN; return eta > -60 && eta < durataIstanza(mappa); };
+const zonaValida = (mappa: string, canale: string | undefined, quanti: number) => { if (!istanza(mappa)) return canale === undefined || (/^\d{1,3}$/.test(canale) && +canale >= 1 && +canale <= quanti); if (mappa === MAPPA_SALA) return /^[1-9]\d{0,8}$/.test(canale ?? ''); /* una per Compagnia, per sempre: chi può entrare lo dice il biglietto */ const eta = canale && /^\d{15}$/.test(canale) ? Date.now() / 1000 - +canale.slice(0, 10) : NaN; return eta > -60 && eta < durataIstanza(mappa); };
 
 export default {
   async fetch(r: Request, env: AmbienteAccesso): Promise<Response> {

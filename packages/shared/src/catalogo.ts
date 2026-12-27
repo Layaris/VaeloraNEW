@@ -210,7 +210,7 @@ export function primaLibera(borsa: readonly (Oggetto | null)[], ingombro: readon
 export interface Preventivo {
   /** false = non si può (motivo) */ si: boolean; motivo?: 'non_potenziabile' | 'massimo' | 'bloccato' | 'aiuto_sconosciuto' | 'aiuto_inutile';
   da: number; a: number;
-  /** 0..1, tutto compreso */ riuscita: number; riuscitaBase: number; bonusAiuti: number; bonusArdore: number;
+  /** 0..1, tutto compreso */ riuscita: number; riuscitaBase: number; bonusAiuti: number; bonusArdore: number; /** la forgia della sala di una Compagnia (docs/12.4) */ bonusForgia?: number;
   aurei: number;
   /** livelloMinimo: solo per il Cuore di Pietra, che deve venire da un livello pari o superiore all'oggetto */
   materiali: { id: string; quanti: number; livelloMinimo?: number }[];
@@ -221,7 +221,7 @@ export interface Preventivo {
  * Quanto costa e quanto riesce il prossimo grado. `aiuti`: 'sigillo_fabbro', 'polvere_brace' (al massimo uno per tipo).
  * `ardore`: fallimenti di fila su quell'oggetto (sta in oggetto.ardore).
  */
-export function preventivo(o: Oggetto, aiuti: readonly string[] = [], ardore = o.ardore ?? 0): Preventivo {
+export function preventivo(o: Oggetto, aiuti: readonly string[] = [], ardore = o.ardore ?? 0, /** la forgia di una Compagnia, 0-1; non supera il tetto di sempre */ forgia = 0): Preventivo {
   const v = voceCatalogo(o.id), da = o.piu, passo = P.passi[da], molt = P.moltiplicatoreStatistiche;
   const no = (motivo: Preventivo['motivo']): Preventivo => ({ si: false, motivo, da, a: da, riuscita: 0, riuscitaBase: 0, bonusAiuti: 0, bonusArdore: 0, aurei: 0, materiali: [], seFallisce: da, statistiche: [molt[da], molt[da]] });
   if (!v.posto || !v.serie) return no('non_potenziabile');
@@ -238,7 +238,7 @@ export function preventivo(o: Oggetto, aiuti: readonly string[] = [], ardore = o
   for (const a of aiuti) materiali.push({ id: a, quanti: 1 });
   return {
     si: true, da, a: da + 1, riuscitaBase: passo.riuscita, bonusAiuti, bonusArdore,
-    riuscita: Math.max(passo.riuscita, Math.min(TETTO, passo.riuscita + bonusAiuti + bonusArdore)),
+    riuscita: Math.max(passo.riuscita, Math.min(TETTO, passo.riuscita + bonusAiuti + bonusArdore + forgia)), ...(forgia > 0 && passo.riuscita < TETTO && { bonusForgia: forgia }),
     aurei: Math.round(passo.aurei * fattore), materiali,
     seFallisce: aiuti.includes('sigillo_fabbro') ? da : Math.max(0, da - 1), statistiche: [molt[da], molt[da + 1]],
   };

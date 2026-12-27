@@ -10,6 +10,7 @@ import { bottone, classe, el, num, scrivi, t, variabile } from '../dom.ts';
 import { tela } from '../pennello.ts';
 import { segno } from '../segni.ts';
 import { inCripta, minuti } from './cripta.ts';
+import { consiglioSfida, contava, creaRiquadroSfida, FOGLIO_SFIDA, fraseSfida, nomeModo, nomeSfida, puntiSfida } from './sfida.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
 
 const R = GUERRA.regole, P = GUERRA.proposte, DUE = [0, 1] as const, /** ogni quanti millisecondi la finestra dell'iscrizione si aggiorna */ RIGUARDA = 2000, /** secondi in cui resta una scritta grande */ GRANDE = 3.2, /** da quanto lontano dal proprio braciere si consiglia la fiaccola */ VICINO_CASA = 24;
@@ -47,20 +48,21 @@ let invito: InvitoGuerra | null = null, stato: StatoGuerra | null = null, finale
 
 export const inGuerra = (cx: Contesto) => cx.arch.mappa === MAPPA_TORRI;
 /** Cripta o campo di guerra: fuori dalla valle non c'è canale, né avvisi di zona sicura */ export const fuoriValle = (cx: Contesto) => inCripta(cx) || inGuerra(cx);
-const nome = (s: Squadra) => t('guerra.squadra.' + s), torre = (i: number) => t('guerra.torre.' + L.TORRI[i]!.id), LATO = 64;
+const nome = (s: Squadra) => nomeSfida(stato?.sfida ?? finale?.sfida, s) ?? t('guerra.squadra.' + s), torre = (i: number) => t('guerra.torre.' + L.TORRI[i]!.id), LATO = 64;
 const figura = (s: Squadra | null) => { const [q, x] = tela(LATO, LATO); q.className = 'segno-sq'; segnoSquadra(x, s, LATO / 2, LATO / 2, LATO * 0.36); return q; };
 /** secondi che mancano a chi è a terra: si torna su con l'ondata della squadra, ma non prima di qualche secondo dalla caduta */
-export function rientroTra(cx: Contesto): number { const s = miaSquadra(); if (!stato || s === null) return 0; let q = stato.rientro[s]; if (q < cadutoA + P.aiutoATerra.minimo) q += R.rientroSecondi + (stato.punti[s] > stato.punti[s ? 0 : 1] ? P.rientroInVantaggio : 0); return Math.max(1, Math.ceil(q - cx.arch.ora)); }
+export function rientroTra(cx: Contesto): number { const s = miaSquadra(); if (!stato || s === null) return 0; if (stato.sfida) return Math.max(1, Math.ceil(stato.rientro[s] - cx.arch.ora)); let q = stato.rientro[s]; if (q < cadutoA + P.aiutoATerra.minimo) q += R.rientroSecondi + (stato.punti[s] > stato.punti[s ? 0 : 1] ? P.rientroInVantaggio : 0); return Math.max(1, Math.ceil(q - cx.arch.ora)); }
 
 // ------------------------------------------------------------------ sulle carte
 /** sulla minimappa: chi si vede con la forma della sua squadra; torri e Pietra restano sul bordo anche da lontano */
 export function segnaGuerra(cx: Contesto, x: CanvasRenderingContext2D, px: number, pz: number, k: number, n: number, g: number) {
   if (!inGuerra(cx)) return; const m = n * 0.44, in_ = (q: { x: number; z: number }, bordo: boolean): [number, number] | null => { const a = (q.x - px) * k, b = (q.z - pz) * k, d = Math.hypot(a, b); return d <= m ? [n / 2 + a, n / 2 + b] : bordo ? [n / 2 + (a * m) / d, n / 2 + (b * m) / d] : null; };
-  L.TORRI.forEach((q, i) => { const p = in_(q, true)!; x.fillStyle = '#0c0a08c0'; x.beginPath(); x.arc(p[0], p[1], 15 * g, 0, 7); x.fill(); x.strokeStyle = '#f0dca0'; x.lineWidth = 2; x.stroke(); segnoSquadra(x, stato?.torri[i]?.di ?? null, p[0], p[1], 8.5 * g); });
+  if (stato?.sfida) for (const q of puntiSfida(stato.sfida)) { const p = in_(q, true)!; x.fillStyle = '#0c0a08c0'; x.beginPath(); x.arc(p[0], p[1], 15 * g, 0, 7); x.fill(); x.strokeStyle = '#f0dca0'; x.lineWidth = 2; x.stroke(); segnoSquadra(x, q.di, p[0], p[1], 8.5 * g); }
+  else L.TORRI.forEach((q, i) => { const p = in_(q, true)!; x.fillStyle = '#0c0a08c0'; x.beginPath(); x.arc(p[0], p[1], 15 * g, 0, 7); x.fill(); x.strokeStyle = '#f0dca0'; x.lineWidth = 2; x.stroke(); segnoSquadra(x, stato?.torri[i]?.di ?? null, p[0], p[1], 8.5 * g); });
   for (const [id, q] of cx.arch.enti) if (id !== cx.arch.io && q.e.squadra !== undefined && q.azione !== 'morto') { const p = in_(q, false); if (p) segnoSquadra(x, q.e.squadra, p[0], p[1], 5 * g); }
   if (stato?.pietra) { const p = in_(stato.pietra, true)!; segno(x, 'pietra', p[0], p[1], 14 * g); }
 }
-/** nella mappa grande */ export const torriSullaCarta = (cx: Contesto) => (inGuerra(cx) ? [...L.BASI.map((b, i) => ({ tipo: 'borgo' as const, x: b.x, z: b.z, r: 25, nome: t('guerra.campo.' + i), colore: COLORE_SQUADRA[i as Squadra] })), ...L.TORRI.map((q, i) => { const di = stato?.torri[i]?.di ?? null; return { tipo: 'torre' as const, x: q.x, z: q.z, r: 24, nome: torre(i).replace(/^./, (c) => c.toUpperCase()) + (di === null ? '' : ' · ' + nome(di)), colore: di === null ? '#f1e7d3' : COLORE_SQUADRA[di], cosa: di === null ? 'libera' : String(di) }; })] : []);
+/** nella mappa grande */ export const torriSullaCarta = (cx: Contesto) => (inGuerra(cx) ? [...L.BASI.map((b, i) => ({ tipo: 'borgo' as const, x: b.x, z: b.z, r: 25, nome: stato?.sfida ? nome(i as Squadra) : t('guerra.campo.' + i), colore: COLORE_SQUADRA[i as Squadra] })), ...(stato?.sfida ? puntiSfida(stato.sfida).map((q) => ({ tipo: 'torre' as const, x: q.x, z: q.z, r: 24, nome: q.nome, colore: q.di === null ? '#f1e7d3' : COLORE_SQUADRA[q.di], cosa: q.di === null ? 'libera' : String(q.di) })) : L.TORRI.map((q, i) => { const di = stato?.torri[i]?.di ?? null; return { tipo: 'torre' as const, x: q.x, z: q.z, r: 24, nome: torre(i).replace(/^./, (c) => c.toUpperCase()) + (di === null ? '' : ' · ' + nome(di)), colore: di === null ? '#f1e7d3' : COLORE_SQUADRA[di], cosa: di === null ? 'libera' : String(di) }; }))] : []);
 
 // ------------------------------------------------------------------ l'iscrizione, nella valle
 export const guerra: Costruttore = (cx) => {
@@ -80,11 +82,11 @@ const fraTempo = (s: number) => { const m = Math.ceil(s / 60); return m >= 60 ? 
 
 // ------------------------------------------------------------------ la classifica
 export const guerra_fine: Costruttore = (cx, f) => {
-  const c = finale; if (!c) return { larga: 400, nodo: el('div') }; const s = miaSquadra(), tra = el('p', 'spiega'), riga = (r: ClassificaGuerra['righe'][number], posto: number | string) => el('tr', r.nome === c.mia?.nome ? 'mia-riga' : '', el('td', '', String(posto)), el('td', '', el('span', '', figura(r.squadra), r.nome)), el('td', '', num(r.battuti)), el('td', '', num(r.torri)), el('td', '', num(r.punti)));
+  const c = finale; if (!c) return { larga: 400, nodo: el('div') }; const s = miaSquadra(), q = c.sfida, tra = el('p', 'spiega'), riga = (r: ClassificaGuerra['righe'][number], posto: number | string) => el('tr', r.nome === c.mia?.nome ? 'mia-riga' : '', el('td', '', String(posto)), el('td', '', el('span', '', figura(r.squadra), r.nome)), el('td', '', num(r.battuti)), el('td', '', num(q ? r.cadute : r.torri)), el('td', '', num(r.punti)));
   const dentro = c.righe.some((r) => r.nome === c.mia?.nome), corpo = el('tbody', '', ...c.righe.map((r, i) => riga(r, c.su === c.righe.length ? i + 1 : r.nome === c.mia?.nome ? c.posto ?? '' : ''))); if (!dentro && c.mia) corpo.append(riga(c.mia, c.posto ?? ''));
   const lato = (q: Squadra) => el('span', 'sq-' + q, figura(q), nome(q), el('b', '', num(c.punti[q])));
-  return { larga: 560, nodo: el('div', 'gu', el('p', 'esito', c.vince === null ? t('guerra.pari') : t(c.vince === s ? 'guerra.vinta' : 'guerra.persa')), el('div', 'finale', lato(0), el('em', '', t('guerra.punti')), lato(1)),
-    el('table', '', el('thead', '', el('tr', '', ...['', t('guerra.chi'), t('guerra.battuti'), t('guerra.torri'), t('guerra.contributo')].map((q) => el('th', '', q)))), corpo), GUERRA.premi.approvato ? null : el('p', 'spiega senza-premi', t('guerra.premi_niente')), tra, bottone(t('guerra.torna'), () => { f.chiudi('guerra_fine'); esci(cx); }, 'forte grande')),
+  return { larga: 560, nodo: el('div', 'gu', el('p', 'esito', c.vince === null ? t('guerra.pari') : t(c.vince === s ? 'guerra.vinta' : 'guerra.persa')), el('div', 'finale', lato(0), el('em', '', q ? contava(q.modo) : t('guerra.punti')), lato(1)),
+    el('table', '', el('thead', '', el('tr', '', ...['', t('guerra.chi'), t('guerra.battuti'), t(q ? 'guerra.c.cadute' : 'guerra.torri'), t('guerra.contributo')].map((q) => el('th', '', q)))), corpo), q ? el('p', 'spiega senza-premi', nomeModo(q) + ' · ' + t(q.abbandono ? 'guerra.c.abbandono' : 'guerra.c.nel_diario')) : GUERRA.premi.approvato ? null : el('p', 'spiega senza-premi', t('guerra.premi_niente')), tra, bottone(t('guerra.torna'), () => { f.chiudi('guerra_fine'); esci(cx); }, 'forte grande')),
     ogni() { /* la mia riga sta ferma sopra alle altre: chi le finisce sotto a metà non si mostra, niente nomi tagliati */ const mia = corpo.querySelector<HTMLElement>('.mia-riga'), m = mia?.firstElementChild?.getBoundingClientRect(); if (m) for (const r of corpo.rows) { const q = r.getBoundingClientRect(), o = r !== mia && q.bottom > m.top + 2 && q.top < m.bottom - 2 ? '0' : ''; if (r.style.opacity !== o) r.style.opacity = o; }
       scrivi(tra, stato ? t('guerra.torna_tra', { n: Math.max(0, Math.ceil(stato.chiude - cx.arch.ora)) }) : ''); } };
 };
@@ -92,10 +94,10 @@ const esci = (cx: Contesto) => cx.operazione((op) => ({ t: 'guerra', op, azione:
 
 // ------------------------------------------------------------------ nel campo
 export function creaGuerra(cx: Contesto, f: Finestre) {
-  if (!document.getElementById('stile-guerra')) { const s = document.createElement('style'); s.id = 'stile-guerra'; s.textContent = /* k = come u, ma nel riquadro del computer è un quinto più grande */ FOGLIO.replace(/(-?\d*\.?\d+)k\b/g, 'calc($1*var(--u)*var(--piu,1))').replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
-  const lati = DUE.map((s) => { const n = el('b', '', '0'), quanti = el('small'); return { n, quanti, nodo: el('div', `sq sq-${s}` + (s ? ' b' : ''), figura(s), n, quanti) }; }), tempo = el('span', 'ora-g'), cosa = el('p', 'cosa'), nota = el('p', 'nota'), esce = bottone(t('guerra.esci'), () => f.chiedi(t('guerra.esci_sicuro'), t('guerra.esci'), () => esci(cx)), 'piccolo');
+  if (!document.getElementById('stile-guerra')) { const s = document.createElement('style'); s.id = 'stile-guerra'; s.textContent = /* k = come u, ma nel riquadro del computer è un quinto più grande */ (FOGLIO + FOGLIO_SFIDA).replace(/(-?\d*\.?\d+)k\b/g, 'calc($1*var(--u)*var(--piu,1))').replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  const lati = DUE.map((s) => { const n = el('b', '', '0'), quanti = el('small'); return { n, quanti, nodo: el('div', `sq sq-${s}` + (s ? ' b' : ''), figura(s), n, quanti) }; }), tempo = el('span', 'ora-g'), cosa = el('p', 'cosa'), nota = el('p', 'nota'), esce = bottone(t('guerra.esci'), () => f.chiedi(t(stato?.sfida ? 'guerra.c.esci_sicuro' : 'guerra.esci_sicuro'), t('guerra.esci'), () => esci(cx)), 'piccolo');
   const tre = L.TORRI.map((q, i) => { const di = el('i'), a = el('i', 'a'), b = el('i', 'b'), n = el('small'); return { di, a, b, n, era: undefined as Squadra | null | undefined, nodo: el('div', 'to', el('div', 'n', di, el('span', '', t('guerra.torre_breve.' + q.id)), n), el('div', 'va', a, b)), i }; });
-  const riq = el('section', 'riq-guerra', el('div', 'punti', lati[0]!.nodo, tempo, lati[1]!.nodo), el('div', 'torri', ...tre.map((q) => q.nodo)), cosa, nota, esce), pillola = el('button', 'pillola-guerra'), pt = el('span'), chiama = el('div', 'invito targa chiama-guerra'), grida = el('div', 'annuncio grida-guerra'); pillola.append(figura(0), pt, figura(1)); pillola.addEventListener('click', () => cx.apri('guerra')); cx.radice.append(chiama); let messo = false, prossimo = 0, chiamato = -1, gridaFino = 0, salutato = false, finito = false;
+  const sf = creaRiquadroSfida(cx), riq = el('section', 'riq-guerra', sf.nodo, el('div', 'punti', lati[0]!.nodo, tempo, lati[1]!.nodo), el('div', 'torri', ...tre.map((q) => q.nodo)), cosa, nota, esce), pillola = el('button', 'pillola-guerra'), pt = el('span'), chiama = el('div', 'invito targa chiama-guerra'), grida = el('div', 'annuncio grida-guerra'); pillola.append(figura(0), pt, figura(1)); pillola.addEventListener('click', () => cx.apri('guerra')); cx.radice.append(chiama); let messo = false, prossimo = 0, chiamato = -1, gridaFino = 0, salutato = false, finito = false;
   const hud = () => cx.radice.querySelector('.hud')!; hud().append(pillola, grida);
   const misura = new ResizeObserver(() => { if (riq.offsetHeight) variabile(cx.radice, '--riq', riq.offsetHeight + 'px'); });
   function monta(si: boolean) { if (si === messo) return; messo = si; classe(cx.radice, 'in-guerra', si); if (si) { hud().append(riq); misura.observe(riq); } else { misura.disconnect(); riq.remove(); } }
@@ -107,6 +109,7 @@ export function creaGuerra(cx: Contesto, f: Finestre) {
   }
   /** che cosa conviene fare adesso, dalla cosa più urgente */
   function consiglio(s: StatoGuerra, io: { x: number; z: number }, mia: Squadra): string {
+    if (s.sfida) return consiglioSfida(cx, s, io, mia);
     if (s.fase === 'attesa') return t('guerra.fai.attesa'); if (s.fase === 'fine') return t('guerra.fai.fine'); const loro = mia ? 0 : 1, lontano = (q: { x: number; z: number }) => Math.hypot(q.x - io.x, q.z - io.z), vicine = L.TORRI.map((q, i) => ({ i, d: lontano(q) })).sort((a, b) => a.d - b.d), verso = mia ? -1 : 1, metri = (d: number) => num(Math.max(5, Math.round(d / 5) * 5));
     if (s.fiaccole[mia]?.chi === cx.arch.io) return t('guerra.fai.porta', { torre: torre(vicine[0]!.i), m: metri(vicine[0]!.d) });
     const qui = vicine[0]!.d <= P.raggioTorre ? vicine[0]!.i : -1; if (qui >= 0) { const T = s.torri[qui]!; if (T.n[mia] < T.n[loro]) return t('guerra.fai.pochi'); if (T.di !== mia || T.v * verso < 0.99) return T.n[mia] === T.n[loro] ? t('guerra.fai.pari') : t('guerra.fai.resta'); if (s.razziatori === qui) return t('guerra.fai.razziatori_qui'); if (T.n[loro]) return t('guerra.fai.difendi_qui'); }
@@ -119,12 +122,14 @@ export function creaGuerra(cx: Contesto, f: Finestre) {
     const s = stato, ora = cx.arch.ora, mia = miaSquadra(), io = cx.arch.enti.get(cx.arch.io); if (!s) return; const resta = s.fase === 'attesa' ? s.inizio - ora : s.fase === 'battaglia' ? s.fine - ora : s.chiude - ora;
     for (const k of DUE) { scrivi(lati[k]!.n, num(s.punti[k])); scrivi(lati[k]!.quanti, t('guerra.in_campo', { n: s.presenti[k] })); classe(lati[k]!.nodo, 'mia', k === mia); lati[k]!.nodo.title = nome(k); } scrivi(tempo, minuti(resta)); classe(tempo, 'poco', s.fase === 'battaglia' && resta < 60);
     tre.forEach((q, i) => { const T = s.torri[i]!; if (q.era !== T.di) { q.era = T.di; q.di.replaceChildren(figura(T.di)); } variabile(q.a, '--v', Math.max(0, T.v).toFixed(2)); variabile(q.b, '--v', Math.max(0, -T.v).toFixed(2)); scrivi(q.n, T.n[0] || T.n[1] ? `${T.n[0]}-${T.n[1]}` : ''); classe(q.nodo, 'lotta', T.n[0] > 0 && T.n[1] > 0); classe(q.nodo, 'qui', !!io && Math.hypot(L.TORRI[i]!.x - io.x, L.TORRI[i]!.z - io.z) <= P.raggioTorre); });
-    if (mia !== null && io) scrivi(cosa, consiglio(s, io, mia)); const a = s.aiuto, dice = a ? t(a.squadra === mia ? 'guerra.aiuto_noi' : 'guerra.aiuto_loro', { p: Math.round(a.quanto * 100) }) : ''; scrivi(nota, dice); nota.hidden = !dice;
+    classe(riq, 'di-sfida', !!s.sfida); if (s.sfida) sf.disegna(s, mia); if (mia !== null && io) scrivi(cosa, consiglio(s, io, mia)); const a = s.aiuto, dice = a ? t(a.squadra === mia ? 'guerra.aiuto_noi' : 'guerra.aiuto_loro', { p: Math.round(a.quanto * 100) }) : ''; scrivi(nota, dice); nota.hidden = !dice;
   }
   function fatto(q: FattoGuerra) {
     const mia = miaSquadra(); if (finito) return; /* a battaglia finita non si annuncia più niente */ switch (q.cosa) {
-      case 'comincia': return grande(null, t('guerra.via'), t('guerra.via_sotto')); case 'finita': finito = true; cx.scorda('di-guerra'); gridaFino = 0; classe(grida, 'si', false); return;
+      case 'comincia': return grande(null, t('guerra.via'), stato?.sfida ? t('guerra.c.via.' + stato.sfida.modo, { n: stato.sfida.misura }) : t('guerra.via_sotto')); case 'finita': finito = true; cx.scorda('di-guerra'); gridaFino = 0; classe(grida, 'si', false); return;
       case 'arriva_pietra': return cx.avviso(t('guerra.fatto.arriva_pietra', { torre: torre(q.torre), n: R.puntiPietra }), 'normale di-guerra'); case 'razziatori': return cx.avviso(t('guerra.fatto.razziatori', { torre: torre(q.torre) }), stato?.torri[q.torre]?.di === mia ? 'cattivo di-guerra' : 'normale di-guerra');
+      case 'stendardo': case 'turno': case 'cambio': { const d = fraseSfida(q, mia, stato?.sfida); if (d) { if (d.grande) grande('squadra' in q ? q.squadra : null, d.grande, d.testo); else cx.avviso(d.testo, d.bene ? 'buono di-guerra' : 'cattivo di-guerra'); } return; }
+      case 'presa': if (stato?.sfida) return grande(q.squadra, t('guerra.c.fatto.preso_g'), t('guerra.c.fatto.preso', { squadra: nome(q.squadra) }));
       default: { const bene = (q.squadra === mia) !== (q.cosa === 'persa'), v = { squadra: nome(q.squadra), torre: torre(q.torre), nome: 'nome' in q ? q.nome ?? '' : '', n: q.cosa === 'pietra' ? R.puntiPietra : R.puntiFiaccola }; cx.avviso(t('guerra.fatto.' + q.cosa, v), bene ? 'buono di-guerra' : 'cattivo di-guerra'); }
     }
   }
@@ -134,7 +139,7 @@ export function creaGuerra(cx: Contesto, f: Finestre) {
       if (e.t === 'benvenuto') { stato = null; portano([]); finale = null; invito = null; salutato = finito = false; for (const k of ['guerra', 'guerra_fine']) cx.chiudi(k); via(); classe(pillola, 'si', false); classe(grida, 'si', false); monta(e.mappa === MAPPA_TORRI); return; } if (e.t !== 'guerra') return;
       if (e.invito) { invito = e.invito; chiamata(); }
       if (e.stato) { const c = carta(MAPPA_TORRI), chiuso = e.stato.fase === 'attesa'; if (c.mappa && stato?.fase !== e.stato.fase) c.mappa = { ...c.mappa, ostacoli: L.ostacoliCampo(chiuso) }; /* il cammino automatico sa se le porte sono aperte */ stato = e.stato; portano(stato.fase === 'battaglia' ? stato.fiaccole.flatMap((q) => (q.chi != null ? [q.chi] : [])) : []); if (messo) disegna(); }
-      if (e.fatto) { if (e.fatto.cosa === 'pietra' && stato?.pietra) { stato = { ...stato, pietra: undefined }; if (messo) disegna(); } /* rotta: il consiglio e la mappa la dimenticano subito */ fatto(e.fatto); } if (e.tua !== undefined && messo && !salutato) { if ((cx.arch.stato?.vita ?? 1) <= 0) cadutoA = cx.arch.ora; /* si rientra ancora a terra */  salutato = true; grande(e.tua, nome(e.tua), t('guerra.tua_squadra')); } if (e.classifica) { finale = e.classifica; cx.chiudi('guerra_fine'); cx.apri('guerra_fine'); }
+      if (e.fatto) { if (e.fatto.cosa === 'pietra' && stato?.pietra) { stato = { ...stato, pietra: undefined }; if (messo) disegna(); } /* rotta: il consiglio e la mappa la dimenticano subito */ fatto(e.fatto); } if (e.tua !== undefined && messo && !salutato) { if ((cx.arch.stato?.vita ?? 1) <= 0) cadutoA = cx.arch.ora; /* si rientra ancora a terra */  salutato = true; grande(e.tua, nome(e.tua), t(stato?.sfida ? 'guerra.c.tua' : 'guerra.tua_squadra')); } if (e.classifica) { finale = e.classifica; cx.chiudi('guerra_fine'); cx.apri('guerra_fine'); }
     },
     ogni() {
       if (gridaFino && cx.arch.ora > gridaFino) { gridaFino = 0; classe(grida, 'si', false); } if (cx.arch.ora < prossimo && prossimo - cx.arch.ora < 1) return; prossimo = cx.arch.ora + 0.1; if (messo) return disegna();

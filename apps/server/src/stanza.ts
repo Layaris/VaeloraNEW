@@ -95,7 +95,7 @@ export function creaStanza(opz: OpzioniStanza) {
     esito: esitoDi,
   });
 
-  const compagnie = creaCompagnieZona<Presenza>({ archivio: opz.compagnie, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi });
+  const compagnie = creaCompagnieZona<Presenza>({ nome: opz.nome, fine: () => opz.diario?.foglio('guerra', 'fine') ?? null, finita: () => { banchi.segna('guerra', 'fine', null); salvaInsieme([]); }, archivio: opz.compagnie, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi });
 
   // ---- acceso e spento
   function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: (opz.carica ?? caricaMappa)(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000, ...(!propria && { canale: +numero }), regni: DATI.regole.regni.aperti }); banchi.monta(sim); { const f = opz.diario?.foglio('guerra', 'partite'); if (f) sim.mondo.s.guerra?.riprendi?.(JSON.parse(f)); } segui(sim); prossimo = adesso(); carico.ms = carico.tardi = carico.prima = 0; carico.volte = 1; battutoA = prossimo; opz.cambia?.(true); programma(); return sim; }
@@ -103,7 +103,7 @@ export function creaStanza(opz: OpzioniStanza) {
   /** Con centinaia di giocatori i messaggi in arrivo passano sempre davanti al timer, e il mondo si fermerebbe: se il giro è in ritardo lo fa partire il messaggio. */
   function puntuale(ora: number) { if (timer !== undefined && ora - dovuto >= RITARDO_TIMER_MS) { clearTimeout(timer); giro(); } }
   /** Una bancarella aperta non tiene acceso il mondo: sta scritta, si compra da lontano anche così, e torna al suo posto appena entra qualcuno. */
-  function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; if (banchi.sporche()) salvaInsieme([]); clearTimeout(timer); timer = undefined; sim = null; altrove?.spenta(); opz.cambia?.(false); }
+  function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; if (banchi.sporche()) salvaInsieme([]); compagnie.racconta(); clearTimeout(timer); timer = undefined; sim = null; altrove?.spenta(); opz.cambia?.(false); }
 
   function finita() { if (propria && !sim && !presenze.size && !arrivi && !linee.size && !rimasti.size) opz.finita?.(); }
 
@@ -112,9 +112,10 @@ export function creaStanza(opz: OpzioniStanza) {
   function segui(s: Simulazione) {
     s.mondo.quando('scambio', (f) => lega(f.da.id, f.a.id, 'scambio')); s.mondo.quando('duello', (f) => { if (f.scommessa) lega(f.vince.id, f.perde.id, 'duello'); });
     s.mondo.quando('perduto', (f) => lega(f.chi.id, f.da.id, 'battuto'));   // quello che è caduto lo può raccogliere un altro: la scheda di chi l'ha perso non arriva mai dopo
-    s.mondo.quando('bancarella', banchi.fatto);
+    s.mondo.quando('bancarella', banchi.fatto); compagnie.segui(s);
     s.mondo.quando('passa', (f) => { const p = perId.get(f.chi.id); if (p) { p.verso = f.verso; p.legato = p.urgente = true; ragione(p, 'cripta'); } });   // legati: il Sigillo del capo e i biglietti di tutti si scrivono insieme, o niente
     s.mondo.quando('guerre_partite', (f) => { for (const e of f.chi) { const p = perId.get(e.id); if (p) { p.legato = p.urgente = true; ragione(p, 'guerra'); } } banchi.segna('guerra', 'partite', f.guerre.length ? JSON.stringify(f.guerre) : null); });   // biglietti ed elenco insieme, o niente
+    s.mondo.quando('sfida_finita', (f) => { for (const e of f.chi) { const p = perId.get(e.id); if (p) { p.legato = p.urgente = true; ragione(p, 'guerra tra Compagnie'); } } banchi.segna('guerra', 'fine', JSON.stringify({ vince: f.fine.vince, punti: f.fine.punti, righe: f.fine.righe })); salvaLegati(); compagnie.esito(); });   // com'è finita sta scritto qui finché l'archivio non dice di averlo
     s.mondo.quando('abbattuto', (f) => { const p = perId.get(f.chi.id); if (p) ragione(p, 'caccia'); });
   }
   const ragione = (p: Presenza, che: string) => { if (p.perche.size < 20 || p.perche.has(che)) p.perche.set(che, (p.perche.get(che) ?? 0) + 1); };
@@ -170,7 +171,7 @@ export function creaStanza(opz: OpzioniStanza) {
   function manda(l: Linea, b: Uint8Array<ArrayBuffer>) { if (!l.aperta) return; l.conta.outM++; l.conta.outB += b.length; try { l.filo.manda(b); } catch { chiusa(l.filo, 1006); } }
 
   // ---- salvataggi
-  const impacchetta = (p: Presenza, salvato: unknown) => JSON.stringify({ salvato, operazioni: [...p.operazioni.values()].filter(Boolean), ...(p.banco && { banco: { zona: p.banco.zona, id: p.banco.id } }), ...(p.compere.length && { compere: p.compere }), ...(p.fondazione && { fondazione: p.fondazione }) } as Scheda);
+  const impacchetta = (p: Presenza, salvato: unknown) => JSON.stringify({ salvato, operazioni: [...p.operazioni.values()].filter(Boolean), ...(p.banco && { banco: { zona: p.banco.zona, id: p.banco.id } }), ...(p.compere.length && { compere: p.compere }), ...(p.fondazione && { fondazione: p.fondazione }), ...(p.passaggi?.length && { passaggi: p.passaggi }) } as Scheda);
   /** quello che conta per dire "è cambiato": l'ora del riposo e quella del gruppo scorrono da sole e non valgono una riga al minuto */
   const senzaOra = (testo: string) => testo.replace(/"(?:riposaDa|compagniDa)":[-\d.e+]+,?/g, '');
   const motivi = (p: Presenza) => { const t = [...p.perche].map(([k, n]) => (n > 1 ? `${k} x${n}` : k)).join(', ').slice(0, 300); p.perche.clear(); return t; };
@@ -246,7 +247,7 @@ export function creaStanza(opz: OpzioniStanza) {
         if (!l.aperta) { await opz.conto(conto).salva(sessione, chiave, r.scheda ? JSON.stringify(r.scheda) : '', true); return; }
         const mondo = accendi(), suo = banchi.accogli(c.nome, r.scheda, lontana), id = mondo.entra(pulito, r.scheda?.salvato);
         const p: Presenza = { conto, sessione, chiave, id, linea: null, persaA: 0, codifica: creaCodificatore(), guarda: creaGuardiano(), operazioni: new Map((r.scheda?.operazioni ?? []).map((e) => [e.op, e])), salvatoA: adesso() - id * 7919 % SALVA_OGNI_MS, salvatoCome: '', urgente: !r.scheda,
-          impronta: segno, numero: 0, legato: suo.legato, ...(suo.banco && { banco: suo.banco }), compere: r.scheda?.compere ?? [], ...(r.scheda?.fondazione && { fondazione: r.scheda.fondazione }), perche: new Map(r.scheda ? [] : [['nascita', 1]]), inCorso: new Map(), mutoFino: r.mutoFino, bloccati: new Set(r.bloccati), tende: new Map(), soci: '', sentiti: [], ritmo: ritmoDi(conto) };
+          impronta: segno, numero: 0, legato: suo.legato, ...(suo.banco && { banco: suo.banco }), compere: r.scheda?.compere ?? [], ...(r.scheda?.fondazione && { fondazione: r.scheda.fondazione }), ...(r.scheda?.passaggi?.length && { passaggi: r.scheda.passaggi }), perche: new Map(r.scheda ? [] : [['nascita', 1]]), inCorso: new Map(), mutoFino: r.mutoFino, bloccati: new Set(r.bloccati), tende: new Map(), soci: '', sentiti: [], ritmo: ritmoDi(conto) };
         if (r.magazzino) { const e = sim!.mondo.giocatori.get(id)!; e.g!.stato.magazzino = r.magazzino; sim!.mondo.sporca(e, 'magazzino'); }   // il magazzino del conto vale anche per chi nasce adesso
         presenze.set(conto, p); perId.set(id, p); sim!.ignora(id, r.bloccati); aggancia(p, l); banchi.entrato(p, c.nome, suo); consegna(p); void Promise.resolve(altrove?.entra(sim!.mondo.giocatori.get(id)!)).then(() => compagnie.entrato(p, !r.scheda));
       } finally { inArrivo.delete(sessione); arrivi--; spegniSeVuota(); finita(); }

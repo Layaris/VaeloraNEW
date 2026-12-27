@@ -154,7 +154,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
   async ostacolo(segno: string, nome: string): Promise<string | null> {
     const no = this.perche(segno); if (no) return no; const chiave = this.chiaveDi(nome); if (!CANCELLA.approvato || !chiave) return 'richiesta'; if (this.inAttesa(chiave)) return null;
     if (this.sql('SELECT 1 FROM proprietario WHERE chiave = ?', chiave).length) return 'in_gioco';
-    const s = this.scheda(chiave)!, b = s.salvato.stato.bancarella; if (s.banco || s.compere?.length || b?.merce.length || b?.incasso) return 'bancarella';   // roba e Aurei ancora fuori dalla sua borsa: prima se li riprende
+    const s = this.scheda(chiave)!, b = s.salvato.stato.bancarella; if (s.banco || s.compere?.length || s.passaggi?.length || b?.merce.length || b?.incasso) return 'bancarella';   // roba e Aurei ancora fuori dalla sua borsa: prima se li riprende
     return s.fondazione || (await this.env.COMPAGNIE.getByName('tutto', DOVE).comanda(s.salvato.stato.nome)) ? 'capitano' : null;   // docs/35.19: gli altri non restano senza
   }
   /** Il codice è già stato controllato. `scade`: fino a quando si può annullare */
