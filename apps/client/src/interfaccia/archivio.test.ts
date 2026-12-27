@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Evento } from '@vaelora/protocol';
+import { apparizioniDi } from '@vaelora/shared';
 
 (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class { observe() {} disconnect() {} };
 const tutto: unknown = new Proxy(() => tutto, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : tutto), set: () => true }); (globalThis as { document?: unknown }).document ??= { createElement: () => ({ width: 1, height: 1, getContext: () => tutto }) };
@@ -24,4 +25,12 @@ it('un incarico che chiede cinque persone, da soli, va dopo la caccia: il telefo
   a.stato!.missioni = [pietra, caccia] as never; a.stato!.storia = 12;
   const ids = () => daSeguire(a).map((k) => k.id); expect(ids()).toEqual(['caccia_15', 'borgo_pietra']);
   a.gruppo = { membri: [1, 2, 3, 4, 5].map((id) => ({ id })) } as never; expect(ids()).toEqual(['borgo_pietra', 'caccia_15']);
+});
+it('la caccia porta al branco che ha ancora mostri: battuto il più vicino si passa al prossimo, e se è l\'unico si dice di aspettare', async () => {
+  const { dovePortare } = await import('./finestre/missioni.ts'), { carta } = await import('./carta.ts'), M = carta('valle_lumeria').mappa!, { a, appare } = daCapo(10), arch = { arch: a }, tutti = [...M.branchi, ...apparizioniDi(M)], quanti = (m: string) => tutti.filter((b) => b.mostro === m).length;
+  const solo = tutti.find((b) => quanti(b.mostro) === 1)!, tanti = tutti.find((b) => quanti(b.mostro) > 1)!;
+  for (const b of [solo, tanti]) { appare(1, 'giocatore', b.x + 300, b.z); expect(dovePortare(arch as never, b.mostro)).toBeTruthy(); }
+  appare(1, 'giocatore', solo.x, solo.z); expect(dovePortare(arch as never, solo.mostro)).toBeNull();
+  a.evento({ t: 'appare', e: { id: 9, tipo: 'mostro', nome: 'x', modello: solo.mostro, livello: 1, x: solo.x + 5, z: solo.z, dir: 0, vita: 1, vitaMax: 1 } } as unknown as Evento); expect(dovePortare(arch as never, solo.mostro)).toMatchObject({ x: solo.x, z: solo.z });
+  appare(1, 'giocatore', tanti.x, tanti.z); const altro = dovePortare(arch as never, tanti.mostro)!; expect(altro).toBeTruthy(); expect([altro.x, altro.z]).not.toEqual([tanti.x, tanti.z]); expect(dovePortare(arch as never, 'non_esiste')).toBeUndefined();
 });
