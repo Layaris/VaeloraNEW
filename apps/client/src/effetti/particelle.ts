@@ -52,13 +52,14 @@ void main(){ vec2 UV=clamp(vUv,0.,1.); /* sui bordi del quadrato il valore può 
 export const SCINTILLA = 0, POLVERE = 1, FOGLIA = 2, BRACE = 3, /** riga di luce lungo la velocità */ FILO = 4, /** taglio curvo e sottile, girato verso chi guarda */ CURVA = 5, /** lama da lancio */ LAMA = 6, /** lingua di fuoco: grandezza = mezza larghezza, alta quasi quattro volte tanto */ FIAMMA = 7, /** cerchio pieno col bordo acceso, girato verso chi guarda */ DISCO = 8, /** anello inclinato: giro = inclinazione; con 4π in più si allarga come uno scoppio */ ANELLO = 9, /** scheggia di cristallo lungo la velocità; giro = lunghezza in metri */ CRISTALLO = 10, /** ventaglio di madreperla che si apre dal piede; giro 8 = solo l'orlo */ CONCHIGLIA = 11, /** saetta spezzata, stesa come un FILO: giro = lunghezza (negativa = ferma) */ FULMINE = 12, /** un'ala: giro 1 o -1 di fuoco, 2 o -2 di seta sulla schiena (freno = verso) */ ALA = 13, /** tavoletta che gira attorno al punto: freno = raggio, giro = angolo, peso = ondeggia */ PIASTRA = 14;
 export interface Spruzzo { x: number; y: number; z: number; vx: number; vy: number; vz: number; durata: number; colore: THREE.Color; tipo: number; grandezza: number; peso?: number; freno?: number; ritardo?: number; /** FILO: metri di coda (negativi = ferma); CURVA: inclinazione sullo schermo. Se manca è a caso */ giro?: number }
 
+/** sotto questo numero di particelle siamo in qualità bassa */ const LEGGERE = 150;
 class Riserva {
   readonly mesh: THREE.Mesh; private i = 0; private pos; private vel; private col; private dati; private sporco = false; readonly tempo = { value: 0 };
   constructor(readonly n: number, luce: boolean, ancore: { value: THREE.Vector4[] }, aria: { value: THREE.Color }, asciutto: { value: number }) {
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     const a = (nome: string) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(nome, b); return b; };
     this.pos = a('aPos'); this.vel = a('aVel'); this.col = a('aCol'); this.dati = a('aDati'); for (let k = 0; k < n; k++) { this.pos.setW(k, -1e3); this.vel.setW(k, 0.01); }
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tempo: this.tempo, ancore, aria, asciutto, fluido: FLUIDO }, side: THREE.DoubleSide, forceSinglePass: true, ...(luce ? FUSIONE : { transparent: true, depthWrite: false }) }));
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, /* sui telefoni deboli il fuoco fa a meno delle venature fini */ defines: n < LEGGERE ? { LEGGERO: 1 } : {}, uniforms: { tempo: this.tempo, ancore, aria, asciutto, fluido: FLUIDO }, side: THREE.DoubleSide, forceSinglePass: true, ...(luce ? FUSIONE : { transparent: true, depthWrite: false }) }));
     this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = luce ? 12 : 9;
   }
   nasce(s: Spruzzo) {
