@@ -54,7 +54,7 @@ export class CameraGioco {
     this.a.y = Math.max(this.a.y, this.suolo(this.a.x, this.a.z) + 0.35);
     this.camera.position.copy(this.a);
     if (this.scossaForza > 0.001 || this.scossa.x > 0.001) {
-      this.scossaT += dt * 38; const f = this.scossa.passo(this.scossaForza, dt) * 0.09; this.scossaForza *= Math.exp(-9 * dt);
+      this.scossaT += Math.min(dt, 1 / 50) * 38; /* con pochi fotogrammi oscilla più piano: sotto tre immagini per onda sarebbe solo un tremolio a caso */ const f = this.scossa.passo(this.scossaForza, dt) * 0.09; this.scossaForza *= Math.exp(-9 * dt);
       this.camera.position.x += Math.sin(this.scossaT * 1.3) * f; this.camera.position.y += Math.sin(this.scossaT * 1.9 + 1) * f;
     }
     this.camera.lookAt(this.da);
