@@ -5,9 +5,8 @@
 import * as THREE from 'three';
 import type { Autore } from './abilita.ts';
 import { Arte, caso, DEL_GRADO } from './arte.ts';
-import { ALA, BRACE, CRISTALLO, CURVA, FIAMMA, FOGLIA, PIASTRA } from './particelle.ts';
+import { ALA, BRACE, CRISTALLO, CURVA, FIAMMA, FILO, FOGLIA, PIASTRA } from './particelle.ts';
 import { PENNACCHIO } from './magia.ts';
-import { COLONNA } from './sagome.ts';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 export const TINTE_SCIAMANA = {
@@ -152,7 +151,9 @@ export class ArteSciamana extends Arte {
     const t = this.ora;
     if (id === 'scudo_giada') { if (this.tocca(id, acceso, 1.55)) for (let i = 0; i < 8; i++) { const pic = i > 4, an = (pic ? (i - 5) / 3 + 0.1 : i / 5) * 6.283 + t * 1.5; this.lega({ x: 0, y: pic ? 1.32 : 1.05, z: 0, vx: 0, vy: 0, vz: 0, durata: 1.9, colore: pic ? DEL_GRADO : T.giada, tipo: PIASTRA, grandezza: pic ? 0.13 : i % 2 ? 0.4 : 0.31, freno: pic ? 0.82 : 1.05, peso: 0.14, giro: an }); } }
     else if (id === 'ardore_fenice') { if (this.tocca(id, acceso, 0.2)) for (let i = 0; i < 3; i++) { const b = i * 2.09 + t * 2.7 + caso(-0.35, 0.35), dx = Math.sin(b) * 0.78, dz = Math.cos(b) * 0.78; this.lega({ x: dx, y: -0.06, z: dz, vx: 0, vy: 0.05, vz: 0, durata: caso(0.6, 0.9), colore: i === 1 && Math.random() < 0.35 ? DEL_GRADO : i ? T.arancio : T.rosso, tipo: PENNACCHIO, grandezza: this.davanti(dx, dz) ? 0.55 : caso(1, 1.5), peso: 0.3, freno: 0.35, giro: caso(1.2, 1.7) }); } }
-    else if (id === 'fonte_vita') { if (this.tocca(id, acceso, 0.22)) { const b = caso(0, 6.28); this.lega({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, durata: 1, colore: T.acqua, tipo: COLONNA, grandezza: 0.85, giro: 1.9, peso: Math.random() }); for (let i = 0; i < 3; i++) this.lega({ x: Math.sin(b + i * 2.1) * 0.7, y: 0.1, z: Math.cos(b + i * 2.1) * 0.7, vx: 0, vy: caso(0.9, 1.6), vz: 0, durata: 0.9, colore: i ? T.acqua : T.oroChiaro, tipo: BRACE, grandezza: caso(0.07, 0.12) }); } }
+    else if (id === 'fonte_vita') { /* niente colonna sopra il corpo: due fili d'acqua che le girano attorno salendo, sottili, e gocce che risalgono */
+      if (this.tocca(id, acceso, 0.055)) for (const l of [0, 3.1416]) { const f = (t * 0.62 + l * 0.12) % 1, b = t * 4.6 + l, s = Math.sin(b), c = Math.cos(b), r = 0.74 - f * 0.18; for (let i = 0; i < 2; i++) this.lega({ x: s * r, y: 0.12 + f * 1.25, z: c * r, vx: c * 3.2, vy: 0.85, vz: -s * 3.2, durata: i ? 0.85 : 0.4, colore: i ? T.onda : T.acqua, tipo: FILO, grandezza: i ? 0.06 : 0.032, giro: i ? -0.62 : -0.5 });
+        if (Math.random() < 0.4) this.lega({ x: s * 0.6, y: 0.1, z: c * 0.6, vx: 0, vy: caso(0.9, 1.6), vz: 0, durata: 0.9, colore: l ? T.acqua : T.oroChiaro, tipo: BRACE, grandezza: caso(0.06, 0.1) }); } }
     else if (this.tocca(id, acceso, 1.3)) for (const lato of [2, -2]) for (const [c, k] of [[T.seta, 0.95], [DEL_GRADO, 0.5]] as const) this.lega({ x: 0, y: 1.42, z: 0, vx: 0, vy: 1, vz: 0, durata: 1.7, colore: c, tipo: ALA, grandezza: k, giro: lato, freno: Math.PI });
   }
 
