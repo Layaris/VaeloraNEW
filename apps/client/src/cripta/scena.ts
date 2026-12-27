@@ -64,15 +64,16 @@ type Valore = { copy(v: unknown): unknown; clone(): unknown };
 const siCopia = (v: unknown): v is Valore => v instanceof THREE.Color || v instanceof THREE.Vector3 || v instanceof THREE.Vector4;
 /** la luce di un posto: valori scritti nei materiali del mondo, foschia, riflessi. Valle e Cripta usano gli stessi materiali, quindi passando dall'una all'altra si scambiano */
 function fotografa(scena: THREE.Scene) {
-  const v = Object.entries(uniformi).filter(([k]) => !['uTempo', 'uGiocatore', 'uCam'].includes(k)).map(([k, u]) => [k, siCopia(u.value) ? (u.value as Valore).clone() : u.value] as const), { background, fog, environment, environmentIntensity } = scena;
+  const v = Object.entries(uniformi).filter(([k]) => !['uTempo', 'uGiocatore', 'uCam', /* le stesse trame per tutti e due i posti: quelle grandi possono arrivare mentre si è di sotto */ 'uCol', 'uRil'].includes(k)).map(([k, u]) => [k, siCopia(u.value) ? (u.value as Valore).clone() : u.value] as const), { background, fog, environment, environmentIntensity } = scena;
   return () => { for (const [k, q] of v) { const u = uniformi[k as keyof typeof uniformi] as { value: unknown }; if (siCopia(u.value)) u.value.copy(q); else u.value = q; } Object.assign(scena, { background, fog, environment, environmentIntensity }); };
 }
 
 export async function creaScenaCripta(scena: THREE.Scene, opz: { qualita: Qualita; ombre: number; raggioOmbre: number; renderer: THREE.WebGLRenderer; suona?(id: string, dove: { x: number; y: number; z: number }): void }): Promise<ScenaCripta> {
   const q = opz.qualita, prima = fotografa(scena), { uCol, uRil } = uniformi, trame = [uCol.value, uRil.value];
   const base = await creaCripta(scena, { qualita: q, renderer: opz.renderer, chiuse: L.chiuse(0) }), radice = scena.getObjectByName('cripta')!;
-  // le trame del mondo ci sono già: quelle appena rilette non servono due volte
-  for (const [k, u] of [uCol, uRil].entries()) if (trame[k] && u.value !== trame[k]) { u.value?.dispose(); u.value = trame[k]!; }
+  // le trame del mondo ci sono già: quelle appena rilette non servono due volte. Se intanto sono arrivate quelle grandi si tengono loro
+  const largo = (t: unknown) => (t as { image?: { width?: number } } | null)?.image?.width ?? 0;
+  for (const [k, u] of [uCol, uRil].entries()) if (trame[k] && u.value !== trame[k] && !(largo(u.value) > largo(trame[k]))) { u.value?.dispose(); u.value = trame[k]!; }
   uniformi.uVelo.value = 0; uniformi.uDensita.value = 0.0066; const sotto = fotografa(scena); prima(); let valle = prima;
   { const s = base.sole.shadow, R = opz.raggioOmbre; s.mapSize.set(opz.ombre, opz.ombre); Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 220 }); s.camera.updateProjectionMatrix(); s.bias = -0.00012; s.normalBias = 0.02; }
   base.sigilli.avvisa = (x, y, z) => opz.suona?.('sigillo_apre', { x, y, z });

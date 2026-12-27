@@ -24,6 +24,8 @@ export class Corpi {
   /** una persona nuova con quel corpo, o null se non è arrivato nessun modello */
   pronto(classe?: string, corpo?: string, f?: Fattezze): unknown { this.sveglia(this.id(classe, corpo)); const m = this.modelli.get(this.id(classe, corpo)) ?? this.modelli.get('guerriero') ?? [...this.modelli.values()][0]; return m && this.modulo ? new this.modulo.Personaggio((f && this.modulo.conFattezze ? this.modulo.conFattezze(m as never, f) : m) as never) : null; }
   private sveglia(id: string) { const q = this.pigri.get(id); if (!q) return; this.pigri.delete(id); for (const f of q) dopo(f); }
+  /** una cosa da fare la prima volta che si incontra quel corpo, senza rimandare il corpo stesso */
+  incontrando(classe: string, corpo: string, fai: () => Promise<unknown>) { const id = this.id(classe, corpo); this.pigri.set(id, (this.pigri.get(id) ?? new Set()).add(fai)); }
   /** Questo corpo per ora si vede solo al fuoco: la sua forma fine (e quello che dice `altro`) non parte entrando in gioco, ma la prima volta che qualcuno lo porta nel mondo. */
   rimanda(classe: string, corpo: string, altro?: () => Promise<unknown>) { const id = this.id(classe, corpo), q = this.pigri.get(id) ?? new Set(), s = (this.modelli.get(id) as { subito?(): Promise<void> } | undefined)?.subito; if (s && rinvia(s)) q.add(s); if (altro) q.add(altro); if (q.size) this.pigri.set(id, q); }
 }
