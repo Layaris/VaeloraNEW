@@ -436,3 +436,7 @@ Formato da usare:
 - **27/12/2026, movimenti**: disegnati da noi osso per osso restano rigidi. **La base è un movimento vero o di un animatore, con licenza libera**, portato sulle nostre ossa (`vero.py`); noi curiamo piedi, polsi, tempi e lama.
 - **27/12/2026, i limiti delle prove di movimento** (`passi.test.ts`, `ginocchia.test.ts`, `spadone.test.ts`) sono le lamentele di Daniele scritte in numeri. **Se una prova fallisce si corregge il movimento, mai il limite.**
 - **27/12/2026, suoni dei colpi**: una nota calcolata dentro il taglio si sente finta. **Solo registrazioni di spade vere che tagliano**, a strati.
+- **27/12/2026, fuoco rosa pesca**: il fumo illuminato sommato sopra il fuoco lo sbianca e lo fa sembrare creta. **Dove brucia il fumo non aggiunge grigio; prima muore il fuoco, poi resta il fumo.** Lo scoppio nasce pieno, non trasparente.
+- **27/12/2026, lama che brucia**: lingue disegnate attorno al ferro sembrano adesivi. La lama ha **fiammelle vere che la seguono e restano indietro**, piccole.
+- **27/12/2026, guardare di fianco un effetto**: il fuoco si mette "dietro" rispetto alla camera del gioco. `tools/studio.mjs` ora avvisa gli effetti di quale lato si guarda; senza, l'eroe pare una sagoma arancio che nel gioco non c'è.
+- **27/12/2026, corpo che scivola a fine colpo**: se un movimento avanza e poi si torna a una posa ferma presa da un altro movimento, il corpo rientra di colpo (1,2 m in due decimi). **La fine del colpo si prende dallo stesso movimento**, e il bacino resta entro 30-40 cm dal posto del personaggio.
