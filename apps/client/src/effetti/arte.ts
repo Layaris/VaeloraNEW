@@ -9,6 +9,7 @@ import { AUREOLA, COLONNA, COMETA, LEGATO, PETALO, SCOPPIO } from './sagome.ts';
 import { REGNO, VESTI } from './grado.ts';
 
 /** segnaposto: chi lo usa prende il colore del grado (bronzo, argento, oro, regno) */ export const DEL_GRADO = new THREE.Color(0.85, 1, 1.1);
+/** i colori che sono terra e non fuoco: il loro sbuffo è polvere vera */ export const POLVERI = new Set<THREE.Color>(); export const polvere = (r: number, g: number, b: number) => { const c = new THREE.Color(r, g, b); POLVERI.add(c); return c; };
 export const caso = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** quello che il motore degli effetti presta: le sue forme, le sue particelle, la sua coda col grado giusto */
@@ -83,7 +84,7 @@ export class Arte {
   }
   // ---------------------------------------------------------------- i pezzi (magia.ts): fuoco e fumo simulati, aghi, palle, gusci, tende
   /** scoppio di fuoco e fumo. dove: 0 davanti, 1 steso a terra, 2 dietro il corpo */
-  protected boato(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, fumo = 0.5, dove = 0, ritardo = 0, v: readonly [number, number, number] = [0, 0.3, 0]) { this.k.particelle.nasce({ x, y, z, vx: v[0], vy: dove === 1 ? 0 : v[1], vz: v[2], durata, colore: this.tinge(c), tipo: BOATO, grandezza: grande, peso: fumo, freno: dove + (dove === 1 ? 0 : Math.max(0, Math.min(0.99, (y - this.k.altezza(x, z)) / 10))), giro: caso(0, 6.28), ritardo }); }
+  protected boato(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, fumo = 0.5, dove = 0, ritardo = 0, v: readonly [number, number, number] = [0, 0.3, 0]) { this.k.particelle.nasce({ x, y, z, vx: v[0], vy: dove === 1 ? 0 : v[1], vz: v[2], durata, colore: this.tinge(c), tipo: BOATO, grandezza: grande, peso: POLVERI.has(c) ? 2 : fumo, freno: dove + (dove === 1 ? 0 : Math.max(0, Math.min(0.99, (y - this.k.altezza(x, z)) / 10))), giro: caso(0, 6.28), ritardo }); }
   /** fuoco che sale dal punto. parte: da che punto della vita comincia (0 = nasce, 1 = già alto) */
   protected vampa(x: number, y: number, z: number, alta: number, durata: number, c: THREE.Color, fumo = 0.3, parte = 0.4, ritardo = 0, vy = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy, vz: 0, durata, colore: this.tinge(c), tipo: PENNACCHIO, grandezza: alta, peso: fumo, freno: parte, giro: caso(1.3, 2) * (Math.random() < 0.5 ? -1 : 1), ritardo }); }
   protected ago(x: number, y: number, z: number, dx: number, dy: number, dz: number, lungo: number, grosso: number, durata: number, c: THREE.Color, nero = 0, ritardo = 0, entra = 0) { this.k.particelle.nasce({ x, y, z, vx: dx, vy: dy, vz: dz, durata, colore: this.tinge(c), tipo: AGO, grandezza: grosso, giro: lungo, peso: entra, freno: nero, ritardo }); }

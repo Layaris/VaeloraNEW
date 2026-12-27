@@ -5,9 +5,10 @@ import * as THREE from 'three';
 import { delNinja as delSoloNinja } from '../effetti/ninja.ts';
 import { dellEclissario } from '../effetti/eclissario.ts';
 import { dellaSciamana } from '../effetti/sciamana.ts';
-import type { Evento, IdEntita, SchedaEntita } from '@vaelora/protocol';
+import type { Evento, FormaPericolo, IdEntita, SchedaEntita } from '@vaelora/protocol';
 import { COLORI, coloreColpo, type Autore, type Effetti, type Mira } from '../effetti/abilita.ts';
 import { PietraMistica } from '../effetti/pietra.ts';
+import { LEGGI } from '../effetti/pietra-forme.ts';
 import { Segnali } from '../effetti/segnali.ts';
 import { Creatura, type Corpo } from './creatura.ts';
 import { Cose } from './cose.ts';
@@ -27,6 +28,8 @@ const nasceMostro = (specie: string, base: string, vicino?: number) => {
   const ripiego = () => Creatura.crea(specie, QUATTRO_ZAMPE.test(base + specie) ? 'lupo' : 'scheletro', vicino);
   return senzaModello.has(base) ? ripiego() : Creatura.crea(specie, base, vicino).catch(() => { if (!senzaModello.has(base)) console.warn('manca il modello di', base); senzaModello.add(base); return ripiego(); });
 };
+/** chi colpisce col fuoco e chi viene dai tumuli: il loro colpo a terra ha quel colore, tutti gli altri alzano polvere */
+const ROVENTI = /cremisi|ramiro|brace|cinere|magma/, ROVENTE = [1.75, 0.42, 0.05] as const, ANTICHI = /ossut|tumuli|campana|spaccaossa|sepolto/, ANTICO = [0.35, 1.2, 0.85] as const;
 const RITARDO = 0.1;
 /** Dopo un buco tra due righe: chi era fermo è ripartito da poco, chi è lontano nella folla si era mosso per tutto il tempo (il server lo racconta 5 o 2 volte al secondo). Lo dice la strada fatta: nessuno corre più di CORSA_M metri al secondo. */
 const CORSA_M = 7;
@@ -66,7 +69,8 @@ export class Regista {
       case 'gesto': /* in due si balla in due: anche l'altro fa la sua parte */ if (e.con !== undefined && e.con !== this.io) { const q = e.chi === this.io ? this.aiuti.io?.() : this.attori.get(e.chi); if (q) this.attori.get(e.con)?.corpo?.gesto?.(e.id, { x: q.x, z: q.z }); } if (e.chi !== this.io) { const q = e.con === undefined ? undefined : e.con === this.io ? this.aiuti.io?.() : this.attori.get(e.con); this.attori.get(e.chi)?.corpo?.gesto?.(e.id, q && { x: q.x, z: q.z }); } break;
       case 'annuncio': if (e.chiave === 'anello_spezzato') { const io = this.aiuti.io?.(); if (io) this.effetti.anelloSpezzato(io.x, this.altezza(io.x, io.z), io.z); } else if (e.chiave === 'anello_spezzato_altro') for (const a of this.attori.values()) if (a.scheda.tipo === 'giocatore' && a.scheda.nome === e.valori?.chi) this.effetti.anelloSpezzato(a.x, a.y, a.z); break;
       case 'effetto': if (e.id === 'lettura') { const a = this.attori.get(e.su), io = e.su === this.io ? this.aiuti.io?.() : undefined, q = a ?? io; if (q) this.effetti.lettura(q.x, this.altezza(q.x, q.z), q.z, !!e.riuscito, e.grado === 'S' ? 4 : e.grado === 'A' ? 3 : 2); } else if (e.id === 'velo') { const a = this.attori.get(e.su); if (a?.scheda.tipo === 'mostro') { a.velato = e.attivo; a.corpo?.nascondi?.(e.attivo); } } else if (e.su !== this.io && this.attori.get(e.su)?.scheda.tipo === 'giocatore') { const a = this.attori.get(e.su)!; if (a.azione !== 'morto') a.corpo?.canta?.(e.id, e.attivo, e.id === 'rialza' ? this.aTerra(a) : undefined); this.effetti.aura(e.su, e.id, e.attivo, this.autore(a), e.grado ? ' CBAS'.indexOf(e.grado) : 1); } if (e.id === 'coraggio') { const a = this.attori.get(e.su); if (a?.scheda.tipo === 'mostro') { if (e.attivo && a.corpo?.sa?.('furia')) a.corpo.mossa('furia', 1.6); if (CAPI.has(a.scheda.modello)) { if (e.attivo && a.furia === undefined && this.t - this.acceso > 1) this.effetti.furiaCapo(a.x, a.y, a.z, a.corpo?.altezza ?? 2, true); a.furia = e.attivo ? this.t + 0.5 : undefined; } } } if (e.attivo && e.id === 'caduta') { const a = this.attori.get(e.su); if (a) this.effetti.caduta(a.x + Math.sin(a.urto.dir) * a.urto.forza, a.z + Math.cos(a.urto.dir) * a.urto.forza); } break;
-      case 'pericolo': this.segnali.pericolo(e.id, e.forma, e.x, e.z, e.dir, e.durata); break;
+      case 'pericolo': { this.segnali.pericolo(e.id, e.forma, e.x, e.z, e.dir, e.durata); const a = this.attori.get(e.chi), l = a?.scheda.tipo === 'pietra' ? LEGGI[a.scheda.modello] : undefined, m = a?.scheda.modello ?? '', [che, t] = l ? [l.che, l.tinta] as const : ROVENTI.test(m) ? ['eruzione', ROVENTE] as const : ANTICHI.test(m) ? ['anime', ANTICO] as const : ['terra', null] as const;
+        const io = this.aiuti.io?.(); if (!io || Math.hypot(e.x - io.x, e.z - io.z) < 45) this.effetti.arriva?.(e.durata, e.forma, e.x, e.z, e.dir, che, t ? new THREE.Color(...t) : null, () => !a || (this.attori.get(e.chi) === a && !/morto|a_terra|stordito/.test(a.azione))); break; }
       case 'colpo': {
         const a = this.attori.get(e.a), da = this.attori.get(e.da); if (e.tipo === 'mancato' || e.tipo === 'cura') break;
         if (a) { a.scheda.vita = e.vita; const visto = a.visto; if (visto && e.da === this.io && e.tipo !== 'dot' && visto.mossa === base(e.mossa) && visto.quanti > 0 && this.t - visto.t < 0.4) visto.quanti--; else { if (e.da === this.io && e.tipo !== 'dot') { const m = base(e.mossa), v = a.visto; if (v && v.mossa === m && v.quanti < 0 && this.t - v.t < 0.4) { v.quanti--; v.t = this.t; } else a.visto = { mossa: m, t: this.t, quanti: -1 }; } this.botta(a, e); } }
@@ -151,6 +155,7 @@ export class Regista {
   /** il compagno a terra più vicino: chi lo rialza si inginocchia accanto a lui */
   aTerra(da: { x: number; z: number }): { x: number; z: number } | undefined { let q: { x: number; z: number } | undefined, l = 4; const io = this.aiuti.io?.(), tutti = [...this.attori.values()].filter((a) => a.scheda.tipo === 'giocatore' && a.azione === 'morto').map((a) => ({ a, x: a.x, z: a.z, ...punto(a.corpo?.steso?.()) })) as { a?: unknown; x: number; z: number }[]; if (io && this.aiuti.giu?.()) tutti.push({ x: io.x, z: io.z, ...punto(this.aiuti.steso?.()) }); for (const a of tutti) { const d = Math.hypot(a.x - da.x, a.z - da.z); if (a.a !== da && d < l) { l = d; q = { x: a.x, z: a.z }; } } return q; }
   private autore(a: Attore): Autore { let q = this.autori.get(a); if (!q) { const pos = new THREE.Vector3(), petto = new THREE.Vector3(); q = { classe: a.scheda.tipo === 'giocatore' ? a.scheda.modello : undefined, get arma() { return a.scheda.aspetto?.arma; }, get pos() { return pos.set(a.x, a.y, a.z); }, get dir() { return a.dir; }, get giu() { return a.azione === 'morto'; }, steso: () => a.corpo?.steso?.() ?? null, petto: () => petto.set(a.x, a.y + 1.22, a.z), mira: (r, arco) => this.colpiti(a, r, arco)[0] ?? null, tutti: (r, arco) => this.colpiti(a, r, arco), corpo: (si) => { a.sparito = !si; } }; this.autori.set(a, q); } return q; }
+  /** per guardarlo da solo (main.ts, ?colpo=) */ pericoloDiProva(id: number, f: FormaPericolo, x: number, z: number, dir: number, sec: number, che: string, c: THREE.Color | null) { this.segnali.pericolo(id, f, x, z, dir, sec); this.effetti.arriva(sec, f, x, z, dir, che, c, () => true); }
   svuota() {
     for (const [id, a] of this.attori) { if (a.corpo) { this.scena.remove(a.corpo.radice); a.corpo.libera(); } if (a.scheda.tipo === 'bottino') this.segnali.via(id); this.effetti.via(id); }
     this.attori.clear(); for (const p of this.inAttesa.values()) p.libera(); this.inAttesa.clear(); this.cose.svuota(); this.segnali.duello(null); this.scarto = null; this.bersaglio = null;

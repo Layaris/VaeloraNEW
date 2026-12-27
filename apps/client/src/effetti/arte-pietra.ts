@@ -1,10 +1,11 @@
 // La Pietra Mistica con lo stesso fuoco e fumo delle magie (docs/39): la scia della caduta, l'impatto, le ondate, la rottura. Le macerie, il cratere e le schegge restano in pietra.ts.
 // Niente cerchi disegnati a terra: l'onda è polvere vera che corre via. A terra solo polvere e colore della legge; il fuoco rosso sta in alto, sul punto dell'impatto.
 import * as THREE from 'three';
-import { Arte, caso } from './arte.ts';
+import type { FormaPericolo } from '@vaelora/protocol';
+import { Arte, caso, polvere } from './arte.ts';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
-const TERRA = C(0.30, 0.215, 0.135), FUMO = C(0.045, 0.035, 0.030), CHIARO = C(1.1, 1.0, 0.85);
+const TERRA = polvere(0.34, 0.255, 0.165), TERRA2 = polvere(0.25, 0.185, 0.12), FUMO = C(0.045, 0.035, 0.030), CHIARO = C(1.1, 1.0, 0.85);
 /** la tinta di una legge è pensata per brillare: per il fuoco serve più satura e mai sopra 1 */
 const fuoco = (c: THREE.Color) => { const m = Math.max(c.r, c.g, c.b, 0.001); const caldo = c.r >= c.b * 2 && c.r > c.g, e = caldo ? 1.55 : 1.45, l = caldo ? 1 : 0.8; return C((c.r / m) ** e * l, (c.g / m) ** e * l, (c.b / m) ** e * l); };
 interface P { x: number; y: number; z: number }
@@ -28,6 +29,20 @@ export class ArtePietra extends Arte {
     this.raggiera(p.x, p.y + 1.4, p.z, 22, 9 * r, 0.22 * r, 0.6, [f, t, CHIARO], 0, 0.08, 0, -0.05); this.braci(p.x, p.y + 1.6, p.z, 40, 14, f, 0.9); this.tenda(p.x, p.y, p.z, 1.5 * r, 11 + 6 * k, 0.55, t, 0.03);
   }
   ondata(p: P, tinta: THREE.Color, k: number) { const t = fuoco(tinta); this.palla(p.x, p.y + 2.2, p.z, 3 + k, 0.3, t, 0, 0, [0, 0, 0], 1); this.boato(p.x, p.y + 2.6, p.z, 3.8 + k, 1, t, 0.55, 2, 0.02, [0, 1.6, 0]); for (let i = 0; i < 5; i++) { const b = i * 1.257 + caso(-0.3, 0.3); this.vampa(p.x + Math.sin(b) * 1.7, p.y - 0.1, p.z + Math.cos(b) * 1.7, caso(2.6, 4) * (1 + 0.3 * k), caso(0.7, 1), t, 0.6, 0.2, i * 0.03); } this.corre(p, 15, 1.5, 13 + 5 * k, 1.35, [t, TERRA], 0.85); this.raggiera(p.x, p.y + 2.2, p.z, 14, 5.5, 0.14, 0.5, [t, CHIARO], 0, 0.06, 0, -0.1); }
+  /** IL COLPO CHE ARRIVA dove prima c'era il segnale di pericolo: riempie proprio quella forma, così si vede che cosa si è schivato. che: 'terra' (polvere e basta) o il modo di una legge */
+  colpo(f: FormaPericolo, x: number, z: number, dir: number, che: string, tinta: THREE.Color | null) {
+    const c = tinta ? fuoco(tinta) : TERRA, y = this.k.altezza(x, z), p = { x, y, z }, brucia = che === 'eruzione', due = tinta ? [c, c, TERRA] : [TERRA, TERRA2], fumo = brucia ? 0.65 : 0.95;
+    const sbuffo = (px: number, pz: number, g: number, rit: number, vx = 0, vz = 0, i = 0) => { const h = this.k.altezza(px, pz); this.boato(px, h + g * 0.45, pz, g * caso(0.8, 1.2), caso(0.7, 1.15), due[i % due.length]!, fumo, 0, rit, [vx, 1.1, vz]); if (brucia && i % 2 === 0) this.vampa(px, h - 0.05, pz, g * caso(1.6, 2.3), caso(0.7, 1), c, 0.6, 0.2, rit); };
+    if (f.tipo === 'linea') { const s = Math.sin(dir), k = Math.cos(dir), n = Math.max(3, Math.round(f.lunghezza / 0.62)); for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n) * f.lunghezza, l = caso(-0.3, 0.3) * f.larghezza; sbuffo(x + s * d + k * l, z + k * d - s * l, 0.42 + f.larghezza * 0.16, i * 0.02, s * 2.5, k * 2.5, i); } for (let i = 0; i < 4; i++) this.ago(x + s * i * f.lunghezza * 0.2, y + 0.5, z + k * i * f.lunghezza * 0.2, s, 0.05, k, f.lunghezza * 0.32, 0.09, 0.32, tinta ? c : CHIARO, 0, i * 0.03); return; }
+    if (f.tipo === 'cono') { const n = this.quanti(16); for (let i = 0; i < n; i++) { const b = dir + (((i + 0.5) / n) * 2 - 1) * f.angolo * 0.5, s = Math.sin(b), k = Math.cos(b), v = f.raggio * caso(1.8, 2.8); this.boato(x + s * 0.8, y + 0.7, z + k * 0.8, caso(0.8, 1.3) * f.raggio * 0.16, caso(0.7, 1.1), due[i % due.length]!, fumo, 0, caso(0, 0.12), [s * v, 0.4, k * v]); if (i % 2) this.ago(x + s, y + 0.8, z + k, s, caso(-0.05, 0.12), k, f.raggio * 0.55, 0.1, 0.45, i % 4 === 1 ? CHIARO : c, 0, caso(0, 0.1)); } return; }
+    if (f.tipo === 'anello') { const m = (f.interno + f.raggio) / 2, l = f.raggio - f.interno, n = this.quanti(Math.min(38, Math.round(m * 6))); for (let i = 0; i < n; i++) { const b = ((i + caso(-0.3, 0.3)) / n) * 6.283, s = Math.sin(b), k = Math.cos(b), q = this.verso(s, k) ? 0.6 : 1; sbuffo(x + s * m, z + k * m, Math.min(1.5, 0.35 + l * 0.32) * q, caso(0, 0.08), s * 1.5, k * 1.5, i); } return; }
+    const R = f.raggio, g = Math.min(1.7, 0.4 + R * 0.22); // cerchio
+    this.palla(x, y + 0.35, z, Math.min(3, R * 0.75), 0.24, tinta ? c : CHIARO, che === 'notte' ? 1 : 0, 0, [0, 0, 0], 1); this.corre(p, 10 + Math.round(R * 2.5), R * 0.35, R * 2, g * 1.15, due, fumo); this.boato(x, y + g * 0.7, z, g * 1.35, 1, due[0]!, fumo, 2, 0.02, [0, 1.6, 0]); this.raggiera(x, y + 0.25, z, 9, R * 0.95, 0.1, 0.4, tinta ? [c, CHIARO] : [CHIARO, TERRA], che === 'notte' ? 1 : 0, 0.04, 0, 0.02); this.k.lampo(x, y + 1, z, tinta ? c : CHIARO, 2.4, 0.25);
+    if (brucia) for (let i = 0; i < 5; i++) { const b = i * 1.257 + caso(-0.3, 0.3), d = R * 0.5; this.vampa(x + Math.sin(b) * d, y - 0.05, z + Math.cos(b) * d, R * caso(0.7, 1.05), caso(0.8, 1.2), c, 0.6, 0.15, i * 0.03); }
+    else if (che === 'fulmine') { this.tenda(x, y, z, 0.5, 13, 0.3, c); this.tenda(x, y, z, 0.28, 13, 0.22, CHIARO, 0.09); this.braci(x, y + 0.4, z, 14, 6, c); }
+    else if (che === 'veleno') for (let i = 0; i < 5; i++) { const b = i * 1.257; this.boato(x + Math.sin(b) * R * 0.4, y + 0.6, z + Math.cos(b) * R * 0.4, g * 1.1, caso(1.4, 2.1), c, 0.85, 2, 0.08, [0, 0.6, 0]); }
+    else if (che === 'anime') for (let i = 0; i < 4; i++) { const b = i * 1.571; this.boato(x + Math.sin(b) * R * 0.45, y + 0.4, z + Math.cos(b) * R * 0.45, 0.5, 1.1, c, 0.4, 2, i * 0.04, [Math.cos(b), 4, -Math.sin(b)]); }
+  }
   /** si rompe: esplode da dentro nel colore della legge, poi ogni legge finisce a modo suo */
   rompi(p: P, che: string, scia: THREE.Color, tinta: THREE.Color, tinta2: THREE.Color, k: number) {
     const f = fuoco(scia), t = fuoco(tinta), t2 = fuoco(tinta2), r = 1 + 0.4 * k, su = (x: number) => p.y + x; const nera = che === 'notte' ? 1 : 0;

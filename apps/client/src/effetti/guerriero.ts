@@ -2,10 +2,10 @@
 // Via della Lama: fuoco d'oro e fumo nero. Via dello Scudo: bronzo, polvere e terra. Il rosso sta solo addosso a chi s'infuria, mai a terra.
 import * as THREE from 'three';
 import type { Autore } from './abilita.ts';
-import { Arte, caso, type Punto } from './arte.ts';
+import { Arte, caso, polvere, type Punto } from './arte.ts';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
-export const TINTE_GUERRIERO = { oro: C(1.0, 0.30, 0.022), fuoco: C(1.0, 0.19, 0.012), brace: C(0.92, 0.10, 0.010), sangue: C(0.85, 0.03, 0.025), nero: C(0.030, 0.018, 0.013), terra: C(0.17, 0.105, 0.06), bronzo: C(0.80, 0.25, 0.04), chiaro: C(1.15, 0.86, 0.46), vita: C(0.09, 0.80, 0.10), foglia: C(0.35, 0.95, 0.10), bosco: C(0.012, 0.06, 0.016) };
+export const TINTE_GUERRIERO = { oro: C(1.0, 0.30, 0.022), fuoco: C(1.0, 0.19, 0.012), brace: C(0.92, 0.10, 0.010), sangue: C(0.85, 0.03, 0.025), nero: C(0.030, 0.018, 0.013), terra: polvere(0.27, 0.19, 0.12), bronzo: C(0.80, 0.25, 0.04), chiaro: C(1.15, 0.86, 0.46), vita: C(0.09, 0.80, 0.10), foglia: C(0.35, 0.95, 0.10), bosco: C(0.012, 0.06, 0.016) };
 const T = TINTE_GUERRIERO;
 
 export class ArteGuerriero extends Arte {

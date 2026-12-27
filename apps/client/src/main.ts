@@ -23,7 +23,7 @@ import { EnergiaCorpo } from './effetti/corpo.ts';
 import { Potenziamenti } from './effetti/potenziamento.ts';
 import { Ritratti } from './gioco/ritratto.ts';
 import { Corpi } from './gioco/corpi.ts';
-import { PietraMistica } from './effetti/pietra.ts';
+import { PietraMistica, TINTE } from './effetti/pietra.ts';
 import { Regista } from './gioco/regista.ts';
 import { AL_CHIUSO } from './gioco/fusa.ts';
 import { provini } from './gioco/provini.ts';
@@ -188,6 +188,10 @@ async function avvia() {
     const g = numero('dir', nascita.dir), d = numero('lontana', 11), q = new PietraMistica(scena, effetti, mappa.altezza, px + Math.sin(g) * d, pz + Math.cos(g) * d, parametri.get('pietra')!, (f) => vista.scuoti(f)); pietre.push(q); q.cade(0, numero('cadetra', 2.6)); /* &rompi=5: si rompe da sola dopo tanti secondi; &onda=4: un'ondata */ for (const [n, f] of [['onda', () => q.ondata(3)], ['rompi', () => q.rompi()]] as const) if (parametri.has(n)) attese.push({ t: numero(n, 5), f });
   }
 
+  if (parametri.has('colpo')) { // ?colpo=cerchio|linea|cono|anello&che=terra|eruzione|fulmine|veleno|gelo|anime&legge=brace: il colpo di un mostro o di una Pietra dopo il segnale di pericolo, ogni due secondi
+    const che = parametri.get('che') ?? 'terra', tipo = parametri.get('colpo'), g = numero('verso', vista.giro), forma = tipo === 'linea' ? { tipo, lunghezza: 7, larghezza: 1.8 } as const : tipo === 'cono' ? { tipo, raggio: 7, angolo: 1.3 } as const : tipo === 'anello' ? { tipo, interno: 3, raggio: 5 } as const : { tipo: 'cerchio', raggio: numero('raggio', 3) } as const, q = pietre[0] ? TINTE[parametri.get('pietra')!] : che === 'terra' ? null : TINTE[parametri.get('legge') ?? 'brace'];
+    for (let i = 0; i < 6; i++) attese.push({ t: 1 + i * 2, f: () => { const x = pos.x + Math.sin(g) * 4, z = pos.z + Math.cos(g) * 4; partita?.regista.pericoloDiProva(900 + i, forma, x, z, g, 1, che, q ? new THREE.Color(...q) : null); } });
+  }
   // ------------------------------------------------ un passo di gioco
   function passo(dt: number) {
     if (fermo > 0) { fermo -= dt; dt *= 0.06; } // fermo immagine: solo un respiro, mai la camera

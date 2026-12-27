@@ -10,6 +10,7 @@ import { tempoEnergia, type EnergiaCorpo } from './corpo.ts';
 import { REGNO } from './grado.ts';
 import { ArteNinja, TINTE_NINJA } from './ninja.ts';
 import { ArteCanti } from './canti.ts';
+import type { FormaPericolo } from '@vaelora/protocol';
 import { ArtePietra } from './arte-pietra.ts';
 import { ArteGuerriero } from './guerriero.ts';
 import { ArteEclissario, DEL_ECLISSARIO, DELLA_LUCE, TINTE_ECLISSARIO } from './eclissario.ts';
@@ -105,6 +106,8 @@ export class Effetti {
   /** un corpo che cade: tonfo di polvere quando tocca terra */
   /** il corpo colpito striscia all'indietro: terra sotto le zampe, a sbuffi lungo la strada */
   trascina(x: number, z: number, dir: number, forza: number) { for (let k = 0; k < 4; k++) this.tra(k * 0.035, () => { const d = (forza * k) / 4; this.polvere(x + Math.sin(dir) * d, z + Math.cos(dir) * d, 4, 1.3 + forza * 0.5, 0.9); }); this.detriti.lancia(x, z, 4, 2.4, 2.6, 0.05, dir, 0.7); }
+  /** il colpo di un mostro o di una Pietra arriva dove il segnale di pericolo lo aveva detto (docs/04.6) */
+  arriva(tra: number, f: FormaPericolo, x: number, z: number, dir: number, che: string, tinta: THREE.Color | null, vale: () => boolean) { this.tra(tra, () => { if (!vale()) return; this.pietra.colpo(f, x, z, dir, che, tinta); if (f.tipo === 'cerchio' && che === 'terra') this.detriti.lancia(x, z, 5 + Math.round(f.raggio * 2), 1.6 + f.raggio * 0.5, 3.6, 0.07, dir, Math.PI, f.raggio * 0.4); }); }
   caduta(x: number, z: number) { this.tra(0.42, () => { this.nuvola(x, z, 10, 2.6, 0.4); }); }
   /** il tallone frena dopo la corsa: terra spinta in avanti, bassa e larga; sull'erba fili e zolle */
   frenata(x: number, z: number, dir: number) {
