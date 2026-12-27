@@ -1,11 +1,8 @@
 // La facciata dentro alla costruzione del gioco: pagina principale nelle due lingue, guida, pagina che non c'è, memoria del browser. Tutto diventa file fermo: nessuna di queste cose sveglia il server.
-import { readdirSync, readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { dirname } from 'node:path';
-import { casa, LINGUE, nonTrovata, scappa, testata, VIE } from './casa.mjs';
-const RADICE = fileURLToPath(new URL('../../', import.meta.url)), leggi = (f) => JSON.parse(readFileSync(RADICE + f, 'utf8')), PUBBLICA = RADICE + 'apps/client/public/sito/';
+import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { dirname } from 'node:path';
+import { casa, LINGUE, nonTrovata, scappa, testata, VIE } from './casa.mjs'; import { caratteri, stringi } from './stile.mjs';
+const RADICE = fileURLToPath(new URL('../../', import.meta.url)), leggi = (f) => JSON.parse(readFileSync(RADICE + f, 'utf8'));
 /** i rami che servono solo alle pagine ferme: chi gioca non li scarica */ const SOLO_SITO = ['sito', 'guida', 'soglia'];
-const carattere = (n) => { const f = readdirSync(PUBBLICA).find((x) => x.startsWith(n) && x.endsWith('.woff2')); if (!f) throw new Error('manca il carattere ' + n); return '/sito/' + f; };
-export const caratteri = () => { const [a, b, c] = [carattere('della-respira'), carattere('alegreya-sans-500'), carattere('alegreya-sans-700')], f = (n, w, u) => `@font-face{font-family:'${n}';font-weight:${w};font-display:swap;src:url(${u}) format('woff2')}`; return { precarica: [a, b], css: f('Della Respira', 400, a) + f('Alegreya Sans', '400 600', b) + f('Alegreya Sans', '700 900', c) }; };
-export const stringi = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '').replace(/\s*([{}>;])\s*/g, '$1').replace(/;}/g, '}');
 const immagini = () => { const f = RADICE + 'apps/client/src/sito/immagini.json'; return existsSync(f) ? leggi('apps/client/src/sito/immagini.json') : {}; };
 
 /** la testata della pagina principale in una lingua */
@@ -30,6 +27,8 @@ async function guida() { const f = RADICE + 'tools/wiki/pagine.mjs'; return exis
 export const MEMORIA = `/assets/*
   Cache-Control: public, max-age=31536000, immutable
 /sito/*
+  Cache-Control: public, max-age=31536000, immutable
+/guida/_/*
   Cache-Control: public, max-age=31536000, immutable
 /modelli/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=2592000

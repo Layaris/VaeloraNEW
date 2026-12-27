@@ -1,0 +1,12 @@
+// Ritratti delle creature e segni delle abilità per la guida, presi dal gioco vero. Serve il gioco in sviluppo acceso (npm run avvio) e Chromium di Playwright.
+//   node tools/wiki/figure.mjs [http://localhost:5173] [solo questi id…]
+import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import sharp from 'sharp'; import { chromium } from 'playwright';
+import { CREATURE } from './pagine.mjs';
+const RADICE = fileURLToPath(new URL('../../', import.meta.url)), FUORI = RADICE + 'apps/client/public/sito/figure/', ELENCO = RADICE + 'apps/client/src/sito/figure.json', [dove = 'http://localhost:5173', ...solo] = process.argv.slice(2);
+const classi = JSON.parse(readFileSync(RADICE + 'dati/classi.json', 'utf8')).classi, abilita = classi.flatMap((c) => [c.arteBase, ...c.dottrine.flatMap((d) => d.abilita)]).map((a) => a.id), elenco = existsSync(ELENCO) ? JSON.parse(readFileSync(ELENCO, 'utf8')) : { mostri: {}, abilita: {} }; mkdirSync(FUORI, { recursive: true });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); p.on('pageerror', (e) => console.log('ERRORE', e.message)); await p.goto(dove + '/prove-sito/figure.html'); await p.waitForFunction('window.PRONTE', null, { timeout: 180000 });
+async function tieni(gruppo, id, url, lato, q) { const x = await sharp(Buffer.from(url.split(',')[1], 'base64')).resize(lato, lato, { kernel: 'lanczos3' }).webp({ quality: q, alphaQuality: 80, effort: 6 }).toBuffer(), n = `${id}.${createHash('sha256').update(x).digest('hex').slice(0, 8)}.webp`; for (const f of readdirSync(FUORI)) if (f.startsWith(id + '.')) rmSync(FUORI + f); writeFileSync(FUORI + n, x); elenco[gruppo][id] = '/sito/figure/' + n; return x.length; }
+let peso = 0, quanti = 0; const tocca = (id) => !solo.length || solo.includes(id);
+for (const id of abilita) if (tocca(id)) { peso += await tieni('abilita', id, await p.evaluate((i) => window.ARTE(i), id), 128, 80); quanti++; }
+for (const m of CREATURE) if (tocca(m.id)) try { peso += await tieni('mostri', m.id, await p.evaluate(([i, k]) => window.MOSTRO(i, k), [m.id, m.modelloBase]), 224, 80); quanti++; } catch (e) { console.log('manca', m.id, e.message.split('\n')[0]); }
+writeFileSync(ELENCO, JSON.stringify(elenco, null, 1) + '\n'); console.log(quanti, 'figure,', (peso / 1024).toFixed(0), 'KB'); await b.close();

@@ -4,9 +4,15 @@ import { readFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'
 const RADICE = fileURLToPath(new URL('../../', import.meta.url)), leggi = (f) => JSON.parse(readFileSync(RADICE + f, 'utf8'));
 export const LINGUE = ['it', 'en'];
 /** dove sta ogni cosa, nelle due lingue */
-export const VIE = { it: { casa: '/', guida: '/guida/', classi: '/guida/classi/', pietre: '/guida/pietre-mistiche/', fabbro: '/guida/fabbro/', stato: '/guida/a-che-punto-siamo/', crediti: '/guida/crediti/' }, en: { casa: '/en', guida: '/en/guide/', classi: '/en/guide/classes/', pietre: '/en/guide/mystic-stones/', fabbro: '/en/guide/blacksmith/', stato: '/en/guide/where-we-are/', crediti: '/en/guide/credits/' } };
+const via = (l, k) => (l === 'en' ? '/en/guide/' : '/guida/') + (k === 'indice' ? '' : CAPITOLI[k][l === 'en' ? 1 : 0] + '/');
+/** i capitoli della guida: come si chiamano nell'indirizzo, in italiano e in inglese */
+export const CAPITOLI = { indice: ['', ''], comincia: ['come-si-comincia', 'getting-started'], classi: ['classi', 'classes'], guerriero: ['classi/guerriero', 'classes/warrior'], ninja: ['classi/ninja', 'classes/ninja'], eclissario: ['classi/eclissario', 'classes/eclipsar'], sciamana: ['classi/sciamana', 'classes/shaman'], crescere: ['livelli-e-punti', 'levels-and-points'], valle: ['valle-di-lumeria', 'valley-of-lumeria'], bestiario: ['bestiario', 'bestiary'], pietre: ['pietre-mistiche', 'mystic-stones'], cripta: ['cripta', 'crypt'], oggetti: ['oggetti', 'items'], fabbro: ['fabbro', 'blacksmith'], incisioni: ['incisioni', 'engravings'], gruppo: ['gruppo', 'party'], giocatori: ['altri-giocatori', 'other-players'], compagnie: ['compagnie', 'companies'], storia: ['storia', 'story'], mestieri: ['mestieri', 'crafts'], famigli: ['famigli', 'pets'], cavalcatura: ['cavalcatura', 'mount'], stato: ['a-che-punto-siamo', 'where-we-are'], crediti: ['crediti', 'credits'] };
+export const VIE = Object.fromEntries(['it', 'en'].map((l) => [l, { casa: l === 'en' ? '/en' : '/', guida: via(l, 'indice'), ...Object.fromEntries(Object.keys(CAPITOLI).map((k) => [k, via(l, k)])) }]));
 export const scappa = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const riempi = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+
+/** i nomi e le frasi che stanno nei dati, in inglese: quelli del gioco e quelli che servono solo alle pagine */
+export function traduttore(lingua, manca) { if (lingua !== 'en') return (s) => s; const n = { ...leggi('content/testi/en-nomi.json'), ...leggi('content/testi/en-guida.json') }; return (s) => { if (n[s] === undefined) manca?.(s); return n[s] ?? s; }; }
 
 /** un'immagine nelle sue misure. `misure`: quanto è larga sullo schermo */
 export function figura(im, nome, { alt = '', misure = '100vw', dritta, classe = '', subito = false } = {}) {
@@ -16,7 +22,7 @@ export function figura(im, nome, { alt = '', misure = '100vw', dritta, classe = 
 
 /** @param im sito/immagini.json: che file ci sono */
 export function casa(lingua, im) {
-  const testi = leggi(`content/testi/${lingua}.json`), S = testi.sito, V = VIE[lingua], altra = VIE[lingua === 'it' ? 'en' : 'it'], nomi = lingua === 'en' ? leggi('content/testi/en-nomi.json') : {}, tr = (s) => nomi[s] ?? s, h = scappa;
+  const testi = leggi(`content/testi/${lingua}.json`), S = testi.sito, V = VIE[lingua], altra = VIE[lingua === 'it' ? 'en' : 'it'], tr = traduttore(lingua), h = scappa;
   const classi = leggi('dati/classi.json').classi, regole = leggi('dati/regole.json'), pietre = leggi('dati/pietre-mistiche.json').pietre, forgia = leggi('dati/potenziamento.json'), num = (n) => new Intl.NumberFormat(lingua === 'en' ? 'en-GB' : 'it-IT').format(n);
   const leggi3 = pietre.filter((p) => p.livello <= 25).slice(0, 3), pezzo = (k, v = {}) => h(riempi(k.split('.').reduce((o, q) => o[q], S), v));
   const gradi = forgia.moltiplicatoreStatistiche.map((m, i) => ({ forza: m, riesce: i ? forgia.passi[i - 1].riuscita : null, da: i ? forgia.passi[i - 1] : null }));
@@ -36,7 +42,7 @@ export function casa(lingua, im) {
 </section>
 <section id="classi" class="scelta">
  <div class="intro"><h2>${pezzo('scelta.titolo')}</h2><p>${pezzo('scelta.testo', { n: regole.abilita.livelloDottrina })}</p></div>
- <ul class="quattro">${classi.map((c) => `<li class="${c.id}"><a href="${V.classi}#${c.id}">${figura(im, 'classe-' + c.id, { misure: '(max-width:760px) 78vw, 40vw', alt: '' })}<div><h3>${h(testi.classe[c.id])}</h3><p>${h(testi.accesso.cose[c.id])}</p><ul>${c.dottrine.map((d) => `<li><b>${h(tr(d.nome))}</b> ${h(tr(d.stile))}</li>`).join('')}</ul></div></a></li>`).join('')}</ul>
+ <ul class="quattro">${classi.map((c) => `<li class="${c.id}"><a href="${V[c.id]}">${figura(im, 'classe-' + c.id, { misure: '(max-width:760px) 78vw, 40vw', alt: '' })}<div><h3>${h(testi.classe[c.id])}</h3><p>${h(testi.accesso.cose[c.id])}</p><ul>${c.dottrine.map((d) => `<li><b>${h(tr(d.nome))}</b> ${h(tr(d.stile))}</li>`).join('')}</ul></div></a></li>`).join('')}</ul>
 </section>
 <section id="regni" class="terre">
  <div class="intro"><h2>${pezzo('terre.titolo')}</h2><p>${pezzo('terre.testo')}</p></div>
