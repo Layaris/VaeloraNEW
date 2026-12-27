@@ -77,14 +77,36 @@ const PERSONE: Record<string, Persona> = {
     volume(x, P('M14 62 Q18 26 54 20 Q80 18 88 34 Q80 46 62 48 Q36 52 30 68 L36 84 L22 76 L4 82Z'), M('#e8fbff', '#5a9ab8', '#0c2c44'), [4, 18, 84, 66], { bordo: 2.1, lucido: 0.6 }); volume(x, P('M48 22 Q56 6 70 10 L68 22Z'), BRONZO, [48, 6, 22, 16], { bordo: 1.5 }); volume(x, P('M50 48 L60 62 L64 47Z'), BRONZO, [50, 46, 14, 16], { bordo: 1.4 }); incidi(x, 'M70 22 Q62 34 70 45 M56 26 Q50 36 56 46 M44 32 Q40 40 44 50 M34 40 Q31 48 34 56', 1.4); x.fillStyle = '#0a0a10'; x.beginPath(); x.arc(78, 31, 3.2, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillRect(78, 29, 1.6, 1.6);
     x.strokeStyle = '#f0e0b0'; x.lineWidth = 2.4; x.stroke(P('M94 -4 V34 Q94 44 87 42 Q83 40 85 36')); for (const [d, y] of [['M-4 78 Q12 68 28 78 T60 78 T92 78 T110 78 V104 H-4Z', 72], ['M-4 88 Q14 80 32 88 T66 88 T100 88 V104 H-4Z', 82]] as const) volume(x, P(d), M('#9adcf4', '#2a78a8', '#082c4a'), [0, y, 100, 28], { bordo: 1.5, lucido: 0.4 });
   } },
+  // il piccone piantato nella roccia, con la vena di rame e un cristallo che spunta
+  minatore: { smalto: ['#080706', '#3a2f24', '#ffb070'], figura: (x) => {
+    volume(x, P('M-2 100 L6 74 L22 62 L36 68 L50 58 L66 66 L82 58 L98 76 L104 100Z'), FERRO, [0, 58, 104, 42], { bordo: 2, lucido: 0.25 }); incidi(x, 'M22 62 L28 78 L20 98 M50 58 L54 76 L46 98 M82 58 L78 76 L88 96 M28 78 L54 76 L78 76', 1.2);
+    for (const [d, r] of [['M10 82 L19 78 L22 86 L14 91Z', [10, 78, 12, 13]], ['M60 84 L70 80 L74 89 L64 93Z', [60, 80, 14, 13]], ['M34 86 L42 84 L43 92 L36 95Z', [34, 84, 9, 11]]] as const) volume(x, P(d), M('#ffd0a0', '#d8702a', '#4a1a06'), r as unknown as [number, number, number, number], { bordo: 1, lucido: 0.9 });
+    x.save(); x.translate(50, 44); x.rotate(0.62); volume(x, P('M-4 -30 H4 L5.500 52 H-5.500Z'), CUPO, [-6, -30, 12, 82], { bordo: 1.6 }); for (const y of [34, 40, 46]) incidi(x, `M-5 ${y} L5 ${y - 3}`, 1.3); volume(x, P('M-46 -14 Q-26 -38 0 -39 Q26 -38 46 -14 L41 -13 Q22 -27 9 -27 V-23 H-9 V-27 Q-22 -27 -41 -13Z'), M('#f6f2e8', '#9a9488', '#2e2a24'), [-46, -39, 92, 26], { bordo: 2, lucido: 0.6 }); incidi(x, 'M-36 -21 Q-20 -33 0 -34 Q20 -33 36 -21', 1.2); volume(x, P('M-9 -40 H9 V-22 H-9Z'), BRONZO, [-9, -40, 18, 18], { bordo: 1.5, lucido: 0.5 }); x.restore();
+    volume(x, P('M76 66 L80 46 L87 40 L93 48 L92 68 L84 73Z'), M('#e0fbff', '#4ab8e0', '#0a3a5a'), [76, 40, 17, 33], { bordo: 1.4, lucido: 0.9 }); incidi(x, 'M87 40 L85 54 L84 73 M85 54 L80 46 M85 54 L93 48', 1); for (const d of ['M22 34 L13 27', 'M29 24 L24 14', 'M16 45 L6 43']) brilla(x, P(d), '#ffcf7a', 1.8, 0.9);
+  } },
+  // l'anello con la pietra tagliata, e la lente di chi la guarda
+  gioielliere: { smalto: ['#0a0412', '#3a1456', '#ff9ae0'], figura: (x) => {
+    volume(x, P('M47 38 A29 29 0 1 0 47.1 38Z M47 48 A19 19 0 1 1 46.9 48Z'), CHIARO, [18, 38, 58, 58], { bordo: 2, lucido: 0.8 }); incidi(x, 'M24 66 A23 23 0 0 0 70 66', 1.3); for (const [a, b] of [[27, 80], [35, 88], [59, 88], [67, 80]] as const) volume(x, P(`M${a} ${b - 3} a3 3 0 1 0 .1 0Z`), M('#ffffff', '#c8d8f0', '#4a5a7a'), [a - 3, b - 3, 6, 6], { bordo: 0.8, lucido: 0.9 });
+    due(x, () => volume(x, P('M53 42 L66 34 L70 24 L74 27 L70 39 L58 47Z'), BRONZO, [53, 24, 21, 23], { bordo: 1.3, lucido: 0.6 }));
+    x.save(); x.shadowColor = '#ff5a9a'; x.shadowBlur = 22; volume(x, P('M32 8 H62 L74 21 L47 48 L20 21Z'), M('#ffd8e8', '#e8286a', '#4a0418'), [20, 8, 54, 40], { bordo: 2, lucido: 0.9 }); x.restore(); incidi(x, 'M20 21 H74 M32 8 L37 21 L47 48 L57 21 L62 8 M37 21 L47 8 L57 21', 1.2); for (const d of ['M47 -2 V-10', 'M70 6 L77 -1', 'M24 6 L17 -1']) brilla(x, P(d), '#ffc0e0', 1.8, 0.9);
+    volume(x, P('M82 52 A15 15 0 1 0 82.1 52Z M82 57 A10 10 0 1 1 81.9 57Z'), BRONZO, [67, 52, 30, 30], { bordo: 1.6, lucido: 0.6 }); x.fillStyle = '#bfe8ff38'; x.beginPath(); x.arc(82, 67, 10, 0, 7); x.fill(); brilla(x, P('M76 63 Q79 59 84 60'), '#ffffff', 1.6, 0.9); volume(x, P('M79 81 H86 L88 101 H79Z'), CUPO, [79, 81, 9, 20], { bordo: 1.4 });
+  } },
+  // l'impronta di una zampa sopra la ciotola piena, con il fiocco di chi la porta
+  allevatrice: { smalto: ['#04100a', '#144a30', '#9af0b0'], figura: (x) => {
+    const PELO = M('#ffe8c0', '#d08a48', '#54280e'); for (const [a, b, r, g] of [[22, 34, 9, -0.5], [39, 18, 10, -0.15], [61, 18, 10, 0.15], [78, 34, 9, 0.5]] as const) { x.save(); x.translate(a, b); x.rotate(g); volume(x, P(`M0 ${-r * 1.35} Q${r} ${-r * 1.2} ${r} ${r * 0.1} Q${r * 0.9} ${r * 1.2} 0 ${r * 1.25} Q${-r * 0.9} ${r * 1.2} ${-r} ${r * 0.1} Q${-r} ${-r * 1.2} 0 ${-r * 1.35}Z`), PELO, [-r, -r * 1.35, r * 2, r * 2.6], { bordo: 1.6, lucido: 0.5 }); x.restore(); }
+    volume(x, P('M50 34 Q63 34 70 48 Q76 58 68 65 Q61 69 50 65 Q39 69 32 65 Q24 58 30 48 Q37 34 50 34Z'), PELO, [26, 34, 48, 34], { bordo: 2, lucido: 0.5 }); incidi(x, 'M37 52 Q42 43 50 42', 1.3);
+    for (const [a, b] of [[26, 74], [37, 71], [49, 70], [61, 71], [73, 74], [43, 75], [56, 75]] as const) volume(x, P(`M${a} ${b - 6} a7 6 0 1 0 .1 0Z`), M('#ffc8a0', '#b84a2a', '#401006'), [a - 7, b - 6, 14, 12], { bordo: 1, lucido: 0.7 });
+    volume(x, P('M8 76 H92 Q90 97 74 101 H26 Q10 97 8 76Z'), BRONZO, [8, 76, 84, 25], { bordo: 2, lucido: 0.5 }); volume(x, P('M5 73 H95 V80 H5Z'), CHIARO, [5, 73, 90, 7], { bordo: 1.6, lucido: 0.6 }); volume(x, P('M50 85 L38 81 L39 94 L50 90 L61 94 L62 81Z'), M('#ff9a78', '#c02c1c', '#480806'), [38, 81, 24, 13], { bordo: 1.2, lucido: 0.4 });
+  } },
   // la bandiera rossa del posto di guardia, la luna e un fuoco piccolo
   guardia_lontana: { smalto: ['#04040e', '#1c2450', '#8a9aff'], figura: (x) => {
     volume(x, P('M80 6 A16 16 0 1 0 90 32 A20 20 0 0 1 80 6Z'), M('#fffbe8', '#d8d0b0', '#6a6448'), [62, 6, 30, 32], { bordo: 1.2, lucido: 0.6 }); volume(x, P('M30 4 H36 L38 92 H29Z'), CUPO, [29, 4, 9, 88], { bordo: 1.6 }); volume(x, P('M37 10 Q56 2 70 14 Q80 20 88 44 Q72 38 60 46 Q48 52 37 46Z'), M('#ff9a78', '#c02c1c', '#480806'), [37, 6, 51, 42], { bordo: 1.7, lucido: 0.3 }); incidi(x, 'M44 16 Q56 12 66 22 M44 34 Q56 32 68 34', 1.4);
     volume(x, P('M50 92 L92 84 L93 91 L52 98Z'), CUPO, [50, 84, 43, 14], { bordo: 1.3 }); volume(x, P('M54 84 L92 92 L90 98 L52 91Z'), CUPO, [52, 84, 40, 14], { bordo: 1.3 }); volume(x, P('M72 54 Q88 70 84 80 Q80 88 71 88 Q60 86 60 76 Q61 66 68 66 Q74 64 72 54Z'), M('#fff6b0', '#ff9a2a', '#c03408'), [60, 54, 26, 34], { bordo: 1, lucido: 0.9 }); volume(x, P('M8 92 Q32 82 48 94 V100 H8Z'), FERRO, [8, 84, 40, 16], { bordo: 1.3 });
   } },
 };
+/** ha un emblema tutto suo? */ export const haEmblema = (id: string) => Object.hasOwn(PERSONE, id);
 const fatti = new Map<string, Tela>();
 /** l'emblema di una persona; chi non ce l'ha ancora prende quello del Capitano */
 export function ritrattoPersona(id: string): Tela {
-  let q = fatti.get(id); if (!q) { const chi = Object.hasOwn(PERSONE, id) ? id : 'capitano'; [q] = tela(240, 240); q.className = 'ic'; medaglione(q, PERSONE[chi]!.smalto, PERSONE[chi]!.figura, 'persona' + chi); fatti.set(id, q); } return q;
+  let q = fatti.get(id); if (!q) { const chi = haEmblema(id) ? id : 'capitano'; [q] = tela(240, 240); q.className = 'ic'; medaglione(q, PERSONE[chi]!.smalto, PERSONE[chi]!.figura, 'persona' + chi); fatti.set(id, q); } return q;
 }

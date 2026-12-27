@@ -30,7 +30,7 @@ function giraNelMondo(o: THREE.Object3D, g: THREE.Quaternion) { o.parent!.getWor
 export class Reazione {
   private ossa: Osso[] = []; private gambe: Gamba[] = []; private bacino: THREE.Object3D | undefined; private mandibola: THREE.Object3D | undefined; readonly quattro: boolean;
   private piega = {} as Record<Parte, { a: Molla; l: Molla; g: Molla }>; private sposta = { x: new Molla(17, 0.45), z: new Molla(17, 0.45), y: new Molla(15, 0.42) }; private bocca = 0;
-  private toccate: { o: THREE.Object3D; q: THREE.Quaternion }[] = []; private baseP = new THREE.Vector3(); private mossa = false; private vivo = 0; private ultimo = 0; private piantato = false; private tempo = Math.random() * 9;
+  private toccate: { o: THREE.Object3D; q: THREE.Quaternion }[] = []; private baseP = new THREE.Vector3(); private mossa = false; private vivo = 0; private ultimo = 0; private piantato = false; private stacca = 0; private tempo = Math.random() * 9;
   /** 0..1: è in combattimento, non riposa mai del tutto */ allerta = 0; /** quanto si lascia scuotere: 1 una bestia, meno un capo */ peso = 1; /** altezza del terreno: con questa i piedi seguono i pendii */ terra?: (x: number, z: number) => number;
   private pendio() { const f = this.terra; if (!f) return false; const e = this.radice.matrixWorld.elements, x = e[12], z = e[14], r = this.alto * 0.35, q = f(x, z); return Math.abs(f(x + r, z) - q) + Math.abs(f(x - r, z) - q) + Math.abs(f(x, z + r) - q) + Math.abs(f(x, z - r) - q) > 0.05; }
   constructor(private radice: THREE.Object3D, perNome: Map<string, THREE.Object3D>, private alto: number) {
@@ -71,7 +71,8 @@ export class Reazione {
   }
   /** i piedi: fermi finché il corpo è vicino, poi un passo alla volta, mai due della stessa coppia insieme */
   private passi(dt: number, fermi: boolean) {
-    if (!fermi) { this.piantato = false; for (const g of this.gambe) { g.p.lerp(g.casa, 1); g.t = 1; } return; } if (!this.piantato) { for (const g of this.gambe) { g.p.copy(g.casa); g.t = 1; } this.piantato = true; }
+    if (!fermi) { if (this.piantato) { this.stacca = 1; for (const g of this.gambe) g.da.copy(g.p).sub(g.casa); } this.piantato = false; this.stacca = Math.max(0, this.stacca - dt / 0.18); const k = this.stacca ** 2 * (3 - 2 * this.stacca); for (const g of this.gambe) { g.p.copy(g.casa).addScaledVector(g.da, k); g.t = 1; } return; } this.stacca = 0; // i piedi piantati tornano all'animazione, non ci saltano
+    if (!this.piantato) { for (const g of this.gambe) { if (!this.stacca) g.p.copy(g.casa); g.t = 1; } this.stacca = 0; this.piantato = true; }
     const soglia = 0.13 * this.alto; let inPasso = -1; for (const g of this.gambe) if (g.t < 1) inPasso = g.gruppo;
     let peggio = 0, chi = -1; for (const g of this.gambe) if (g.t >= 1) { const d = Math.hypot(g.casa.x - g.p.x, g.casa.z - g.p.z); if (d > peggio) { peggio = d; chi = g.gruppo; } }
     if (inPasso < 0 && (peggio > soglia || (this.vivo < 0.35 && peggio > 0.02 * this.alto))) for (const g of this.gambe) if (g.gruppo === chi && g.t >= 1) { g.t = 0; g.da.copy(g.p); }

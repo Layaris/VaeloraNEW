@@ -1,10 +1,11 @@
 // Lo Stalliere (docs/14.1): il cavallo in prestito, la prova, l'acquisto e il nome. In più il pulsante del fischio tra quelli del gioco.
 import type { Comando } from '@vaelora/protocol';
-import { DATI, MOSTRI } from '@vaelora/shared';
+import { DATI, MOSTRI, provaCavallo } from '@vaelora/shared';
 import type { Contesto } from '../contesto.ts';
 import { bottone, classe, copia, decimali, el, num, t, tr } from '../dom.ts';
 import { simbolo } from '../icone-oggetti.ts';
 import { nomeTasto } from '../impostazioni.ts';
+import { qui } from './storia.ts';
 import type { Costruttore } from './telaio.ts';
 
 const FOGLIO = `
@@ -35,7 +36,7 @@ export const stalliere: Costruttore = (cx) => {
     if (!poi) pezzi.push(dice(t('sella.ultima')));
     else {
       pezzi.push(capo(t('sella.prossima', { stadio: tr(poi.nome) })), el('small', '', `${t('sella.livello', { n: poi.personaggio })} · ${t('sella.corre', { stadio: nomeDi(s.regno), v: velocita(poi) })}`)); const P = poi.provaUccidi;
-      if (!P) pezzi.push(dice(t('sella.prova_presto')));
+      if (!P || (!p && !provaCavallo(qui(cx.arch) ?? { branchi: [] }, (c?.stadio ?? 0) + 1))) pezzi.push(dice(t('sella.prova_presto')));
       else if (!p) { const b = bottone(t('sella.comincia'), () => manda({ fai: 'prova' }), 'forte'); b.disabled = s.livello < poi.personaggio; pezzi.push(dice(t('sella.prova', { n: P.quanti, nome: tr(MOSTRI.get(P.mostro)!.nome), m: P.minuti })), b); }
       else if (p.fatti < p.quanti) { const i = el('i'); i.style.width = `${(p.fatti / p.quanti) * 100}%`; pezzi.push(dice(t('sella.prova', { n: P.quanti, nome: tr(MOSTRI.get(P.mostro)!.nome), m: P.minuti })), el('div', 'avanza', i), dice(t('sella.fatti', { n: p.fatti, su: p.quanti, m: Math.max(0, Math.ceil((p.finoA - adesso()) / 60)) }))); }
       else { const b = bottone(t('sella.compra', { n: num(poi.costo) }), () => manda({ fai: 'compra' }, 'sella.presa'), 'forte'); b.disabled = s.aurei < poi.costo; pezzi.push(dice(t('sella.superata')), b); }

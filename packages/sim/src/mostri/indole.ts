@@ -41,9 +41,11 @@ export interface Indole {
   /** misure della mossa 'rintocco' */ rintocco?: { raggio: number; stordisce: number };
 }
 
-const CORPI: Record<string, Pick<Indole, 'raggio' | 'corsa' | 'portata' | 'lungo'>> = {
-  volpe: { raggio: 0.35, lungo: 0.3, corsa: 5.4, portata: 1.1 }, lupo: { raggio: 0.5, lungo: 0.55, corsa: 5.8, portata: 1.3 }, cinghiale: { raggio: 0.55, lungo: 0.45, corsa: 4.9, portata: 1.1 },
-  orso: { raggio: 0.8, lungo: 0.65, corsa: 5, portata: 1.5 }, scheletro: { raggio: 0.42, corsa: 4.2, portata: 1.6 }, re_scheletro: { raggio: 0.8, corsa: 4, portata: 2.1 }, iena: { raggio: 0.5, lungo: 0.5, corsa: 5.9, portata: 1.3 },
+/** Le bestie hanno due clip diverse per il secondo colpo normale e per la mossa annunciata (attacca2): stessi secondi del morso di sempre, cambia solo che cosa si vede. */
+const BESTIA = { colpo: { altro: 'attacca3', durata: 0.9, impatto: 0.42 } };
+const CORPI: Record<string, Pick<Indole, 'raggio' | 'corsa' | 'portata' | 'lungo' | 'colpo'>> = {
+  volpe: { ...BESTIA, raggio: 0.35, lungo: 0.3, corsa: 5.4, portata: 1.1 }, lupo: { ...BESTIA, raggio: 0.5, lungo: 0.55, corsa: 5.8, portata: 1.3 }, cinghiale: { ...BESTIA, raggio: 0.55, lungo: 0.45, corsa: 4.9, portata: 1.1 },
+  orso: { ...BESTIA, raggio: 0.8, lungo: 0.65, corsa: 5, portata: 1.5 }, scheletro: { raggio: 0.42, corsa: 4.2, portata: 1.6 }, re_scheletro: { raggio: 0.8, corsa: 4, portata: 2.1 }, iena: { ...BESTIA, raggio: 0.5, lungo: 0.5, corsa: 5.9, portata: 1.3 },
 };
 const CORPO = { raggio: 0.5, corsa: 4.8, portata: 1.5 };
 

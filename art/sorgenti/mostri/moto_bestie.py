@@ -257,7 +257,7 @@ def colpito_cinghiale(F0, k):   # un blocco: le spalle incassano, le zampe davan
     return .45, catena(F0, .45, dict(muso(.02, .16, labbro=[(.09, 8), (.30, 6)], ciglio=[(.07, 1.3), (.30, 1.2)]), pos=[(.050, (-.055, -.030, -.050)), (.14, (-.080, -.070, -.070)), (.28, (-.025, -.045, -.010))], rot=[(.050, (1, -4, 8)), (.14, (3, -5, 5)), (.27, (3, 1, -1))], lombi=[(.065, (1, -3, 0)), (.18, (2, -2, 0))], dorso=[(.075, (0, -4, 1)), (.19, (1, -1, 0)), (.31, (0, 1, 0))],
         torace=[(.088, (-2, -9, 6)), (.20, (3, -2, 1)), (.31, (1, 3, -2))], collo1=[(.045, (5, 4, 0)), (.120, (-5, -10, 2)), (.24, (9, 0, 0)), (.34, (6, 3, 0))], collo2=[(.058, (4, 5, 0)), (.143, (-5, -11, -3)), (.26, (7, 0, 0)), (.355, (4, 4, 0))], testa=[(.070, (6, 4, 4)), (.168, (-7, -10, -14)), (.28, (9, 3, 6)), (.38, (4, 2, 0))],
         grugno=[(.12, (-14, 0, 0)), (.24, (8, 0, 0))], cresta=[(.07, .2), (.16, 1.), (.36, .8)], su_s=[(.085, .050 * k), (.22, .020 * k)], sc_s=[(.09, 14), (.25, 2)], su_d=[(.13, .028 * k), (.27, .012 * k)], coda=[(.09, (12, -22)), (.20, (8, 18)), (.30, (4, -8))], codab=[(.10, 14), (.33, 4)]),
-        dict(Ad=[(.035, .115, P('Ad', .085, -.030)), (.32, .43, P('Ad', 0, 0))], As=[(.14, .235, P('As', .0, -.065), dict(alt=.05 * k)), (.35, .45, P('As', 0, 0))], Pd=[(.075, .165, P('Pd', .055, -.055)), (.29, .40, P('Pd', 0, 0))]), k)
+        dict(Ad=[(.035, .145, P('Ad', .085, -.045)), (.30, .43, P('Ad', 0, 0))], Pd=[(.075, .180, P('Pd', .055, -.055)), (.29, .40, P('Pd', 0, 0))]), k)
 
 def colpito_iena(F0, k):   # cede dietro: la groppa si siede, il collo lungo fa la frusta e la testa arriva per ultima, a bocca aperta
     P = lambda z, x, dz: (x * k, F0[z][2] + dz * k)
@@ -274,13 +274,22 @@ def colpito_orso(F0, k):   # una montagna: il corpo ondeggia appena, la spalla r
         dict(Ad=[(.06, .20, P('Ad', .105, -.015), dict(alt=.05)), (.35, .48, P('Ad', 0, 0), dict(alt=.05))], Pd=[(.12, .25, P('Pd', .05, -.05), dict(alt=.04)), (.37, .50, P('Pd', 0, 0), dict(alt=.04))]), 1., tallone=0.)
 COLPITO = dict(lupo=colpito_lupo, volpe=colpito_volpe, cinghiale=colpito_cinghiale, orso=colpito_orso, iena=colpito_iena)
 
+def neutro(f, F0, lato=.45):
+    """Il gioco sa da che parte arriva il colpo e ci piega il corpo (reazione.ts); la clip e' una sola e pende a sinistra. Di suo tiene intero lo schiaccio e il rinculo, meno di meta' lo sbandamento: chi colpisce dall'altra parte non vede la bestia andargli incontro."""
+    def g(t):
+        q = f(t)
+        for n in ('rot', 'lombi', 'dorso', 'torace', 'collo1', 'collo2', 'testa'): v = np.array(q.get(n, (0., 0., 0.)), float); z = np.array(F0.get(n, (0., 0., 0.)), float); v[1:] = z[1:] + (v[1:] - z[1:]) * lato; q[n] = v
+        for n in ('pos', *ZAMPE): v = np.array(q[n], float); v[0] = F0[n][0] + (v[0] - F0[n][0]) * lato; q[n] = v
+        return q
+    return g
+
 BESTIE = dict(lupo=lupo, volpe=volpe, cinghiale=cinghiale, orso=orso, iena=iena)
 def rifai(m, r, F0, k):
     """Mette i movimenti nuovi al posto di quelli comuni."""
     if m.NOME not in COLPITO: return
     F0 = {n: v for n, v in dict(r['fermo2'][1](0.)).items() if not n[:4] == 'coda' or n in ('coda', 'codab')}   # il riposo di questa bestia
     import azioni_bestie; F0 = azioni_bestie.riposo(m.NOME, F0, k)
-    d, f = COLPITO[m.NOME](F0, k); r['colpito'] = (d, molle(f, d, False, k, **MOLLA.get(m.NOME, {})), False)
+    d, f = COLPITO[m.NOME](F0, k); f = neutro(f, F0); r['colpito'] = (d, molle(f, d, False, k, **MOLLA.get(m.NOME, {})), False)
     if m.NOME in BESTIE: BESTIE[m.NOME](m, r, F0, k)
     azioni_bestie.rifai(m, r, F0, k)
 MOLLA = dict(volpe=dict(coda=(20., .30), colpo_coda=.8), cinghiale=dict(coda=(34., .22)), orso=dict(colpo_coda=0., orecchie=.6), iena=dict(coda=(26., .34)))

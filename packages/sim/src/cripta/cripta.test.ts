@@ -88,6 +88,13 @@ describe('le tre sale', () => {
     for (const [sala, soglia] of SOGLIE) { const { p, e } = dentro('Aldo', { sala }), c = mostri(p)[0]!, q = R(sala); p.vai(1); delete c.difende; let A: { x: number; z: number } = { x: 0, z: q.z1 - 1.5 }; const tieni = () => { sana(e); Object.assign(e, A); }; tieni(); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(5, tieni); const vita = c.vita; expect(vita).toBeLessThan(c.vitaMax);
       A = { ...soglia }; p.vai(2, tieni); expect(mente(c).stato).toBe('insegue'); A = { x: 0, z: q.z1 + 1.4 }; let presi = 0; p.vai(12, () => { if (e.vita < e.vitaMax) presi++; tieni(); }); expect(presi, `sala ${sala}`).toBeGreaterThan(0); expect(c.vita).toBe(vita); expect(c.z).toBeLessThanOrEqual(q.z1); A = { ...soglia }; p.vai(9, tieni); expect(c.vita).toBe(c.vitaMax); }
   });
+  it('chi esce un attimo vede quanto ha per rientrare, il colpo ancora in volo non annulla lo scontro, e se resta fuori gli si dice che il capo è guarito', () => {
+    for (const [sala, soglia] of SOGLIE) { const { p, e } = dentro('Aldo', { sala }), c = mostri(p)[0]!, q = R(sala); p.vai(1); delete c.difende; let A: { x: number; z: number } = { x: 0, z: q.z1 - 1.5 }; const tieni = () => { sana(e); Object.assign(e, A); }, note = (k: string) => p.eventi.filter((x) => x.t === 'annuncio' && x.chiave === k).length; tieni(); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(2, tieni); const vita = c.vita; expect(stato(p).vuota).toBeUndefined();
+      A = { ...soglia }; p.vai(1.5, tieni); expect(stato(p).vuota - p.sim.mondo.ora).toBeGreaterThan(1); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); expect([mente(c).stato, c.vita], `sala ${sala}`).toEqual(['insegue', vita]);
+      A = { x: 0, z: q.z1 - 1.5 }; p.vai(1, tieni); expect(stato(p).vuota).toBeUndefined(); expect([c.vita, note('cripta.guarito')]).toEqual([vita, 0]);
+      A = { ...soglia }; p.vai(9, tieni); expect(c.vita).toBe(c.vitaMax); expect(note('cripta.guarito')).toBe(1); expect(note('cripta.da_fuori')).toBe(0); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(1, tieni); expect(note('cripta.da_fuori')).toBe(1); expect(c.vita).toBe(c.vitaMax); }
+  });
+  it('le proposte sulla Cripta sono spente: valgono i numeri di sempre', () => { expect(N.proposte.accese).toBe(false); expect([N.custode.vita, N.ossari.ondate]).toEqual([1, [4, 6, 8, 10]]); });
   it('i servi spariscono a ogni ritorno a casa del Re, anche senza furia, e al nuovo scontro ne chiama solo tre', () => {
     const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!; p.vai(1); let A = { x: 0, z: re.z + 4 }; const tieni = () => { sana(e); Object.assign(e, A); };
     for (let giro = 0; giro < 2; giro++) { A = { x: 0, z: -34 }; tieni(); p.sim.mondo.s.combattimento.infliggi(e, re, { coeff: 0, tipo: 'normale', fisso: 1 }); p.vai(1, tieni); re.vita = re.vitaMax * 0.6; p.vai(6, tieni); expect(mostri(p, 'ossuto_cripta').length, `giro ${giro}`).toBe(3); expect(stato(p).furia).toBeUndefined(); A = { x: 0, z: -10 }; p.vai(10, tieni); expect(re.vita).toBe(re.vitaMax); expect(mostri(p).map((x) => x.modello)).toEqual(['re_sepolto']); }
@@ -147,6 +154,9 @@ describe('il forziere e i rientri', () => {
     const { p, e } = (() => { const p = apri(MAPPA_CRIPTA), s = salvatoPer('via_lama', 20, 'Aldo', {}); s.stato.segnalibri = { [MAPPA_CRIPTA]: [{ x: 0, z: -25, nome: 'Trono' }] }; return { p, e: entra(p, 'Aldo', s) }; })(), z = e.z;
     p.sim.comando(e.id, { t: 'segnalibro', op: 's', azione: 'vai', quale: 0 }); p.vai(9); expect(esito(p, 's')).toMatchObject({ ok: false, motivo: 'cripta.non_qui' }); expect(Math.abs(e.z - z)).toBeLessThan(1);
   });
+  it('ogni Via la finisce da sola al livello 20, senza che nessuna resti ferma in un angolo', () => {
+    for (const via of ['via_lama', 'via_scudo', 'via_pugnale', 'via_arco', 'via_lama_oscura', 'via_eclissi', 'via_fulmine', 'via_fenice']) { const r = giocaCripta({ vie: [via], livello: 20, seme: 3 }); expect(r.finita, via).toBe(true); expect(r.minuti, via).toBeLessThan(16); }
+  }, 60_000);
   it('una squadra finta la finisce: il Re dura quanto dice docs/09 per due e per quattro', () => {
     const due = giocaCripta({ vie: ['via_scudo', 'via_fenice'], livello: 20, seme: 1 }), quattro = giocaCripta({ vie: ['via_scudo', 'via_arco', 'via_eclissi', 'via_fulmine'], livello: 20, seme: 1 }); for (const r of [due, quattro]) { expect(r.finita).toBe(true); expect(r.re).toBeGreaterThan(110); expect(r.re).toBeLessThan(260); }
   }, 60_000);

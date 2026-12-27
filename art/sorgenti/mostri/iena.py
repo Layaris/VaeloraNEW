@@ -9,7 +9,7 @@ from quadrupedi import mescola, gruppi, RUM, RUM2
 from lupo import zampa
 
 NOME = 'iena'; SCALA_FINALE = 1.; CADUTA = .40; CHIARO_LONTANO = 1.05
-ANDATURE = dict(passo=1.20, corsa=5.4, Tp=.84, Tc=.46); COLPI = dict(attacca1=.53, attacca2=.80)
+ANDATURE = dict(passo=1.20, corsa=5.4, Tp=.84, Tc=.46); COLPI = dict(attacca1=.53, attacca2=1.20, attacca3=.42)
 G = dict(bacino=(0, .625, -.33), lombi=(0, .680, -.15), dorso=(0, .738, .05), torace=(0, .755, .21), collo1=(0, .765, .32), collo2=(0, .825, .455), testa=(0, .875, .575),
          coda1=(0, .620, -.445), coda2=(0, .560, -.520), coda3=(0, .480, -.560), coda4=(0, .400, -.572), coda5=(0, .335, -.572), codaF=(0, .265, -.560),
          scapola=(.058, .835, .20), omero=(.098, .620, .375), avambraccio=(.102, .495, .240), mano=(.090, .200, .258), ditaA=(.090, .05, .290), puntaA=(.090, .014, .360),

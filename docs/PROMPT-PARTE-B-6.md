@@ -58,3 +58,8 @@ Movimenti dei personaggi, armi in mano, effetti delle classi, suoni, musica, map
 Rifai tutte le prove, aggiorna docs/STATO-B.md e scrivimi: fatto e provato, a metà, mancante, richieste alla parte A. Aggiungi le dieci decisioni più importanti che aspettano me, una riga ciascuna, con la tua proposta.
 
 Regole di sempre: gioco originale, niente alchimia, il Fabbro toglie al massimo un grado, nessuna forza in vendita, niente pubblicato, niente speso, nessun segreto nel repository.
+
+## Aggiunte di Daniele (27/12/2026, 16:31 UTC)
+> Pagina principale, accesso, scelta del regno, creazione del personaggio e wiki li fa la parte A: non iniziarli. Se hai già qualcosa di pronto su accesso, account o personaggi, scrivi in fondo a docs/CONTRATTI.md dove si trova e come si usa.
+
+> Mi raccomando, mentre sviluppi tutti le cose, pensa sempre che questo deve essere un gioco di AAA esagerato, ultra mega giocabile, quindi le cose vanno fatte al massimo del migliore dei modi. Devi fare una roba esagerata in tutto quello che fai.

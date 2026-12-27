@@ -4,7 +4,7 @@ import type { Classe, MappaSim, StatoGiocatore } from '@vaelora/protocol';
 import borgo from '../../../dati/missioni-borgo.json' with { type: 'json' };
 import luoghi from '../../../dati/cose-missioni.json' with { type: 'json' };
 import storia from '../../../dati/missioni-storia.json' with { type: 'json' };
-import { MOSTRI } from './dati.ts';
+import { DATI, MOSTRI } from './dati.ts';
 import type { PremioPezzo } from './missioni.ts';
 
 /** fai: 'caccia' (cosa = livello della Caccia del Capitano consegnata), 'indossa', 'grado' (un pezzo portato a +quanti dal Fabbro; cosa = posto), 'via', 'parla' (cosa = la persona), 'pietra', 'prestito', 'sella', 'uccidi' (cosa = il mostro),
@@ -63,11 +63,18 @@ export const apparizioniDi = (mappa: Qui): Apparizione[] => { const d = APPARIZI
 /** i mostri che vanno bene per questo passo */ export const mostriDi = (p: PassoStoria): readonly string[] => p.mostri ?? (p.fai === 'uccidi' ? [p.cosa] : []);
 /** chi sta dentro la Cripta si trova passando dalla sua porta */
 const siTrova = (mappa: Qui, mostro: string) => mappa.branchi.some((b) => b.mostro === mostro) || apparizioniDi(mappa).some((c) => c.mostro === mostro) || (MOSTRI.get(mostro)?.zona === 'cripta' && !!mappa.luoghi?.some((l) => l.id === 'porta_cripta'));
+/** la prova dello Stalliere per questo stadio si può fare qui: i mostri che chiede ci sono. Quella del Puledro chiede gli Arcieri Disertori, che stanno nella seconda mappa (docs/35, 14): finché non c'è, nessuno la comincia per niente */
+export const provaCavallo = (mappa: Pick<Qui, 'branchi'>, stadio: number): boolean => { const p = (DATI.cavalcature.cavalcatura.stadi[stadio - 1] as { provaUccidi?: { mostro: string } } | undefined)?.provaUccidi; return !!p && mappa.branchi.some((b) => b.mostro === p.mostro); };
+/** Dove si sale di livello: tra i mostri comuni del proprio livello, o di uno sotto, il branco più numeroso (in un branco da tre si passerebbe il tempo ad aspettare che tornino). Se a quel livello non ce n'è nessuno, come al 14, si guarda un livello più in basso alla volta: chi gioca non resta mai senza una strada */
+export function dovCacciare(M: Pick<MappaSim, 'branchi'>, livello: number): string | undefined {
+  const comuni = M.branchi.flatMap((b) => { const d = MOSTRI.get(b.mostro); return d && d.livello <= livello && (d.tipo === 'normale' || d.tipo === 'veloce') ? [{ b, d }] : []; }).sort((x, y) => y.b.quanti - x.b.quanti || y.d.livello - x.d.livello);
+  for (let sotto = livello - 1; sotto >= 0; sotto--) { const k = comuni.find(({ d }) => d.livello >= sotto); if (k) return k.b.mostro; } return undefined;
+}
 const CON_LUOGO = new Set(['raccogli', 'segui', 'scorta', 'ombra']);
 /** in questa mappa si può fare tutta, dall'inizio alla fine. Se manca solo una persona le si parla dal diario, tranne quando è scritta in `serve` */
 export function siPuoFare(q: MissioneStoria, mappa: Qui): boolean {
   if (q.serve?.some((s) => (s.startsWith('persona:') ? !mappa.png.some((p) => p.id === s.slice(8)) : !PRONTI.has(s)))) return false;
-  return q.passi.every((p) => (CON_LUOGO.has(p.fai) ? puntiDi(mappa, p).length >= (p.fai === 'scorta' ? 2 : p.fai === 'ombra' || COSE[p.cosa]?.torna ? 1 : p.quanti) : p.fai === 'uccidi' || p.fai === 'trofeo' ? mostriDi(p).some((k) => siTrova(mappa, k)) : p.fai !== 'pesca' || !!mappa.acque?.length));
+  return q.passi.every((p) => (p.fai === 'stadio' ? provaCavallo(mappa, +p.cosa) : CON_LUOGO.has(p.fai) ? puntiDi(mappa, p).length >= (p.fai === 'scorta' ? 2 : p.fai === 'ombra' || COSE[p.cosa]?.torna ? 1 : p.quanti) : p.fai === 'uccidi' || p.fai === 'trofeo' ? mostriDi(p).some((k) => siTrova(mappa, k)) : p.fai !== 'pesca' || !!mappa.acque?.length));
 }
 
 // ------------------------------------------------------------------ a che punto è chi gioca

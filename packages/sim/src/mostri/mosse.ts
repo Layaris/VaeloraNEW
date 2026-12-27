@@ -88,7 +88,7 @@ export function creaMosse(m: Mondo, indole: (e: Entita) => Indole) {
         case 'doppiaZampata': if (d > e.raggio + b.raggio + 2.4) return false; zampata(e, b);
           m.dopo(PREAVVISO_ZAMPATA + 0.25, () => { if (!libero(e) || !inPiedi(b) || dist(e, b) > e.raggio + b.raggio + 5) return; e.dir = Math.atan2(b.x - e.x, b.z - e.z); zampata(e, b); ia.prossimoAttacco = e.azioneFinoA + i.cadenza; }); break;
         case 'alleSpalle': if (d < 2 || d > 12) return false; alleSpalle(e, ia, b); break;
-        case 'schizzo': if (d > SCHIZZO.lontano) return false; mossa(e, 'attacca2', SCHIZZO.avviso + 0.3, [SCHIZZO.avviso], b, { x: b.x, z: b.z });
+        case 'schizzo': if (d > SCHIZZO.lontano) return false; mossa(e, i.colpo?.altro ?? 'attacca2', SCHIZZO.avviso + 0.3, [SCHIZZO.avviso], b, { x: b.x, z: b.z });
           s.combattimento.pericolo(e, { tipo: 'cerchio', raggio: SCHIZZO.raggio }, b.x, b.z, 0, SCHIZZO.avviso, (presi) => { for (const g of presi) if (colpisci(e, g, COEFF.schizzo, 'attacca2') > 0 && !g.morto) s.combattimento.effetto(g, { id: 'rallentamento', durata: SCHIZZO.sec, valore: SCHIZZO.lento, da: e }); }); break;
         case 'affondo': if (d > AFFONDO.lunga) return false; e.dir = Math.atan2(b.x - e.x, b.z - e.z); mossa(e, 'attacca2', AFFONDO.avviso + 0.4, [AFFONDO.avviso], b);
           s.combattimento.pericolo(e, { tipo: 'linea', lunghezza: AFFONDO.lunga, larghezza: AFFONDO.larga }, e.x, e.z, e.dir, AFFONDO.avviso, (presi) => { for (const g of presi) if (colpisci(e, g, COEFF.affondo, 'attacca2', 1.5) > 0) scotta(e, g); }); break;

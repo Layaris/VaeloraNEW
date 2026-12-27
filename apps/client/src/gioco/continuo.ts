@@ -1,0 +1,78 @@
+// Tutto quello che rende continuo il movimento sullo schermo: l'orologio con cui si guarda il server, la strada tra una fotografia e l'altra, le molle che assorbono i cambi, il fermo immagine di un corpo solo.
+// Funzioni pure, provate da sole in continuo.test.ts; quello che si vede nella partita vera lo misura tools/b/fluidita-lotta.mjs.
+
+/** Gli altri si vedono almeno questi secondi nel passato (docs/21.7): due fotografie avanti, così si sa già dove stanno andando. */ const RITARDO = 0.1, RITARDO_MASSIMO = 0.25;
+/** le fotografie sono una ogni tanti secondi */ const PASSO_FOTO = 0.05;
+
+/** L'istante del server che si sta disegnando. Scorre sempre: se la rete balla o il gioco ha perso un fotogramma rallenta o accelera di poco, non salta mai. */
+export class Orologio {
+  /** ora di qui meno ora del server, con il viaggio più svelto visto finora */ private scarto: number | null = null; private vista: number | null = null; /** di quanto ballano gli arrivi, quasi il peggio */ private balla = 0; private viste = 0;
+  /** è arrivata una fotografia fatta a `ora` */
+  riceve(t: number, ora: number) {
+    const s = t - ora; this.scarto = this.scarto === null ? s : Math.min(s, this.scarto + 0.0005); const b = s - this.scarto; this.viste++;
+    this.balla = b > this.balla ? this.balla + (b - this.balla) * 0.5 : this.balla * 0.985; }
+  /** ora della simulazione adesso, per sapere se un'abilità è pronta */ ora(t: number) { return t - (this.scarto ?? 0); }
+  /** quanto si sta indietro */ get ritardo() { return Math.min(RITARDO_MASSIMO, RITARDO + Math.max(0, this.balla - 0.015)); }
+  /** un fotogramma: torna l'istante del server da disegnare */
+  avanza(dt: number, t: number): number {
+    const meta = this.ora(t) - this.ritardo; if (this.vista === null || this.viste < 6 || Math.abs(meta - this.vista) > 0.6) return (this.vista = meta); // appena entrati, o dopo un buco vero: lì si riparte
+    this.vista += dt; const manca = meta - this.vista; return (this.vista += Math.max(-0.12 * dt, Math.min(0.15 * dt, manca * Math.min(1, 6 * dt)))); }
+  azzera() { this.scarto = this.vista = null; this.balla = this.viste = 0; }
+}
+
+export interface Foto { t: number; x: number; z: number; dir: number; /** che cosa faceva: la corsa comincia e finisce quando si vede il corpo partire e fermarsi, non un decimo prima */ fa?: string }
+/** nessuno corre più di tanti metri al secondo */ const CORSA_M = 7;
+/** Dopo un buco tra due righe: chi era fermo è ripartito da poco, chi è lontano nella folla si era mosso per tutto il tempo (il server lo racconta 5 o 2 volte al secondo). Lo dice la strada fatta. */
+export const ripartenza = (u: { t: number; x: number; z: number }, r: { x: number; z: number }, ora: number) => Math.max(u.t, ora - Math.max(0.1, Math.hypot(r.x - u.x, r.z - u.z) / CORSA_M));
+
+/** Le ultime posizioni di uno che si muove, e dove sta in un istante qualunque: posizione, velocità e verso continui. */
+export class Traccia {
+  readonly foto: Foto[] = []; /** ogni quanto arrivano le sue righe quando si muove */ private cadenza = PASSO_FOTO; private indietro = 0; x = 0; z = 0; dir = 0; v = 0; fa: string | undefined;
+  get vuota() { return !this.foto.length; } /** dove il server dice che è adesso, più avanti di quello che si vede, e dove sarà tra poco se continua così */ fra(ultima: number, sec: number): { x: number; z: number } | undefined { const f = this.foto, b = f[f.length - 1], a = f[f.length - 2]; if (!a || !b || ultima > b.t + this.cadenza * 0.8) return b; const k = sec / Math.max(PASSO_FOTO / 2, b.t - a.t); return { x: b.x + (b.x - a.x) * k, z: b.z + (b.z - a.z) * k }; }
+  metti(ora: number, x: number, z: number, dir: number, da: { x: number; z: number; dir: number }, fa?: string, /** un mostro: se si sposta di colpo è perché l'hanno spinto */ spinto = false) {
+    const f = this.foto, u = f[f.length - 1]; if (spinto && u && ora - u.t > 1e-4) { const p = f[f.length - 2], dx = x - u.x, dz = z - u.z, d = Math.hypot(dx, dz), va = (a: Foto, b: { x: number; z: number }, h: number) => Math.hypot(b.x - a.x, b.z - a.z) / h;
+      // il server sposta chi è spinto tutto in un passo: qui scivola via in un attimo, veloce ma continuo. La strada di prima si sposta con lui e la differenza si scioglie
+      if (d > 0.5 && d < 6 && va(u, { x, z }, Math.min(PASSO_FOTO, ora - u.t)) > 16 && (!p || va(p, u, u.t - p.t) < 14)) { for (const q of f) { q.x += dx; q.z += dz; } this.sx.x -= dx; this.sz.x -= dz; this.scioglie = ora; } } if (!u) f.push({ t: ora - 0.1, x: da.x, z: da.z, dir: da.dir }); else if (ora - u.t < 1e-4) { u.x = x; u.z = z; u.dir = dir; u.fa = fa; return; } else {
+      const buco = ora - u.t; if (buco > PASSO_FOTO * 1.5) { // chi sta fermo non manda righe. Se invece correva e ha continuato, è solo la folla: il server lo racconta più di rado
+        const p = f[f.length - 2], vp = p ? Math.hypot(u.x - p.x, u.z - p.z) / (u.t - p.t) : 0, v = Math.hypot(x - u.x, z - u.z) / buco; const continua = buco < 0.6 && vp > 0.4 && v > vp * 0.55; if (continua) this.cadenza = buco; else { const t = ripartenza(u, { x, z }, ora); if (t > u.t + 1e-3) f.push({ ...u, t }); } } else this.cadenza = PASSO_FOTO; }
+    f.push({ t: ora, x, z, dir, fa }); while (f.length > 14) f.shift(); }
+  /** il corpo ha un peso: nessuno si ferma o parte nello spazio di un fotogramma */ private px = new Morbido(45); private pz = new Morbido(45); /** chi arriva lanciato in carica frena in un po' più di spazio */ private lanciato = 0; private messo = false; /** spinta ancora da vedere, e da quando comincia */ private sx = new Morbido(16); private sz = new Morbido(16); private scioglie = 0;
+  guarda(vista: number, dt: number, ultima: number) { if (!this.foto.length) return; this.cerca(vista, dt, ultima); if (this.sx.x || this.sz.x) { if (vista >= this.scioglie) { this.sx.passo(0, dt); this.sz.passo(0, dt); if (Math.abs(this.sx.x) + Math.abs(this.sz.x) < 0.004) { this.sx.metti(0); this.sz.metti(0); } } this.x += this.sx.x; this.z += this.sz.x; } if (!this.messo || Math.hypot(this.x - this.px.x, this.z - this.pz.x) > 4) { this.px.metti(this.x); this.pz.metti(this.z); this.messo = true; } else { this.lanciato = this.v > 8 ? 0.35 : Math.max(0, this.lanciato - dt); this.px.w = this.pz.w = this.px.w + ((this.lanciato ? 26 : 45) - this.px.w) * (1 - Math.exp(-14 * dt)); this.x = this.px.passo(this.x, dt); this.z = this.pz.passo(this.z, dt); } }
+  /** ultima: di quando è l'ultima fotografia arrivata, di chiunque sia. Se è più nuova della sua ultima riga, lui è fermo lì */
+  private cerca(vista: number, dt: number, ultima: number) {
+    const f = this.foto; const m = Math.min(0.5, this.cadenza - PASSO_FOTO); this.indietro += Math.max(-0.2 * dt, Math.min(0.3 * dt, m - this.indietro)); vista -= this.indietro;
+    while (f.length > 3 && f[2]!.t <= vista) f.shift(); let i = 0; while (i < f.length - 1 && f[i + 1]!.t <= vista) i++; const p = f[i]!, q = f[i + 1]; this.fa = p.fa;
+    if (!q) { const o = f[i - 1], fermo = !o || ultima > p.t + this.cadenza * 0.8 || vista - p.t > 0.3, s = fermo ? 0 : Math.min(0.12, vista - p.t), k = o ? s / (p.t - o.t) : 0; /* la riga dopo è in ritardo: si prosegue un attimo, poi si aspetta */ this.x = p.x + (o ? (p.x - o.x) * k : 0); this.z = p.z + (o ? (p.z - o.z) * k : 0); this.dir = p.dir; this.v = fermo || !o ? 0 : Math.hypot(p.x - o.x, p.z - o.z) / (p.t - o.t); return; }
+    const o = i > 0 ? f[i - 1] : undefined, r = f[i + 2], h = q.t - p.t, k = Math.max(0, Math.min(1, (vista - p.t) / h)), vx = (q.x - p.x) / h, vz = (q.z - p.z) / h, [ax, az] = verso(o, p, q), [bx, bz] = r ? verso(p, q, r) : [vx, vz];
+    // curva che passa dalle fotografie con la velocità giusta in ognuna: tra un aggiornamento e l'altro non c'è gradino
+    const k2 = k * k, k3 = k2 * k, h1 = k3 - 2 * k2 + k, h2 = 3 * k2 - 2 * k3, h3 = k3 - k2; this.x = p.x + (q.x - p.x) * h2 + (ax * h1 + bx * h3) * h; this.z = p.z + (q.z - p.z) * h2 + (az * h1 + bz * h3) * h; this.v = Math.hypot(vx, vz); this.dir = p.dir + giro(q.dir - p.dir) * k; }
+}
+/** velocità in un punto, da chi viene prima e chi dopo. Dove ci si ferma o si parte è zero: niente rimbalzi oltre il posto */
+function verso(o: Foto | undefined, p: Foto, q: Foto): [number, number] {
+  if (!o) return [(q.x - p.x) / (q.t - p.t), (q.z - p.z) / (q.t - p.t)]; const a = p.t - o.t, b = q.t - p.t, ax = (p.x - o.x) / a, az = (p.z - o.z) / a, bx = (q.x - p.x) / b, bz = (q.z - p.z) / b; if (Math.hypot(ax, az) < 0.25 || Math.hypot(bx, bz) < 0.25) return [0, 0];
+  const w = a / (a + b), x = bx * w + ax * (1 - w), z = bz * w + az * (1 - w), l = Math.hypot(x, z), m = 3 * Math.min(Math.hypot(ax, az), Math.hypot(bx, bz)), s = l > m ? m / l : 1; return [x * s, z * s]; }
+export const giro = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** Un valore che raggiunge la sua meta senza strappi né rimbalzi (molla con smorzo critico): anche se la meta salta, posizione e velocità restano continue. `w` è quanto è rapida. Uguale a qualunque numero di fotogrammi. */
+export class Morbido {
+  x = 0; v = 0; constructor(/** si può cambiare in corsa: il movimento resta continuo */ public w: number) {}
+  passo(meta: number, dt: number) { const e = Math.exp(-this.w * dt), d = this.x - meta, q = (this.v + d * this.w) * dt; this.v = (this.v - q * this.w) * e; this.x = meta + (d + q) * e; return this.x; }
+  /** un angolo: per la strada più corta */ gira(meta: number, dt: number) { return this.passo(this.x + giro(meta - this.x), dt); }
+  metti(x: number) { this.x = x; this.v = 0; return x; }
+}
+
+/** Passo in avanti di un colpo: dopo la parte `u` (0..1) del suo tempo, a che punto si è. Parte con la velocità che si ha già (`da`: i metri che si farebbero continuando così) e finisce fermo, esattamente a `metri` nella direzione del colpo. */
+export function passoAvanti(u: number, metri: number, dir: number, da: { x: number; z: number }): [number, number] { const k = Math.max(0, Math.min(1, u)), l = Math.hypot(da.x, da.z), m = 3 * Math.max(metri, 0.4), a = (u < 0 ? u /* non è ancora cominciato: si va come prima */ : k ** 3 - 2 * k * k + k) * (l > m ? m / l : 1), b = (3 * k * k - 2 * k ** 3) * metri; return [da.x * a + Math.sin(dir) * b, da.z * a + Math.cos(dir) * b]; }
+
+/** Tutto quello che serve a un corpo per muoversi senza scatti sullo schermo. */
+export class Moto {
+  readonly traccia = new Traccia(); /** da che parte è girato il corpo disegnato */ readonly gira = new Morbido(20); /** quanto si scosta per non entrare negli altri */ readonly sx = new Morbido(18); readonly sz = new Morbido(18);
+  /** spinta, balzo, giro, piega e tremito di chi è colpito: un colpo nuovo riparte da dove si è */ readonly ux = new Morbido(34); readonly uz = new Morbido(34); readonly su = new Morbido(40); readonly giro = new Morbido(26); readonly storce = new Morbido(30); readonly cede = new Morbido(30); readonly paura = new Morbido(40);
+  constructor(dir: number) { this.gira.metti(dir); }
+}
+
+/** Fermo immagine di UN corpo (docs/04.5: solo chi colpisce, mai la camera, mai gli altri): la posa rallenta un attimo e poi recupera il tempo perso, così il colpo dopo arriva in orario. */
+export class Fermo {
+  private resta = 0; private debito = 0; ferma(sec: number) { this.resta = Math.max(this.resta, sec); }
+  tempo(dt: number) { const q = Math.min(dt, this.resta); this.resta -= q; let d = dt - q * 0.7; this.debito += q * 0.7; if (!q && this.debito > 0) { const r = Math.min(this.debito, dt * 0.3); this.debito -= r; d += r; } return d; }
+}
