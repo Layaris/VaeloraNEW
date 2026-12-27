@@ -1,7 +1,7 @@
 // Quanto pesa entrare nel gioco: tutto quello che scende dalla rete prima del primo fotogramma giocabile, con una partita normale nel Borgo (docs/36-fluidita.md).
 //   node tools/peso.mjs                         bassa, media e alta: megabyte e che cosa pesa di più
 //   node tools/peso.mjs --controlla             finisce con errore se si passa il tetto (npm run peso, dentro npm run controlli)
-//   altre opzioni: --domanda='&livello=26&arma=spadone_26'  --qualita=media  --radice=<copia del progetto>  --dopo=20 (0 con --controlla: secondi di gioco in cui si conta quello che arriva dopo)  --json=<file>
+//   altre opzioni: --qualita=media  --radice=<copia del progetto>  --dopo=20 (0 con --controlla: secondi di gioco in cui si conta quello che arriva dopo)  --json=<file>
 // Si costruisce la versione finale e la si apre in un browser vuoto. Codice e modelli si contano compressi come li manda il server (gzip); immagini e texture lo sono già.
 import { build, preview } from 'vite'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { join, resolve } from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -17,8 +17,8 @@ try {
     const c = await b.newContext({ viewport: { width: 960, height: 540 } }), p = await c.newPage(), visti = new Map(); let pronto = false; p.on('pageerror', (e) => { male = true; console.log('ERRORE', e.message); }); p.on('console', (m) => m.type() === 'error' && console.log('errore', m.text().slice(0, 300)));
     p.on('request', (r) => { const u = new URL(r.url()); if (u.protocol.startsWith('http') && !visti.has(u.pathname)) visti.set(u.pathname, pronto); });
     await p.exposeFunction('ENTRATO', () => { pronto = true; }); await p.addInitScript(() => { let v = false; Object.defineProperty(window, 'PRONTO', { get: () => v, set(x) { v = x; if (x) window.ENTRATO(); } }); });
-    await p.goto(`http://localhost:${s.config.preview.port}/?qualita=${q}${opz('domanda', '')}`); await p.waitForFunction('window.PRONTO', null, { timeout: 600000 }); await p.waitForTimeout(1000 * +opz('dopo', opz('controlla', '') ? 0 : 20));
-    const conta = (dopo) => { const file = [...visti].filter(([, d]) => d === dopo).map(([k]) => [k, pesa(k)]).sort((x, y) => y[1] - x[1]), parti = {}; let tot = 0; for (const [k, n] of file) { parti[parte(k)] = (parti[parte(k)] ?? 0) + n; tot += n; } return { MB: MB(tot), parti: Object.fromEntries(Object.entries(parti).map(([k, n]) => [k, MB(n)])), file: file.length, grossi: file.slice(0, dopo ? 8 : 30).map(([k, n]) => `${MB(n)} ${k}`) }; };
+    await p.goto(`http://localhost:${s.config.preview.port}/?qualita=${q}`); await p.waitForFunction('window.PRONTO', null, { timeout: 600000 }); await p.waitForTimeout(1000 * +opz('dopo', opz('controlla', '') ? 0 : 20));
+    const conta = (dopo) => { const file = [...visti].filter(([, d]) => d === dopo).map(([k]) => [k, pesa(k)]).sort((x, y) => y[1] - x[1]), parti = {}; let tot = 0; for (const [k, n] of file) { parti[parte(k)] = (parti[parte(k)] ?? 0) + n; tot += n; } return { MB: MB(tot), parti: Object.fromEntries(Object.entries(parti).map(([k, n]) => [k, MB(n)])), file: file.length, grossi: file.slice(0, dopo ? 8 : 16).map(([k, n]) => `${MB(n)} ${k}`) }; };
     const r = { qualita: q, tetto: TETTO[q], ingresso: conta(false), dopo: conta(true) }; risultati.push(r); const passa = r.ingresso.MB <= r.tetto; if (!passa) male = true;
     console.log(`${q}: ${r.ingresso.MB} MB per entrare (tetto ${r.tetto}) ${passa ? 'bene' : 'TROPPO'}; poi altri ${r.dopo.MB} MB\n  parti ${JSON.stringify(r.ingresso.parti)}, ${r.ingresso.file} file\n  ${r.ingresso.grossi.join('\n  ')}\n  dopo: ${r.dopo.grossi.join(', ')}`); await c.close();
   }
