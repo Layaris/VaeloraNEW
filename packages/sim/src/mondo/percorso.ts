@@ -14,7 +14,7 @@ const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1
 export interface OpzioniStrada { /** raggio del corpo */ raggio?: number; /** i mostri non entrano nelle zone sicure */ evitaSicure?: boolean; nodi?: number; /** guarda i pendii anche nei tratti dritti: serve a chi cammina da solo, perché l'eroe su un terrapieno troppo ripido si ferma */ pendii?: boolean }
 export interface Strada { /** punti da raggiungere in ordine, l'ultimo è l'arrivo (o il punto più vicino) */ punti: Vec2[]; /** falso se l'arrivo non si raggiunge */ completa: boolean; /** celle esaminate */ costo: number }
 
-/** quanto si punta dritti alla meta: la strada viene al massimo di qualche passo più lunga, e si guarda la metà delle celle */ const FRETTA = 2.5;
+/** quanto si punta dritti alla meta: la strada viene al massimo di qualche passo più lunga, e si guarda la metà delle celle. Chi va vicino invece prende la più corta */ const FRETTA = 2.5, CALMA = 1.4, VICINO = 150;
 /** celle guardate al massimo per un viaggio lungo, e quante ancora quando si è capito che l'arrivo è chiuso tutt'attorno */ const NODI_VIAGGIO = 250000, NODI_CHIUSO = 20000;
 export interface Viaggio { /** continua a cercare finché `basta` non dice di sì; torna la strada quando c'è, altrimenti null: si riprende al prossimo fotogramma */ avanza(basta?: () => boolean): Strada | null }
 
@@ -134,7 +134,7 @@ export function creaPercorsi(mappa: MappaSim) {
   /** LA STRADA LUNGA di chi cammina da solo, da un capo all'altro della mappa. Si cerca da tutte e due le parti finché le due macchie si toccano: chi sta su un'altura con un solo sentiero
    *  si trova così anche da lontano, mentre partendo solo da sotto si guardava mezza valle senza arrivarci. E si cerca a pezzi, un po' per fotogramma, perché il gioco non si fermi. */
   function viaggio(da: Vec2, a: Vec2, opz: { raggio?: number; nodi?: number } = {}): Viaggio {
-    const raggio = opz.raggio ?? 0.55, tetto = opz.nodi ?? NODI_VIAGGIO, dritta = (p: Vec2, q: Vec2) => aperta(p, q, raggio) && pianaSvelta(p, q); let esito: Strada | null = null;
+    const raggio = opz.raggio ?? 0.55, tetto = opz.nodi ?? NODI_VIAGGIO, dritta = (p: Vec2, q: Vec2) => aperta(p, q, raggio) && pianaSvelta(p, q); let esito: Strada | null = null; const peso = Math.hypot(a.x - da.x, a.z - da.z) < VICINO ? CALMA : FRETTA;
     if (Math.hypot(a.x - da.x, a.z - da.z) < 4 * FILO && dritta(da, a)) esito = { punti: [{ x: a.x, z: a.z }], completa: true, costo: 0 }; else prepara();
     const t = Math.max(0, TAGLIE.findIndex((r) => r >= raggio)), taglia = TAGLIE[t]!, kt = t * 2; let C = tavole.get(kt)!; if (!C) tavole.set(kt, (C = new Uint8Array(N * N)));
     if (!g) { g = new Float32Array(N * N); padre = new Int32Array(N * N); visto = new Int32Array(N * N); alto = new Float32Array(N * N); } gradini ??= new Uint8Array(N * N * 2);
@@ -156,7 +156,7 @@ export function creaPercorsi(mappa: MappaSim) {
       for (let d = 0; d < 8; d++) {
         const [ax, az] = DIR[d]!, nx = x + ax, nz = z + az; if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue; const j = nz * N + nx; if (visto[j] === chiusa || !ok(j)) continue; if (d > 3 && (!ok(z * N + nx) || !ok(nz * N + x))) continue;
         const c = G[i]! + (d > 3 ? OBLIQUO : 1), mia = visto[j]! >> 1 === mio * 2 + m; if (mia && c >= G[j]!) continue; if (!(m ? sale(j, i, d ^ 2) : sale(i, j, d))) continue; // dalla parte dell'arrivo si guarda al contrario: chi cammina va da j a i
-        if (!mia && visto[j]! >> 2 === mio) { giunta = m ? [j, i] : [i, j]; return true; } G[j] = c; padre[j] = i; visto[j] = mio * 4 + m * 2; metti(mucchi[m]!, j, c + stima(j, m) * FRETTA);
+        if (!mia && visto[j]! >> 2 === mio) { giunta = m ? [j, i] : [i, j]; return true; } G[j] = c; padre[j] = i; visto[j] = mio * 4 + m * 2; metti(mucchi[m]!, j, c + stima(j, m) * peso);
       }
       return false;
     }
