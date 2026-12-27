@@ -335,3 +335,5 @@ Formato da usare:
 - 2026-12-27. [ME] I lampi delle abilità coprivano il nemico proprio nel momento del colpo → **la luce grande sta dietro al corpo colpito, davanti resta solo una scintilla: chi incassa si vede sempre.**
 - 2026-12-27. [ME] I segnali a terra coprivano piedi e gonne → **un segno a terra segue le gobbe con la sua maglia, non tirandolo verso la camera.**
 - 2026-12-27. [ME] Foto con una telecamera spostata a mano mostravano figure povere → **chi fotografa la folla sposta la telecamera del gioco e aspetta due secondi, se no giudica il dettaglio sbagliato. Una fila di cambi non deve mai fermarsi sul primo che non è pronto.**
+- 2026-12-27. [MO] Daniele: la spada portata male camminando, lo spadone mosso come una spada, combattimento né naturale né fluido → **ogni arma ha il suo modo di essere portata e il suo peso; prima di dire che una mossa è pronta si confronta in movimento, a velocità vera e nel gioco, con il video dello stesso colpo. Il voto del revisore non basta.**
+- 2026-12-27. [EF] Daniele: abilità dell'Eclissario brutte per la seconda volta → **non si ritocca, si rifà da capo partendo dal video, una abilità alla volta.**

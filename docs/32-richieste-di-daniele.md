@@ -97,3 +97,6 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 26/12, 02:47: ok a unire la pull request 3 (fatto, commit `7548305`). Vale solo per quella.
 - 26/12, 09:14: **«Non ho capito perché ti sei fermato a sviluppare e non continui.»** → non ci si ferma mai ad aspettare un giudizio: si va avanti con il pezzo più lontano dal livello voluto, e i commenti passano davanti quando arrivano.
 - 26/12, 09:15: ha dato il comando all'altro Claude; «tu intanto continua a sviluppare. Aggiornami dopo con i **video aggiornati**».
+- 27/12, 03:34: richiesta 4 della parte B: **«Aspetta»**. Non si unisce finché non lo scrive.
+- 27/12, 03:34: **bocciato il Guerriero**: «quando cammina la spada la porta come un imbecille»; gli attacchi dello **spadone** «non puoi muoverlo come la spada», guardare i video dello spadone di Metin 2; «il combattimento non sembra per niente naturale e fluido».
+- 27/12, 03:36: **bocciato l'Eclissario**: le abilità «fanno schifo di grafica e la spada la muove malissimo». È la seconda volta (la prima il 26/12).
