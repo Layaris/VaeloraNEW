@@ -271,7 +271,7 @@ export class Personaggio {
     }
     if (nome !== 'colpito_forte' || !this.attesa) this.attesa = null;
     const scala = d / dati.durata; this.chiudiScia(); let libera = 0.66; for (const [u, n] of dati.eventi) if (n === 'colpo') libera = Math.max(libera, u + 0.1); if (nome === 'carica_leone' || nome === 'schivata') libera = 1;
-    this.spinge = 0; this.corso = { nome, t: 0, durata: d, scala, fine: d + (dati.coda ?? 0) * scala, soloSopra: this.vel > 2.6 && /^attacco|^colpito/.test(nome), k, libera }; this.corso.frenato = !this.corso.soloSopra && this.vista > 1 && /^attacco|^colpito/.test(nome); this.reggi = -1; if (this.corso.frenato || (/^attacco[12]$/.test(nome) && !this.corso.soloSopra)) this.posaPiedi(this.corso.frenato ? 0.13 : 0.15);
+    this.spinge = 0; this.corso = { nome, t: 0, durata: d, scala, fine: d + (dati.coda ?? 0) * scala, soloSopra: this.vel > 2.6 && /^attacco|^colpito/.test(nome), k, libera }; this.corso.frenato = !this.corso.soloSopra && this.vista > 1 && /^attacco|^colpito/.test(nome); this.reggi = -1; if (this.corso.frenato || (!dati.vera && /^attacco[12]$/.test(nome) && !this.corso.soloSopra)) this.posaPiedi(this.corso.frenato ? 0.13 : 0.15);
     this.taglio = nome === 'morte' ? 18 : nome === 'saluto' ? 10 : 34; this.ritmi = this.taglio === 34 ? (/^colpito/.test(nome) ? [34, 30, 24, 16] : [34, 30, 28, 28]) : null; if (nome !== 'morte' && nome !== 'saluto' && nome !== 'salto') this.guardia = 5;
   }
   /** Colpito: la reazione dipende da dove arriva il colpo (da: chi ha colpito, nel mondo) e da quanto è forte. */
@@ -384,7 +384,7 @@ export class Personaggio {
   private frenaMano(dt: number) {
     const m = this.ossa.get('hand_r'), c = this.corso; if (!m) return; qa.setFromAxisAngle(v0.set(0, 1, 0), this.radice.rotation.y); const ora = m.getWorldQuaternion(qb).premultiply(qc.copy(qa).invert());
     this.taglia = this.scia ? this.taglia + dt : 0;
-    if (dt > 0 && c && !this.tiro && /^(attacco|colpito)/.test(c.nome) && c.t < c.durata) { const a = this.manoPrima.angleTo(ora), cede = (GIRO_MANO + 900 * this.taglia) * dt; if (a > cede) { this.manoPrima.slerp(ora, cede / a); m.parent!.getWorldQuaternion(qc); m.quaternion.copy(qc.invert()).multiply(qa).multiply(this.manoPrima); m.updateMatrixWorld(true); return; } }
+    if (dt > 0 && c && !this.tiro && !this.corredo.mosse[c.nome]?.vera && /^(attacco|colpito)/.test(c.nome) && c.t < c.durata) { const a = this.manoPrima.angleTo(ora), cede = (GIRO_MANO + 900 * this.taglia) * dt; if (a > cede) { this.manoPrima.slerp(ora, cede / a); m.parent!.getWorldQuaternion(qc); m.quaternion.copy(qc.invert()).multiply(qa).multiply(this.manoPrima); m.updateMatrixWorld(true); return; } }
     this.manoPrima.copy(ora);
   }
   /** Arma a due mani: qualunque cosa sia successa al disegno (inerzia, scosse, piani in pendenza) il pugno sinistro finisce sull'elsa, sotto il destro. Si muovono solo braccio e avambraccio; la mano gira quel poco che serve per stringerla. */
@@ -677,7 +677,7 @@ export class Personaggio {
   private misura(n: 'cammina' | 'corre', f: (m: (typeof MOSSE)[string]) => number) { const a = f(this.corredo.mosse[n]), s = this.salita; return s === 0 ? a : a + (f(this.corredo.mosse[n + (s > 0 ? '_su' : '_giu')]) - a) * Math.abs(s); }
   private appoggia(dt: number) {
     const c = this.corso, pieno = c && !c.soloSopra && !this.verso.mosso, sosta = !pieno && this.velMorbida < 0.08, corsa = this.pesi.corre / Math.max(1e-3, this.pesi.corre + this.pesi.cammina), ta0 = this.corredo.mosse.cammina.terra![0], tb0 = this.corredo.mosse.corre.terra![0], ta1 = this.misura('cammina', (m) => m.terra![1]), tb1 = this.misura('corre', (m) => m.terra![1]), da = ta0 + (tb0 - ta0) * corsa + 0.02 - 0.012 * corsa, per = ta1 + (tb1 - ta1) * corsa - 0.015 + 0.010 * corsa - da, ap = pieno ? this.corredo.mosse[c.nome].appoggi : null, tempo = pieno ? c.t / c.scala : 0, tipo = c && ARRESTO.exec(c.nome), piantato = tipo ? { ...FRENATA[tipo[1] as 'arresto' | 'ferma'], lato: /_r/.test(c!.nome) ? 1 : 0 } : null; const y0 = this.radice.position.y, su = this.suolo, aTerra = !su || y0 - su(this.radice.position.x, this.radice.position.z) < 0.1; let giu = 0; const sale = Math.abs(y0 - this.quota) < 0.3 ? y0 - this.quota : 0; this.quota = y0;
-    const resta = Math.min((1 - this.fase) % 1, (1.5 - this.fase) % 1), apre = pieno && (c.frenato || /^attacco[12]$/.test(c.nome)); if (!apre) this.reggi = -1;
+    const resta = Math.min((1 - this.fase) % 1, (1.5 - this.fase) % 1), apre = pieno && (c.frenato || (!this.corredo.mosse[c.nome].vera && /^attacco[12]$/.test(c.nome))); if (!apre) this.reggi = -1;
     this.avvio = pieno ? 0 : Math.max(0, this.avvio - dt);
     if (this.arresto) { const h = this.piedi.map((p) => v0.setFromMatrixPosition(p.pianta.matrixWorld).y), alto = h[0] > h[1] ? 0 : 1; this.piedi.forEach((p, i) => { if (i === alto) this.passetto(p, 0.32); else p.passo = 0; }); }      // il piede alto arriva quando la posa si è già calmata, quello a terra non si muove
     this.piedi.forEach((p, i) => {

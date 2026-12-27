@@ -87,7 +87,7 @@ export class Effetti {
     for (let i = 0; i < (forte ? 5 : 2); i++) this.particelle.nasce({ x: p.x, y: p.y, z: p.z, vx: Math.sin(dir) * caso(0.6, 2.4), vy: caso(0.2, 1), vz: Math.cos(dir) * caso(0.6, 2.4), durata: caso(0.3, 0.55), colore: COLORI.fumo, tipo: POLVERE, grandezza: caso(0.14, 0.3), freno: 4 });
     this.lampo(p.x + Math.sin(dir) * 0.9, p.y + 0.9, p.z + Math.cos(dir) * 0.9, colore, forte ? 2.1 : 1.3, forte ? 0.16 : 0.1); // la luce sta dietro al corpo: accende il contorno, non il pelo
     this.magia(p, dir, forte, coda, k);
-    if (!mio) return; this.regia.scuoti(forte ? 0.55 : 0.18); this.regia.ferma(forte ? 0.075 : 0.035);
+    if (!mio) return; this.regia.scuoti(forte ? 0.2 : 0.05);
   }
   /** una magia che arriva si vede sul corpo colpito: il fuoco lo avvolge, il fulmine gli corre addosso, ombra e luce si rompono in schegge */
   private magia(p: THREE.Vector3, dir: number, forte: boolean, c: THREE.Color, k: number) {
