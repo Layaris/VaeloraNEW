@@ -1,6 +1,6 @@
 // Che cosa si vede di ogni mossa. I tempi sono frazioni della durata, così seguono la velocità d'attacco.
 import * as THREE from 'three';
-import { BRACE, CRISTALLO, FIAMMA, FOGLIA, FULMINE, Particelle, POLVERE, SCINTILLA } from './particelle.ts';
+import { BRACE, CRISTALLO, FIAMMA, FILO, FOGLIA, FULMINE, Particelle, POLVERE, SCINTILLA } from './particelle.ts';
 import { Forme } from './forme.ts';
 import { Scia } from './scia.ts';
 import { Detriti } from './detriti.ts';
@@ -26,6 +26,7 @@ const caso = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** colore dei colpi normali per classe: chi guarda sa chi sta combattendo anche senza leggere il nome */
 const DELLA_CLASSE: Record<string, readonly [THREE.Color, THREE.Color]> = { ninja: [C(0.30, 1.22, 1.02), C(0.02, 0.26, 0.36)], eclissario: [C(0.62, 0.22, 1.25), C(0.10, 0.02, 0.36)], sciamana: [C(1.15, 0.80, 0.34), C(0.42, 0.24, 0.05)] };
+/** il colore di quello che un colpo normale fa sul nemico: come la classe, ma la campana suona e non brucia */ export const coloreColpo = (classe?: string, arma?: string) => classe === 'sciamana' && arma?.startsWith('campana') ? TINTE_SCIAMANA.oroChiaro : coloriBase(classe)[0];
 export const coloriBase = (classe?: string) => DELLA_CLASSE[classe ?? ''] ?? ([COLORI.oro, COLORI.oroScuro] as const);
 
 /** il corpo che riceve l'effetto: posizione viva e altezza */
@@ -37,7 +38,7 @@ export interface Regia { scuoti(f: number): void; ferma(sec: number): void; lamp
 const RAGGIERA = { fendente: [22, 1, 0, 0.87], affondo: [15, 1, 0.75, 0.78], spirito: [9, 0, 1.2, 4] } as const;
 
 export class Effetti {
-  /** la classe del proprio eroe, per il colore di quello che colpisce */ classe?: string;
+  /** la classe del proprio eroe, per il colore di quello che colpisce */ classe?: string; /** e la sua arma, dall'ultimo colpo dato */ armaMia?: string;
   readonly particelle: Particelle; readonly forme: Forme; readonly scia: Scia; readonly lama: LamaViva; readonly detriti: Detriti; private braci = 0; private lamaP = new THREE.Vector3(); private lamaB = new THREE.Vector3(); private lamaV = new THREE.Vector3(); private coda: { t: number; fa: () => void }[] = []; private t = 0;
   private luci: { luce: THREE.PointLight; da: number; durata: number; forza: number }[] = [];
   constructor(private scena: THREE.Scene, private altezza: (x: number, z: number) => number, massimo: number, private regia: Pick<Regia, 'scuoti' | 'ferma'>, luci = 1, sassi = 72) {
@@ -89,7 +90,8 @@ export class Effetti {
   /** una magia che arriva si vede sul corpo colpito: il fuoco lo avvolge, il fulmine gli corre addosso, ombra e luce si rompono in schegge */
   private magia(p: THREE.Vector3, dir: number, forte: boolean, c: THREE.Color, k: number) {
     const S = TINTE_SCIAMANA, E = TINTE_ECLISSARIO, s = Math.sin(dir), co = Math.cos(dir), n = forte ? 9 : 5, P = this.particelle;
-    if (c === S.arancio || c === S.oroChiaro) for (let i = 0; i < n; i++) { const b = (i / n) * 6.283 + caso(-0.3, 0.3), r = caso(0.1, 0.42) * k; P.nasce({ x: p.x + Math.sin(b) * r, y: p.y - caso(0.15, 0.55) * k, z: p.z + Math.cos(b) * r, vx: s * 0.9 + Math.sin(b) * 0.5, vy: caso(0.5, 1.3), vz: co * 0.9 + Math.cos(b) * 0.5, durata: caso(0.3, forte ? 0.7 : 0.5), colore: c, tipo: FIAMMA, grandezza: caso(0.09, 0.16) * k * (forte ? 1.35 : 1), ritardo: caso(0, 0.08), freno: 2 }); }
+    if (c === S.oroChiaro) for (let i = 0; i < n + 3; i++) { /* la campana e la luce non bruciano: il corpo risuona e ne schizzano righe di luce corte, più un pulviscolo che sale */ const b = dir + caso(-1.7, 1.7), v = caso(1.6, 4.2), su = caso(-0.6, 2.2), riga = i % 3 > 0; P.nasce({ x: p.x + Math.sin(b) * 0.2 * k, y: p.y + caso(-0.3, 0.25) * k, z: p.z + Math.cos(b) * 0.2 * k, vx: Math.sin(b) * v * (riga ? 1 : 0.3), vy: riga ? su : caso(0.5, 1.2), vz: Math.cos(b) * v * (riga ? 1 : 0.3), durata: riga ? caso(0.14, 0.26) : caso(0.4, 0.7), colore: c, tipo: riga ? FILO : BRACE, grandezza: riga ? 0.05 * k : caso(0.025, 0.05) * k, ...(riga ? { giro: caso(0.18, 0.34) * k } : {}), freno: 3 }); }
+    else if (c === S.arancio) for (let i = 0; i < n; i++) { const b = (i / n) * 6.283 + caso(-0.3, 0.3), r = caso(0.1, 0.42) * k; P.nasce({ x: p.x + Math.sin(b) * r, y: p.y - caso(0.15, 0.55) * k, z: p.z + Math.cos(b) * r, vx: s * 0.9 + Math.sin(b) * 0.5, vy: caso(0.5, 1.3), vz: co * 0.9 + Math.cos(b) * 0.5, durata: caso(0.3, forte ? 0.7 : 0.5), colore: c, tipo: FIAMMA, grandezza: caso(0.09, 0.16) * k * (forte ? 1.35 : 1), ritardo: caso(0, 0.08), freno: 2 }); }
     else if (c === S.saetta) for (let i = 0; i < n - 1; i++) { const b = caso(0, 6.283), v = caso(-0.6, 0.6), l = caso(0.5, 1) * k; P.nasce({ x: p.x + Math.sin(b) * l * 0.6, y: p.y + v * l * 0.7, z: p.z + Math.cos(b) * l * 0.6, vx: Math.sin(b), vy: v, vz: Math.cos(b), durata: caso(0.14, 0.26), colore: c, tipo: FULMINE, grandezza: 0.13 * k, giro: -l, ritardo: caso(0, 0.16) }); }
     else if (c === E.viola || c === E.azzurro) for (let i = 0; i < n; i++) { const b = dir + caso(-1.5, 1.5), v = caso(2.6, 6), su = caso(0.4, 3); P.nasce({ x: p.x + Math.sin(b) * 0.2, y: p.y + caso(-0.2, 0.2), z: p.z + Math.cos(b) * 0.2, vx: Math.sin(b) * v, vy: su, vz: Math.cos(b) * v, durata: caso(0.22, 0.42), colore: c, tipo: CRISTALLO, grandezza: caso(0.035, 0.06) * k, giro: caso(0.22, 0.42) * k, freno: 3 }); }
     else return;
@@ -173,7 +175,7 @@ export class Effetti {
 
   // ---------------------------------------------------------------- colpi di base: leggeri, poi il finale pesa
   fendente(a: Autore, n: number, durata: number) {
-    const forte = n === 3 || n === 5, [chiaro, scuro] = coloriBase(a.classe); this.tinta(a, chiaro, scuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18); if (a.classe === 'sciamana') return this.sciamana.base(a, n, durata); if (n === 4) { const s = a.mio ? this.scia : this.nastri.get(a)?.scia; if (s) s.stretta = 0.42; }
+    if (a.mio) this.armaMia = a.arma; const forte = n === 3 || n === 5, [chiaro, scuro] = coloriBase(a.classe); this.tinta(a, chiaro, scuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18); if (a.classe === 'sciamana') return this.sciamana.base(a, n, durata); if (n === 4) { const s = a.mio ? this.scia : this.nastri.get(a)?.scia; if (s) s.stretta = 0.42; }
     const rolla = [0.32, Math.PI - 0.28, 1.15, 0.12, Math.PI / 2][n - 1] ?? 0; if (n === 5) this.tra(durata * 0.45, () => { if (this.lunga(a)) this.conficca(a); });
     if (!a.mio && !this.nastri.has(a)) this.tra(durata * 0.28, () => this.mezzaluna(a, 2.2, 0.28, chiaro, scuro, rolla));
     this.tra(durata * 0.4, () => {

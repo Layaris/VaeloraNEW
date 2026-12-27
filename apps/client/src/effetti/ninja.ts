@@ -1,5 +1,5 @@
 // Le undici abilità del Ninja (docs/37, docs/39, docs/33, docs/03). Ognuna ha una SAGOMA sua, grande da due a quattro volte il corpo, che si riconosce a quindici metri (ninja-forme.ts):
-//   Pugnale, verde acqua: Lame Gemelle la grande X · Passo d'Ombra la figura a fette e il taglio tondo all'arrivo · Pioggia di Lame la girandola piatta · Velo il bozzolo di fili che si chiude dall'alto · Veleno la luna in piedi e la nuvola alle ginocchia · Lama Volante la ruota di tre lame
+//   Pugnale, verde acqua: Lame Gemelle la grande X · Passo d'Ombra l'ombra sfilacciata e il taglio tondo all'arrivo · Pioggia di Lame la girandola piatta · Velo il bozzolo di fili che si chiude dall'alto · Veleno la luna in piedi e la nuvola alle ginocchia · Lama Volante la ruota di tre lame
 //   Arco, blu notte: Freccia Perforante la lancia che buca coni d'aria · Raffica la mano aperta di cinque frecce · Cielo di Frecce la colonna di pioggia sul segno a terra · Occhio del Falco l'occhio con le piume · Respiro del Vento i due nastri che si avvitano
 // Grandi e brevi: il cuore è bianco per un terzo di secondo, il colore della Via resta e si spegne in fretta, l'orlo ha il colore del GRADO (bronzo, argento, oro, regno). Il massimo cade nella posa ferma dopo il colpo.
 // I tempi sono in secondi, gli stessi della simulazione (TEMPI in combattimento/mosse.ts).
@@ -80,7 +80,7 @@ export class ArteNinja extends Arte {
       this.k.scintille(x, y, z, a.dir + lato * 0.9, 5 + g * 2, this.tinge(T.argento), 0.5, 6); if (g >= 2 || ultimo) a.energia?.scatta(T.acqua, T.acquaScura, 0.28, 0.5);
     });
   }
-  /** il corpo si taglia a fette che scappano di lato e sparisce; strisce larghe lo portano dietro il bersaglio, dove riappare in un taglio tondo e in una nuvola bassa */
+  /** il corpo lascia un'ombra che il vento sfilaccia e sparisce; strisce larghe lo portano dietro il bersaglio, dove riappare in un taglio tondo e in una nuvola bassa */
   private passoOmbra(a: Autore) {
     const x = a.pos.x, y = a.pos.y, z = a.pos.z, s = Math.sin(a.dir), c = Math.cos(a.dir), g = this.k.grado(), r = this.cresce, D = this.k.destra, lato = s * D.x + c * D.z >= 0 ? 1 : -1; this.k.tinta(a, T.acqua, T.acquaScura, 0, 0.32); /* senza corpo, nemmeno la scia delle lame */
     this.segno(OMBRA, x, y + 0.95, z, 2.3, 0.95, 0.5, T.acqua, [2.1, lato, 0, 0]); for (let i = 0; i < 4 + (g >= 3 ? 1 : 0); i++) { const h = 0.3 + i * 0.4, l = i % 2 ? 0.14 : -0.14; this.striscia(x + c * l + s * (1.3 + i * 0.25), y + h, z - s * l + c * (1.3 + i * 0.25), s, 0, c, 0.13, 3.1 * r, 0.34, i % 2 ? T.nube : T.acqua, i * 0.015); }

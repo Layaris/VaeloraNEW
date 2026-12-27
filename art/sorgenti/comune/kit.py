@@ -266,12 +266,21 @@ def ringhiera(m, p0, p1, y, h=.8, grata=True):
         for i in range(1, k): c = p0+d*L*i/k+u*y; m.trave(c+u*.12, c+u*h*.66, .04, .04, tinta=.44, testa=False, smusso=0)
 
 # ------------------------------------------------------------------ verso Blender
-def in_blender(m, nome, ao_dist=1.8, campioni=48, suolo=True, minimo=.26, piega=38, ao=True):
+def in_blender(m, nome, ao_dist=1.8, campioni=48, suolo=True, minimo=.26, piega=38, ao=True, salda=False):
+    """salda: i punti che stanno nello stesso posto diventano uno, così la luce non si spezza dove la trama ricomincia."""
     import bpy
-    P = np.vstack(m.P); T = np.vstack(m.T); Q = np.vstack(m.Q); F = np.vstack(m.F); tri = F[:, 3] < 0
-    Pb = np.stack([P[:, 0], -P[:, 2], P[:, 1]], -1); me = bpy.data.meshes.new(nome); lt = np.where(tri, 3, 4); piatte = F.ravel()[(np.arange(4)[None] < lt[:, None]).ravel()]
+    P = np.vstack(m.P); T = np.vstack(m.T); Q = np.vstack(m.Q); F = np.vstack(m.F)
+    if salda:                                                                           # un quadrato con due angoli nello stesso punto (i poli dei sassi) è un triangolo
+        _, uno, dove = np.unique(np.round(P, 5), axis=0, return_index=True, return_inverse=True); dove = np.ravel(dove)
+        for k in np.where(F[:, 3] >= 0)[0]:
+            g = dove[F[k]]; u = [i for i in range(4) if g[i] != g[(i+1) % 4]]
+            if len(u) == 3: F[k] = [*F[k][u], -1]
+        g = np.where(F >= 0, dove[F], -1-np.arange(4)); F = F[[len(set(q)) == 4 for q in g]]
+    tri = F[:, 3] < 0
+    Pb = np.stack([P[:, 0], -P[:, 2], P[:, 1]], -1); me = bpy.data.meshes.new(nome); lt = np.where(tri, 3, 4); piatte = F.ravel()[(np.arange(4)[None] < lt[:, None]).ravel()]; orig = piatte
+    if salda: piatte = dove[piatte]; Pb, Q = Pb[uno], Q[uno]
     me.vertices.add(len(Pb)); me.vertices.foreach_set('co', Pb.astype('f4').ravel()); me.loops.add(len(piatte)); me.loops.foreach_set('vertex_index', piatte.astype('i4')); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.r_[0, np.cumsum(lt)[:-1]].astype('i4'))
-    uv = me.uv_layers.new(name='UVMap'); t = T[piatte].copy(); t[:, 1] = 1-t[:, 1]; uv.data.foreach_set('uv', t.astype('f4').ravel()); me.update(calc_edges=True); me.polygons.foreach_set('use_smooth', np.ones(len(F), bool)); me.set_sharp_from_angle(angle=np.radians(piega)); te = Q[:, 2] == S['tegola']
+    uv = me.uv_layers.new(name='UVMap'); t = T[orig].copy(); t[:, 1] = 1-t[:, 1]; uv.data.foreach_set('uv', t.astype('f4').ravel()); me.update(calc_edges=True); me.polygons.foreach_set('use_smooth', np.ones(len(F), bool)); me.set_sharp_from_angle(angle=np.radians(piega)); te = Q[:, 2] == S['tegola']
     if te.any() and 'sharp_edge' in me.attributes:                                      # i coppi restano tondi: meno vertici e luce piu morbida
         ev = np.empty(len(me.edges)*2, 'i4'); me.edges.foreach_get('vertices', ev); ev = ev.reshape(-1, 2); sh = np.empty(len(ev), bool); me.attributes['sharp_edge'].data.foreach_get('value', sh); sh[te[ev[:, 0]] & te[ev[:, 1]]] = False; me.attributes['sharp_edge'].data.foreach_set('value', sh)
     ob = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(ob); occ = np.ones(len(Pb))
