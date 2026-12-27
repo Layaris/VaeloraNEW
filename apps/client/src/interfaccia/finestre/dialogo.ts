@@ -28,10 +28,13 @@ const stile = () => { if (document.getElementById('stile-dialogo')) return; cons
 /** che cosa dice: le battute, la risposta di chi gioca, il comando */ const PARTI = { da: ['inizio', 'si', 'prendi'], parla: ['mezzo', 'mezzo_si', 'parla'], a: ['fine', 'grazie', 'consegna'] } as const;
 /** il passo che si fa proprio da chi sta parlando: accettata la missione si apre la sua finestra */ const DA_LUI: Record<string, string> = { capitano: 'caccia', fabbro: 'grado', maestro_vie: 'via', stalliere: 'prestito' };
 
+/** quante volte si è passati a salutare */ const visite = new Map<string, number>();
+
 /** dato: la persona */
 export const dialogo: Costruttore = (cx, f, chi = 'capitano') => {
   stile(); const suo = voceAdesso(cx.arch, chi), nodo = el('div', 'dialogo');
   const base = suo ? testiMissione(suo.q.id) + '.' : '', [parte, risposta, azione] = PARTI[suo?.che ?? 'da'], battute: string[] = []; if (suo) for (let i = 1; haTesto(`${base}${parte}.${i}`); i++) battute.push(t(`${base}${parte}.${i}`));
+  /** niente da chiedere: saluta, ogni volta con una battuta diversa */ const volte = (visite.get(chi) ?? -1) + 1, quante = haTesto(`storia.saluto.${chi}.2`) ? 2 : 1, saluto = haTesto(`storia.saluto.${chi}.1`) ? t(`storia.saluto.${chi}.${(volte % quante) + 1}`) : t('storia.niente'); if (!suo) visite.set(chi, volte);
   let n = 0, mandato = false, accettata = false; const ultima = () => n >= battute.length - 1;
   const altrove = () => { cx.chiudi('dialogo'); if (FINESTRA_DI[chi]) cx.apri(...FINESTRA_DI[chi]!); };
   /** la sua finestra di mestiere; chi non ne ha una non ha il pulsante */ const altro = () => !!FINESTRA_DI[chi] && bottone(t('storia.vai_a.' + chi), altrove);
@@ -48,7 +51,7 @@ export const dialogo: Costruttore = (cx, f, chi = 'capitano') => {
   }
   const avanti = () => { if (!suo || ultima()) return rispondi(); n++; disegna(); };
   function disegna() {
-    const volto = el('div', 'volto', copia(ritrattoPersona(chi))); if (!suo) return nodo.replaceChildren(volto, el('p', 'battuta', t('storia.niente')), el('div', 'risposte', FINESTRA_DI[chi] ? bottone(t('storia.vai_a.' + chi), altrove, 'forte') : bottone(t('storia.indietro'), () => cx.chiudi('dialogo'), 'forte')));
+    const volto = el('div', 'volto', copia(ritrattoPersona(chi))); if (!suo) return nodo.replaceChildren(volto, el('p', 'battuta', saluto), el('div', 'risposte', FINESTRA_DI[chi] ? bottone(t('storia.vai_a.' + chi), altrove, 'forte') : bottone(t('storia.indietro'), () => cx.chiudi('dialogo'), 'forte')));
     const fine = ultima(), testo = el('p', 'battuta', battute[n] ?? ''); testo.addEventListener('click', () => { if (!ultima()) avanti(); }); if (scelto >= 0) testo.style.animation = 'none';
     const compiti = suo.che === 'a' && fine ? premioDi(cx, f, suo.q, daScegliere) : el('div', 'compiti', ...(fine && suo.che === 'da' ? suo.q.passi.map((p) => el('span', '', copia(simbolo('freccia', 32)), parolePasso(p))) : [])); if (suo.che === 'a' && fine) { compiti.classList.add('compiti', 'premio-d'); if (daScegliere) compiti.append(sceltaPezzi(cx, f, pezzi, scelto, (i) => { scelto = i; disegna(); })); } const manca = fine && daScegliere && scelto < 0, scheda = fine && daScegliere && schedaScelta(cx, pezzi[scelto], intera, () => { intera = !intera; disegna(); }); classe(nodo, 'a-scelta', !!scheda); classe(nodo, 'col-pezzo', !!scheda && scelto >= 0); classe(nodo, 'aperta-p', !!scheda && scelto >= 0 && intera);
     const forte = bottone(manca ? t('missioni.scegli_pezzo') : fine ? t(base + risposta) : t('storia.avanti'), avanti, 'forte'); if (!cx.tocco && !manca) forte.append(el('b', '', nomeTasto(cx.imp.tasti.interagisci))); forte.disabled = mandato || manca; classe(forte, 'attesa', mandato); classe(forte, 'manca', manca);
