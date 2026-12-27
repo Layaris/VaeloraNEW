@@ -2,17 +2,17 @@
 // Via della Lama: fuoco d'oro e fumo nero. Via dello Scudo: bronzo, polvere e terra. Il rosso sta solo addosso a chi s'infuria, mai a terra.
 import * as THREE from 'three';
 import type { Autore } from './abilita.ts';
-import { Arte, caso, type Punto } from './arte.ts';
+import { Arte, caso, polvere, type Punto } from './arte.ts';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
-export const TINTE_GUERRIERO = { oro: C(1.0, 0.30, 0.022), fuoco: C(1.0, 0.19, 0.012), brace: C(0.92, 0.10, 0.010), sangue: C(0.85, 0.03, 0.025), nero: C(0.030, 0.018, 0.013), terra: C(0.17, 0.105, 0.06), bronzo: C(0.80, 0.25, 0.04), chiaro: C(1.15, 0.86, 0.46), vita: C(0.09, 0.80, 0.10), foglia: C(0.35, 0.95, 0.10), bosco: C(0.012, 0.06, 0.016) };
+export const TINTE_GUERRIERO = { oro: C(1.0, 0.30, 0.022), fuoco: C(1.0, 0.19, 0.012), brace: C(0.92, 0.10, 0.010), sangue: C(0.85, 0.03, 0.025), nero: C(0.030, 0.018, 0.013), terra: polvere(0.27, 0.19, 0.12), bronzo: C(0.80, 0.25, 0.04), chiaro: C(1.15, 0.86, 0.46), vita: C(0.09, 0.80, 0.10), foglia: C(0.35, 0.95, 0.10), bosco: C(0.012, 0.06, 0.016) };
 const T = TINTE_GUERRIERO;
 
 export class ArteGuerriero extends Arte {
   /** dove sta la lama vera; per gli altri giocatori, davanti al petto */
   private sulla(a: Autore, u: number): Punto { const q = this.k.lama?.(a, u); if (q) return { x: q.x, y: q.y, z: q.z }; const p = a.petto(); return { x: p.x + Math.sin(a.dir) * (0.4 + u), y: p.y + u * 0.6, z: p.z + Math.cos(a.dir) * (0.4 + u) }; }
   /** la lama che brucia mentre passa: sbuffi piccoli lungo il ferro, ogni pochi centesimi */
-  lamaFuoco(a: Autore, da: number, finoA: number, c: THREE.Color, grande = 1) { const n = Math.max(1, Math.round((finoA - da) / 0.05)); for (let i = 0; i < n; i++) this.k.tra(da + i * 0.05, () => { for (const u of [0.45, 0.95]) { const q = this.sulla(a, u + caso(-0.12, 0.12)); this.boato(q.x, q.y, q.z, caso(0.3, 0.46) * grande * (0.7 + 0.3 * this.cresce), caso(0.3, 0.5), c, 0.7, 0, 0, [0, 0.6, 0]); } }); }
+  lamaFuoco(a: Autore, da: number, finoA: number, c: THREE.Color, grande = 1) { const n = Math.max(1, Math.round((finoA - da) / 0.034)); let q0: Punto | null = null; for (let i = 0; i < n; i++) this.k.tra(da + i * 0.034, () => { const q = this.sulla(a, 0.8), p = q0 ?? q, d = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z), pezzi = Math.max(1, Math.min(6, Math.round(d / 0.26))); for (let w = 1; w <= pezzi; w++) { const u = w / pezzi; this.boato(p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u, p.z + (q.z - p.z) * u, caso(0.3, 0.42) * grande * (0.7 + 0.3 * this.cresce), caso(0.2, 0.36), c, 0.7, 0, 0, [0, 0.5, 0]); } q0 = q; }); }
   /** un anello di sbuffi che corre via dal centro, basso davanti e alto dietro: il corpo si vede sempre */
   anello(x: number, y: number, z: number, quanti: number, r0: number, v: number, grande: number, c: readonly THREE.Color[], fumo: number, gira = 0) { const n = this.quanti(quanti); for (let i = 0; i < n; i++) { const b = ((i + caso(-0.3, 0.3)) / n) * 6.283, dx = Math.sin(b), dz = Math.cos(b), giu = this.davanti(dx, dz) || dz * this.k.destra.x - dx * this.k.destra.z > 0.3; this.boato(x + dx * r0, y + (giu ? 0.22 : 0.5), z + dz * r0, grande * (giu ? 0.62 : 1.1) * caso(0.8, 1.2), caso(0.75, 1.15), c[i % c.length], fumo, 0, caso(0, 0.05), [dx * v + dz * gira, 0.45, dz * v - dx * gira]); } }
   /** fiamme alte in fila, una dopo l'altra */
@@ -29,7 +29,10 @@ export class ArteGuerriero extends Arte {
   /** la partenza: la terra scoppia alle spalle; poi una coda di fuoco dietro la corsa */
   carica(a: Autore, via: number, schianto: number) {
     const r = this.cresce; this.k.tra(via * 0.8, () => { const { x, y, z } = a.pos, s = Math.sin(a.dir), c = Math.cos(a.dir); for (let i = 0; i < 8; i++) this.boato(x - s * 0.4, y + 0.4, z - c * 0.4, caso(0.6, 1) * r, caso(0.6, 0.9), i % 3 ? T.terra : T.fuoco, 0.9, 0, i * 0.01, [-s * caso(2, 6) + c * caso(-2.5, 2.5), caso(0.3, 1.4), -c * caso(2, 6) - s * caso(-2.5, 2.5)]); this.raggiera(x, y + 0.9, z, 9, 2.4 * r, 0.1, 0.35, [T.oro], 0, 0.03); });
-    let px = NaN, pz = 0, conto = 0; const n = Math.round((schianto - via * 0.8) / 0.03); for (let i = 0; i < n; i++) this.k.tra(via * 0.8 + i * 0.03, () => { const { x, y, z } = a.pos, s = Math.sin(a.dir), c = Math.cos(a.dir), d = Number.isNaN(px) ? 0 : Math.hypot(x - px, z - pz), pezzi = Math.max(1, Math.min(6, Math.round(d / 0.28))); for (let w = 1; w <= pezzi; w++) { const u = 1 - w / pezzi, l = conto++ % 2 ? 0.34 : -0.34; this.boato(x - s * (0.5 + u * d) + c * l, y + caso(0.4, 1.4), z - c * (0.5 + u * d) - s * l, caso(0.55, 0.85) * r, caso(0.26, 0.42), conto % 3 ? T.fuoco : T.brace, 0.8, 2, 0, [s * 2, 0.6, c * 2]); } px = x; pz = z; });
+    let px = NaN, pz = 0, conto = 0; const n = Math.round((schianto - via * 0.8) / 0.03); for (let i = 0; i < n; i++) this.k.tra(via * 0.8 + i * 0.03, () => { const { x, y, z } = a.pos, s = Math.sin(a.dir), c = Math.cos(a.dir), d = Number.isNaN(px) ? 0 : Math.hypot(x - px, z - pz), pezzi = Math.max(1, Math.min(6, Math.round(d / 0.28))); for (let w = 1; w <= pezzi; w++) { const u = 1 - w / pezzi, l = conto++ % 2 ? 0.34 : -0.34; this.boato(x - s * (0.9 + u * d) + c * l, y + caso(0.65, 1.4), z - c * (0.9 + u * d) - s * l, caso(0.55, 0.85) * r, caso(0.26, 0.42), conto % 3 ? T.fuoco : T.brace, 0.8, 2, 0, [s * 2, 0.6, c * 2]); }
+      // davanti l'aria si apre a muso di leone: fuoco che nasce a un metro dal petto e scorre indietro lungo i fianchi, più le righe dell'aria tagliata
+      const K = this.k.destra, ox = K.z * 0.5, oz = -K.x * 0.5; for (const q of [0, 1]) this.boato(x + s * (1.5 - q * 0.5) + ox * (0.4 + q), y + 1.1 + caso(-0.3, 0.35), z + c * (1.5 - q * 0.5) + oz * (0.4 + q), (q ? 0.7 : 0.6) * r, 0.2, q ? T.fuoco : T.oro, 0.4, 2, 0, [s * 12, 0.4, c * 12]); // dalla parte lontana da chi guarda: il corpo resta in vista
+      for (let w = 0; w < 3; w++) { const b = caso(0, 6.28), o = Math.cos(b) * 0.75, h = 1.1 + Math.sin(b) * 0.75; this.ago(x + s * 1.2 + c * o, y + h, z + c * 1.2 - s * o, -s + c * o * 0.25, (h - 1.1) * 0.25, -c - s * o * 0.25, caso(1.1, 1.8) * r, 0.045, 0.16, w ? T.oro : T.chiaro); } px = x; pz = z; });
   }
   schianto(a: Autore, x: number, y: number, z: number) {
     const r = this.cresce, s = Math.sin(a.dir), c = Math.cos(a.dir); this.impatto(x, y, z, 1.35 * r, T.fuoco, T.oro, T.nero, 0.6); this.fila(x, y, z, a.dir, 4, 0.4, 0.75, 2.1 * r, 0.05, [T.fuoco, T.oro]);
