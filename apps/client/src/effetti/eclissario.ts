@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { Autore, Mira } from './abilita.ts';
 import { Arte, caso, DEL_GRADO, ORLO } from './arte.ts';
-import { AGO, BOATO, PALLA, PENNACCHIO, TENDA, VELAME } from './magia.ts';
+import { AGO, PENNACCHIO, TENDA, VELAME } from './magia.ts';
 import { BRACE, FULMINE } from './particelle.ts';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
@@ -16,7 +16,7 @@ export const TINTE_ECLISSARIO = {
 const T = TINTE_ECLISSARIO;
 /** secondi dall'inizio della mossa al primo colpo */
 export const TEMPI_ECLISSARIO = { morso_ombra: 0.3, artiglio_spettrale: 0.3, balzo_infernale: 0.3, esplosione_ombra: 0.35, globo_vuoto: 0.25, fuoco_vuoto: 0.35, spiriti_vendicativi: 0.3, potenziamento: 0.35 } as const;
-const DELLA_LUCE = new Set(['globo_vuoto', 'fuoco_vuoto', 'spiriti_vendicativi', 'velo_cinereo', 'patto_sangue']);
+export const DELLA_LUCE = new Set(['globo_vuoto', 'fuoco_vuoto', 'spiriti_vendicativi', 'velo_cinereo', 'patto_sangue']);
 export const DEL_ECLISSARIO = new Set([...DELLA_LUCE, 'morso_ombra', 'artiglio_spettrale', 'balzo_infernale', 'esplosione_ombra', 'lama_vorace', 'guscio_ombra']);
 /** il colore del colpo che arriva: azzurro la luce, viola l'ombra. null = non è sua */
 export const dellEclissario = (id: string | undefined) => (!id || !DEL_ECLISSARIO.has(id) ? null : DELLA_LUCE.has(id) ? T.azzurro : T.viola);
@@ -48,28 +48,6 @@ export class ArteEclissario extends Arte {
   private raccoglie(a: Autore, c: THREE.Color, scura: THREE.Color, sec: number) {
     const n = this.quanti(9 + this.k.grado() * 2); for (let i = 0; i < n; i++) this.k.tra((i / n) * sec * 0.7, () => { const m = this.mano(a), b = caso(0, 6.28), d = caso(0.45, 0.85), h = caso(-0.5, 0.5), v = 1 / 0.16; this.filo(m.x + Math.sin(b) * d, m.y + h, m.z + Math.cos(b) * d, -Math.sin(b) * d * v, -h * v, -Math.cos(b) * d * v, 0.16, i % 4 ? c : DEL_GRADO, 0.016, 0.34); });
     this.fumo(a.pos.x, a.pos.y, a.pos.z, scura === T.notte ? 3 : 7, 0.6, 0.4, scura, 0.9, scura === T.notte ? 0.8 : 1.1);
-  }
-  // ---------------------------------------------------------------- i pezzi (magia.ts): fuoco e fumo simulati, aghi, palle, gusci, tende
-  /** scoppio di fuoco e fumo. dove: 0 davanti, 1 steso a terra, 2 dietro il corpo */
-  private boato(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, fumo = 0.5, dove = 0, ritardo = 0, v: readonly [number, number, number] = [0, 0.3, 0]) { this.k.particelle.nasce({ x, y, z, vx: v[0], vy: dove === 1 ? 0 : v[1], vz: v[2], durata, colore: this.tinge(c), tipo: BOATO, grandezza: grande, peso: fumo, freno: dove + (dove === 1 ? 0 : Math.max(0, Math.min(0.99, (y - this.k.altezza(x, z)) / 10))), giro: caso(0, 6.28), ritardo }); }
-  /** fuoco che sale dal punto. parte: da che punto della vita comincia (0 = nasce, 1 = già alto) */
-  private vampa(x: number, y: number, z: number, alta: number, durata: number, c: THREE.Color, fumo = 0.3, parte = 0.4, ritardo = 0, vy = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy, vz: 0, durata, colore: this.tinge(c), tipo: PENNACCHIO, grandezza: alta, peso: fumo, freno: parte, giro: caso(1.3, 2) * (Math.random() < 0.5 ? -1 : 1), ritardo }); }
-  private ago(x: number, y: number, z: number, dx: number, dy: number, dz: number, lungo: number, grosso: number, durata: number, c: THREE.Color, nero = 0, ritardo = 0, entra = 0) { this.k.particelle.nasce({ x, y, z, vx: dx, vy: dy, vz: dz, durata, colore: this.tinge(c), tipo: AGO, grandezza: grosso, giro: lungo, peso: entra, freno: nero, ritardo }); }
-  /** aghi in tutte le direzioni da un punto. su: da -1 (tutti in basso) a 1 */
-  private raggiera(x: number, y: number, z: number, quanti: number, lungo: number, grosso: number, durata: number, c: readonly THREE.Color[], nero = 0, quando = 0, entra = 0, basso = -0.5) {
-    const n = this.quanti(quanti), D = this.k.destra; for (let i = 0; i < n; i++) { const b = ((i + caso(-0.35, 0.35)) / n) * 6.283, p = caso(-0.45, 0.45), s = Math.cos(b), u = Math.max(basso, Math.sin(b)), l = lungo * caso(0.55, 1.1); this.ago(x, y, z, D.x * s - D.z * p, u, D.z * s + D.x * p, l, grosso * caso(0.6, 1.2), durata * caso(0.8, 1.15), c[i % c.length], nero, quando * Math.random(), entra); }
-  }
-  /** un giro di sbuffi bassi che si allarga dai piedi: niente pozza di colore a terra */
-  private basso(a: Autore, quanti: number, c: THREE.Color, fumo: number) { const { x, y, z } = a.pos, n = this.quanti(quanti); for (let i = 0; i < n; i++) { const b = (i / n) * 6.283 + caso(-0.2, 0.2), s = Math.sin(b), k = Math.cos(b); this.boato(x + s * 0.55, y + 0.28, z + k * 0.55, caso(0.4, 0.65), caso(0.7, 1), c, fumo, 0, caso(0, 0.06), [s * 3.4, 0.25, k * 3.4]); } }
-  private palla(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, nera = 0, ritardo = 0, v: readonly [number, number, number] = [0, 0, 0], piena = 0) { this.k.particelle.nasce({ x, y, z, vx: v[0], vy: v[1], vz: v[2], durata, colore: this.tinge(c), tipo: PALLA, grandezza: grande, peso: nera, freno: piena, giro: 0, ritardo }); }
-  private velame(a: Autore, grande: number, durata: number, c: THREE.Color, fitto = 0.6, nero = 0, ritardo = 0) { this.k.particelle.nasce({ x: a.pos.x, y: a.pos.y + 1.02, z: a.pos.z, vx: 0, vy: 0, vz: 0, durata, colore: this.tinge(c), tipo: VELAME, grandezza: grande, peso: fitto, freno: nero, giro: 0, ritardo }); }
-  private tenda(x: number, y: number, z: number, largo: number, alta: number, durata: number, c: THREE.Color, ritardo = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: this.tinge(c), tipo: TENDA, grandezza: largo, giro: alta, ritardo }); }
-  /** braci che volano via e ricadono piano */
-  private braci(x: number, y: number, z: number, quante: number, forza: number, c: THREE.Color, su = 0.6) { for (let i = this.quanti(quante); i > 0; i--) { const b = caso(0, 6.28), v = forza * caso(0.3, 1); this.k.particelle.nasce({ x, y, z, vx: Math.sin(b) * v, vy: caso(0.1, 1) * forza * su, vz: Math.cos(b) * v, durata: caso(0.5, 1.2), colore: this.tinge(i % 4 ? c : DEL_GRADO), tipo: BRACE, grandezza: caso(0.035, 0.085), freno: 2.2, peso: 1.2, ritardo: caso(0, 0.06) }); } }
-  /** un colpo che arriva addosso al nemico: palla bianca, aghi di luce, fuoco e fumo dietro */
-  private impatto(x: number, y: number, z: number, forza: number, c: THREE.Color, altro: THREE.Color, scuro: THREE.Color, fumo: number) {
-    this.palla(x, y, z, 1.05 * forza, 0.34, c, 0, 0, [0, 0, 0], 1); this.boato(x, y, z, 1.75 * forza, 0.95, c, fumo, 2); this.boato(x, y + 0.15, z, 1.2 * forza, 0.7, altro, fumo * 0.6, 0, 0.05); this.boato(x, y + 0.3, z, 2.1 * forza, 1.25, scuro, fumo < 0.4 ? 0.55 : 1, 2, 0.12, [0, 0.8, 0]);
-    this.raggiera(x, y, z, 13, 2.3 * forza, 0.12 * forza, 0.5, [c, altro], 0, 0.05); this.braci(x, y, z, 14, 5 * forza, c); this.k.lampo(x, y + 0.5, z, c, 5 * forza, 0.3);
   }
 
   // ---------------------------------------------------------------- Via dell'Ombra
