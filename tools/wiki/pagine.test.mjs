@@ -14,10 +14,12 @@ describe('la guida', () => {
   it('in inglese non resta niente in italiano', () => expect([...manca]).toEqual([]));
   it('nei testi non c\'è nessun numero: arrivano tutti dai dati', () => { for (const l of ['it', 'en']) expect(foglie(leggi(`content/testi/${l}.json`).guida).filter(([k, s]) => !k.startsWith('ui.') && !['p.volte', 'bestiario.uno_ogni', 'fabbro.testo', 'fabbro.frase'].includes(k) && /\d/.test(s.replace(/\{\w+\}/g, '').replace(/Pietra d'Oro/g, ''))).map(([k]) => k)).toEqual([]); });
   it('mostra i numeri di oggi', () => {
-    const F = leggi('dati/potenziamento.json'), fabbro = testo(tutte.get(VIE.it.fabbro)); for (const p of F.passi) { expect(fabbro).toContain(new Intl.NumberFormat('it-IT').format(p.aurei)); if (p.riuscita < 1) expect(fabbro).toContain(`${Math.round(p.riuscita * 100)} su 100`); }
+    const F = leggi('dati/potenziamento.json'), fabbro = testo(tutte.get(VIE.it.fabbro)); for (const p of F.passi) { expect(fabbro).toContain(new Intl.NumberFormat('it-IT', { useGrouping: 'always' }).format(p.aurei)); if (p.riuscita < 1) expect(fabbro).toContain(`${Math.round(p.riuscita * 100)} su 100`); }
     const b = tutte.get(VIE.it.bestiario); for (const m of CREATURE) expect(b).toContain(`id="${m.id}"`); expect(CREATURE.every((m) => m.livello <= OGGI)).toBe(true);
   });
   it('non presenta come aperto quello che non lo è', () => { const p = tutte.get(VIE.it.pietre), dopo = p.slice(p.indexOf('id="altre-terre"')); for (const q of leggi('dati/pietre-mistiche.json').pietre) if (q.livello > OGGI) { expect(p).not.toContain(` id="${q.id}"`); expect(dopo).toContain(q.nome.replace(/&/g, '&amp;')); } expect(testo(tutte.get(VIE.it.stato))).toMatch(/Umbrar/); });
   it('i crediti hanno tutti autore, licenza e nessun percorso dei nostri file', () => { const c = crediti(); expect(c.length).toBeGreaterThan(50); for (const x of c) { expect(x.autore, x.cosa).toBeTruthy(); expect(x.licenza, x.cosa).toBeTruthy(); expect(x.cosa).not.toMatch(/apps\/|\.glb|`/); } });
+  it('ogni immagine c\'è davvero e nessun pezzo resta senza', () => { for (const [via, t] of html) { expect(t, via).not.toMatch(/ vuota"|class="manca/); for (const [, f] of t.matchAll(/ src="(\/[^"]+)"/g)) expect(existsSync(fileURLToPath(new URL('../../apps/client/public' + f, import.meta.url))) || f.startsWith('/guida/_/'), via + ' ' + f).toBe(true); } });
+  it('ogni arma ha il suo attacco', () => { const o = tutte.get(VIE.it.oggetti); for (const id of ['spada_1', 'spadone_26', 'arco_10']) expect(o.slice(o.indexOf(` id="${id}"`)).slice(0, 700)).toMatch(/data-n="Attacco">\d/); });
   it('le pagine restano leggere', () => { for (const [via, t] of tutte) expect(t.length / 1024, via).toBeLessThan(90); });
 });

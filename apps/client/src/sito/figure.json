@@ -110,5 +110,17 @@
   "lancia_luce": "/sito/figure/lancia_luce.5cd3a372.webp",
   "fonte_vita": "/sito/figure/fonte_vita.9fe5db6e.webp",
   "ali_seta": "/sito/figure/ali_seta.c4cf9146.webp"
+ },
+ "oggetti": {
+  "frammento_eco_della_furia_1": "/sito/figure/frammento_eco_della_furia_1.d4a5ea46.webp",
+  "frammento_eco_della_punta_1": "/sito/figure/frammento_eco_della_punta_1.e44386f0.webp",
+  "frammento_eco_del_cacciatore_1": "/sito/figure/frammento_eco_del_cacciatore_1.55e9505a.webp",
+  "frammento_eco_del_rivale_1": "/sito/figure/frammento_eco_del_rivale_1.02cdbdd1.webp",
+  "frammento_eco_del_lampo_1": "/sito/figure/frammento_eco_del_lampo_1.02601004.webp",
+  "frammento_eco_della_quercia_1": "/sito/figure/frammento_eco_della_quercia_1.53a0d28a.webp",
+  "frammento_eco_del_fiume_1": "/sito/figure/frammento_eco_del_fiume_1.5f3fc8f2.webp",
+  "frammento_eco_del_muro_1": "/sito/figure/frammento_eco_del_muro_1.4a288922.webp",
+  "frammento_eco_del_passo_1": "/sito/figure/frammento_eco_del_passo_1.167ccaf4.webp",
+  "frammento_eco_dello_specchio_1": "/sito/figure/frammento_eco_dello_specchio_1.b10884f7.webp"
  }
 }
