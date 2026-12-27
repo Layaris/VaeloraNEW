@@ -161,6 +161,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     if (a.tipo === 'pietra' || immune(a)) return;
     const d = distanza(da, a), dir = d < 0.01 ? da.dir : versoDa(da, a), q = metri < 0 ? -Math.min(-metri, Math.max(0, d - da.raggio - a.raggio)) : metri;
     terreno.muovi(a, Math.sin(dir) * q, Math.cos(dir) * q, a.raggio); m.spostato(a);
+    if (a.g) m.manda({ t: 'correggi', n: a.g.n, x: a.x, z: a.z }, { solo: a.id });   // chi è spinto lo sa subito: prima lo scopriva al passo dopo e si vedeva tirare via in ritardo
   }
 
   // ---------------------------------------------------------------- effetti

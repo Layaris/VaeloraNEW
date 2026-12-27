@@ -219,7 +219,7 @@ async function avvia() {
     while (accumulo >= PASSO_MOTO) {
       Object.assign(prima, moto);
       if (m?.spinta && moto.schiva <= 0) { // spostamento della mossa: curva morbida nella parte centrale
-        const [i, f] = m.id === 'carica_leone' ? [0.3, 0.7] : partita ? [0.05, 0.4] : [0.2, 0.5];
+        const [i, f] = m.id === 'carica_leone' ? [0.3, 0.7] : partita ? [0, 0.4] : [0.2, 0.5];
         const T = (f - i) * m.durata, u = ((e - i) * m.durata - accumulo) / T; if (u > -PASSO_MOTO / T && u < 1) { if (slancio?.m !== m) slancio = { m, v: Math.hypot(moto.vx, moto.vz) * T }; const v = Math.max(0, passoAvanti(u + PASSO_MOTO / T, m.spinta, slancio.v) - passoAvanti(u, m.spinta, slancio.v)) / PASSO_MOTO; const sd = moto.dir, vero = { dx: voglia.dx, dz: voglia.dz, mo: voglia.moltiplicatore }; voglia.dx = Math.sin(sd); voglia.dz = Math.cos(sd); voglia.moltiplicatore = v / CORSA; moto.vx = voglia.dx * v; moto.vz = voglia.dz * v; passoMoto(moto, voglia, mappa); voglia.dx = vero.dx; voglia.dz = vero.dz; voglia.moltiplicatore = vero.mo; accumulo -= PASSO_MOTO; continue; }
         if (e >= f) { const c = Math.hypot(moto.vx, moto.vz); if (c > CORSA) { moto.vx *= 2 / c; moto.vz *= 2 / c; } } // lo scatto finisce dove finisce: niente scivolata oltre lo schianto
       }

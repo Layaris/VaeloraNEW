@@ -61,7 +61,7 @@ export class Regista {
       case 'sparisce': { const a = this.attori.get(e.id); if (!a) break; if (a.scheda.tipo === 'bottino') this.segnali.via(e.id); if (a.pietra && a.pietra.fase !== 'rotta') { a.pietra.libera(); this.inAttesa.delete(e.id); } this.cose.via(e.id); if (this.bersaglio === e.id) this.bersaglio = null; a.via = e.motivo === 'morto' && a.corpo ? this.t + (CAPI.has(a.scheda.modello) ? 5.2 : 2.2) /* un capo cade piano e resta a terra */ : this.t; break; }
       case 'foto': {
         this.orologio.riceve(this.t, e.ora); this.ultimaFoto = e.ora;
-        for (const r of e.righe) { const a = this.attori.get(r.id); if (!a) continue; this.moto(a).traccia.metti(e.ora, r.x, r.z, r.dir, a, r.azione); a.azione = r.azione; a.scheda.vita = r.vita * a.scheda.vitaMax; }
+        for (const r of e.righe) { const a = this.attori.get(r.id); if (!a) continue; this.moto(a).traccia.metti(e.ora, r.x, r.z, r.dir, a, r.azione, a.scheda.tipo === 'mostro'); a.azione = r.azione; a.scheda.vita = r.vita * a.scheda.vitaMax; }
         break;
       }
       case 'mossa': if (e.chi !== this.io) { const a = this.attori.get(e.chi); if (a) { a.corpo?.mossa(e.mossa, e.durata, e.impatti[0]); a.verso = { dir: e.dir, fino: this.orologio.ora(this.t) + 0.06 }; if (a.scheda.tipo === 'giocatore') { if (this.siVede(a, e.durata)) this.effetti.mossa(e.mossa, this.autore(a), e.durata); } } } break;
