@@ -73,7 +73,7 @@ export function facciata() {
       for (const p of Object.values(pezzi)) if (p.type === 'chunk' && p.code.includes('__FILE_DEL_GIOCO__')) p.code = p.code.replace(/["'`]__FILE_DEL_GIOCO__["'`]/, JSON.stringify([...tutti].map((f) => '/' + f)));
     },
     async closeBundle(errore) {
-      if (!costruisce || errore) return; const html = readFileSync(uscita + '/index.html', 'utf8'), metti = (f, t) => { mkdirSync(dirname(uscita + f), { recursive: true }); writeFileSync(uscita + f, t); };
+      if (!costruisce || errore || !existsSync(uscita + '/index.html')) return; const html = readFileSync(uscita + '/index.html', 'utf8'), metti = (f, t) => { mkdirSync(dirname(uscita + f), { recursive: true }); writeFileSync(uscita + f, t); };
       metti('/index.html', pagina(html, 'it')); metti('/en.html', pagina(html, 'en')); metti('/404.html', paginaPersa('it')); metti('/_headers', MEMORIA); metti('/robots.txt', 'User-agent: *\nAllow: /\n');
       for (const [via, t] of await guida()) metti(via.endsWith('/') ? via + 'index.html' : via, t);
     },

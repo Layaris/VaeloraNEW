@@ -20,7 +20,7 @@ Strade scartate: filmato d'apertura con montaggio (pesa, e la prima cosa che si 
 ## 40.3 Il percorso, dal primo tocco al mondo
 | Passo | Che cosa si vede | Richieste al server |
 |---|---|---|
-| 1. Pagina principale | il Borgo all'alba, il nome, "Gioca", "La guida". Scendendo: le pietre che cadono, le quattro classi, i due regni, il Fabbro, che cosa non faremo mai | 0 |
+| 1. Pagina principale | il Borgo all'alba, il nome, "Gioca", "La guida". Scendendo: la Pietra che cade, le quattro classi, la Cripta, i due regni, il Fabbro, che cosa non faremo mai | 0 |
 | 2. La porta | "Comincia" (senza conto) oppure "Ho già un conto" (e-mail con codice, o codice di recupero). Chi torna trova il suo nome sul pulsante e salta tutto | 0 |
 | 3. Il regno | due luci una accanto all'altra. Solenne si sceglie; Umbrar si guarda e dice che apre più avanti | 0 |
 | 4. Chi sei | il personaggio intero, grande, nella luce del Borgo; si gira col dito; quattro classi, due corpi, le due Vie spiegate, una mossa vera | 0 |
@@ -33,11 +33,11 @@ Chi torna: "Continua con Aria" = solo il collegamento (1 richiesta). "Cambia per
 I personaggi si scelgono ancora **attorno al fuoco**, come prima: quella scena è già buona.
 
 ## 40.4 Aspetto
-- **Colori**: notte calda `#0d0b09`, osso `#e9dfcb`, bronzo `#b48a58`, cremisi `#8c1f1c` (solo il gesto principale). Le immagini portano il resto.
+- **Colori**: notte calda `#0d0b09`, osso `#e9dfcb`, bronzo `#c39a66`, cremisi `#84201b` (solo il gesto principale). Le immagini portano il resto.
 - **Caratteri**: Della Respira per i titoli (sembra inciso nella pietra), Alegreya Sans per leggere (è già quella del gioco). Tutti e due con licenza libera, serviti da noi.
 - **Il nome del gioco** è un pezzo di bronzo vero: lettere forgiate in Blender, consumate sui bordi, illuminate da sinistra come il resto.
 - **Immagini**: solo riprese dentro il gioco (`tools/sito/foto.mjs`), con la stessa luce. Niente disegni e niente generatori.
-- **Movimento**: lento e continuo. La nebbia scorre, gli stendardi si muovono, la camera respira. Niente che salta o rimbalza. Con "riduci movimento" del telefono tutto sta fermo.
+- **Movimento**: lento e continuo. Le fotografie si avvicinano piano mentre si scorre, il personaggio respira e si gira col dito, la camera scivola verso il viso. Niente che salta o rimbalza. Con "riduci movimento" del telefono tutto sta fermo.
 - **Righe, non scatole**: le cose si separano con lo spazio, la luce e un filo sottile.
 
 ## 40.5 La guida (wiki)
@@ -58,3 +58,19 @@ I conti misurati sono in `docs/31-cloudflare.md`.
 - Notizie, forum, classifiche: servono persone che scrivono e un server che risponde.
 - Altri volti e segni (cicatrici, tatuaggi): vanno modellati.
 - Pubblicazione: aspetta Daniele.
+
+## 40.8 A che punto siamo (27/12/2026)
+**Fatto e provato** sulla versione costruita con il server in locale: pagina principale in italiano e inglese; giocatore nuovo fino al mondo; ritorno con "Continua"; cambio di personaggio al fuoco; accesso con e-mail di prova e secondo personaggio; nome già preso; server spento; tasto Indietro; tutto con la sola tastiera; movimento ridotto; vecchi indirizzi con parametri. Guida: 24 capitoli in due lingue, 12 prove sui numeri e sui collegamenti.
+
+**Non provato**: iPhone vero e Safari, fluidità su una scheda video vera, Cloudflare vero, lettore schermo vero.
+
+**Difetti che si vedono ancora**: di notte qualche puntino chiaro sui capelli del Guerriero quando è piccolo; il riquadro del fuoco e le pagine dei codici hanno lo stile di prima; la prima schermata è una fotografia ferma, un breve filmato di nebbia sarebbe più vivo ma pesa.
+
+**Come si rifà**:
+| Che cosa | Comando |
+|---|---|
+| Fotografie dentro al gioco | `npm run avvio`, poi `node tools/sito/foto.mjs http://localhost:5173 <cartella> [nomi]` |
+| Fotografie pronte per il sito | `node tools/sito/immagini.mjs <cartella>` |
+| Ritratti e segni della guida | `node tools/wiki/figure.mjs` |
+| Pagina e guida | nascono da sole con `npm run avvio` e `npm run costruisci` |
+| Prova della guida | `npx vitest run tools/wiki` |
