@@ -41,7 +41,7 @@ Con dieci giocatori i due al mercato pesano il doppio, quindi le righe a testa s
 | 1.000 insieme, 4 ore al giorno | 92 milioni | 75 -> 53 milioni | 92.000 GB-s | circa 44 $ -> **22 $** (5, 14 di richieste, 3 di righe) |
 | 1.000 insieme, sempre | 549 milioni | 436 -> 306 milioni | 553.000 GB-s | circa 475 $ -> **345 $** (5, 82 di richieste, 256 di righe, 2 di durata) |
 
-I numeri di prima del 27/12 (17 $ e 160 $ per mille) erano troppo bassi: contavano 3 righe al minuto a testa; quelle vere sono tra 6 e 7, perché un ritrovamento raro, uno scambio o una bancarella si scrivono subito e a caccia cambia sempre qualcosa.
+I numeri di prima del 27/12 (17 $ e 160 $ per mille) erano troppo bassi: contavano 3 righe al minuto a testa; quelle vere sono tra 6 e 7 (9 o 10 prima delle riduzioni), perché un ritrovamento raro, uno scambio o una bancarella si scrivono subito e a caccia cambia sempre qualcosa.
 
 Come si conta: una zona accesa un'ora = 0,128 x 3.600 = 461 GB-s, con dieci giocatori o con mille: **conviene un canale pieno, non tanti mezzi vuoti**. La tabella vale per una zona sola; ogni altra zona accesa giorno e notte aggiunge circa 332.000 GB-s al mese (4 $, passati i 400.000 compresi).
 
