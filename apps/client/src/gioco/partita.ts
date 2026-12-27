@@ -71,7 +71,7 @@ export class Partita {
     else if (this.stato && !this.morto && fermo && !muove.inScatto && t - u.t >= 0.25 && Math.hypot(this.dove.x - this.detto.x, this.dove.z - this.detto.z) > 0.12) { u.t = t; this.detto.x = this.dove.x; this.detto.z = this.dove.z; this.invia({ t: 'muovi', n: ++this.n, dx: 0, dz: 0, x: this.dove.x, z: this.dove.z }); }
     if (this.stato && t - this.eco >= (this.echi.length < 4 ? 0.3 : 2) && (this.echi.length < 4 || t < this.combattimentoFino)) { this.eco = t; this.invia({ t: 'eco', ms: Math.round(t * 1000) }); } // solo appena entrati e mentre si combatte: chi sta fermo non sveglia il server
     this.regista.aggiorna(dt, t, camera.position); this.famigli?.aggiorna(dt, t, camera.position); this.audio?.ambiente(luogo.suono); this.audio?.aggiorna(dt, { x: this.dove.x, y: this.dove.y + 1.6, z: this.dove.z, dir: giro }, t < this.combattimentoFino);
-    this.camera = camera; if (!this.interfaccia) return; const v = this.vista; v.io.x = this.dove.x; v.io.z = this.dove.z; v.io.dir = this.dove.dir; v.io.dirCamera = giro; v.bersaglio = this.regista.bersaglio; v.luogo = luogo.nome;
+    this.camera = camera; if (!this.interfaccia) return; const v = this.vista; v.io.x = this.dove.x; v.io.z = this.dove.z; v.io.dir = this.dove.dir; v.io.dirCamera = giro; v.bersaglio = this.regista.bersaglio; v.luogo = luogo.nome; v.lotta = t < this.combattimentoFino;
     this.interfaccia.aggiorna(dt, v);
   }
   private camera: THREE.PerspectiveCamera | null = null;
