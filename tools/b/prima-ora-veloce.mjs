@@ -1,15 +1,15 @@
 // Dal livello 1 al 10 (o al 26 con FINO=26) in fretta: la simulazione vera senza grafica, giocata da chi segue le missioni come le mostra il gioco: storia, incarichi, cacce, e solo quando non c'è altro i mostri del suo livello.
 // Usa solo i comandi che manda il gioco. Cammina con la strada automatica, si ferma a leggere, compra, potenzia, legge i libri, monta a cavallo, rompe le Pietre, entra nella Cripta con quello che ha addosso davvero.
 // Gioca ORE ore al giorno (3) e poi esce: il giorno dopo rientra dal salvataggio, così si provano anche le cose di più giorni.
-// Uso: node tools/b/prima-ora-veloce.mjs [semi] [ore massime] [salva.json]; FINO=26, CLASSI=guerriero,ninja o VIE=via_arco,via_fenice, ORE=3, SALVE=<cartella> (un salvataggio a ogni livello, per entrare nel browser), DILLO=1 (diario mentre gioca)
-import { mkdirSync, writeFileSync } from 'node:fs';
+// Uso: node tools/b/prima-ora-veloce.mjs [semi] [ore massime] [salva.json]; FINO=26, CLASSI=guerriero,ninja o VIE=via_arco,via_fenice, ORE=3, SALVE=<cartella> (un salvataggio a ogni livello, per entrare nel browser), DA=18 (riparte da quel salvataggio di SALVE), DILLO=1 (diario mentre gioca)
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { caricaMappa, MAPPA_CRIPTA, cripta as LUOGO } from '../../packages/mappe/src/index.ts'; import { PASSO } from '../../packages/protocol/src/index.ts';
 import { CATALOGO, creaCaso, curvaDi, DATI, dovCacciare, dovePesce, fabbroInsegna, incarichiDi, INCARICHI, listino, missioneScritta, MOSTRI, mostriDi, preventivo, puntiDi, SIGILLO_CRIPTA, siPuoFare, statisticheOggetto, STORIA, storiaDi, voceCatalogo, voceDi, voci } from '../../packages/shared/src/index.ts';
 import { ARMA, VIE } from '../../packages/sim/src/combattimento/duellanti.ts'; import { ABILITA } from '../../packages/sim/src/combattimento/interprete.ts'; import { lavoro } from '../../packages/sim/src/combattimento/lavoro.ts';
 import { creaPercorsi } from '../../packages/sim/src/mondo/percorso.ts'; import { creaSimulazione } from '../../packages/sim/src/simulazione.ts';
 import { creaStrada } from '../../apps/client/src/interfaccia/strada.ts'; // la strada automatica vera, quella del tocco sulla missione
 
-const semi = +(process.argv[2] ?? 3), oreMax = +(process.argv[3] ?? 40), salva = process.argv[4], FINO = +(process.env.FINO ?? 10), ORE = +(process.env.ORE ?? 3), SALVE = process.env.SALVE, DILLO = !!process.env.DILLO;
+const semi = +(process.argv[2] ?? 3), oreMax = +(process.argv[3] ?? 40), salva = process.argv[4], FINO = +(process.env.FINO ?? 10), ORE = +(process.env.ORE ?? 3), SALVE = process.env.SALVE, DA = +(process.env.DA ?? 0), DILLO = !!process.env.DILLO;
 const classi = (process.env.CLASSI ?? 'guerriero,ninja,sciamana,eclissario').split(','), vie = process.env.VIE?.split(',') ?? VIE.filter((v) => classi.includes(v.classe)).map((v) => v.via);
 if (SALVE) mkdirSync(SALVE, { recursive: true });
 const VALLE = caricaMappa('valle_lumeria'), STRADE = creaPercorsi(VALLE), INIZIO = Date.UTC(2027, 0, 11, 16) / 1000, GIORNO = 86400;
@@ -24,7 +24,7 @@ function partita(via, seme) {
   let sim, m, io, e, st, giocate = 0, inizioGiorno = 0, passaA = null, salvato, n = 0, op = 0, cerchi = [], nonVa = new Map(), esiti = new Map(), sorso = { vita: -99, mana: -99 }, strada = null, cheFa = 'inizio', ultimoLiv = 1, pensaA = 0;
   /** secondi giocati in tutto, tra un giorno e l'altro */ const ora = () => giocate + (m ? m.ora - inizioGiorno : 0), minutoDi = () => min(ora());
   const dillo = (t) => { conto.diario.push([minutoDi(), st?.livello ?? 1, t]); if (DILLO) console.log(`${via.slice(4)} ${String(minutoDi()).padStart(6)} L${st?.livello ?? 1} ${t}`); };
-  const cmd = (c) => sim.comando(io, c), chiede = (c) => { const k = 'k' + ++op; cmd({ ...c, op: k }); for (let i = 0; i < 3; i++) passo(); return esiti.get(k) ?? { ok: false, motivo: 'nessuna risposta' }; };
+  const cmd = (c) => sim.comando(io, c), chiede = (c) => { const k = 'k' + DA + '_' + ++op; cmd({ ...c, op: k }); for (let i = 0; i < 3; i++) passo(); return esiti.get(k) ?? { ok: false, motivo: 'nessuna risposta' }; };
 
   function apre(mappa, quando) {   // una zona nuova, o un giorno nuovo
     sim = creaSimulazione({ mappa: mappa === MAPPA_CRIPTA ? caricaMappa(mappa) : VALLE, seme: seme + Math.floor(quando) % 9973, inizio: quando, regni: DATI.regole.regni.aperti }); m = sim.mondo; inizioGiorno = 0; cerchi = []; strada = null; esiti = new Map(); passaA = null;
@@ -41,7 +41,7 @@ function partita(via, seme) {
   }
   function livello(l) {
     for (let k = ultimoLiv; k < l; k++) (conto.livelli[k] ??= { da: ora() }).a = ora(); ultimoLiv = l; conto.livelli[l] = { da: ora(), aurei: st.aurei, pozioni: st.pozioni.vita, borsa: st.borsa.slice(0, 180).filter(Boolean).length, arma: st.indossato.arma && `${st.indossato.arma.id}+${st.indossato.arma.piu}` };
-    dillo(`LIVELLO ${l} | aurei ${st.aurei} pozioni ${st.pozioni.vita} arma ${conto.livelli[l].arma}`); if (SALVE) writeFileSync(`${SALVE}/${via}-${l}.json`, JSON.stringify(sim.salva(io)));
+    dillo(`LIVELLO ${l} | aurei ${st.aurei} pozioni ${st.pozioni.vita} arma ${conto.livelli[l].arma}`); if (SALVE) writeFileSync(`${SALVE}/${via}-${l}.json`, JSON.stringify({ ...sim.salva(io), quando: m.adesso() }));
   }
   const L = () => (conto.livelli[st.livello] ??= { da: ora() }), segna = (k, s) => { L()[k] = (L()[k] ?? 0) + s; };
   function passo() { sim.passo(); leggi(); if (DILLO && m.passo % 6000 === 0) dillo(`... ${cheFa} (${Math.round(e.x)}, ${Math.round(e.z)}) vita ${Math.round((e.vita / e.vitaMax) * 100)}%`); if (m.passo % 40 === 0) cerchi = cerchi.filter((c) => c.fine > m.ora); }
@@ -58,7 +58,7 @@ function partita(via, seme) {
   /** un passo verso il punto, lungo la strada automatica */
   function verso(a) {
     if (m.mappa.id === MAPPA_CRIPTA) { const d = dist(a, e) || 1; muovi((a.x - e.x) / d, (a.z - e.z) / d); passo(); return; }
-    if (!strada || dist(strada.a, a) > 3) { strada = { a: { x: a.x, z: a.z }, meta: { x: a.x, z: a.z }, perse: 0 }; strada.via = creaStrada((c) => { strada.meta = { x: c.x, z: c.z }; }, () => VALLE, () => STRADE); strada.via.ogni(0, e); strada.via.va(a.x, a.z); }
+    if (!strada || dist(strada.a, a) > 3) { strada = { a: { x: a.x, z: a.z }, meta: { x: e.x, z: e.z }, perse: 0 }; strada.via = creaStrada((c) => { strada.meta = { x: c.x, z: c.z }; }, () => VALLE, () => STRADE); strada.via.ogni(0, e); strada.via.va(a.x, a.z); }
     strada.via.ogni(PASSO, e); if (!strada.via.attiva && dist(a, e) > 2.5) { if (++strada.perse > 2) { if (strada.perse === 3) conto.strade.push([Math.round(e.x), Math.round(e.z), Math.round(a.x), Math.round(a.z), cheFa]); const r = m.ora * 1.7; muovi(Math.sin(r), Math.cos(r)); for (let k = 0; k < 12; k++) passo(); } strada.via.va(a.x, a.z); }
     const q = strada.via.attiva ? strada.meta : a, d = dist(q, e) || 1; muovi((q.x - e.x) / d, (q.z - e.z) / d); passo();
   }
@@ -215,7 +215,7 @@ function partita(via, seme) {
     // niente da fare: solo salire di livello
     caccia([k ?? VALLE.branchi[0].mostro], () => st.livello > l || ora() - t0 > 300, 'sale di livello'); segna('soloCaccia', ora() - t0);
   }
-  apre('valle_lumeria', INIZIO); fermo(4); let guasto = '';
+  if (DA) { const q = JSON.parse(readFileSync(`${SALVE}/${via}-${DA}.json`, 'utf8')); salvato = q; ultimoLiv = DA; apre('valle_lumeria', q.quando + 5); } else apre('valle_lumeria', INIZIO); fermo(4); let guasto = '';
   try { while (!finita()) { if (e.morto) rialzati(); else { const t = ora(), a = [e.x, e.z]; scegli(); if (ora() - t < 0.2) { passo(); scegli.vuoto = (scegli.vuoto ?? 0) + 1; if (scegli.vuoto > 400) { guasto = 'fermo: ' + cheFa; break; } } else scegli.vuoto = 0; }
     if (m.ora > ORE * 3600 && !e.morto && m.ora - e.ultimoScontro > 8) { conto.giorni++; da('custode'); const q = chiude(); apre('valle_lumeria', q + GIORNO - ORE * 3600); dillo(`giorno ${conto.giorni + 1}`); } } } catch (x) { guasto = x.stack.split('\n').slice(0, 4).join(' '); }
   const fatteStoria = st.storia ?? 0, aperte = [...(st.missioni ?? []).map((s) => `${s.id} ${s.passi.map((p) => p.fatti + '/' + p.quanti).join(' ')}`)], restano = INCARICHI.filter((q) => q.livello <= st.livello && !st.incarichi?.includes(q.id)).map((q) => q.id + (siPuoFare(q, VALLE) ? '' : ' (nascosta)'));

@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest';
 import { caricaMappa } from '@vaelora/mappe';
 import { apparizioniDi, DATI } from '@vaelora/shared';
+import { creaPercorsi } from '@vaelora/sim/src/mondo/percorso.ts';
 import type { AzioneGioco } from '../contratti.ts';
 import { nuovoMoto, passoMoto } from '../gioco/movimento.ts';
 import { creaStrada } from './strada.ts';
@@ -35,3 +36,12 @@ test('chi prende i comandi interrompe la strada; un viaggio la cancella', () => 
   const detti: AzioneGioco[] = [], s = creaStrada((a) => detti.push(a), () => mappa); s.ogni(0.1, { x: 15, z: -66 }); s.va(qui.x, qui.z); expect(s.attiva).toBe(true); expect(detti.length).toBe(1); s.ferma(); expect(s.attiva).toBe(false); expect(detti.at(-1)).toEqual({ a: 'vai', x: 15, z: -66 }); s.ferma(); expect(detti.length).toBe(2);
   s.va(qui.x, qui.z); s.ogni(0.1, { x: 200, z: 200 }); expect(s.attiva).toBe(false);
 });
+test('dal Borgo si arriva da ogni mostro della Valle, anche in cima alle alture con un solo sentiero', () => {
+  // Varro (storia 2_3), gli esploratori dei Predoni e tutta la Gola delle Braci: la ricerca si perdeva a metà e lasciava l'eroe contro una scarpata
+  const fermi: string[] = []; for (const id of ['varro', 'predone_esploratore', 'predone_fuochista', 'iena_cinerea', 'bruto_cremisi']) { const b = branco(id)!, v = cammina(qui, b, 400); if (v.arriva > 4) fermi.push(`${id}: mancano ${v.arriva.toFixed(0)} m`); }
+  expect(fermi).toEqual([]);
+}, 60000);
+test('una strada lunga si cerca un po\' per fotogramma: il gioco non si ferma ad aspettarla', () => {
+  const P = creaPercorsi(mappa), v = P.viaggio(qui, { x: 404, z: -74 }); let pezzi = 0, r = null; while (!r && ++pezzi < 9999) { let n = 0; r = v.avanza(() => ++n > 8); } // otto blocchi di 64 celle alla volta
+  expect(r!.completa).toBe(true); expect(pezzi).toBeGreaterThan(5); expect(r!.punti).toEqual(P.viaggio(qui, { x: 404, z: -74 }).avanza()!.punti);
+}, 30000);

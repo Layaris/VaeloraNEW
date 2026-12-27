@@ -13,6 +13,9 @@ const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1
 export interface OpzioniStrada { /** raggio del corpo */ raggio?: number; /** i mostri non entrano nelle zone sicure */ evitaSicure?: boolean; nodi?: number; /** guarda i pendii anche nei tratti dritti: serve a chi cammina da solo, perché l'eroe su un terrapieno troppo ripido si ferma */ pendii?: boolean }
 export interface Strada { /** punti da raggiungere in ordine, l'ultimo è l'arrivo (o il punto più vicino) */ punti: Vec2[]; /** falso se l'arrivo non si raggiunge */ completa: boolean; /** celle esaminate */ costo: number }
 
+/** celle guardate al massimo per un viaggio lungo, e quante ancora quando si è capito che l'arrivo è chiuso tutt'attorno */ const NODI_VIAGGIO = 250000, NODI_CHIUSO = 20000;
+export interface Viaggio { /** continua a cercare finché `basta` non dice di sì; torna la strada quando c'è, altrimenti null: si riprende al prossimo fotogramma */ avanza(basta?: () => boolean): Strada | null }
+
 export function creaPercorsi(mappa: MappaSim) {
   const N = Math.ceil(mappa.lato), meta = mappa.lato / 2;
   let griglia = new Map<number, Ostacolo[]>(), contati = -1;
@@ -114,6 +117,50 @@ export function creaPercorsi(mappa: MappaSim) {
     for (let i = 0; i < celle.length; ) { let j = i; while (j + 1 < celle.length && (!opz.pendii || Math.hypot(celle[j + 1]!.x - qui.x, celle[j + 1]!.z - qui.z) < FILO) && dritta(qui, celle[j + 1]!)) j++; qui = celle[j]!; punti.push(qui); i = j + 1; }
     return { punti, completa: arrivo >= 0, costo };
   }
-  return { aperta, percorso };
+
+  /** da una cella a quella accanto, passo per passo: 1 = si passa, 2 = troppo ripido, 0 = mai guardato. Una scala non cambia: la si guarda una volta sola */ let gradini: Uint8Array | null = null;
+  /** LA STRADA LUNGA di chi cammina da solo, da un capo all'altro della mappa. Si cerca da tutte e due le parti finché le due macchie si toccano: chi sta su un'altura con un solo sentiero
+   *  si trova così anche da lontano, mentre partendo solo da sotto si guardava mezza valle senza arrivarci. E si cerca a pezzi, un po' per fotogramma, perché il gioco non si fermi. */
+  function viaggio(da: Vec2, a: Vec2, opz: { raggio?: number; nodi?: number } = {}): Viaggio {
+    const raggio = opz.raggio ?? 0.55, tetto = opz.nodi ?? NODI_VIAGGIO, dritta = (p: Vec2, q: Vec2) => aperta(p, q, raggio) && piana(p, q); let esito: Strada | null = null;
+    if (Math.hypot(a.x - da.x, a.z - da.z) < 4 * FILO && dritta(da, a)) esito = { punti: [{ x: a.x, z: a.z }], completa: true, costo: 0 }; else prepara();
+    const t = Math.max(0, TAGLIE.findIndex((r) => r >= raggio)), taglia = TAGLIE[t]!, kt = t * 2; let C = tavole.get(kt)!; if (!C) tavole.set(kt, (C = new Uint8Array(N * N)));
+    if (!g) { g = new Float32Array(N * N); padre = new Int32Array(N * N); visto = new Int32Array(N * N); alto = new Float32Array(N * N); } gradini ??= new Uint8Array(N * N * 2);
+    const G = g, S = gradini, px = (i: number) => (i % N) + 0.5 - meta, pz = (i: number) => Math.floor(i / N) + 0.5 - meta, punto = (i: number): Vec2 => ({ x: px(i), z: pz(i) });
+    const ok = (i: number) => { if (!C[i]) C[i] = libero(px(i), pz(i), taglia + ARIA) ? 1 : 2; return C[i] === 1; }, quota = (i: number) => alto[i] || (alto[i] = mappa.altezza(px(i), pz(i)) || 1e-6);
+    /** si sale da i a j? d = la direzione da i a j. Due bit per direzione, otto direzioni: due byte per cella */
+    const sale = (i: number, j: number, d: number) => { const k = i * 2 + (d >> 2), b = (d & 3) * 2, v = (S[k]! >> b) & 3; if (v) return v === 1; const su = quota(j) - quota(i), si = su / (d > 3 ? OBLIQUO : 1) <= DOLCE && (su <= GRADINO || piana(punto(i), punto(j))); S[k]! |= (si ? 1 : 2) << b; return si; };
+    const cella = (p: Vec2) => { const cx = Math.floor(p.x + meta), cz = Math.floor(p.z + meta); let meglio = -1, dm = Infinity; for (let r = 0; r <= 3 && meglio < 0; r++) for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k++) { const x = cx + k, z = cz + j; if (Math.max(Math.abs(j), Math.abs(k)) !== r || x < 0 || z < 0 || x >= N || z >= N) continue; const i = z * N + x, d = (px(i) - p.x) ** 2 + (pz(i) - p.z) ** 2; if (d < dm && ok(i)) { dm = d; meglio = i; } } return meglio; };
+    /** le due macchie: 0 parte da dove si è, 1 dall'arrivo. visto = 4·giro + 2·macchia, +1 se la cella è chiusa */
+    const mucchi: { f: number; n: number; i: number }[][] = [[], []], capi = esito ? [-1, -1] : [cella(da), cella(a)]; let mio = 0, entrati = 0, costo = 0, vicino = capi[0]!, dv = Infinity, limite = tetto, giunta: [number, number] | null = null, celle: Vec2[] | null = null, tese: Vec2[] = [], qui: Vec2 = da, k0 = 0;
+    const stima = (i: number, m: number) => { const q = m ? da : a, x = Math.abs(px(i) - q.x), z = Math.abs(pz(i) - q.z); return x > z ? x + 0.4142 * z : z + 0.4142 * x; }, prima = (p: { f: number; n: number }, q: { f: number; n: number }) => p.f < q.f || (p.f === q.f && p.n < q.n);
+    const metti = (h: { f: number; n: number; i: number }[], i: number, f: number) => { let k = h.length; const e = { f, n: entrati++, i }; h.push(e); while (k > 0) { const p = (k - 1) >> 1; if (!prima(e, h[p]!)) break; h[k] = h[p]!; k = p; } h[k] = e; };
+    const togli = (h: { f: number; n: number; i: number }[]) => { const cima = h[0]!, e = h.pop()!; if (!h.length) return cima; let k = 0; for (;;) { let f = 2 * k + 1; if (f >= h.length) break; if (f + 1 < h.length && prima(h[f + 1]!, h[f]!)) f++; if (!prima(h[f]!, e)) break; h[k] = h[f]!; k = f; } h[k] = e; return cima; };
+    function inizia() { mio = ++giro; entrati = costo = 0; giunta = celle = null; tese = []; qui = da; k0 = 0; mucchi[0] = []; mucchi[1] = []; for (const m of [1, 0]) { const i = capi[m]!; if (i < 0) continue; if (m === 0 && visto[i]! >> 2 === mio) { giunta = [i, i]; padre[i] = -1; continue; } G[i] = 0; padre[i] = -1; visto[i] = mio * 4 + m * 2; metti(mucchi[m]!, i, stima(i, m)); } }
+    /** apre una cella della macchia m; true se le due macchie si sono toccate */
+    function apre(m: number): boolean {
+      const { i } = togli(mucchi[m]!), chiusa = mio * 4 + m * 2 + 1; if (visto[i] === chiusa) return false; visto[i] = chiusa; costo++; if (!m) { const h = stima(i, 0); if (h < dv) { dv = h; vicino = i; } }
+      const x = i % N, z = Math.floor(i / N);
+      for (let d = 0; d < 8; d++) {
+        const [ax, az] = DIR[d]!, nx = x + ax, nz = z + az; if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue; const j = nz * N + nx; if (visto[j] === chiusa || !ok(j)) continue; if (d > 3 && (!ok(z * N + nx) || !ok(nz * N + x))) continue;
+        const c = G[i]! + (d > 3 ? OBLIQUO : 1), mia = visto[j]! >> 1 === mio * 2 + m; if (mia && c >= G[j]!) continue; if (!(m ? sale(j, i, d ^ 2) : sale(i, j, d))) continue; // dalla parte dell'arrivo si guarda al contrario: chi cammina va da j a i
+        if (!mia && visto[j]! >> 2 === mio) { giunta = m ? [j, i] : [i, j]; return true; } G[j] = c; padre[j] = i; visto[j] = mio * 4 + m * 2; metti(mucchi[m]!, j, c + stima(j, m) * 1.4);
+      }
+      return false;
+    }
+    function raccogli() { celle = []; const v = giunta?.[0] ?? vicino; for (let i = v; i >= 0; i = padre[i]!) celle.push(punto(i)); celle.reverse(); if (giunta && giunta[1] !== giunta[0]) for (let i = giunta[1]; i >= 0; i = padre[i]!) celle.push(punto(i)); if (giunta && dritta(celle.at(-1)!, a)) celle.push({ x: a.x, z: a.z }); }
+    if (!esito) inizia();
+    return { avanza(basta = () => false) {
+      if (esito) return esito; if (capi[0]! < 0) return (esito = { punti: [], completa: false, costo: 0 }); if (mio !== giro) inizia(); // un'altra ricerca ha usato gli stessi fogli: si ricomincia
+      for (let n = 0; !celle; n++) {
+        if (giunta || !mucchi[0]!.length || costo >= limite) { raccogli(); break; } if (n && n % 64 === 0 && basta()) return null;
+        if (!apre(0) && mucchi[1]!.length && !apre(1) && !mucchi[1]!.length) limite = Math.min(limite, costo + NODI_CHIUSO); if (capi[1]! < 0) limite = Math.min(limite, NODI_CHIUSO);
+      }
+      // tira il filo: da ogni punto al più lontano che si raggiunge dritto, provando prima lontano
+      const tutte = celle!; while (k0 < tutte.length) { let j = k0; for (let l = Math.min(tutte.length - 1 - k0, Math.floor(FILO)); l > 0; l = Math.floor(l * 0.7)) if (dritta(qui, tutte[k0 + l]!)) { j = k0 + l; break; } qui = tutte[j]!; tese.push(qui); k0 = j + 1; if (k0 < tutte.length && basta()) return null; }
+      return (esito = { punti: tese, completa: !!giunta, costo });
+    } };
+  }
+  return { aperta, percorso, viaggio };
 }
 export type Percorsi = ReturnType<typeof creaPercorsi>;
