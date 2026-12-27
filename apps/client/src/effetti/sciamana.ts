@@ -1,11 +1,11 @@
 // Le undici abilità della Sciamana (docs/03). Un'idea e una sagoma propria per ognuna; i tempi sono quelli della simulazione (TEMPI in combattimento/mosse.ts).
-//   Via della Fenice, arancio, rosso e oro: Alito soffio che si apre a ventaglio · Furia corona di fuoco che spinge · Fenice un uccello intero che attraversa il campo · Scudo tavolette di giada che girano · Ardore vortice che sale sull'arma
+//   Via della Fenice, arancio, rosso e oro: Alito soffio di fuoco vero · Furia muro di fiamme che si allarga · Fenice un uccello intero che attraversa il campo · Scudo tavolette di giada che girano · Ardore vortice che sale sull'arma
 //   Via del Fulmine, bianco, azzurro e oro chiaro: Saetta catena spezzata · Tempesta nube bassa e cinque fulmini · Lancia asta dorata con anelli · Fonte zampillo di luce · Ali di Seta due ali velate
 // L'Eclissario della Luce ha sfere e cristalli freddi: qui la luce è spezzata e l'accento è l'oro chiaro.
 import * as THREE from 'three';
 import type { Autore } from './abilita.ts';
 import { Arte, caso, DEL_GRADO } from './arte.ts';
-import { ALA, ANELLO, BRACE, CRISTALLO, CURVA, FIAMMA, FOGLIA, FULMINE, PIASTRA, POLVERE } from './particelle.ts';
+import { ALA, ANELLO, BRACE, CRISTALLO, CURVA, FIAMMA, FOGLIA, FULMINE, PIASTRA } from './particelle.ts';
 import { PENNACCHIO } from './magia.ts';
 import { COLONNA } from './sagome.ts';
 
@@ -45,7 +45,6 @@ export class ArteSciamana extends Arte {
   private mano(a: Autore) { const p = a.petto(), s = Math.sin(a.dir), c = Math.cos(a.dir); return { x: p.x + s * 0.6 + c * 0.1, y: p.y + 0.15, z: p.z + c * 0.6 - s * 0.1 }; }
   private lingua(x: number, y: number, z: number, vx: number, vy: number, vz: number, c: THREE.Color, grande: number, durata: number, ritardo = 0, freno = 0, distesa = false) { this.k.particelle.nasce({ x, y, z, vx, vy, vz, durata, colore: this.tinge(c), tipo: FIAMMA, grandezza: grande, freno, ritardo, peso: distesa ? -0.01 : 0 }); }
   private fulmine(da: { x: number; y: number; z: number }, a: { x: number; y: number; z: number }, c: THREE.Color, largo: number, durata: number, ritardo = 0) { const dx = a.x - da.x, dy = a.y - da.y, dz = a.z - da.z, d = Math.max(0.2, Math.hypot(dx, dy, dz)); this.k.particelle.nasce({ x: a.x, y: a.y, z: a.z, vx: dx / d, vy: dy / d, vz: dz / d, durata, colore: this.tinge(c), tipo: FULMINE, grandezza: largo, giro: -d * 1.02, ritardo }); }
-  private anello(x: number, y: number, z: number, da: number, al: number, durata: number, c: THREE.Color, scura: THREE.Color, gira = 5, ritardo = 0) { const F = this.k.forme, g = F.grado; if (this.k.grado() >= 4) F.grado = 0; F.nasce('orbita', { x, y, z, dir: caso(0, 6.28), raggio: da, raggioFinale: al, durata, colore: c, colore2: scura, giraAl: gira, ritardo, seme: Math.random() }); F.grado = g; }
   private cerchio(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, giro: number, ritardo = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: this.tinge(c), tipo: ANELLO, grandezza: grande, giro: 4 * Math.PI + giro, ritardo }); }
   private luce(x: number, y: number, z: number, c: THREE.Color, grande: number, durata: number, ritardo = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: c, tipo: BRACE, grandezza: grande, ritardo }); }
   /** prima di una magia: faville che salgono dai piedi alle mani */

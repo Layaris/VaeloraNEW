@@ -4,7 +4,7 @@
 // Ogni magia ha tre tempi (docs/39): si raccoglie, lampo quasi bianco, poi fuoco e fumo che si consumano per circa un secondo. Quello che è grande sta dietro il corpo. I tempi sono quelli della simulazione (TEMPI in combattimento/mosse.ts).
 import * as THREE from 'three';
 import type { Autore, Mira } from './abilita.ts';
-import { Arte, caso, DEL_GRADO, ORLO } from './arte.ts';
+import { Arte, caso, DEL_GRADO } from './arte.ts';
 import { AGO, PENNACCHIO, TENDA, VELAME } from './magia.ts';
 import { BRACE, FULMINE } from './particelle.ts';
 
