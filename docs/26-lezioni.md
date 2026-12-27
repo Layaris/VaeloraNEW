@@ -364,3 +364,4 @@ Formato da usare:
 - 2026-12-27. [EF] L'onda della Pietra era fatta di batuffoli viola staccati → **un anello di fiamme basse che si toccano, alte quanto una persona, col terriccio tinto sotto.**
 - 2026-12-27. [EF] Il Velo di Perla sembrava una bolla e la Fiamma Pallida era fatta di fiammelle rade → **nastri di fumo che girano attorno al corpo e si aprono in fili di luce; il fuoco che resta a terra deve essere fitto e continuo.**
 - 2026-12-27. [EF] Ai piedi del Ninja c'erano batuffoli piccoli e staccati, e sulle lame una fila di palline ferme → **a terra solo fiamme basse che si toccano (`nube` in `ninja.ts`); le gocce di veleno cadono dal filo.**
+- 2026-12-27. [EF] Fumo scuro sopra il bianco = disco grigio; palle di fuoco piccole a terra = batuffoli → **regola per tutte le classi: il fumo scuro arriva con `spegne` (arte.ts), a terra il fuoco è `vampa`, mai sbuffi piccoli e staccati.**
