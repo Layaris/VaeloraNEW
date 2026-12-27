@@ -6,14 +6,15 @@ const RADICE = fileURLToPath(new URL('../../', import.meta.url)), leggi = (f) =>
 const immagini = () => { const f = RADICE + 'apps/client/src/sito/immagini.json'; return existsSync(f) ? leggi('apps/client/src/sito/immagini.json') : {}; };
 
 /** la testata della pagina principale in una lingua */
-function testa(lingua) {
+function testa(lingua, collegate) {
   const t = testata(lingua), c = caratteri(), im = immagini(), copertina = im.casa?.riserva, css = stringi(readFileSync(RADICE + 'apps/client/src/sito/casa.css', 'utf8'));
   return `<title>${scappa(t.titolo)}</title><meta name="description" content="${scappa(t.descrizione)}"><meta property="og:title" content="${scappa(t.titolo)}"><meta property="og:description" content="${scappa(t.descrizione)}"><meta property="og:type" content="website">${copertina ? `<meta property="og:image" content="${copertina}">` : ''}
-${LINGUE.map((l) => `<link rel="alternate" hreflang="${l}" href="${VIE[l].casa}">`).join('')}${c.precarica.map((u) => `<link rel="preload" href="${u}" as="font" type="font/woff2" crossorigin>`).join('')}
+${collegate ? LINGUE.map((l) => `<link rel="alternate" hreflang="${l}" href="${VIE[l].casa}">`).join('') : ''}${c.precarica.map((u) => `<link rel="preload" href="${u}" as="font" type="font/woff2" crossorigin>`).join('')}
 <style>${c.css}${css}</style>`;
 }
 /** index.html com'è scritto -> la pagina in quella lingua */
-export const pagina = (html, lingua) => html.replace(/<html lang="\w+">/, `<html lang="${lingua}">`).replace(/<!--testa-->[\s\S]*?<!--\/testa-->/, () => `<!--testa-->${testa(lingua)}<!--/testa-->`).replace(/<!--casa-->[\s\S]*?<!--\/casa-->/, () => `<!--casa-->${casa(lingua, immagini())}<!--/casa-->`);
+/** @param collegate le due lingue si indicano a vicenda: si scrive a costruzione finita, perché chi costruisce scambia quegli indirizzi per file */
+export const pagina = (html, lingua, collegate = true) => html.replace(/<html lang="\w+">/, `<html lang="${lingua}">`).replace(/<!--testa-->[\s\S]*?<!--\/testa-->/, () => `<!--testa-->${testa(lingua, collegate)}<!--/testa-->`).replace(/<!--casa-->[\s\S]*?<!--\/casa-->/, () => `<!--casa-->${casa(lingua, immagini())}<!--/casa-->`);
 /** quello che l'ingresso mostra prima che arrivi il gioco: le sue frasi, quelle dell'accesso, e che cosa sanno fare le classi. Niente altro */
 function testiSoglia() {
   const classi = leggi('dati/classi.json').classi, regole = leggi('dati/regole.json'), en = leggi('content/testi/en-nomi.json'); const fuori = {};
@@ -59,7 +60,7 @@ export function facciata() {
       if (id === '\0soglia') return `export default ${JSON.stringify(testiSoglia())}`;
       if (/content\/testi\/(it|en)\.json$/.test(id)) { const t = JSON.parse(readFileSync(id, 'utf8')); for (const k of SOLO_SITO) delete t[k]; return JSON.stringify(t); }
     },
-    transformIndexHtml: { order: 'pre', handler: (html, c) => pagina(html, /^\/en\/?(\?|$)/.test(c.originalUrl ?? '') ? 'en' : 'it') },
+    transformIndexHtml: { order: 'pre', handler: (html, c) => pagina(html, /^\/en\/?(\?|$)/.test(c.originalUrl ?? '') ? 'en' : 'it', !costruisce) },
     configureServer(s) {
       s.middlewares.use(async (q, r, poi) => {
         const via = decodeURI(q.url.split('?')[0]); if (!/^\/(en\/guide|guida)(\/|$)/.test(via)) return poi();
@@ -71,9 +72,9 @@ export function facciata() {
       const di = (n) => Object.values(pezzi).find((p) => p.type === 'chunk' && p.facadeModuleId?.endsWith(n)), tutti = new Set(), segui = (f) => { if (tutti.has(f) || !pezzi[f]) return; tutti.add(f); for (const i of pezzi[f].imports ?? []) segui(i); }; for (const n of ['src/main.ts', 'src/sito/soglia.ts', 'src/sito/palco.ts', 'src/personaggi/index.ts', 'src/mondo/index.ts']) { const c = di(n); if (c) segui(c.fileName); }
       for (const p of Object.values(pezzi)) if (p.type === 'chunk' && p.code.includes('__FILE_DEL_GIOCO__')) p.code = p.code.replace(/["'`]__FILE_DEL_GIOCO__["'`]/, JSON.stringify([...tutti].map((f) => '/' + f)));
     },
-    async closeBundle() {
-      if (!costruisce) return; const html = readFileSync(uscita + '/index.html', 'utf8'), metti = (f, t) => { mkdirSync(dirname(uscita + f), { recursive: true }); writeFileSync(uscita + f, t); };
-      metti('/en.html', pagina(html, 'en')); metti('/404.html', paginaPersa('it')); metti('/_headers', MEMORIA); metti('/robots.txt', 'User-agent: *\nAllow: /\n');
+    async closeBundle(errore) {
+      if (!costruisce || errore) return; const html = readFileSync(uscita + '/index.html', 'utf8'), metti = (f, t) => { mkdirSync(dirname(uscita + f), { recursive: true }); writeFileSync(uscita + f, t); };
+      metti('/index.html', pagina(html, 'it')); metti('/en.html', pagina(html, 'en')); metti('/404.html', paginaPersa('it')); metti('/_headers', MEMORIA); metti('/robots.txt', 'User-agent: *\nAllow: /\n');
       for (const [via, t] of await guida()) metti(via.endsWith('/') ? via + 'index.html' : via, t);
     },
   };

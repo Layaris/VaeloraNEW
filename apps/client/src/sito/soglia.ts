@@ -32,6 +32,7 @@ const foto = (nome: string, dritta?: string) => { const q = immagini as Record<s
 export function apri(chi: 'continua' | 'ingresso') {
   if (!document.getElementById('stile-soglia')) { const s = el('style'); s.id = 'stile-soglia'; s.textContent = foglio; document.head.append(s); }
   const radice = el('div', 'soglia'), servizio = creaServizio(RETE), titoloVero = document.title; document.body.append(radice); document.getElementById('sfondo')?.classList.add('resta');
+  const tela = document.getElementById('scena'); if (tela) tela.tabIndex = -1; // finché si sceglie, il tasto Tab gira solo qui
   let palco: Palco | null = null, nasce: Promise<Palco | null> | null = null, resta: ResizeObserver | null = null;
   const accendi = () => (nasce ??= pronto.then((a) => a.palco()).then((p) => (palco = p)).catch((e) => { console.error('palco', e); radice.classList.add('senza'); return null; }));
   const dentro = (p: Personaggio) => { ricorda(p); resta?.disconnect(); palco?.libera(p); palco = null; void nasce?.then((q) => q?.libera(p)); nasce = null; attesa(); scelto({ servizio, gettone: servizio.gettone!, personaggio: p }); };
@@ -140,7 +141,7 @@ export function apri(chi: 'continua' | 'ingresso') {
     }; requestAnimationFrame(passo);
   }
   /** il mondo è acceso: la nebbia si apre e tutto questo se ne va */
-  function chiudi() { radice.classList.add('apre-s'); const sf = document.getElementById('sfondo'); sf?.classList.add('apre-s'); setTimeout(() => { radice.remove(); sf?.remove(); document.documentElement.classList.remove('dal-sito'); }, 900); }
+  function chiudi() { if (tela) tela.tabIndex = 0; radice.classList.add('apre-s'); const sf = document.getElementById('sfondo'); sf?.classList.add('apre-s'); setTimeout(() => { radice.remove(); sf?.remove(); document.documentElement.classList.remove('dal-sito'); }, 900); }
 
   const gia = ultimo(); if (chi === 'continua' && gia) return dentro(gia); if (servizio.gettone) void conto(); else regno();
 }
