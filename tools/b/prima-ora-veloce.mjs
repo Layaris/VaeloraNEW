@@ -109,7 +109,7 @@ function partita(via, seme) {
   // ---------------------------------------------------------------- crescere
   function punti() {
     let q = 0; while (st.puntiCaratteristica > 0 && q++ < 200) { cmd({ t: 'caratteristica', quale: PUNTI[classe][q % PUNTI[classe].length] }); passo(); }
-    while (st.via && st.puntiAbilita > 0 && q++ < 300) { const a = st.abilita.filter((y) => y.livello < 10).sort((u, v) => u.livello - v.livello)[0]; if (!a) break; const p = st.puntiAbilita; cmd({ t: 'impara', abilita: a.id }); passo(); if (!st.barra.includes(a.id)) { const c = st.barra.indexOf(null); if (c >= 0) cmd({ t: 'barra', casella: c, id: a.id }); } passo(); if (st.puntiAbilita === p) break; }
+    while (st.via && st.puntiAbilita > 0 && q++ < 300) { /* tutte accese, poi una alla volta fino al 10: lì diventa di grado C e comincia a leggere i libri */ const a = st.abilita.filter((y) => y.livello < 10).sort((u, v) => (u.livello ? 1 : 0) - (v.livello ? 1 : 0) || v.livello - u.livello)[0]; if (!a) break; const p = st.puntiAbilita; cmd({ t: 'impara', abilita: a.id }); passo(); if (!st.barra.includes(a.id)) { const c = st.barra.indexOf(null); if (c >= 0) cmd({ t: 'barra', casella: c, id: a.id }); } passo(); if (st.puntiAbilita === p) break; }
   }
   const vale = (o) => { const s = statisticheOggetto(o); return s.attArma + s.difesa + (o.incisioni?.length ?? 0) * 0.5 + (voceCatalogo(o.id).serie ?? 0) * 0.1; };
   const adatto = (v) => v.posto && v.livello <= st.livello && v.classi.includes(classe) && (v.posto !== 'arma' || !st.via || v.tipo === ARMA[st.via] || voceCatalogo(st.indossato.arma?.id ?? v.id).tipo !== ARMA[st.via]);

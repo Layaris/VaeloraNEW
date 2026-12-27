@@ -1,9 +1,10 @@
 // La prima ora: un comando alla volta per chi comincia, la prossima caccia e quello che manca nel riquadro, il Fabbro che lavora anche i pezzi addosso, le Pietre che non coprono lo schermo di chi è al livello 1.
 // Uso: node apps/client/prove-b/prima-ora.prova.mjs [cartella per le immagini]
+import { INCARICHI, STORIA } from '../../../packages/shared/src/storia.ts';
 import { banco } from './banco.mjs';
 await banco('prima-ora', 5233, async ({ p, va, dita, dritto, en, detti, clic, apri, stato, evento, scatta, avvisa, stretto, passo }) => {
   const seg = p.locator('.seguita'), prima = seg.first(), aiuto = p.locator('.primi-passi'), testo = async (l) => (await l.innerText()).replace(/\s+/g, ' ').trim(), chiudi = async () => { while (await p.evaluate(() => window.UI.finestraAperta)) await p.keyboard.press('Escape'); await passo(2); };
-  const intero = (sel) => p.evaluate((s) => [...document.querySelectorAll(s)].filter((n) => n.checkVisibility()).every((n) => n.scrollWidth <= n.clientWidth + 1), sel);
+  const intero = (sel) => p.evaluate((s) => [...document.querySelectorAll(s)].filter((n) => n.checkVisibility()).every((n) => n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 2), sel);
   const mia = (fatti) => ({ id: 'storia_1_2', tipo: 'storia', livello: 1, pronta: false, passi: [{ cosa: 'arma', quanti: 3, fatti }] });
   await stato({ livello: 1, storia: 0, cacciaFatta: 0, missioni: [], esp: 40, espPerSalire: 100 }); await evento({ t: 'gruppo', gruppo: null }); await passo(3);
   // un comando alla volta
@@ -18,6 +19,9 @@ await banco('prima-ora', 5233, async ({ p, va, dita, dritto, en, detti, clic, ap
   await clic(prima); va('un tocco porta dove si sale di livello', (await detti('vai')).length === 1 && !(await p.locator('.finestra').count())); await chiudi();
   await stato({ livello: 2 }); await passo(3); va('arrivati al livello la caccia si accetta', /(accettala|accept it)$/i.test((await righe())[0]), JSON.stringify(await righe())); await clic(prima); va('e il tocco apre le cacce', await p.locator('.missioni .caccia .bt.grande').isVisible()); await chiudi(); await detti();
   await stato({ aurei: 9e6, borsa }); await passo(3); va('con monete e materiali la storia torna davanti', !/(Caccia|Hunt) 2/i.test((await righe())[0]) || (await righe()).length === 1 || /Aurei|×/.test((await righe()).join()), JSON.stringify(await righe()));
+  await stato({ cacciaFatta: 5, missioni: [mia(0)] }); await su(3); await passo(3); va('con l\'arma già a +3 si dice che serve un altro colpo, non "porta a +3"', (await righe()).some((x) => /(Un altro|One more) \+1/.test(x) && !/0\/3/.test(x)), JSON.stringify(await righe())); await su(0); await stato({ cacciaFatta: 1 });
+  // ogni passo di ogni missione, sul telefono: che cosa fare si legge intero ("Prendi in prestito una cavalca..." era tagliato)
+  if (dita) { const tagliate = []; for (const q of [...STORIA, ...INCARICHI]) for (let k = 0; k < q.passi.length; k++) { await stato({ missioni: [{ id: q.id, tipo: 'storia', livello: q.livello, pronta: false, passi: q.passi.map((x, i) => ({ cosa: x.cosa, quanti: x.quanti, fatti: i < k ? x.quanti : 0 })) }] }); await passo(2); if (!(await intero('.seguita u'))) tagliate.push((await righe())[0]); } va('ogni passo di ogni missione si legge intero', !tagliate.length, tagliate.join(' | ')); await stato({ missioni: [mia(0)] }); }
   // il Fabbro: anche quello che si ha addosso
   await apri('fabbro'); const f = p.locator('.f-fabbro'), addosso = f.locator('.scelte .pezzo:has(.addosso)'); va('il Fabbro mostra i pezzi addosso, con la scritta', (await addosso.count()) >= 1 && /addosso|worn/.test(await testo(addosso.first()))); va('la forgia non esce dai lati', await stretto('.f-fabbro')); await scatta('3-fabbro');
   await p.evaluate((a) => { const s = window.UI.stato, b = s.borsa.slice(), z = b.findIndex((o) => o?.id === 'zanna_di_lupo'); if (z < 0) { const i = b.lastIndexOf(null); b[i] = { uid: 'zz', id: 'zanna_di_lupo', quanti: 9, piu: 0, rarita: 'comune', livello: 1 }; } window.UI.evento({ t: 'stato', stato: { borsa: b } }); }, arma); await passo(2);
@@ -29,6 +33,7 @@ await banco('prima-ora', 5233, async ({ p, va, dita, dritto, en, detti, clic, ap
     const d = (await detti()).map((k) => k.t).filter((k) => ['togli', 'potenzia', 'indossa'].includes(k)).join(); va(come, d === attesi && await p.evaluate(() => !!window.UI.stato.indossato.arma), d);
   }
   // le Pietre
+  if (dita) { await stato({ livello: 20 }); for (const [id, livello, x, z] of [[981, 15, 400, -400], [982, 20, -400, 400]]) { await evento({ t: 'pietra', id, fase: 'annuncio', x, z, tra: 10, livello }); await passo(3); va(`chat chiusa: dove cade la Pietra ${livello} si legge intero`, await p.evaluate(() => { const r = [...document.querySelectorAll('.chat .r')].at(-1); return / m /.test(r.innerText) && r.scrollWidth <= r.clientWidth + 1; }), await p.locator('.chat .r').last().innerText()); await evento({ t: 'pietra', id, fase: 'rotta', x, z, livello }); } }
   await stato({ livello: 1 }); await evento({ t: 'pietra', id: 991, fase: 'annuncio', x: 400, z: 400, tra: 10, livello: 15 }); va('livello 1: una Pietra lontana non copre lo schermo', !(await p.locator('.annuncio.pietra.si').count())); va('ma la prima volta si dice che cos\'è', await avvisa(en ? /Mystic Stone/ : /Pietra Mistica/));
   await evento({ t: 'pietra', id: 993, fase: 'annuncio', x: 12, z: 12, tra: 10, livello: 10 }); va('una Pietra troppo forte vicina: si dice di allontanarsi', await avvisa(en ? /too strong/ : /troppo forte/)); await scatta('5-pietra-forte');
   await stato({ livello: 15 }); await evento({ t: 'pietra', id: 992, fase: 'annuncio', x: 400, z: 400, tra: 10, livello: 15 }); va('dal livello giusto l\'annuncio è grande', (await p.locator('.annuncio.pietra.si').count()) === 1);
