@@ -80,9 +80,9 @@ export class Particelle {
   /** quante luci possono stare accese insieme: chi ne chiede molte si regola su questo */ readonly massimo: number;
   /** dove sta (x, y, z) e da che parte guarda (w) chi porta i potenziamenti: le particelle LEGATO gli stanno addosso */ readonly ancore = { value: Array.from({ length: POSTI_AURA }, () => new THREE.Vector4()) }; /** quanta luce c'è adesso su polvere e foglie: bianco di giorno, azzurro scuro di notte */ readonly aria = { value: new THREE.Color(1, 1, 1) }; /** 1 = terra asciutta, meno = bagnata: sotto la pioggia si alza poca polvere */ readonly asciutto = { value: 1 }; private luce: Riserva; private copre: Riserva;
   constructor(scena: THREE.Object3D, massimo: number) { this.massimo = massimo; this.luce = new Riserva(massimo, true, this.ancore, this.aria, this.asciutto, this.eroe); this.copre = new Riserva(Math.ceil(massimo / 2), false, this.ancore, this.aria, this.asciutto, this.eroe); scena.add(this.luce.mesh, this.copre.mesh); }
-  /** 1 = effetti pieni. Meno di 1 = sono di un altro giocatore: colonne, tende, fuochi e raggi nascono in meno, più bassi, più stretti e durano meno (richiesta della parte B, 27/12/2026) */ mia = 1;
+  /** 1 = effetti pieni. Meno di 1 = sono di un altro giocatore: colonne, tende, fuochi e raggi nascono in meno, più bassi, più stretti e durano meno; quelli che coprono i corpi (fuoco, fumo, polvere) calano di più. 0 = niente del tutto (richieste della parte B, 27/12/2026) */ mia = 1;
   nasce(s: Spruzzo) {
-    const t = s.tipo % 100, m = this.mia; if (m < 1 && (t === 15 || t > 21)) { if (Math.random() > 0.35 + 0.65 * m) return; const k = 0.5 + 0.5 * m; s = { ...s, grandezza: s.grandezza * k, durata: s.durata * (0.7 + 0.3 * m), giro: t === 15 || t === 24 || t === 27 ? (s.giro ?? 1) * k : s.giro }; }
+    const t = s.tipo % 100, m = this.mia; if (m <= 0) return; if (m < 1) { const luce = t === SCINTILLA || t === BRACE; if (Math.random() > (luce ? 0.35 + 0.65 * m : m ** 0.6)) return; const k = 0.5 + 0.5 * m; s = { ...s, grandezza: s.grandezza * k, durata: s.durata * (0.7 + 0.3 * m), giro: t === 15 || t === 24 || t === 27 ? (s.giro ?? 1) * k : s.giro }; }
     (s.tipo % 100 === SCINTILLA || s.tipo % 100 >= BRACE ? this.luce : this.copre).nasce(s);
   }
   aggiorna(t: number) { this.luce.aggiorna(t); this.copre.aggiorna(t); }

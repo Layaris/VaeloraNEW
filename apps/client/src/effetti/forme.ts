@@ -110,7 +110,7 @@ export interface OpzForma { x: number; y: number; z: number; dir?: number; raggi
 const LONTANO = new THREE.Vector3(0, -999, 0);
 const SPENTE = new Set<Forma>(['arco', 'stella', 'artigli', 'orbita', 'aura']);
 export class Forme {
-  /** con quale grado nascono le prossime forme */ grado = 0; /** chi le fa nascere: le forme davanti al suo corpo si aprono */ chi: THREE.Vector3 | null = null;
+  /** con quale grado nascono le prossime forme */ grado = 0; /** 0 = sono di un altro giocatore e chi guarda le ha spente */ mia = 1; /** chi le fa nascere: le forme davanti al suo corpo si aprono */ chi: THREE.Vector3 | null = null;
   private riserva = new Map<Forma, Pezzo[]>(); private attivi: Pezzo[] = []; private tempo = { value: 0 };
   constructor(private scena: THREE.Object3D, private altezza: (x: number, z: number) => number, /** 1 sulla terra, 0 nell'acqua */ private riva: (x: number, z: number) => number = () => 1) {
     // tutto pronto da subito: nessun materiale nasce durante il combattimento (lezione PR4)
@@ -131,7 +131,7 @@ export class Forme {
   /** per la preparazione iniziale: rende tutto visibile un attimo */
   mostraTutto(si: boolean) { for (const r of this.riserva.values()) for (const p of r) p.mesh.visible = si; }
   /** le sagome disegnate (mezzelune, stelle, artigli, anelli di luce) facevano fumetto: non si accendono più (Daniele, 27/12). Restano la terra spaccata e la lastra, che sono materia */
-  nasce(f: Forma, o: OpzForma) { if (SPENTE.has(f)) return;
+  nasce(f: Forma, o: OpzForma) { if (SPENTE.has(f) || this.mia <= 0) return;
     const r = this.riserva.get(f)!; let p = r.pop(); if (!p) { const i = this.attivi.findIndex((q) => q.forma === f); if (i < 0) return; p = this.attivi.splice(i, 1)[0]; }
     const u = p.mesh.material.uniforms; const spenta = Math.max(o.colore.r, o.colore.g, o.colore.b) < 0.08, grado = spenta ? 0 : this.grado; /* terra bruciata: il grado non la accende */ tingi(grado, o.colore, o.colore2, u.colore.value, u.colore2.value, spenta ? 0 : f === 'aura' ? [1, 1, 1.1, 0.35, 0.3][this.grado] : 1); if (this.grado === 1 && f === 'aura') (u.colore2.value as THREE.Color).multiplyScalar(0.55); vestiUniformi(u, grado); u.eroe.value = this.chi ?? LONTANO; u.seme.value = o.seme ?? Math.random() * 10; u.giro.value = o.giro ?? 0; u.sec.value = o.durata; if (o.fiore) u.fiore.value.fromArray(o.fiore); u.p.value = 0;
     p.da = this.tempo.value + (o.ritardo ?? 0); p.durata = o.durata; p.segui = o.segui ?? null; p.giraAl = o.giraAl ?? 0; p.raggioDa = o.raggio ?? 1; p.raggioA = o.raggioFinale ?? p.raggioDa; p.alto = o.alto ?? p.raggioDa;
