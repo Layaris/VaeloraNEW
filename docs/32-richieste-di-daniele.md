@@ -117,3 +117,10 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
   - Unire l'ultimo lavoro della parte A, rifare tutte le prove e scrivere ultimo commit, prove riuscite, peso d'ingresso e difetti rimasti: «Con quel messaggio decido se unire la 4. Prima non unire niente.»
   - Movimenti, armi in mano ed effetti di Guerriero ed Eclissario li rifà la parte A: non si toccano.
   - «Nessun numero e nessuna regola cambia senza di me, niente pubblicato, niente speso.»
+
+**27/12/2026, pomeriggio (ora UTC), parte A**
+- 16:14: la richiesta 4 resta ferma: «NON unirla: decido io». Sul ramo della parte A non si manda altro finché non è unita. Tre punti da preparare: peso al livello 26, magie degli altri che si spengono davvero, dettagli delle Tre Torri (questi solo dopo l'unione).
+- 16:19: combattimento bocciato in tutte le classi: colori e animazioni delle abilità, spade tenute male, movimenti non fluidi né naturali, suoni delle spade, a scatti, «sembra una roba da fumetto». Lo vuole da gioco grande (AAA).
+- 16:23 e 16:24: lavorare almeno 8 ore, poi anche senza fine; finita la cosa in corso con 2 agenti, **uno solo**. Alla fine video ed elenco di quello che è stato sistemato. YouTube si può guardare per studiare la fluidità.
+- 16:25: i video vanno anche nella chat principale del progetto.
+- 16:30: pagina principale, accesso, scelta del regno, creazione del personaggio e wiki, tutto AAA: prima le idee, poi lo sviluppo. Deve consumare poco (piano gratuito di Cloudflare, due o tre amici; il server grande dopo). Non è un sì a pubblicare.

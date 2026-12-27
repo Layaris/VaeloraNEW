@@ -47,6 +47,7 @@ Memoria a caccia, media, due minuti: da 41,2 a 44,1 MB (prima da 40,2 a 42,6): c
 
 ## Come funziona l'ingresso leggero
 - Si entra con il corpo medio. Quello da vicino, la sciabola e le immagini intere arrivano mentre si gioca e prendono il posto **sullo stesso corpo, nella stessa posa**: mai un vuoto (`personaggi/arrivo.ts`). In bassa il corpo da vicino non si scarica.
+- Chi entra con un'arma diversa da quella di nascita (il Guerriero con lo spadone, il Ninja con l'arco) scarica solo quella: ferro e mosse di nascita arrivano dalla fila, o subito se li si impugna (`nascita` in `personaggi/index.ts`, 27/12/2026).
 - `dopo(lavoro)` in `grafica/dopo.ts` è la fila di quello che può aspettare: una cosa per volta, si apre 0,7 secondi dopo l'ingresso. `dopo(lavoro, true)` passa davanti. La gente che arriva dopo si compone a puntini in 0,8 secondi.
 - `modelli/leggeri/` nasce da solo (`tools/leggeri.mjs`) dai modelli veri, togliendo i livelli più grandi delle immagini: non si tocca a mano e non si salva. Nella versione finale ogni `.glb` ha accanto un `.glz` compresso, che il gioco apre da solo.
 - Gli scatti di prova (`manuale=1`) aspettano che sia arrivato tutto.

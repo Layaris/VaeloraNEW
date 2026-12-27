@@ -120,3 +120,10 @@ Daniele ha bocciato di nuovo Guerriero ed Eclissario. Studio rifatto su serie in
 **Eclissario, magie.** Tre tempi: si raccoglie (palla di vetro nero con aghi, oppure stella bianca), lampo quasi bianco, fuoco e fumo che si consumano per circa un secondo. Due colori che si contrastano. Le forme nuove stanno in `effetti/magia.ts`: scoppio, fuoco che sale, ago, palla, guscio strappato, tenda di luce. La tavola del fluido nasce da `art/sorgenti/effetti/fluido.py`.
 
 **Lo stesso metodo per tutte le classi (27/12/2026, dopo le 06:00 UTC).** I pezzi comuni stanno in `effetti/arte.ts` (`boato`, `vampa`, `ago`, `raggiera`, `palla`, `velame`, `tenda`, `basso`, `impatto`). Sciamana: fuoco arancio, tempesta indaco, acqua verde. Ninja: smeraldo e fumo verde scuro per i pugnali, blu elettrico e viola per l'arco. Guerriero (`effetti/guerriero.ts`): fuoco d'oro e fumo nero per la Lama, bronzo e terra per lo Scudo, verde per lo Spirito; il rosso della Furia sta solo addosso. Un colore che brucia e uno di contrasto, mai tre. Controllo: dodici quadri per abilità, poi il filmato in gioco con i suoni.
+
+## Quarto giro (27/12/2026, sera): il Guerriero con la spada da capo
+- **Fonte**: `vero.py` prende i colpi da un animatore (licenza CC0, `CREDITS.md`). Le registrazioni libere del CMU non hanno colpi di spada usabili.
+- **Portati sul nostro corpo**: braccia e gambe ridistese sulle nostre misure, piedi dove appoggiano, tempi del gioco (`gioco/azioni.ts`) invariati.
+- **`ammorbidisci`**: il polso non gira più di pochi gradi a fotogramma nel caricamento. **`passo`** sotto 1: il piede d'appoggio resta piatto, si torna in guardia un piede alla volta. **`fuori` e `porta`**: la lama resta dalla sua parte anche di corsa.
+- **Serie**: il secondo e il quarto colpo partono da dove finisce quello prima.
+- **Per guardare da vicino**: `node tools/studio.mjs "?classe=…" tavola.jpg "0.1 attacco3" --viste=90`.

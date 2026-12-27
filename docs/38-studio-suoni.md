@@ -25,3 +25,6 @@ Fatto il 25/12/2026 su richiesta di Daniele ("studiali dai video di metin2"). I 
 
 ## 38.3 Come li costruiamo
 Le voci, i passi, gli animali e i metalli inventati dal calcolo suonano finti. La base ora sono **registrazioni vere con licenza CC0** (elenco in `CREDITS.md`), tagliate, intonate e montate a strati con pezzi nostri: ricette in `tools/suoni/`. Se un file non arriva, il gioco usa il vecchio suono calcolato, quindi non resta mai muto.
+
+## 38.4 I colpi della spada (27/12/2026)
+Daniele: i suoni delle spade non danno l'idea di un colpo vero. Tolta la nota calcolata che scendeva dentro ogni fendente (regola 1, terzo strato): ora il taglio è fatto di registrazioni di spade vere, aria e contatto separati. Le fonti nuove sono in `CREDITS.md` e `tools/suoni/fonti.json`. Il giudizio resta al suo orecchio.
