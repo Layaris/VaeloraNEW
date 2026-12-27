@@ -15,9 +15,10 @@ interface Attore { scheda: SchedaEntita; azione: string; corpo: unknown; x: numb
 function mano(corpo: unknown): Portatore | undefined { const c = corpo as (Partial<Portatore> & { vero?: { corpo?: Portatore } | null; cede?: number; attesa?: number }) | null; if (!c) return undefined; if (c.fiaccola) return c as Portatore; return c.vero && !c.cede && (c.attesa ?? -1) < 0 ? c.vero.corpo : undefined; }
 
 /** oltre questi metri il contorno di chi si sta colpendo non serve */ const VICINO = 20;
-export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti & { camera?: THREE.PerspectiveCamera }) {
+/** quanto si vedono le magie degli altri nella mischia di sedici persone: fuori vale il numero di `effetti` (docs/CONTRATTI.md) */ const MAGIE_ALTRUI = 0.3;
+export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti & { camera?: THREE.PerspectiveCamera; /** solo il numero, da mettere in guerra e da ridare all'uscita */ effetti?: () => { altrui: number } }) {
   const cripta = creaPassaggio(viva, a), vuoto = { puntiFuoco: [], libera() {}, aggiorna() {}, collisioniCamera: (da: THREE.Vector3, b: THREE.Vector3) => da.distanceTo(b) };
-  let dentro = false, campo: ScenaGuerra | null = null, spegni: (() => void) | null = null, stato: StatoGuerra | null = null, velo: HTMLElement | null = null, volta = 0; const chi: Marciatore[] = []; let porta = new Set<Portatore>(), contorno: Contorno | null = null;
+  let dentro = false, campo: ScenaGuerra | null = null, spegni: (() => void) | null = null, stato: StatoGuerra | null = null, velo: HTMLElement | null = null, volta = 0; const chi: Marciatore[] = []; let porta = new Set<Portatore>(), contorno: Contorno | null = null, altruiFuori: number | null = null;
   function cala(si: boolean) {
     if (!velo) { velo = document.createElement('div'); velo.className = 'velo-guerra'; velo.style.cssText = 'position:fixed;inset:0;z-index:40;display:grid;place-content:center;padding:24px;background:radial-gradient(circle at 50% 45%,#2c2a1c,#0b0a07 62%);color:#f2d79a;font:600 24px Cinzel,serif;text-align:center;opacity:0;pointer-events:none'; document.body.append(velo); }
     const v = velo; v.style.transition = si ? 'none' : 'opacity .5s'; v.style.opacity = si ? '1' : '0'; v.style.pointerEvents = si ? 'auto' : 'none'; if (si) void import('../interfaccia/dom.ts').then(({ t }) => { v.textContent = t(dentro ? 'guerra.attesa_velo' : 'cripta.attesa_fuori'); });
@@ -34,7 +35,7 @@ export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti & { ca
     /** fuori dalla valle, dovunque si sia */ get dentro() { return dentro || cripta.dentro; }, /** nel campo delle Tre Torri */ get guerra() { return dentro; }, get scena() { return cripta.scena; }, get campo() { return campo; }, get contorno() { return contorno; }, get velato() { return cripta.velato || velo?.style.opacity === '1'; },
     mappa(id: string) {
       if (viva.mappa.id === id) return; if (id !== MAPPA_TORRI && !dentro) return cripta.mappa(id);
-      stato = null; diventaMia(null); viva.diventa(id === MAPPA_TORRI ? id : 'valle_lumeria'); dentro = id === MAPPA_TORRI; void cambia(); if (!dentro) cripta.mappa(id);
+      stato = null; diventaMia(null); viva.diventa(id === MAPPA_TORRI ? id : 'valle_lumeria'); dentro = id === MAPPA_TORRI; { const q = a.effetti?.(); if (q && dentro && altruiFuori === null) { altruiFuori = q.altrui; q.altrui = Math.min(q.altrui, MAGIE_ALTRUI); } else if (q && !dentro && altruiFuori !== null) { q.altrui = altruiFuori; altruiFuori = null; } } void cambia(); if (!dentro) cripta.mappa(id);
     },
     evento(e: Evento) {
       if (e.t !== 'guerra') return cripta.evento(e); if (!dentro) return; if (e.tua !== undefined) diventaMia(e.tua);
