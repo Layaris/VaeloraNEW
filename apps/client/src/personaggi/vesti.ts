@@ -11,7 +11,7 @@ import { soloOmbra } from '../grafica/ombra.ts';
 import { rifinisci } from './corredi.ts';
 import { rivesti } from './regno.ts';
 import { comeIlViso } from './fattezze.ts';
-import { OSSIDIANA, segnaPanno, SERIE, tinge, tingeAbito } from './tinte.ts';
+import { OSSIDIANA, segnaPanno, SERIE, tinge, tingeAbito, tingeGambe } from './tinte.ts';
 export { POSTO_REGNO, tinge } from './tinte.ts';
 import type { Fattezze } from '@vaelora/protocol';
 
@@ -90,7 +90,7 @@ export class Guardaroba {
   private forma(s: THREE.SkinnedMesh, livello: number) { return s.name.startsWith('pesante') ? s.geometry : comeIlViso(s, this.m.viso, this.m.chi, livello, true); }
   /** materiale del corpo per i pezzi che restano */
   private nudo(l: number, nome: string) { return maglieDi(this.m.corpo()[l]).map((q) => q.material as THREE.MeshStandardMaterial).find((q) => q.name === nome); }
-  private tingi(s: number) { this.pesante!.livelli.forEach((l, i) => { for (const n of l) { const p = this.capo!.propri.get(n.name); const m = p ? tinge(p, s) : this.nudo(i, (n.material as THREE.Material).name); if (!m) continue; segnaPanno(n.geometry, n.skeleton.bones, this.m.chi); n.material = tingeAbito(m, this.m.chi, s); } }); }
+  private tingi(s: number) { this.pesante!.livelli.forEach((l, i) => { for (const n of l) { const p = this.capo!.propri.get(n.name); const m = p ? tinge(p, s) : this.nudo(i, (n.material as THREE.Material).name); if (!m) continue; segnaPanno(n.geometry, n.skeleton.bones, this.m.chi); n.material = p ? tingeAbito(m, this.m.chi, s) : tingeGambe(tingeAbito(m, this.m.chi, s), n.geometry, n.skeleton.bones, s); } }); }
   /** il vestito di sempre prende la tinta della serie; null = com'è nato */
   private tingiAbito(s: number | null) { if (s === null && !this.tinti) return; this.tinti = s !== null; this.base.livelli.forEach((l, i) => { for (const n of l) { const p = this.nudo(i, (n.material as THREE.Material).name); if (!p) continue; if (s !== null) segnaPanno(n.geometry, n.skeleton.bones, this.m.chi); n.material = s === null ? p : tingeAbito(p, this.m.chi, s); } }); }
   /** il vestito di sotto ha preso la forma da vicino (index.ts) */ rifinito() { if (this.tinti) { this.tingiAbito(this.vestita !== null && this.vestita < PRIMA_PESANTE ? this.vestita : null); rivesti(this.m.radice); } }

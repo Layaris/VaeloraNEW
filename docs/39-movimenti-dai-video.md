@@ -107,3 +107,14 @@ Strumenti: `node tools/fianco.mjs` fa la striscia di fianco dentro il gioco; `ve
 ## Come sono fatti i nostri (26/12/2026)
 - `ventaglio.py` e `eclissario.py` riscritti da capo su questo studio. L'Eclissario avanza davvero nel gioco (0,5-1 metro per colpo): il bacino corre davanti allo spostamento, i piedi arrivano già nel posto finale. Alla fine del colpo rientra prima il piede davanti, poi quello dietro, o resta sospeso.
 - I polsi non arrivano a mettere la lama in linea perfetta col braccio (limite 85-90 gradi): negli affondi il braccio sta un po' più basso, così la lama finisce orizzontale. Nei tagli piatti la lama resta indietro rispetto alla mano e la supera alla fine.
+
+## Terzo studio (27/12/2026): come si portano le armi, e le magie dell'Eclissario
+Daniele ha bocciato di nuovo Guerriero ed Eclissario. Studio rifatto su serie intere, riscritto da zero.
+
+**Portare l'arma.** Spada: mano vicina al fianco, lama in avanti, in fuori e un poco in su, mai trascinata dietro. Spadone: due mani, lama alta in diagonale davanti alla spalla; di corsa si abbassa in avanti. La testa resta quasi alla stessa altezza.
+
+**Spadone.** Non si muove come la spada: la lama si carica orizzontale dietro le spalle, le gambe si aprono, il giro è uno solo e largo, poi il peso trascina il corpo. L'ultimo colpo parte sopra la testa con un ginocchio alto e finisce bassissimo, lama a terra, fermo.
+
+**Eclissario, spada.** Ogni colpo è un cerchio intero: parte alto dietro, passa davanti a braccio teso all'altezza della spalla, esce basso e torna alto dietro. Petto aperto, mano vuota ad artiglio dalla parte opposta.
+
+**Eclissario, magie.** Tre tempi: si raccoglie (palla di vetro nero con aghi, oppure stella bianca), lampo quasi bianco, fuoco e fumo che si consumano per circa un secondo. Due colori che si contrastano. Le forme nuove stanno in `effetti/magia.ts`: scoppio, fuoco che sale, ago, palla, guscio strappato, tenda di luce. La tavola del fluido nasce da `art/sorgenti/effetti/fluido.py`.
