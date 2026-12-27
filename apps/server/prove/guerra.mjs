@@ -38,7 +38,11 @@ function cliente(nome, classe) {
     else if (e.t === 'guerra') { if (e.invito) c.invito = e.invito; if (e.stato) c.guerra = e.stato; if (e.tua !== undefined) c.tua = e.tua; if (e.fatto) c.fatti.push(e.fatto); if (e.classifica) c.classifica = e.classifica; } else if (e.t === 'caduto' && e.chi === c.io) c.caduto = true; else if (e.t === 'rialzato' && e.chi === c.io) { c.caduto = false; c.rialzi++; }
   });
   c.me = () => c.viste.get(c.io); c.qui = () => c.mappe.at(-1); c.filo.invia({ t: 'entra', nome, classe, corpo: 'm', regno: 'solenne' });
-  c.verso = (x, z) => { const m = c.me(); if (!m) return; const d = Math.hypot(x - m.x, z - m.z); c.filo.invia({ t: 'muovi', n: ++c.n, dx: d > 0.6 ? (x - m.x) / d : 0, dz: d > 0.6 ? (z - m.z) / d : 0, x: m.x, z: m.z }); };
+  /** cammina dritto; se da quasi un secondo non avanza (un muretto) gira attorno: prima da un lato, poi dall'altro per più tempo, come fa una persona */ const giro = { x: 0, z: 0, da: 0, fino: 0, lato: 1, volte: 0 };
+  c.verso = (x, z) => { const m = c.me(); if (!m) return; const d = Math.hypot(x - m.x, z - m.z), ora = Date.now(); let dx = d > 0.6 ? (x - m.x) / d : 0, dz = d > 0.6 ? (z - m.z) / d : 0;
+    if (d <= 0.6 || Math.hypot(m.x - giro.x, m.z - giro.z) > 1.5) { if (ora > giro.fino + 1500) giro.volte = 0; Object.assign(giro, { x: m.x, z: m.z, da: ora }); } else if (ora > giro.fino && ora - giro.da > 900) { giro.lato = -giro.lato; giro.fino = ora + 700 * ++giro.volte; giro.da = giro.fino; }
+    if (ora < giro.fino) [dx, dz] = [-dz * giro.lato, dx * giro.lato];
+    c.filo.invia({ t: 'muovi', n: ++c.n, dx, dz, x: m.x, z: m.z }); };
   /** verso il Guado; chi è nemico e vicino si colpisce */ c.gioca = (altri) => { const m = c.me(); if (!m || !c.guerra || c.caduto || c.guerra.fase !== 'battaglia') return; const b = altri.map((o) => ({ id: o.io, e: c.viste.get(o.io), o })).filter((q) => q.e && q.o.tua !== c.tua && q.e.azione !== 'morto').map((q) => ({ ...q, d: Math.hypot(q.e.x - m.x, q.e.z - m.z) })).sort((p, q) => p.d - q.d)[0];
     if (b && b.d < 14) { if (b.d > 1.7) c.verso(b.e.x, b.e.z); else { c.verso(m.x, m.z); c.filo.invia({ t: 'attacca', n: ++c.n, dir: Math.atan2(b.e.x - m.x, b.e.z - m.z), bersaglio: b.id }); } } else c.verso(c.tua ? 4 : -4, 5 + (c.io % 3)); };
   return c;

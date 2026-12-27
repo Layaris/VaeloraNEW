@@ -85,7 +85,8 @@ export const guerra_fine: Costruttore = (cx, f) => {
   const lato = (q: Squadra) => el('span', 'sq-' + q, figura(q), nome(q), el('b', '', num(c.punti[q])));
   return { larga: 560, nodo: el('div', 'gu', el('p', 'esito', c.vince === null ? t('guerra.pari') : t(c.vince === s ? 'guerra.vinta' : 'guerra.persa')), el('div', 'finale', lato(0), el('em', '', t('guerra.punti')), lato(1)),
     el('table', '', el('thead', '', el('tr', '', ...['', t('guerra.chi'), t('guerra.battuti'), t('guerra.torri'), t('guerra.contributo')].map((q) => el('th', '', q)))), corpo), GUERRA.premi.approvato ? null : el('p', 'spiega senza-premi', t('guerra.premi_niente')), tra, bottone(t('guerra.torna'), () => { f.chiudi('guerra_fine'); esci(cx); }, 'forte grande')),
-    ogni() { scrivi(tra, stato ? t('guerra.torna_tra', { n: Math.max(0, Math.ceil(stato.chiude - cx.arch.ora)) }) : ''); } };
+    ogni() { /* la mia riga sta ferma sopra alle altre: chi le finisce sotto a metà non si mostra, niente nomi tagliati */ const mia = corpo.querySelector<HTMLElement>('.mia-riga'), m = mia?.firstElementChild?.getBoundingClientRect(); if (m) for (const r of corpo.rows) { const q = r.getBoundingClientRect(), o = r !== mia && q.bottom > m.top + 2 && q.top < m.bottom - 2 ? '0' : ''; if (r.style.opacity !== o) r.style.opacity = o; }
+      scrivi(tra, stato ? t('guerra.torna_tra', { n: Math.max(0, Math.ceil(stato.chiude - cx.arch.ora)) }) : ''); } };
 };
 const esci = (cx: Contesto) => cx.operazione((op) => ({ t: 'guerra', op, azione: 'esci' }) as Comando);
 
