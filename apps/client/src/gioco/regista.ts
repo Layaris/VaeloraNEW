@@ -29,6 +29,7 @@ const nasceMostro = (specie: string, base: string, vicino?: number) => {
   return senzaModello.has(base) ? ripiego() : Creatura.crea(specie, base, vicino).catch(() => { if (!senzaModello.has(base)) console.warn('manca il modello di', base); senzaModello.add(base); return ripiego(); });
 };
 /** chi colpisce col fuoco e chi viene dai tumuli: il loro colpo a terra ha quel colore, tutti gli altri alzano polvere */
+/** l'avviso arriva prima della Pietra e dice solo il livello: ogni legge ha il suo. Con un nome fisso cadevano tutte uguali alla prima */ const leggeDi = (livello: number) => Object.keys(LEGGI).find((id) => LEGGI[id].livello === livello) ?? 'branco';
 const ROVENTI = /cremisi|ramiro|brace|cinere|magma/, ROVENTE = [1.75, 0.42, 0.05] as const, ANTICHI = /ossut|tumuli|campana|spaccaossa|sepolto/, ANTICO = [0.35, 1.2, 0.85] as const;
 const RITARDO = 0.1;
 /** Dopo un buco tra due righe: chi era fermo è ripartito da poco, chi è lontano nella folla si era mosso per tutto il tempo (il server lo racconta 5 o 2 volte al secondo). Lo dice la strada fatta: nessuno corre più di CORSA_M metri al secondo. */
@@ -82,7 +83,7 @@ export class Regista {
       case 'livello': { const a = this.attori.get(e.chi), io = e.chi === this.io; if (a) a.scheda.livello = e.livello; if (a?.scheda.tipo === 'giocatore' || (io && this.aiuti.io?.())) this.effetti.canti?.salita(() => { const q = (io ? this.aiuti.io?.() : undefined) ?? a!; return { x: q.x, y: this.altezza(q.x, q.z), z: q.z }; }); break; }
       case 'pietra': {
         const a = this.attori.get(e.id);
-        if (e.fase === 'cade' || e.fase === 'annuncio') { if (!a?.pietra) this.pietra(e.id, e.x, e.z, e.modello ?? a?.scheda.modello ?? 'branco')?.cade(this.t, e.tra ?? 2.6); }
+        if (e.fase === 'cade' || e.fase === 'annuncio') { if (!a?.pietra) this.pietra(e.id, e.x, e.z, e.modello ?? a?.scheda.modello ?? leggeDi(e.livello))?.cade(this.t, e.tra ?? 2.6); }
         else if (e.fase === 'ondata') a?.pietra?.ondata(e.ondata ?? 1); else if (e.fase === 'rotta') { a?.pietra?.rompi(); if (a) this.spaccata = { x: a.x, z: a.z, t: this.t }; } break;
       }
     }

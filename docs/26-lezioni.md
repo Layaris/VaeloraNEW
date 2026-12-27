@@ -409,3 +409,4 @@ Formato da usare:
 - 2026-12-27. [EF] Il segnale di pericolo spariva e non succedeva niente → **dopo un avviso si deve vedere il colpo, nella stessa forma dell'avviso.** La terra fa polvere e zolle, senza raggi di luce: quelli solo alle magie.
 - 2026-12-27. [EF] Sbuffi piccoli e staccati lungo un tiro sembravano popcorn → **una scia di fuoco si fa con sbuffi che si toccano: circa due per metro, larghi mezzo metro, vita sotto mezzo secondo.**
 - 2026-12-27. [EF] La scia dei pugnali, piena e larga, sembrava un pezzo di vetro; gli anelli della campana e dell'aria a terra sembravano disegnati → **scie sottili di fili, mai superfici piene; niente anelli.**
+- 2026-12-27. [EF] Le Pietre Mistiche cadevano tutte uguali alla prima: l'avviso arriva prima della Pietra e il gioco ci metteva un nome fisso. La prova con il disegno da solo era giusta, il gioco no → **ogni cosa si guarda anche nella partita vera, non solo da sola.**
