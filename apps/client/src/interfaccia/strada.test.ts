@@ -60,3 +60,8 @@ test('le due ricerche usano gli stessi fogli senza confondersi: alternate danno 
   const m = mappa, usati = creaPercorsi(m), c = m.png.find((q) => q.id === 'capitano')!, da = { x: c.x + Math.sin(c.dir) * 1.6, z: c.z + Math.cos(c.dir) * 1.6 }, opz = { raggio: 0.55, pendii: true, nodi: 6000 }, mete = [...m.branchi].sort((p, q) => Math.hypot(p.x - da.x, p.z - da.z) - Math.hypot(q.x - da.x, q.z - da.z)).slice(0, 6);
   for (let g = 0; g < 4; g++) for (const b of mete) { usati.viaggio(da, b, { raggio: 0.55 }).avanza(); expect(usati.percorso(da, b, opz)).toEqual(creaPercorsi(m).percorso(da, b, opz)); }
 }, 60000);
+test('mentre si combatte non si guardano le strade a vuoto: ogni fotogramma serve alla lotta', () => {
+  let guardate = 0; const contata = { ...mappa, altezza: (x: number, z: number) => { guardate++; return mappa.altezza(x, z); } }, s = creaStrada(() => {}, () => contata), qui = { x: 15, z: -66 };
+  for (let i = 0; i < 900; i++) s.ogni(1 / 60, qui, true); expect(guardate).toBe(0);
+  for (let i = 0; i < 400; i++) s.ogni(1 / 60, qui); expect(guardate).toBeGreaterThan(0);   // finita la lotta, dopo un po' di calma si riprende
+});

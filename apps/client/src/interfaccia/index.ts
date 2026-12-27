@@ -144,7 +144,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       else if (e.t === 'benvenuto') { carta(e.mappa, opz.tocco ? 900 : 1536); void precarica([...Object.values(e.stato.indossato), ...e.stato.borsa].flatMap((o) => (o ? [nomeFigura(formaDi(voceCatalogo(o.id)))] : []))); if (e.stato.vita <= 0) finestre.apri('morte'); } // la carta si prepara già durante il caricamento
     },
     aggiorna(dt: number, vera: VistaMondo) {
-      if (vera !== veraPrima) { veraPrima = vera; mondo = raddrizza(vera, arch); } const vista = mondo!; arch.scorri(dt); strada.ogni(dt, vista.io); if (arch.sporco.size) finestre.aggiorna(arch.sporco);
+      if (vera !== veraPrima) { veraPrima = vera; mondo = raddrizza(vera, arch); } const vista = mondo!; arch.scorri(dt); strada.ogni(dt, vista.io, vera.lotta); if (arch.sporco.size) finestre.aggiorna(arch.sporco);
       // la finestra della caduta segue la vita, anche se un evento si perde: un secondo di margine tra evento e stato
       const giu = !!arch.stato && arch.stato.vita <= 0; if (giu === finestre.aperta('morte')) stonaDa = 0; else if (!stonaDa) stonaDa = performance.now(); else if (performance.now() - stonaDa > 1000) { stonaDa = 0; if (giu) finestre.apri('morte'); else finestre.chiudi('morte'); }
       if (attese.size) { const adesso = performance.now() / 1000; for (const [op, a] of attese) if (adesso - a.quando > ATTESA_OP) { attese.delete(op); hud.avviso(t('motivo.nessuna_risposta'), 'cattivo'); a.f?.({ ok: false, motivo: 'nessuna_risposta' }); } }

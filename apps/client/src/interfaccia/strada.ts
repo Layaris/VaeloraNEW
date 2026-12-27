@@ -51,8 +51,8 @@ export function creaStrada(manda: (a: AzioneGioco) => void, mappa: () => MappaSi
     va(x: number, z: number) { arrivo = { x, z }; volte = 0; fermo = { ...io, t: 0 }; trova(arrivo); if (cercando && inMoto) manda({ a: 'vai', x: io.x, z: io.z }); /* mentre si cerca non si continua verso la meta di prima */ },
     /** chi gioca ha preso i comandi, o è successo altro: non si dà più nessuna svolta */ lascia() { arrivo = null; punti = []; cercando = null; },
     /** ... e l'eroe si ferma dov'è */ ferma() { if (!arrivo) return; via.lascia(); manda({ a: 'vai', x: io.x, z: io.z }); },
-    /** a ogni fotogramma, con la posizione vera dell'eroe */ ogni(dt: number, qui: Vec2) {
-      const saltato = lontano(io, qui) > SALTO; inMoto = !saltato && lontano(io, qui) > 0.001; io = { x: qui.x, z: qui.z }; if (!arrivo) return rodaggio(dt); if (saltato) return via.lascia(); // cambio di posto: la strada di prima non vale più
+    /** a ogni fotogramma, con la posizione vera dell'eroe */ ogni(dt: number, qui: Vec2, lotta = false) {
+      const saltato = lontano(io, qui) > SALTO; inMoto = !saltato && lontano(io, qui) > 0.001; io = { x: qui.x, z: qui.z }; if (!arrivo) { if (lotta) { calma = 0; return; } /* mentre si combatte non si guardano strade: erano 20 millisecondi in un fotogramma solo, e altri 2 in tutti quelli dopo */ return rodaggio(dt); } if (saltato) return via.lascia(); // cambio di posto: la strada di prima non vale più
       if (cercando) return prosegui(Math.min(A_PEZZI[1], Math.max(A_PEZZI[0], dt * 600)));
       if (punti.length > 1 && passata(punti[0]!)) { punti.shift(); vai(); } else if (punti.length === 1 && lontano(io, punti[0]!) < ARRIVO) return via.lascia();
       if (lontano(io, fermo) > 0.8) fermo = { ...io, t: 0 }; else if ((fermo.t += dt) > FERMO) { if (++volte > VOLTE) return via.lascia(); fermo = { ...io, t: 0 }; trova(arrivo); }

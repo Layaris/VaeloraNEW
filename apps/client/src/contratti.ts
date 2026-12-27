@@ -20,7 +20,7 @@ export interface VistaMondo {
   /** dove sta davvero la cima della testa di un altro giocatore, anche piegato in un colpo; per chi è a terra, appena sopra il petto. null = non si sa: vale sulloSchermo */ cima?(id: IdEntita, steso: boolean): { x: number; y: number; distanza: number } | null;
   io: { x: number; z: number; dir: number; dirCamera: number };
   bersaglio: IdEntita | null;
-  luogo: string; canale: string;
+  luogo: string; canale: string; /** si sta combattendo: i lavori che possono aspettare aspettano, i fotogrammi servono alla lotta */ lotta?: boolean;
   /** true = sulloSchermo segue il corpo disegnato anche per le persone (il Fabbro sta davanti all'incudine, non sul suo punto della mappa) */ corpiVeri?: boolean;
 }
 
