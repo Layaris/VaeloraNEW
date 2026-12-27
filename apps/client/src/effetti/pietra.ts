@@ -137,7 +137,7 @@ export class PietraMistica {
   cade(t: number, tra = 2.6) {
     this.fase = 'cade'; this.cadutaDa = t; this.da = t + tra; this.radice.visible = true; this.cratere.visible = tra > 0.3; this.coda.visible = true; if (tra < 0.3) return;
     const quante = Math.round(3 + 13 * this.potenza); this.pezzi.length = 0; for (let i = 0; i < quante; i++) { const a = (i / quante) * 6.283 + caso(-0.3, 0.3), r = caso(3.2, 5.2 + 4 * this.potenza); this.pezzi.push({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, g: caso(0, 6), gv: caso(-9, 9), asse: new THREE.Vector3(caso(-1, 1), caso(-1, 1), caso(-1, 1)).normalize(), s: caso(0.35, 0.8), da: this.da + caso(-0.25, 0.30), vita: 7, scorta: [Math.sin(a) * r, 0, Math.cos(a) * r] }); }
-    if (this.potenza > 0.1) { const p = this.posto; this.effetti.lampo(p.x + this.origine.x * 0.4, p.y + 30, p.z + this.origine.z * 0.4, this.scia, 300, 0.5); this.effetti.pietra.annuncio(p, this.tinta, Math.min(tra, 2.2)); } // annuncio: un filo di luce dice dove cadrà
+    if (this.potenza > 0.1) { const p = this.posto; this.effetti.lampo(p.x + this.origine.x * 0.4, p.y + 30, p.z + this.origine.z * 0.4, this.scia, 300, 0.5); this.effetti.pietra.annuncio(p, this.tinta, Math.min(tra, 3.2)); } // annuncio: il cielo che si addensa dice dove cadrà
   }
   colpita() { this.battito = 1; }
   /** Lancia `n` macerie dalla Pietra. */

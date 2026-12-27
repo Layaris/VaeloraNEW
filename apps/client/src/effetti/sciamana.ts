@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { Autore } from './abilita.ts';
 import { Arte, caso, DEL_GRADO } from './arte.ts';
-import { ALA, BRACE, CRISTALLO, CURVA, FIAMMA, FOGLIA, FULMINE, PIASTRA } from './particelle.ts';
+import { ALA, BRACE, CRISTALLO, CURVA, FIAMMA, FOGLIA, PIASTRA } from './particelle.ts';
 import { PENNACCHIO } from './magia.ts';
 import { COLONNA } from './sagome.ts';
 
@@ -45,7 +45,6 @@ export class ArteSciamana extends Arte {
 
   private mano(a: Autore) { const p = a.petto(), s = Math.sin(a.dir), c = Math.cos(a.dir); return { x: p.x + s * 0.6 + c * 0.1, y: p.y + 0.15, z: p.z + c * 0.6 - s * 0.1 }; }
   private lingua(x: number, y: number, z: number, vx: number, vy: number, vz: number, c: THREE.Color, grande: number, durata: number, ritardo = 0, freno = 0, distesa = false) { this.k.particelle.nasce({ x, y, z, vx, vy, vz, durata, colore: this.tinge(c), tipo: FIAMMA, grandezza: grande, freno, ritardo, peso: distesa ? -0.01 : 0 }); }
-  private fulmine(da: { x: number; y: number; z: number }, a: { x: number; y: number; z: number }, c: THREE.Color, largo: number, durata: number, ritardo = 0) { const dx = a.x - da.x, dy = a.y - da.y, dz = a.z - da.z, d = Math.max(0.2, Math.hypot(dx, dy, dz)); this.k.particelle.nasce({ x: a.x, y: a.y, z: a.z, vx: dx / d, vy: dy / d, vz: dz / d, durata, colore: this.tinge(c), tipo: FULMINE, grandezza: largo, giro: -d * 1.02, ritardo }); }
   private luce(x: number, y: number, z: number, c: THREE.Color, grande: number, durata: number, ritardo = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: c, tipo: BRACE, grandezza: grande, ritardo }); }
   /** prima di una magia: faville che salgono dai piedi alle mani */
   private sale(a: Autore, c: THREE.Color, sec: number) { for (let i = this.quanti(12 + this.k.grado() * 3); i > 0; i--) { const b = caso(0, 6.28), d = caso(0.4, 0.8), v = 1.3 / 0.3; this.filo(a.pos.x + Math.sin(b) * d, a.pos.y + 0.1, a.pos.z + Math.cos(b) * d, -Math.sin(b) * d * 2, v, -Math.cos(b) * d * 2, 0.3, i % 3 ? c : DEL_GRADO, 0.022, 0.4, false, caso(0, sec * 0.7)); } }
