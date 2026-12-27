@@ -17,7 +17,7 @@ html.gioco :is(#casa,#sfondo):not(.resta){display:none}
 #casa h2{font-size:clamp(34px,5vw,84px)}#casa h3{font-size:clamp(28px,2.7vw,46px)}
 #casa p{text-wrap:pretty;max-width:36em}
 #casa a{color:inherit}#casa [hidden]{display:none!important}
-#casa picture{display:contents}
+#casa picture{display:contents}#casa source{display:none}
 #casa :focus-visible,.soglia :focus-visible{outline:2px solid #f3d9a4;outline-offset:4px}
 .salta{position:absolute;left:12px;top:-80px;background:var(--osso);color:#14110e!important;padding:12px 18px;z-index:9}.salta:focus{top:12px}
 .testa{position:absolute;inset:0 0 auto;padding:max(18px,env(safe-area-inset-top)) max(var(--lato),env(safe-area-inset-right)) 0;display:flex;justify-content:flex-end;z-index:2}
