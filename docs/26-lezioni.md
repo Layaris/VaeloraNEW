@@ -362,3 +362,4 @@ Formato da usare:
 - 2026-12-27. [EF] Dietro chi si potenziava restava per un attimo un disco grigio liscio → **il fumo scuro arriva dopo, in tre sbuffi, e anche dove il calore è finito ha volute sue. Lo Scudo di Giada è fatto di cristalli sfaccettati, non di figurine.**
 - 2026-12-27. [EF] Attorno a una Pietra i cerchi di pericolo si coprivano a vicenda → **si riempie solo la zona che colpisce per prima, delle altre resta il filo del bordo.** Il velo del Ninja sembrava una bolla → **niente gusci tondi: fiamme di notte alle spalle.**
 - 2026-12-27. [EF] L'onda della Pietra era fatta di batuffoli viola staccati → **un anello di fiamme basse che si toccano, alte quanto una persona, col terriccio tinto sotto.**
+- 2026-12-27. [EF] Il Velo di Perla sembrava una bolla e la Fiamma Pallida era fatta di fiammelle rade → **nastri di fumo che girano attorno al corpo e si aprono in fili di luce; il fuoco che resta a terra deve essere fitto e continuo.**
