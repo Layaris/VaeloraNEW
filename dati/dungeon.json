@@ -56,7 +56,14 @@
      "servi": { "chi": "ossuto_cripta", "quanti": 3, "sotto": [0.66, 0.33] },
      "furia": { "sotto": 0.25, "velocita": 0.3, "danno": 0.25 }
     },
-    "forziere": { "scelte": 3, "secondo": 0.35, "cuore": 0.2 }
+    "forziere": { "scelte": 3, "secondo": 0.35, "cuore": 0.2 },
+    "proposte": {
+     "_nota": "SPENTE (docs/29): valgono solo con accese = true, tutte insieme. attesaVuota: secondi che un capo aspetta, a sala vuota, prima di tornare a posto e guarire (oggi 3). custodeVita e ondate prendono il posto di custode.vita e ossari.ondate.",
+     "accese": false,
+     "attesaVuota": 8,
+     "custodeVita": 10,
+     "ondate": [8, 11, 14, 17]
+    }
    }
   },
   {

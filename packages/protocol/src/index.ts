@@ -296,7 +296,7 @@ export interface PortaCripta { chi: { nome: string; livello: number; classe: Cla
 export interface StatoCripta {
   /** 0 Ossari, 1 Custode, 2 Trono */ sala: number; /** porte già aperte */ aperte: number; finoA: number; /** il Re è caduto */ fatta?: boolean;
   /** Sala degli Ossari: i tre gruppi */ gruppi?: { fatto: boolean; restano: number; ondata: number; ondate: number }[];
-  /** il capo della sala */ capo?: IdEntita; /** scudo runico del Custode: colpi che mancano, 0 = rotto */ scudo?: { colpi: number; su: number; riforma?: number }; furia?: boolean;
+  /** il capo della sala */ capo?: IdEntita; /** scudo runico del Custode: colpi che mancano, 0 = rotto */ scudo?: { colpi: number; su: number; riforma?: number }; furia?: boolean; /** nella sala del capo non c'è più nessuno in piedi: a quest'ora torna a posto e guarisce */ vuota?: number;
   /** sono caduti tutti: la sala riparte a quest'ora */ ricomincia?: number;
 }
 export interface PremioCripta { scelte: Oggetto[] }
