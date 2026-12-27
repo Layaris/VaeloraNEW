@@ -23,7 +23,7 @@ export async function banco(sigla, porta, f, { domanda = '', formati = FORMATI, 
         /** niente esce dai lati della finestra né dello schermo */ stretto: (dove) => p.evaluate((q) => { const c = document.querySelector(q + ' .corpo') ?? document.querySelector(q); return c.scrollWidth <= c.clientWidth + 1 && [...c.querySelectorAll('*')].every((n) => !n.offsetParent || (n.getBoundingClientRect().right <= innerWidth + 1 && n.getBoundingClientRect().left >= -1)); }, dove),
         /** sul telefono si tocca bene: almeno 44 pixel */ grandi: (sel) => p.evaluate(async (s) => { const mosse = document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)); /* si misura a finestra aperta: mentre cresce è più piccola */ await Promise.race([Promise.allSettled(mosse.map((a) => a.finished)), new Promise((f) => setTimeout(f, 3000))]); return [...document.querySelectorAll(s)].filter((n) => n.checkVisibility()).every((n) => { const r = n.getBoundingClientRect(); return r.height >= 43.5 && r.width >= 43.5; }); }, sel),
       };
-      await f(a); const m = await p.evaluate(() => window.MISURE?.().manca); va('nessun testo mancante', !m?.length, JSON.stringify(m)); await c.close();
+      await f(a); const m = await p.evaluate(() => window.MISURE?.().testiMancanti); va('nessun testo mancante', !m?.length, JSON.stringify(m)); await c.close();
     }
   } finally { await b.close(); await server.close(); }
   console.log(`${fatte - male} prove riuscite su ${fatte}`); process.exitCode = male ? 1 : 0;

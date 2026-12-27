@@ -1,9 +1,10 @@
-// La prima ora giocata nel browser da chi non sa niente: decide solo da quello che si legge sullo schermo (riquadro delle missioni, tasto di azione, finestre, avvisi).
+// La prima ora (o un tratto più avanti) giocata nel browser da chi non sa niente: decide solo da quello che si legge sullo schermo (riquadro delle missioni, tasto di azione, finestre, avvisi).
 // Quando lo schermo non dice niente aspetta e lo segna; quando deve arrangiarsi (una strada che si ferma, una finestra senza uscita) lo segna come "bara".
 // Uso: node tools/b/prima-ora.mjs <cartella> [pc|tocco] [minuti]; CLASSI=guerriero,ninja per sceglierle (giocano insieme), LINGUA=en, PORTA=5202
+// Un tratto più avanti: DA=15 SALVE=<cartella di prima-ora-veloce.mjs> VIE=via_lama,via_fenice FINO=16; FORMATO=1920x1080 (o 1366x768, 390x844, 844x390)
 import { createServer } from 'vite'; import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { mkdirSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
-import { passoVerso } from './strade.mjs';
-const cartella = process.argv[2] ?? '/tmp/prima-ora', tocco = process.argv[3] === 'tocco', minuti = +(process.argv[4] ?? 15), porta = +(process.env.PORTA ?? 5202), classi = (process.env.CLASSI ?? 'guerriero,ninja,sciamana,eclissario').split(','); mkdirSync(cartella, { recursive: true });
+import { classeDi, entraCon } from './entra-con.mjs'; import { passoVerso } from './strade.mjs';
+const cartella = process.argv[2] ?? '/tmp/prima-ora', [LARGO, ALTO] = (process.env.FORMATO ?? (process.argv[3] === 'tocco' ? '844x390' : '1440x810')).split('x').map(Number), tocco = Math.min(LARGO, ALTO) < 500, DA = +(process.env.DA ?? 0), FINO = +(process.env.FINO ?? (DA ? DA + 1 : 10)), LEVA = [Math.min(120, Math.round(LARGO * 0.25)), Math.round(ALTO * 0.75)], minuti = +(process.argv[4] ?? 15), porta = +(process.env.PORTA ?? 5202), classi = DA ? (process.env.VIE ?? 'via_lama').split(',') : (process.env.CLASSI ?? 'guerriero,ninja,sciamana,eclissario').split(','); mkdirSync(cartella, { recursive: true });
 const { chromium } = createRequire(import.meta.url)(execSync('npm root -g').toString().trim() + '/playwright');
 const server = await createServer({ root: fileURLToPath(new URL('../../apps/client', import.meta.url)), server: { port: porta, strictPort: true, hmr: false, watch: null }, logLevel: 'error', cacheDir: `/tmp/vite-prima-ora-${porta}` }); await server.listen();
 const b = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
@@ -19,22 +20,23 @@ const VEDE = 32, sguardo = (vede) => {
   };
 };
 
-async function gioca(classe) {
-  const cx = await b.newContext({ ...(tocco ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1440, height: 810 } }), locale: process.env.LINGUA === 'en' ? 'en-GB' : 'it-IT' }), p = await cx.newPage(), nome = 'Nuovo' + classe[0].toUpperCase(); let scatti = 0, errori = 0;
+async function gioca(chi) {
+  const via = DA ? chi : null, classe = via ? classeDi(via) : chi;
+  const cx = await b.newContext({ ...(tocco ? { viewport: { width: LARGO, height: ALTO }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: LARGO, height: ALTO } }), locale: process.env.LINGUA === 'en' ? 'en-GB' : 'it-IT' }), p = await cx.newPage(), nome = 'Nuovo' + classe[0].toUpperCase(); let scatti = 0, errori = 0;
   p.on('pageerror', (e) => { errori++; console.log(classe, 'ERRORE', e.message); }); p.on('console', (m) => { if (m.type() === 'error') { errori++; console.log(classe, 'console', m.text().slice(0, 200)); } });
-  const dorme = (ms) => p.waitForTimeout(ms), t0 = Date.now(), ora = () => (Date.now() - t0) / 1000, diario = [], conto = { morti: 0, bare: 0, vuoti: 0, attesaVuota: 0, pozioni: 0, uccisi: 0 }, salite = [], fatti = new Set();
+  const dorme = (ms) => p.waitForTimeout(ms), t0 = Date.now(), ora = () => (Date.now() - t0) / 1000, diario = [], conto = { morti: 0, bare: 0, vuoti: 0, attesaVuota: 0, pozioni: 0, uccisi: 0 }, salite = [], fatti = new Set(), sigla = `${via ?? classe}-${DA || 1}-${LARGO}x${ALTO}`;
   const segna = (tipo, testo) => { diario.push({ t: Math.round(ora()), tipo, testo }); console.log(`${classe.slice(0, 4)} ${String(Math.floor(ora() / 60)).padStart(2)}:${String(Math.floor(ora() % 60)).padStart(2, '0')} ${tipo.padEnd(9)} ${testo}`); };
-  const foto = async (n) => { if (fatti.has(n)) return; fatti.add(n); await p.screenshot({ path: `${cartella}/${classe}-${tocco ? 'tocco' : 'pc'}-${String(++scatti).padStart(2, '0')}-${n}.png` }).catch(() => {}); };
+  const foto = async (n) => { if (fatti.has(n)) return; fatti.add(n); await p.screenshot({ path: `${cartella}/${sigla}-${String(++scatti).padStart(2, '0')}-${n}.png` }).catch(() => {}); };
   const V = () => p.evaluate(sguardo, VEDE), premi = async (sel, opz = {}) => { const l = p.locator(sel).first(); try { if (tocco) { if (dita) await verso(0, 0); await l.tap({ timeout: 6000 }); } else await l.click({ timeout: 6000, ...opz }); return true; } catch (e) { premi.perche = e.message.replace(/\s+/g, ' ').slice(-260); return false; } };
   const cdp = await cx.newCDPSession(p); let dita = false; const giu = new Set(), tocca = (type, pti) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pti });
   async function verso(dx, dz) {
     const l = Math.hypot(dx, dz); if (!tocco) { const v = l ? [...(dz / l < -0.38 ? ['w'] : dz / l > 0.38 ? ['s'] : []), ...(dx / l > 0.38 ? ['d'] : dx / l < -0.38 ? ['a'] : [])] : []; for (const t of [...giu]) if (!v.includes(t)) { giu.delete(t); await p.keyboard.up(t); } for (const t of v) if (!giu.has(t)) { giu.add(t); await p.keyboard.down(t); } return; }
-    if (!l) { if (dita) { dita = false; await tocca('touchEnd', []); } return; } if (!dita) { dita = true; await tocca('touchStart', [{ x: 120, y: 290, id: 1 }]); } await tocca('touchMove', [{ x: 120 + (dx / l) * 60, y: 290 + (dz / l) * 60, id: 1 }]);
+    if (!l) { if (dita) { dita = false; await tocca('touchEnd', []); } return; } if (!dita) { dita = true; await tocca('touchStart', [{ x: LEVA[0], y: LEVA[1], id: 1 }]); } await tocca('touchMove', [{ x: LEVA[0] + (dx / l) * 60, y: LEVA[1] + (dz / l) * 60, id: 1 }]);
   }
-  let colpisce = false; const attacca = async (si) => { if (si === colpisce) return; colpisce = si; if (tocco) await p.evaluate((q) => document.querySelector('.ruota').dispatchEvent(new PointerEvent(q ? 'pointerdown' : 'pointerup', { bubbles: true, cancelable: true })), si); else { await p.mouse.move(720, 250); await (si ? p.mouse.down() : p.mouse.up()); } };
+  let colpisce = false; const attacca = async (si) => { if (si === colpisce) return; colpisce = si; if (tocco) await p.evaluate((q) => document.querySelector('.ruota').dispatchEvent(new PointerEvent(q ? 'pointerdown' : 'pointerup', { bubbles: true, cancelable: true })), si); else { await p.mouse.move(LARGO / 2, ALTO * 0.31); await (si ? p.mouse.down() : p.mouse.up()); } };
   const chiudi = async () => { for (let k = 0; k < 4 && await p.locator('.finestra').count(); k++) { if (!(await premi('.finestra .chiudi')) && !tocco) await p.keyboard.press('Escape'); await dorme(150); } };
   const apri = async (id) => { await premi('.p-' + id); await dorme(500); };
-  let sorso = -99, ultimoTasto = -99, fermoDa = null, vaDa = 0, nuovoOra = 0, vuotoDa = null, ultimoTesto = '', testoDa = 0, provati = new Map(), livello = 1, primo = true, uccideva = new Set();
+  let sorso = -99, ultimoTasto = -99, fermoDa = null, vaDa = 0, nuovoOra = 0, vuotoDa = null, ultimoTesto = '', testoDa = 0, provati = new Map(), livello = DA || 1, primo = true, uccideva = new Set();
 
   /** le finestre: preme quello che è in evidenza (il pulsante rosso), poi chiude */
   async function finestra(s) {
@@ -96,8 +98,10 @@ async function gioca(classe) {
   /** si è incastrato: chi gioca guarda la minimappa e gira attorno all'ostacolo da solo, verso il villaggio o fuori */
   async function aMano() { const s = await V(), dentro = Math.hypot(s.x, s.z) < 52, a = await p.evaluate(() => window.META?.() ?? null) ?? (dentro ? { x: 0, z: -75 } : { x: 0, z: -20 }); const fine = ora() + 25; while (ora() < fine) { const q = await V(); if (!q || q.vita <= 0 || Math.hypot(q.x - a.x, q.z - a.z) < 4) break; const k = passoVerso(q, a); await verso(k.x - q.x, k.z - q.z); await dorme(90); } await verso(0, 0); }
 
-  await p.goto(`http://localhost:${porta}/prove-b/insieme.html?classe=${classe}&nome=${nome}&nuovo${tocco ? '&tocco' : ''}`); await p.waitForFunction(() => window.GUARDA?.().stato && GUARDA().x !== undefined, null, { timeout: 60000 }); await dorme(900); await foto('ingresso'); let guasti = 0;
-  while (ora() < minuti * 60 && livello < 10) { try { await passo(); } catch (e) { if (++guasti > 20) { segna('GUASTO', e.message.split('\n')[0]); break; } await dorme(300); } }
-  const s = await V().catch(() => null); await foto('fine'); const esito = { classe, schermo: tocco ? 'telefono' : 'computer', minuti: +(ora() / 60).toFixed(1), livello, salite, ...conto, attesaVuota: Math.round(conto.attesaVuota), aurei: s?.aurei, pozioniRimaste: s?.pozioni, borsa: s && `${s.borsa}/${s.posti}`, storia: s?.storia, cacce: s?.caccia, errori }; writeFileSync(`${cartella}/${classe}-${tocco ? 'tocco' : 'pc'}.json`, JSON.stringify({ esito, diario }, null, 1)); console.log('ESITO', JSON.stringify(esito)); await p.evaluate(() => CHIUDI()).catch(() => {}); await cx.close(); return esito;
+  if (DA) await entraCon(p, porta, `${process.env.SALVE}/${via}-${DA}.json`, `${tocco ? '&tocco' : ''}${process.env.LINGUA ? '&lingua=' + process.env.LINGUA : ''}`);
+  else { await p.goto(`http://localhost:${porta}/prove-b/insieme.html?classe=${classe}&nome=${nome}&nuovo${tocco ? '&tocco' : ''}`); await p.waitForFunction(() => window.GUARDA?.().stato && GUARDA().x !== undefined, null, { timeout: 60000 }); }
+  await dorme(900); await foto('ingresso'); let guasti = 0;
+  while (ora() < minuti * 60 && livello < FINO) { try { await passo(); } catch (e) { if (++guasti > 20) { segna('GUASTO', e.message.split('\n')[0]); break; } await dorme(300); } }
+  const s = await V().catch(() => null); await foto('fine'); const esito = { classe, via, schermo: `${LARGO}x${ALTO}`, minuti: +(ora() / 60).toFixed(1), livello, salite, ...conto, attesaVuota: Math.round(conto.attesaVuota), aurei: s?.aurei, pozioniRimaste: s?.pozioni, borsa: s && `${s.borsa}/${s.posti}`, storia: s?.storia, cacce: s?.caccia, errori }; writeFileSync(`${cartella}/${sigla}.json`, JSON.stringify({ esito, diario }, null, 1)); console.log('ESITO', JSON.stringify(esito)); await p.evaluate(() => CHIUDI()).catch(() => {}); await cx.close(); return esito;
 }
 const esiti = await Promise.all(classi.map(gioca)); console.table(esiti.map(({ salite, pozioniRimaste, ...e }) => e)); await b.close(); await server.close(); process.exit(0);
