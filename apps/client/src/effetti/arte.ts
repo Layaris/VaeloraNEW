@@ -102,6 +102,6 @@ export class Arte {
   /** un colpo che arriva addosso al nemico: palla bianca, aghi di luce, fuoco e fumo dietro */
   protected impatto(x: number, y: number, z: number, forza: number, c: THREE.Color, altro: THREE.Color, scuro: THREE.Color, fumo: number) {
     this.palla(x, y, z, 1.05 * forza, 0.34, c, 0, 0, [0, 0, 0], 1); this.boato(x, y, z, 1.75 * forza, 0.95, c, fumo, 2); this.boato(x, y + 0.15, z, 1.2 * forza, 0.7, altro, fumo * 0.6, 0, 0.05); this.boato(x, y + 0.3, z, 2.1 * forza, 1.25, scuro, fumo < 0.4 ? 0.55 : 1, 2, 0.12, [0, 0.8, 0]);
-    this.raggiera(x, y, z, 13, 2.3 * forza, 0.12 * forza, 0.5, [c, altro], 0, 0.05); this.braci(x, y, z, 14, 5 * forza, c); this.k.lampo(x, y + 0.5, z, c, 5 * forza, 0.3);
+    this.raggiera(x, y, z, 13, 2.3 * forza, 0.07 * forza, 0.5, [c, altro], 0, 0.05); this.braci(x, y, z, 14, 5 * forza, c); this.k.lampo(x, y + 0.5, z, c, 5 * forza, 0.3);
   }
 }

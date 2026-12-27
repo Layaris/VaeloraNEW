@@ -3,10 +3,10 @@
 //   node tools/leggeri.mjs     li rifà e dice quanto pesano
 // Non si ricomprime nulla: ogni texture KTX2 contiene già le sue versioni da metà, un quarto e così via; si toglie quella grande. Per questo, quando arriva l'intera, i colori sono gli stessi.
 import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; import { gzipSync } from 'node:zlib'; import { basename, dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
-const VERSIONE = '1', TOGLI = 'togli';
+const VERSIONE = '2', TOGLI = 'togli';
 /** file vero -> quanti livelli togliere a ogni immagine (il primo nome che combacia), o TOGLI: le immagini sono le stesse del livello vicino, più piccole, e si prendono da lì */
 const RICETTE = [
-  [/^personaggi\/(guerriero|guerriera|(ninja|eclissario|sciamana)(_f)?)_l1$/, [[/_n$/, 1]]], [/^personaggi\/(guerriero|guerriera|(ninja|eclissario|sciamana)(_f)?)_l2$/, TOGLI], [/^personaggi\/(sciabola|pugnali|spada_luna|ventaglio|spadone|arco|spada_ninja|campana)$/, [[/_n$/, 1]]], [/^personaggi\/pesante(_(n|e|ef|s|sf))?_l1$/, [[/_n$/, 1]]],
+  [/^personaggi\/(guerriero|guerriera|(ninja|eclissario|sciamana)(_f)?)_l1$/, [[/_(n|orm)$/, 1]]], [/^personaggi\/(guerriero|guerriera|(ninja|eclissario|sciamana)(_f)?)_l2$/, TOGLI], [/^personaggi\/(sciabola|pugnali|spada_luna|ventaglio|spadone|arco|spada_ninja|campana)$/, [[/_(n|orm)$/, 1]]], [/^personaggi\/pesante(_(n|e|ef|s|sf))?_l1$/, [[/_(n|orm)$/, 1]]],
   [/^personaggi\/paesani_trame$/, [[/_n$/, 2], [/_bc$/, 1]]],
 ];
 /** KTX2 senza i primi `via` livelli */

@@ -12,9 +12,9 @@ export class ArteGuerriero extends Arte {
   /** dove sta la lama vera; per gli altri giocatori, davanti al petto */
   private sulla(a: Autore, u: number): Punto { const q = this.k.lama?.(a, u); if (q) return { x: q.x, y: q.y, z: q.z }; const p = a.petto(); return { x: p.x + Math.sin(a.dir) * (0.4 + u), y: p.y + u * 0.6, z: p.z + Math.cos(a.dir) * (0.4 + u) }; }
   /** la lama che brucia mentre passa: una striscia di fuoco sola lungo la strada del ferro, e pochi sbuffi che se ne staccano */
-  lamaFuoco(a: Autore, da: number, finoA: number, c: THREE.Color, grande = 1) {
+  lamaFuoco(a: Autore, da: number, finoA: number, c: THREE.Color, grande = 1, resta = 0.38) {
     const n = Math.max(1, Math.round((finoA - da) / 0.034)), k = grande * (0.7 + 0.3 * this.cresce); let q0: Punto | null = null, fatti = 0;
-    for (let i = 0; i < n; i++) this.k.tra(da + i * 0.034, () => { const q = this.sulla(a, 0.8); if (q0) { fatti += this.nastro(q0, q, 0.44 * k, caso(0.34, 0.42), c, fatti); if (i % 3 === 0) this.boato(q.x, q.y, q.z, caso(0.26, 0.36) * k, caso(0.3, 0.45), c, 0.7, 0, 0.02, [0, 0.9, 0]); } q0 = q; });
+    for (let i = 0; i < n; i++) this.k.tra(da + i * 0.034, () => { const q = this.sulla(a, 0.8); if (q0) { fatti += this.nastro(q0, q, 0.44 * k, resta * caso(0.9, 1.1), c, fatti); if (i % 3 === 0) this.boato(q.x, q.y, q.z, caso(0.26, 0.36) * k, caso(0.3, 0.45), c, 0.7, 0, 0.02, [0, 0.9, 0]); } q0 = q; });
   }
   /** un anello di sbuffi che corre via dal centro, basso davanti e alto dietro: il corpo si vede sempre */
   anello(x: number, y: number, z: number, quanti: number, r0: number, v: number, grande: number, c: readonly THREE.Color[], fumo: number, gira = 0) { const n = this.quanti(quanti); for (let i = 0; i < n; i++) { const b = ((i + caso(-0.3, 0.3)) / n) * 6.283, dx = Math.sin(b), dz = Math.cos(b), giu = this.davanti(dx, dz) || dz * this.k.destra.x - dx * this.k.destra.z > 0.3, terra = POLVERI.has(c[i % c.length]!), w = terra ? v : v * 0.6; /* il fuoco resta raccolto, la terra corre */ if (!terra && (giu || i % 2)) { /* a terra il fuoco è fiamma, non palla */ const d = r0 + w * caso(0.12, 0.3); this.vampa(x + dx * d, y - 0.08, z + dz * d, grande * (giu ? 1.3 : 2.1) * caso(0.8, 1.2), caso(0.7, 1), c[i % c.length]!, 0.6, 0.3, caso(0, 0.1)); continue; } this.boato(x + dx * r0, y + (giu ? 0.22 : 0.5), z + dz * r0, grande * (giu ? 0.42 : 1.1) * caso(0.8, 1.2), caso(0.75, 1.15), c[i % c.length], fumo, 0, caso(0, 0.05), [dx * w + dz * gira, 0.45, dz * w - dx * gira]); } }
@@ -44,7 +44,7 @@ export class ArteGuerriero extends Arte {
   }
   /** Fendente del Sole: il fuoco gli sale attorno, la lama lo porta in alto, la terra davanti si apre in una fila di fiamme */
   sole(a: Autore, durata: number) {
-    const r = this.cresce; for (let g = 0; g < 3; g++) this.k.tra(g * durata * 0.11, () => { const { x, y, z } = a.pos; for (let i = 0; i < 7; i++) { const b = (i / 7) * 6.283 + g * 0.5, dx = Math.sin(b), dz = Math.cos(b), giu = this.davanti(dx, dz); this.vampa(x + dx * 1.15, y - 0.05, z + dz * 1.15, (giu ? 0.7 : 1.7 + g * 0.45) * r, caso(0.55, 0.8), i % 2 ? T.fuoco : T.brace, 0.6, 0.2, i * 0.012); } });
+    const r = this.cresce; for (let g = 0; g < 3; g++) this.k.tra(g * durata * 0.11, () => { const { x, y, z } = a.pos; for (let i = 0; i < 7; i++) { const b = (i / 7) * 6.283 + g * 0.5, dx = Math.sin(b), dz = Math.cos(b); if (this.davanti(dx, dz)) continue; /* davanti ai piedi restavano fiammelle piccole e staccate */ this.vampa(x + dx * 1.15, y - 0.05, z + dz * 1.15, (1.7 + g * 0.45) * r, caso(0.55, 0.8), i % 2 ? T.fuoco : T.brace, 0.6, 0.2, i * 0.012); } });
     this.lamaFuoco(a, durata * 0.2, durata * 0.52, T.fuoco, 1.3);
   }
   soleCade(a: Autore, x: number, z: number, m: Punto) {
@@ -60,13 +60,14 @@ export class ArteGuerriero extends Arte {
   /** Furia: tre vampate che crescono dietro le spalle, poi lo scoppio. Il fuoco rosso sta addosso, a terra corre solo polvere */
   furia(a: Autore, passo: number) {
     const r = this.cresce, { x, y, z } = a.pos, D = this.k.destra, dx = D.z * 0.55, dz = -D.x * 0.55, k = 0.8 + passo * 0.28; for (let i = -2; i <= 2; i++) this.vampa(x + dx + D.x * i * 0.32, y, z + dz + D.z * i * 0.32, (2.3 - Math.abs(i) * 0.4) * k * r, caso(0.6, 0.9), i % 2 ? T.sangue : T.brace, 0.75, 0.2, Math.abs(i) * 0.02);
-    if (passo < 3) { this.boato(x + dx, y + 1, z + dz, 1.1 * k * r, 0.5, T.sangue, 0.8, 2); return; }
-    this.palla(x + dx, y + 1.1, z + dz, 2 * r, 0.36, T.brace, 0, 0, [0, 0, 0], 1); this.boato(x + dx, y + 1.1, z + dz, 2.5 * r, 1.1, T.brace, 0.8, 2, 0, [0, 0.8, 0]); this.spegne(x + dx, y + 1.3, z + dz, 1.4 * r, T.nero, 1.1); this.raggiera(x + dx, y + 1.1, z + dz, 16, 3 * r, 0.12 * r, 0.55, [T.fuoco, T.brace], 0, 0.05); this.anello(x, y, z, 14, 0.6, 5, 0.95 * r, [T.terra], 1); this.braci(x, y + 1, z, 24, 6, T.brace, 1);
+    if (passo < 3) { this.boato(x + dx, y + 1, z + dz, 1.1 * k * r, 0.6, T.brace, 1, 2); return; }
+    this.palla(x + dx, y + 1.1, z + dz, 2 * r, 0.36, T.brace, 0, 0, [0, 0, 0], 1); this.boato(x + dx, y + 1.1, z + dz, 2.5 * r, 1.1, T.brace, 1, 2, 0, [0, 0.8, 0]); this.spegne(x + dx, y + 1.3, z + dz, 1.4 * r, T.nero, 1.1); this.raggiera(x + dx, y + 1.1, z + dz, 16, 3 * r, 0.12 * r, 0.55, [T.fuoco, T.brace], 0, 0.05); this.anello(x, y, z, 14, 0.6, 5, 0.95 * r, [T.terra], 1); this.braci(x, y + 1, z, 24, 6, T.brace, 1);
   }
   /** Lama Ardente: la mano corre sul ferro e il fuoco la segue; alla punta scoppia */
   arde(a: Autore, durata: number) {
-    const r = this.cresce; for (let k = 0; k < 10; k++) this.k.tra(durata * (0.14 + k * 0.021), () => { const q = this.sulla(a, k / 9); this.boato(q.x, q.y, q.z, (0.34 + k * 0.03) * r, 0.55, T.fuoco, 0.7, 0, 0, [0, 0.9, 0]); this.vampa(q.x, q.y - 0.1, q.z, (0.8 + k * 0.05) * r, 0.7, T.fuoco, 0.5, 0.2); });
-    this.k.tra(durata * 0.364, () => { const q = this.sulla(a, 0.9); this.impatto(q.x, q.y, q.z, 0.72 * r, T.fuoco, T.oro, T.nero, 0.4); this.basso(a, 9, T.terra, 1); }); this.lamaFuoco(a, durata * 0.42, durata * 0.9, T.brace, 0.75);
+    const r = this.cresce; const n = 26, ora = (k: number) => durata * (0.14 + k * 0.029); /* fiammelle corte che nascono sul ferro in ogni istante: dove va la lama vanno loro. Quelle lunghe restavano appese in aria dove la lama non c'era più */
+    for (let k = 0; k < n; k++) this.k.tra(ora(k), () => { const fin = Math.min(1, 0.1 + k / 8); for (let i = 0; i < 3; i++) { const q = this.sulla(a, fin * (i + Math.random()) / 3); this.vampa(q.x, q.y - 0.08, q.z, caso(0.34, 0.52) * r, caso(0.2, 0.3), i % 2 ? T.brace : T.fuoco, 0.4, 0.5); } if (k % 4 === 0) { const q = this.sulla(a, fin); this.boato(q.x, q.y, q.z, 0.3 * r, 0.45, T.brace, 0.9, 0, 0, [0, 1.1, 0]); } });
+    this.k.tra(durata * 0.364, () => { const q = this.sulla(a, 0.9); this.impatto(q.x, q.y, q.z, 0.72 * r, T.fuoco, T.oro, T.nero, 0.4); this.basso(a, 9, T.terra, 1); }); this.lamaFuoco(a, durata * 0.42, durata * 0.62, T.brace, 0.8, 0.24);
   }
 
   // ---------------------------------------------------------------- Via dello Scudo

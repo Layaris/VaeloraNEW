@@ -9,7 +9,7 @@ const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-un
 try {
   const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', (e) => console.log('ERRORE', e.message));
   await p.goto(`http://localhost:${server.config.server.port}/${domanda}&manuale=1&partita=0&interfaccia=0&giro=0&dir=0&pos=${opz('pos', '5,-144')}&comparse=0`); await p.waitForFunction('window.PRONTO', null, { timeout: 240000 });
-  await p.evaluate(() => { window.PASSO(0.5); window.TT = 0; });
+  /* gli effetti mettono il fuoco dietro il corpo rispetto a chi guarda: qui chi guarda è la prima vista, non la camera del gioco */ await p.evaluate((g) => { const a = (g * Math.PI) / 180, d = window.VAELORA.effetti.destra; d.setFromMatrixColumn = () => d.set(Math.cos(a), 0, -Math.sin(a)); window.PASSO(0.5); window.TT = 0; }, viste[0]);
   let t = 0, fatti = 0; const vai = async (fino) => { while (t < fino - 1e-6) { while (fatti < lista.length && lista[fatti][0] <= t + 1e-6) await p.evaluate((o) => (o.prova ? window.VAELORA.prova(o.prova) : window.VAELORA.azione(o)), lista[fatti++][1]); const d = Math.min(1 / 60, fino - t); await p.evaluate((x) => window.PASSO(x), d); t += d; } };
   for (let i = 0; i < quanti; i++) {
     await vai(da + i * passo);

@@ -1,6 +1,6 @@
 // Che cosa si vede di ogni mossa. I tempi sono frazioni della durata, così seguono la velocità d'attacco.
 import * as THREE from 'three';
-import { BOATO, caricaFluido } from './magia.ts';
+import { BOATO, caricaFluido, PENNACCHIO } from './magia.ts';
 import { BRACE, CRISTALLO, FIAMMA, FILO, FOGLIA, FULMINE, Particelle, POLVERE, SCINTILLA } from './particelle.ts';
 import { Forme } from './forme.ts';
 import { Scia } from './scia.ts';
@@ -259,12 +259,12 @@ export class Effetti {
   }
   furia(a: Autore, durata: number, rosso: boolean) {
     const suolo = COLORI.bracia, colore = rosso ? COLORI.rosso : COLORI.oro, colore2 = rosso ? COLORI.rossoScuro : COLORI.brace, fiamma = rosso ? COLORI.fiammaRossa : COLORI.oro, orlo = rosso ? COLORI.orloRosso : COLORI.brace; this.raccogli(a, 30, durata * 0.52, colore, 2.8);
-    for (let k = 0; k < 3; k++) this.tra(durata * (0.243 + k * 0.114), () => { this.guerriero.furia(a, k); this.regia.scuoti(0.1 + k * 0.09); a.energia?.avvolgi(colore, colore2, 0.24, 0.45 + k * 0.2, 0.03 + k * 0.02, 0.02); this.forme.nasce('aura', { x: a.pos.x, y: a.pos.y, z: a.pos.z, dir: a.dir, giro: 0.42 + k * 0.15 + this.g * 0.03, durata: 0.42, colore: fiamma, colore2: orlo, segui: () => a.pos }); this.lampo(a.pos.x, a.pos.y + 0.9, a.pos.z, suolo, 4 + k * 3, 0.2); for (let i = 0; i < 8 + k * 6; i++) { const b = caso(0, 6.28), r = caso(0.5, 1); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + 0.1, z: a.pos.z + Math.cos(b) * r, vx: -Math.sin(b) * 0.7, vy: caso(1.6, 3.6), vz: -Math.cos(b) * 0.7, durata: caso(0.3, 0.6), colore, tipo: BRACE, grandezza: caso(0.025, 0.055) }); } });
+    for (let k = 0; k < 3; k++) this.tra(durata * (0.243 + k * 0.114), () => { this.guerriero.furia(a, k); this.regia.scuoti(0.1 + k * 0.09); a.energia?.avvolgi(colore, colore2, 0.24, 0.45 + k * 0.2, 0.03 + k * 0.02, 0.02); this.forme.nasce('aura', { x: a.pos.x, y: a.pos.y, z: a.pos.z, dir: a.dir, giro: 0.42 + k * 0.15 + this.g * 0.03, durata: 0.42, colore: fiamma, colore2: orlo, segui: () => a.pos }); this.lampo(a.pos.x, a.pos.y + 0.9, a.pos.z, suolo, 2 + k * 1.5, 0.2); for (let i = 0; i < 8 + k * 6; i++) { const b = caso(0, 6.28), r = caso(0.5, 1); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + 0.1, z: a.pos.z + Math.cos(b) * r, vx: -Math.sin(b) * 0.7, vy: caso(1.6, 3.6), vz: -Math.cos(b) * 0.7, durata: caso(0.3, 0.6), colore, tipo: BRACE, grandezza: caso(0.025, 0.055) }); } });
     this.tra(durata * 0.586, () => {
-      this.guerriero.furia(a, 3); a.energia?.lampo(colore, 0.12); a.energia?.avvolgi(colore, colore2, 1.5, 0.45, 0.05, 0.03); a.energia?.scatta(colore, colore2, 0.5, 0.7); const [x, z] = [a.pos.x, a.pos.z];
-      for (let k = 0; k < (this.g >= 3 ? 2 : 1); k++) this.forme.nasce('aura', { x, y: a.pos.y, z, dir: a.dir + k * 0.25, giro: 0.76 + this.g * 0.19 + k * 0.35, durata: 1.35 + k * 0.15, ritardo: k * 0.1, colore: fiamma, colore2: orlo, segui: () => a.pos }); this.faville(a, x, z, 2.4, colore);
+      this.guerriero.furia(a, 3); a.energia?.lampo(colore, 0.12); a.energia?.avvolgi(colore, colore2, 1.5, 0.22, 0.05, 0.01); /* il corpo resta del suo colore, con il fuoco sull'orlo: prima diventava una sagoma arancione */ const [x, z] = [a.pos.x, a.pos.z];
+      this.faville(a, x, z, 2.4, colore);
       const g = caso(0, 6); for (let k = 0; k < 3; k++) this.forme.nasce('crepa', { x, y: a.pos.y, z, dir: g + k * 2.09, raggio: 1.6, durata: 0.9, colore: COLORI.oroScuro, colore2: COLORI.solco }); this.detriti.lancia(x, z, 14, 2.4, 4.5, 0.08, 0, Math.PI, 1.6); this.nuvola(x, z, 18, 7, 0.6);
-      this.lampo(x, a.pos.y + 1.2, z, suolo, 13, 0.5); this.regia.scuoti(0.75);
+      this.lampo(x, a.pos.y + 2.4, z, suolo, 7, 0.5); this.regia.scuoti(0.75);
       for (let i = 0; i < 36; i++) { const b = caso(0, 6.28); this.particelle.nasce({ x: x + Math.sin(b) * 0.6, y: a.pos.y + caso(0, 1), z: z + Math.cos(b) * 0.6, vx: Math.sin(b) * caso(0.3, 2), vy: caso(1, 4.2), vz: Math.cos(b) * caso(0.3, 2), durata: caso(0.5, 1.5), colore, tipo: BRACE, grandezza: caso(0.03, 0.07), freno: 1 }); }
     });
   }
@@ -363,7 +363,7 @@ export class Effetti {
     for (let i = this.coda.length - 1; i >= 0; i--) if (this.coda[i].t <= t) this.coda.splice(i, 1)[0].fa();
     this.particelle.aggiorna(t); this.forme.aggiorna(t); this.detriti.aggiorna(t, dt); if (punta && base) {
       this.scia.aggiorna(t, punta, base); this.lama.occhio.copy(this.occhio); this.lama.aggiorna(t, dt, punta, base); const tinta = this.lama.tinta;
-      if (tinta && this.lama.viva > 0.25) for (this.braci += dt * 26 * this.lama.viva; this.braci >= 1; this.braci--) { const k = caso(0.15, 1), v = this.lamaV; this.particelle.nasce({ x: base.x + (punta.x - base.x) * k, y: base.y + (punta.y - base.y) * k, z: base.z + (punta.z - base.z) * k, vx: v.x * 0.06 * k + caso(-0.25, 0.25), vy: caso(0.2, 0.9), vz: v.z * 0.06 * k + caso(-0.25, 0.25), durata: caso(0.35, 0.8), colore: tinta, tipo: BRACE, grandezza: caso(0.012, 0.028), freno: 1 }); }
+      if (tinta && this.lama.viva > 0.25) for (this.braci += dt * 26 * this.lama.viva; this.braci >= 1; this.braci--) { const k = caso(0.15, 1), v = this.lamaV; this.particelle.nasce({ x: base.x + (punta.x - base.x) * k, y: base.y + (punta.y - base.y) * k, z: base.z + (punta.z - base.z) * k, vx: v.x * 0.06 * k + caso(-0.25, 0.25), vy: caso(0.2, 0.9), vz: v.z * 0.06 * k + caso(-0.25, 0.25), durata: caso(0.35, 0.8), colore: tinta, tipo: BRACE, grandezza: caso(0.012, 0.028), freno: 1 }); /* la fiammella che lecca il ferro: corta, segue la lama */ const u = caso(0.12, 0.98); this.particelle.nasce({ x: base.x + (punta.x - base.x) * u, y: base.y + (punta.y - base.y) * u - 0.05, z: base.z + (punta.z - base.z) * u, vx: v.x * 0.8 * u, vy: v.y * 0.8 * u, vz: v.z * 0.8 * u, durata: caso(0.12, 0.2), colore: tinta, tipo: PENNACCHIO, grandezza: caso(0.26, 0.42), peso: 0.3, freno: caso(0.3, 0.6), giro: caso(1.1, 1.6) * (Math.random() < 0.5 ? -1 : 1) }); }
     }
     for (const l of this.luci) { const e = (t - l.da) / l.durata; l.luce.intensity = e < 1 ? l.forza * (1 - e) * (1 - e) : 0; }
   }
