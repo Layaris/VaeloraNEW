@@ -12,10 +12,16 @@ Ogni cosa che non abbiamo fatto noi ha una riga qui **prima** di entrare nel gio
 | `apps/client/src/interfaccia/caratteri/alegreya-sans-500.woff2`, `alegreya-sans-700.woff2` | carattere Alegreya Sans (testi e numeri) | Juan Pablo del Peral, The Alegreya Sans Project Authors | SIL OFL 1.1 (testo nella stessa cartella) | https://github.com/huertatipografica/Alegreya-Sans | 24/12/2026 | no |
 
 ## Suoni
-I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `tools/suoni/cuoci.mjs`: ogni suono unisce, taglia, intona e filtra più registrazioni di questo elenco e pezzi calcolati da noi. Tutte le registrazioni hanno licenza CC0 1.0 (pubblico dominio), vengono da freesound.org, scaricate il 25/12/2026 e **modificate**. La musica è tutta calcolata da noi.
+I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `tools/suoni/cuoci.mjs`: ogni suono unisce, taglia, intona e filtra più registrazioni di questo elenco e pezzi calcolati da noi. Tutte le registrazioni hanno licenza CC0 1.0 (pubblico dominio), vengono da freesound.org, scaricate il 25/12/2026 (le lame che tagliano il 27/12/2026) e **modificate**. La musica è tutta calcolata da noi.
 
 | Registrazione | Autore | Licenza | Link |
 |---|---|---|---|
+| Bloody Blade.wav | Kreastricon62 | CC0 1.0 | https://freesound.org/people/Kreastricon62/sounds/323525/ |
+| Bloody Blade 2.wav | Kreastricon62 | CC0 1.0 | https://freesound.org/people/Kreastricon62/sounds/323526/ |
+| Slash2.ogg | Wenpire | CC0 1.0 | https://freesound.org/people/Wenpire/sounds/574820/ |
+| Sword Swings | SamsterBirdies | CC0 1.0 | https://freesound.org/people/SamsterBirdies/sounds/353708/ |
+| Deep Cut / Slash / Gash | SypherZent | CC0 1.0 | https://freesound.org/people/SypherZent/sounds/420674/ |
+| Sword Contact (with swipe) | ultraaxvii | CC0 1.0 | https://freesound.org/people/ultraaxvii/sounds/591155/ |
 | Glass Shattering and Falling | 221Beimesche | CC0 1.0 | https://freesound.org/people/221Beimesche/sounds/336425/ |
 | Basic Fire Whoosh 2 | LookIMadeAThing | CC0 1.0 | https://freesound.org/people/LookIMadeAThing/sounds/260555/ |
 | clank.wav | Empiremonkey | CC0 1.0 | https://freesound.org/people/Empiremonkey/sounds/616492/ |

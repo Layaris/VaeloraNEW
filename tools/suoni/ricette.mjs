@@ -7,8 +7,8 @@ const P2 = Math.PI * 2; let seme = 7; const caso = () => creaCaso(1000 + seme++)
 const v = (lista, f) => lista.map((x, i) => () => f(x, i, caso()));
 
 // ---------------------------------------------------------------- pezzi comuni
-/** la nota della lama: parte da 2.000 Hz e scende a 1.000. È aria strettissima, non un fischio: così non sembra elettronica */
-const lama = (sec, da = 2050, a = 1050) => { const c = caso(), f = (k) => (t) => k * (a + (da - a) * Math.exp(-t / (sec * 0.45))); return strati(...[[1, 1], [1.52, 0.6], [2.31, 0.4]].map(([k, vol]) => { const s = inviluppo(filtro(filtro(rumore(sec, c), 'banda', f(k), 16), 'banda', f(k), 9), [[0, 0], [Math.min(0.05, sec / 4), 1], [sec, 0]]), p = picco(s) || 1; return [s, vol / p]; })); };
+/** la lama nell'aria: una spada vera che passa, solo la parte alta. Prima era una nota calcolata e sembrava elettronica (Daniele, 27/12) */
+const lama = (sec, da = 2050) => pz(353708, 1.4, 1.4 + Math.min(0.32, sec), { tono: Math.min(1.35, Math.max(0.8, da / 2050)), alto: 700, su: 0.05, giu: Math.min(0.14, sec / 2) });
 /** il peso: 60-200 Hz più una copia a 300-600, che si sente anche dal telefono */
 const peso = (c, sec, f = 120) => strati([inviluppo(filtro(filtro(rumore(sec, c), 'basso', f * 1.6), 'basso', f * 1.6), [[0, 0], [sec * 0.35, 1], [sec, 0]]), 5], [inviluppo(filtro(rumore(sec, c), 'banda', f * 3.4, 1.1), [[0, 0], [sec * 0.35, 1], [sec, 0]]), 0.55]);
 /** boato: colpo basso che scende */ const botto = (c, sec, f = 90, forte = 1) => satura(strati([tonfo(sec, f * 1.9, f * 0.45, sec * 0.28, 0.07), forte], [inviluppo(filtro(rumore(sec, c), 'basso', (t) => 160 + 1500 * Math.exp(-t / 0.12)), [[0, 0], [0.004, 1], [sec, 0]]), 1.6 * forte]), 1.8);
@@ -26,12 +26,13 @@ const pesanteAria = (i, c, tono = 1) => strati(su(pesante(i, tono), 0.9, VUOTO +
 
 // contatti: la carne è un pugno vero più un taglio; il metallo solo dove serve
 const PUGNI = [[244513, 0, 0.22], [348243, 0, 0.22], [259542, 0.14, 0.3], [259542, 1.47, 1.62], [259542, 2.7, 2.86]];
-const TAGLI = [[411122, 0.36, 0.62], [411122, 0.5, 0.8]];
+// spade vere che entrano nella carne: è questo che fa capire di aver preso il nemico
+const TAGLI = [[323525, 0.09, 0.56], [420674, 0.06, 0.36], [323526, 0.12, 0.56], [574820, 0, 0.36], [411122, 0.36, 0.62], [591155, 0.16, 0.6]];
 const carne = (i, tono = 1) => { const [id, d, f] = PUGNI[i % 5]; return attacco(pz(id, d, f, { tono, su: 0.001, giu: 0.05 })); };
-const taglio = (i, tono = 1) => { const [id, d, f] = TAGLI[i % 2]; return pz(id, d, f, { tono, alto: 500, su: 0.003, giu: 0.08 }); };
+const taglio = (i, tono = 1) => { const [id, d, f] = TAGLI[i % TAGLI.length]; return attacco(pz(id, d, f, { tono, alto: 140, su: 0.002, giu: 0.14 })); };
 const FERRI = [[442769, 0, 0.5], [334169, 0.02, 0.45], [481962, 0.4, 0.95], [434896, 0, 0.6]];
 const ferro = (i, tono = 1, giu = 0.2) => { const [id, d, f] = FERRI[i % FERRI.length]; return attacco(pz(id, d, f, { tono, alto: 350, su: 0.001, giu })); };
-const colpo = (i, c, { forte = 1, tono = 1 } = {}) => satura(strati([carne(i, tono), 0.95], [taglio(i, tono), 0.4, 0.004], [tonfo(0.24, 185 * tono, 58, 0.06 * forte), 0.7], [lama(0.2, 2300 * tono, 1050), 0.12, 0.01]), 1.5);
+const colpo = (i, c, { forte = 1, tono = 1 } = {}) => satura(strati([taglio(i, tono), 1], [carne(i, tono * 0.92), 0.7 * Math.min(1.3, forte)], [tonfo(0.22, 150 * tono, 52, 0.05 * forte), 0.6]), 1.25);
 const SASSI = [[512243, 0.34, 0.75], [512243, 2.6, 3.3], [512243, 4.03, 4.8], [512243, 6.47, 7.6]];
 const sasso = (i, tono = 1, giu = 0.2) => { const [id, d, f] = SASSI[i % 4]; return attacco(pz(id, d, f, { tono, su: 0.001, giu })); };
 const BOTTI = [[251401, 0.04, 3], [259300, 0, 4], [366086, 0, 5], [408141, 0, 2.4], [222517, 0, 3], [177242, 0.55, 3.5]];
@@ -66,7 +67,7 @@ export const PACCHI = {
     fendente_forte: v([0, 1, 2, 3], (i, _, c) => pesanteAria(i, c)),
     mancato: v([1, 3, 5], (i, _, c) => fendente(i, c, { tono: 0.9, basso: 0.2, filo: 0.04 })),
     colpo: v([0, 1, 2, 3, 4, 5], (i, _, c) => colpo(i, c, { tono: 0.95 + (i % 3) * 0.05 })),
-    colpo_critico: v([0, 1, 2], (i, _, c) => satura(strati([colpo(i, c, { forte: 1.8, tono: 0.85 }), 1], [ferro(i, 0.8, 0.35), 0.4, 0.006], [botto(c, 0.5, 95), 0.7], [lama(0.32, 2600, 900), 0.2, 0.02]), 1.4)),
+    colpo_critico: v([0, 1, 2], (i, _, c) => satura(strati([colpo(i, c, { forte: 1.8, tono: 0.85 }), 1], [ferro(i, 0.8, 0.35), 0.4, 0.006], [taglio(i + 2, 0.8), 0.6, 0.03], [botto(c, 0.5, 95), 0.7]), 1.3)),
     colpo_ferro: v([0, 1, 2, 3], (i, _, c) => strati([ferro(i, 0.9), 0.7], [carne(i, 0.85), 0.6])),
     colpo_pietra: v([0, 1, 2, 3, 1], (i, k, c) => strati([sasso(i, 1.25 - k * 0.06, 0.15).slice(0, 14000), 0.9], [ferro(k, 1.05), 0.35], [tonfo(0.2, 160, 70, 0.05), 0.5])),
     colpito: v([1, 0, 2, 3], (i, _, c) => satura(strati([carne(i, 0.8), 1], [tonfo(0.3, 150, 48, 0.08), 0.8], [taglio(i, 0.8), 0.25]), 1.5)),
