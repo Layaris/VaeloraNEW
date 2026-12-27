@@ -17,7 +17,7 @@ void main(){ float dentro=s(vec2(0.)),filo=0.,orlo=0.; for(int i=0;i<12;i++){ fl
 }`;
 
 export type Contorno = ReturnType<typeof creaContorno>;
-export function creaContorno(scena: THREE.Scene, camera: THREE.PerspectiveCamera, /** lato dell'immagine piccola */ lato = 384) {
+export function creaContorno(scena: THREE.Scene, camera: THREE.PerspectiveCamera, /** lato dell'immagine piccola */ lato = 384, /** per la sagoma si usa la copia più leggera del corpo, quella che si vede da lontano: stessa forma, un quinto dei triangoli */ leggero = false) {
   const tela = new THREE.WebGLRenderTarget(lato, lato, { depthBuffer: false }), palco = new THREE.Scene(), occhio = new THREE.Camera(), comune = { dove: { value: new THREE.Vector4() }, fondo: { value: 0 }, sagoma: { value: tela.texture }, passo: { value: new THREE.Vector2() }, colore: { value: new THREE.Color(COLORE_SQUADRA[1]).multiplyScalar(1.7) } };
   palco.matrixWorldAutoUpdate = occhio.matrixWorldAutoUpdate = false;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -28,8 +28,10 @@ export function creaContorno(scena: THREE.Scene, camera: THREE.PerspectiveCamera
   const bianchi = new WeakMap<THREE.Material, THREE.Material>(), rigide: THREE.Mesh[] = [], vive: THREE.SkinnedMesh[] = [], vuota = new THREE.BufferGeometry();
   const bianco = (m: THREE.MeshStandardMaterial) => { let b = bianchi.get(m); if (!b) bianchi.set(m, (b = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false, ...(m.alphaTest > 0 && m.map && { alphaTest: m.alphaTest, map: m.map }) }))); return b; };
   const pronta = <T extends THREE.Mesh>(m: T) => { m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; palco.add(m); return m; };
+  const vero = (m: THREE.SkinnedMesh) => { const k = m.material as THREE.MeshStandardMaterial; return m.isSkinnedMesh && k.isMeshStandardMaterial && k.colorWrite; }, triangoli = (m: THREE.Mesh) => m.geometry.index?.count ?? Infinity, magre = new Map<string, THREE.SkinnedMesh>();
   function corpo(radice: THREE.Object3D) {
-    let r = 0, v = 0; radice.traverseVisible((o) => { const m = o as THREE.SkinnedMesh; if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh) return; const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial; if (!mat?.isMeshStandardMaterial || !mat.colorWrite || !mat.depthWrite || mat.transparent) return; /* ombre, bagliori e scie non fanno la sagoma */
+    magre.clear(); if (leggero) radice.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isMesh || !vero(m)) return; const q = magre.get(m.name); if (!q || triangoli(m) < triangoli(q)) magre.set(m.name, m); });
+    let r = 0, v = 0; radice.traverseVisible((o) => { let m = o as THREE.SkinnedMesh; if (m.isMesh && magre.size && vero(m)) m = magre.get(m.name) ?? m; if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh) return; const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial; if (!mat?.isMeshStandardMaterial || !mat.colorWrite || !mat.depthWrite || mat.transparent) return; /* ombre, bagliori e scie non fanno la sagoma */
       let q: THREE.Mesh; if (m.isSkinnedMesh) { const k = (vive[v++] ??= pronta(new THREE.SkinnedMesh(vuota))); k.skeleton = m.skeleton; k.bindMode = m.bindMode; k.bindMatrix.copy(m.bindMatrix); k.bindMatrixInverse.copy(m.bindMatrixInverse); q = k; } else q = rigide[r++] ??= pronta(new THREE.Mesh(vuota)); q.geometry = m.geometry; q.material = bianco(mat); q.matrixWorld.copy(m.matrixWorld); q.visible = true; });
     for (let i = r; i < rigide.length; i++) rigide[i]!.visible = false; for (let i = v; i < vive.length; i++) vive[i]!.visible = false; return r + v;
   }
