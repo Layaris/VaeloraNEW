@@ -98,7 +98,7 @@ export function creaStanza(opz: OpzioniStanza) {
   const compagnie = creaCompagnieZona<Presenza>({ archivio: opz.compagnie, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi });
 
   // ---- acceso e spento
-  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: (opz.carica ?? caricaMappa)(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000, ...(!propria && { canale: +numero }), regni: DATI.regole.regni.aperti }); banchi.monta(sim); segui(sim); prossimo = adesso(); carico.ms = carico.tardi = carico.prima = 0; carico.volte = 1; battutoA = prossimo; opz.cambia?.(true); programma(); return sim; }
+  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: (opz.carica ?? caricaMappa)(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000, ...(!propria && { canale: +numero }), regni: DATI.regole.regni.aperti }); banchi.monta(sim); { const f = opz.diario?.foglio('guerra', 'partite'); if (f) sim.mondo.s.guerra?.riprendi?.(JSON.parse(f)); } segui(sim); prossimo = adesso(); carico.ms = carico.tardi = carico.prima = 0; carico.volte = 1; battutoA = prossimo; opz.cambia?.(true); programma(); return sim; }
   const programma = () => { dovuto = adesso() + TIMER_MS; timer = setTimeout(giro, TIMER_MS); };
   /** Con centinaia di giocatori i messaggi in arrivo passano sempre davanti al timer, e il mondo si fermerebbe: se il giro è in ritardo lo fa partire il messaggio. */
   function puntuale(ora: number) { if (timer !== undefined && ora - dovuto >= RITARDO_TIMER_MS) { clearTimeout(timer); giro(); } }
@@ -114,6 +114,7 @@ export function creaStanza(opz: OpzioniStanza) {
     s.mondo.quando('perduto', (f) => lega(f.chi.id, f.da.id, 'battuto'));   // quello che è caduto lo può raccogliere un altro: la scheda di chi l'ha perso non arriva mai dopo
     s.mondo.quando('bancarella', banchi.fatto);
     s.mondo.quando('passa', (f) => { const p = perId.get(f.chi.id); if (p) { p.verso = f.verso; p.legato = p.urgente = true; ragione(p, 'cripta'); } });   // legati: il Sigillo del capo e i biglietti di tutti si scrivono insieme, o niente
+    s.mondo.quando('guerre_partite', (f) => { for (const e of f.chi) { const p = perId.get(e.id); if (p) { p.legato = p.urgente = true; ragione(p, 'guerra'); } } banchi.segna('guerra', 'partite', f.guerre.length ? JSON.stringify(f.guerre) : null); });   // biglietti ed elenco insieme, o niente
     s.mondo.quando('abbattuto', (f) => { const p = perId.get(f.chi.id); if (p) ragione(p, 'caccia'); });
   }
   const ragione = (p: Presenza, che: string) => { if (p.perche.size < 20 || p.perche.has(che)) p.perche.set(che, (p.perche.get(che) ?? 0) + 1); };
@@ -121,7 +122,7 @@ export function creaStanza(opz: OpzioniStanza) {
     timer = undefined; if (!sim) return;
     try {
       const ora = adesso();
-      if (ora - prossimo > RECUPERO * PASSO_MS) { passi.persi += Math.floor((ora - prossimo) / PASSO_MS); prossimo = ora - PASSO_MS; }
+      if (ora - prossimo > RECUPERO * PASSO_MS) { passi.persi += Math.floor((ora - prossimo) / PASSO_MS); sim.salta((ora - PASSO_MS - prossimo) / 1000); prossimo = ora - PASSO_MS; }
       if (carico.prima) carico.tardi += (Math.max(0, ora - carico.prima - TIMER_MS - carico.durata) - carico.tardi) * 0.1; carico.prima = ora; const t0 = performance.now();
       for (; prossimo + PASSO_MS <= ora; prossimo += PASSO_MS) { passi.quanti++; const p0 = performance.now(); try { sim.passo(); } catch (e) { console.error('passo', opz.nome, e); } tempi.passo[tempi.p++ % tempi.passo.length] = performance.now() - p0; }
       const ms = performance.now() - t0; passi.ms += ms; passi.peggiore = Math.max(passi.peggiore, ms);

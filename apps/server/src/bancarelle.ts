@@ -12,8 +12,8 @@ import { copia, metti } from '@vaelora/sim/src/oggetti/borsa.ts';
 import { chiave } from './altrove.ts';
 import type { Banco, Compera, Esito, EsitoOrdine, Notizia, Ordine, PortaMercato, PortaPresenze, PortaZona, Ricerca, Scheda, VenditaFatta } from './ambiente.ts';
 
-/** Un foglio da scrivere insieme alle schede. banco: una bancarella. compera: com'è finito un ordine da lontano. notizia: da dire al mercato. testo null = si toglie */
-export interface Foglio { genere: 'banco' | 'compera' | 'notizia'; chiave: string; testo: string | null }
+/** Un foglio da scrivere insieme alle schede. banco: una bancarella. compera: com'è finito un ordine da lontano. notizia: da dire al mercato. guerra: le guerre partite da qui. testo null = si toglie */
+export interface Foglio { genere: 'banco' | 'compera' | 'notizia' | 'guerra'; chiave: string; testo: string | null }
 /** quello che la zona sa di chi gioca, per la bancarella e le compere */
 export interface Cliente {
   id: IdEntita; /** da scrivere subito, insieme agli altri legati */ legato: boolean;
@@ -135,7 +135,7 @@ export function creaBancarelle<P extends Cliente>(o: OpzioniBancarelle<P>) {
   }
 
   return {
-    fatto, chiedi, accogli, arriva, ordine,
+    fatto, chiedi, accogli, arriva, ordine, segna,
     /** quante sono aperte qui */ aperte: () => [...banchi.values()].filter((b) => b.stato.finoA && (montata(b.nome) || !scaduta(b))).length,
     /** il mondo si è acceso: ogni bancarella torna al suo posto */
     monta(s: Simulazione) { for (const b of [...banchi.values()]) if (chiudiScaduta(b).stato.finoA) s.bancarella(b.nome, b.stato); },
