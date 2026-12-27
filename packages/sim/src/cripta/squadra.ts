@@ -1,7 +1,7 @@
 // Una squadra di giocatori finti che fa la Cripta intera, per misurare quanto dura e quanto è dura. Lo usano le prove e tools/b/cripta.mjs; non entra nel gioco.
 import { cripta as LUOGO, caricaMappa, MAPPA_CRIPTA } from '@vaelora/mappe';
 import { type Classe, type Evento, type FormaPericolo } from '@vaelora/protocol';
-import { attArma, creaCaso, CRIPTA_DATI, difSet, moltPiu } from '@vaelora/shared';
+import { attArma, CATALOGO, creaCaso, CRIPTA_DATI, difSet, moltPiu } from '@vaelora/shared';
 import { banco, eroe } from '../combattimento/banco.ts';
 import { ARMA, VIE } from '../combattimento/duellanti.ts';
 import { ABILITA } from '../combattimento/interprete.ts';
@@ -20,6 +20,12 @@ export function salvatoPer(via: string, livello: number, nome: string, o: { sala
   for (const [k, q] of PUNTI[classe]) { const d = Math.min(st.puntiCaratteristica, Math.round(n * q)); (st.caratteristiche as any)[k] += d; st.puntiCaratteristica -= d; } st.pozioni = { vita: 60, mana: 60 }; b.sim.mondo.s.giocatore.ricalcola(e); e.vita = e.vitaMax; st.vita = Math.ceil(e.vita); st.mana = st.manaMax;
   const s = b.sim.salva(e.id)!; (s.extra.oggetti as any).cripta = { id: o.id ?? '1', fino: ADESSO + CRIPTA_DATI.limiteMinuti * 60, sala: o.sala ?? 0, da: { x: 436, z: -421, canale: 1 }, ...o.extra }; return s;
 }
+/** Mette addosso pezzi comuni veri, i più alti che quel livello può portare: per provare la Cripta con i numeri degli oggetti e non con quelli del giocatore tipico. Senza Incisioni e senza gioielli rari. */
+export function vesti(s: Salvataggio, via: string, piu: number): Salvataggio {
+  const L = s.stato.livello, classe = s.stato.classe, posti = new Map<string, { id: string; livello: number }>();
+  for (const v of CATALOGO.values()) if (v.posto && v.serie && !v.solo && v.livello <= L && v.classi.includes(classe) && (v.posto !== 'arma' || v.tipo === ARMA[via]) && (v.posto !== 'mano2' || !['via_lama', 'via_pugnale', 'via_arco', 'via_fenice'].includes(via)) && v.livello > (posti.get(v.posto)?.livello ?? 0)) posti.set(v.posto, v);
+  s.stato.indossato = Object.fromEntries([...posti].map(([posto, v], i) => [posto, { uid: `prova-${s.stato.nome}-${i}`, id: v.id, livello: v.livello, quanti: 1, piu, rarita: 'comune' }])) as never; return s;
+}
 export interface EsitoCripta {
   finita: boolean; minuti: number; /** secondi: ossari, dal primo colpo al Custode alla sua fine, lo stesso per il Re */ ossari: number; custode: number; re: number; cadute: number;
   /** quante volte sono caduti tutti e la sala è ricominciata */ ripartenze: number; pozioni: number;
@@ -32,10 +38,10 @@ export interface Mano { schiva: number; pozione: number; ritirata: number; resa:
 export const MANI: Record<'distratta' | 'normale' | 'attenta', Mano> = { distratta: { schiva: 0.5, pozione: 0.45, ritirata: 0, resa: 5 }, normale: { schiva: 0.7, pozione: 0.6, ritirata: 0.3, resa: 5 }, attenta: { schiva: 0.9, pozione: 0.7, ritirata: 0.45, resa: 5 } };
 /** tornato sopra questa parte di vita ricomincia a picchiare */ const RIPRESO = 0.7, /** fuori dallo scontro si riparte sopra questa vita e questo mana */ PRONTO = { vita: 0.85, mana: 0.5 };
 /** per guardare dentro mentre gioca */ export const spia: { f?: (m: Mondo, e: Evento) => void } = {};
-export function giocaCripta(o: { vie: string[]; livello: number; seme: number; mano?: Mano; schiva?: number; tetto?: number; /** pozioni di vita e di mana a testa */ pozioni?: number; /** livello e più di arma e corredo, se diversi da quelli del giocatore tipico */ corredo?: { livello: number; piu: number } }): EsitoCripta {
+export function giocaCripta(o: { vie: string[]; livello: number; seme: number; mano?: Mano; schiva?: number; tetto?: number; /** pozioni di vita e di mana a testa */ pozioni?: number; /** livello e più di arma e corredo, se diversi da quelli del giocatore tipico */ corredo?: { livello: number; piu: number }; /** addosso pezzi comuni veri con questo più, al posto dei numeri del giocatore tipico */ vestiti?: number }): EsitoCripta {
   const sim = creaSimulazione({ mappa: caricaMappa(MAPPA_CRIPTA), seme: o.seme, inizio: ADESSO }), m = sim.mondo, O = m.s.oggetti, vero = O.bonus.bind(O), caso = creaCaso(o.seme * 13 + 5), L = o.livello, C = m.s.combattimento, mano = { ...(o.mano ?? MANI.normale), ...(o.schiva !== undefined && { schiva: o.schiva }) };
   const cl = o.corredo?.livello ?? L, cp = o.corredo?.piu ?? piu(L);
-  O.bonus = (e) => ({ ...vero(e), arma: { tipo: ARMA[e.g!.stato.via ?? ''] ?? 'spada', livello: cl, piu: 0 }, attArma: attArma(cl) * moltPiu(cp), difesa: difSet(cl) * moltPiu(cp) * (['via_lama', 'via_pugnale', 'via_arco', 'via_fenice'].includes(e.g!.stato.via ?? '') ? 0.78 : 1), incisioni: INC(L) });
+  if (o.vestiti === undefined) O.bonus = (e) => ({ ...vero(e), arma: { tipo: ARMA[e.g!.stato.via ?? ''] ?? 'spada', livello: cl, piu: 0 }, attArma: attArma(cl) * moltPiu(cp), difesa: difSet(cl) * moltPiu(cp) * (['via_lama', 'via_pugnale', 'via_arco', 'via_fenice'].includes(e.g!.stato.via ?? '') ? 0.78 : 1), incisioni: INC(L) });
   interface Cerchio { x: number; z: number; dir: number; forma: FormaPericolo; fine: number; si: Map<number, boolean>; contato?: true }
   let cerchi: Cerchio[] = []; const r: EsitoCripta = { finita: false, minuti: 0, ossari: 0, custode: 0, re: 0, cadute: 0, ripartenze: 0, pozioni: 0, gesti: { abilita: 0, cerchi: 0, scansati: 0, cure: 0, rialzati: 0, ritirate: 0 }, dove: [0, 0, 0], addosso: 0 };
   const suDi = (e: Entita) => m.elenco.filter((x) => x.tipo === 'mostro' && !x.morto && mente(x).bersaglio === e.id && mente(x).stato === 'insegue');
@@ -45,7 +51,7 @@ export function giocaCripta(o: { vie: string[]; livello: number; seme: number; m
     if (e.t === 'annuncio' && e.chiave === 'cripta.da_capo') r.ripartenze++; if (e.t === 'annuncio' && e.chiave === 'rialza.da') r.gesti.rialzati++;
     if (e.t === 'cripta' && e.stato) { if (e.stato.sala !== sala) { if (sala === 0) r.ossari = m.ora; else r.custode = m.ora - da; sala = e.stato.sala; da = -1; } if (e.stato.fatta && !r.finita) { r.finita = true; r.re = m.ora - da; r.minuti = m.ora / 60; } } manda(e, a); };
   m.quando('danno', ({ da: chi, a }) => { if (da < 0 && chi.g && sala && (a.modello === 'custode_cripta' || a.modello === 're_sepolto')) da = m.ora; }); m.quando('morte', ({ chi }) => { if (chi.g) { r.cadute++; r.dove[sala]!++; r.addosso += suDi(chi).length; } });
-  const gente = o.vie.map((via, i) => m.giocatori.get(sim.entra({ t: 'entra', nome: 'Finto' + 'abcd'[i], classe: VIE.find((v) => v.via === via)!.classe, corpo: 'm', regno: 'solenne' }, salvatoPer(via, L, 'Finto' + 'abcd'[i])))!);
+  const gente = o.vie.map((via, i) => m.giocatori.get(sim.entra({ t: 'entra', nome: 'Finto' + 'abcd'[i], classe: VIE.find((v) => v.via === via)!.classe, corpo: 'm', regno: 'solenne' }, o.vestiti === undefined ? salvatoPer(via, L, 'Finto' + 'abcd'[i]) : vesti(salvatoPer(via, L, 'Finto' + 'abcd'[i]), via, o.vestiti)))!);
   for (const e of gente) { m.s.giocatore.ricalcola(e); e.vita = e.vitaMax; if (o.pozioni !== undefined) e.g!.stato.pozioni = { vita: o.pozioni, mana: o.pozioni }; } for (const e of gente.slice(1)) { sim.comando(gente[0]!.id, { t: 'gruppo', azione: 'invita', chi: e.id }); sim.comando(e.id, { t: 'gruppo', azione: 'accetta', chi: gente[0]!.id }); }
   interface Testa { fermo: { x: number; z: number; da: number; gira: number; verso: number }; pensaA: number; /** si sta tirando indietro */ indietro: boolean; verso: 1 | -1 }
   const teste = gente.map((e): Testa => ({ fermo: { x: e.x, z: e.z, da: 0, gira: 0, verso: 1 }, pensaA: 0, indietro: false, verso: 1 })); let k = 0; const PICCHI = new Map([...ABILITA.values()].map((a) => [a.id, a.coefficiente]));

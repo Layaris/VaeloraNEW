@@ -1,5 +1,5 @@
 // Quanto dura la Cripta e quante volte si vince, con squadre finte che giocano da persone (packages/sim/src/cripta/squadra.ts).
-//   node tools/b/cripta.mjs [--livelli=18,20,23] [--prove=6] [--mano=normale|attenta|distratta] [--persone=1,2,4] [--processi=2] [--dettagli] [--pozioni=60] [--corredo=12+2: arma e corredo di livello 12, +2] [--json=file]
+//   node tools/b/cripta.mjs [--livelli=18,20,23] [--prove=6] [--mano=normale|attenta|distratta] [--persone=1,2,4] [--processi=2] [--dettagli] [--pozioni=60] [--vestiti=3: pezzi comuni veri, +3] [--corredo=12+2: arma e corredo di livello 12, +2] [--json=file]
 //   altri numeri, senza toccare i dati: --custode=24 --re=1 --ondate=8,14,20,26
 // Da soli: ogni Via. In due: tutte le 28 coppie di Vie diverse. In quattro: 14 squadre in cui ogni Via compare 7 volte e ogni coppia 3 (così nessuna Via è favorita dai compagni).
 import { fork } from 'node:child_process'; import { writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
@@ -7,7 +7,7 @@ const opz = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n
 if (process.send) {
   const { NUMERI_CRIPTA: N } = await import('../../packages/shared/src/index.ts'), { giocaCripta, MANI } = await import('../../packages/sim/src/cripta/squadra.ts');
   N.custode.vita = +opz('custode', N.custode.vita); N.re.vita = +opz('re', N.re.vita); if (opz('ondate')) N.ossari.ondate = opz('ondate').split(',').map(Number);
-  process.on('message', (l) => (l ? process.send({ ...l, r: giocaCripta({ vie: l.vie, livello: l.livello, seme: l.seme, mano: MANI[opz('mano', 'normale')], ...(opz('pozioni') && { pozioni: +opz('pozioni') }), ...(opz('corredo') && { corredo: { livello: +opz('corredo').split('+')[0], piu: +opz('corredo').split('+')[1] } }) }) }) : process.exit(0))); process.send('pronto');
+  process.on('message', (l) => (l ? process.send({ ...l, r: giocaCripta({ vie: l.vie, livello: l.livello, seme: l.seme, mano: MANI[opz('mano', 'normale')], ...(opz('vestiti') && { vestiti: +opz('vestiti') }), ...(opz('pozioni') && { pozioni: +opz('pozioni') }), ...(opz('corredo') && { corredo: { livello: +opz('corredo').split('+')[0], piu: +opz('corredo').split('+')[1] } }) }) }) : process.exit(0))); process.send('pronto');
 } else {
   const VIE = ['via_lama', 'via_scudo', 'via_pugnale', 'via_arco', 'via_lama_oscura', 'via_eclissi', 'via_fulmine', 'via_fenice'], livelli = opz('livelli', '18,20,23').split(',').map(Number), prove = +opz('prove', '6'), persone = opz('persone', '1,2,4').split(',').map(Number);
   const coppie = VIE.flatMap((a, i) => VIE.slice(i + 1).map((b) => [a, b])), quattro = []; for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) for (let c = b + 1; c < 8; c++) { const d = a ^ b ^ c; if (d > c) quattro.push([a, b, c, d].map((i) => VIE[i])); }
