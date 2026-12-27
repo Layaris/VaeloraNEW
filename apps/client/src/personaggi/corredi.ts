@@ -26,8 +26,9 @@ export interface Corredo {
 }
 
 /** Ogni movimento diviso in due: gambe e bacino, busto e braccia. */
+const divise = new WeakMap<THREE.AnimationClip[], Coppie>();
 export function dividi(animazioni: THREE.AnimationClip[]): Coppie {
-  const clip: Coppie = new Map();
+  const gia = divise.get(animazioni); if (gia) return gia; const clip: Coppie = new Map(); divise.set(animazioni, clip);
   for (const c of animazioni) { const alto = c.tracks.filter((t) => SOPRA.test(t.name)), basso = c.tracks.filter((t) => !SOPRA.test(t.name)); clip.set(c.name, { sopra: new THREE.AnimationClip(c.name + '_sopra', c.duration, alto), sotto: new THREE.AnimationClip(c.name + '_sotto', c.duration, basso) }); }
   return clip;
 }
@@ -75,16 +76,18 @@ function tinto(c: Corredo, a: AspettoArma): Corredo {
   const arma = c.arma.clone(); arma.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = tinge(m.material as THREE.MeshStandardMaterial, a.tinta!, 0.5); }); if (!c.tira) return { ...c, aspetto: a.chiave, arma }; const m = arma.getObjectByName('arco_l0') as THREE.Mesh; m.morphTargetInfluences = [0]; return { ...c, aspetto: a.chiave, arma, tira: { ...c.tira, arco: arma, materiale: m.material as THREE.Material } };
 }
 
-const pronti = new Map<NomeCorredo, Promise<Corredo>>();
+const pronti = new Map<string, Promise<Corredo>>();
 /** Scarica una volta sola; tutte le copie condividono geometria, materiali e movimenti. */
-export function caricaCorredo(nome: Exclude<NomeCorredo, 'sciabola'>): Promise<Corredo> {
-  let p = pronti.get(nome); const passi = IN_PRESTITO[nome] ?? nome;
+export function caricaCorredo(nome: Exclude<NomeCorredo, 'sciabola'>, /** l'arma che si porterà: se la sua serie ha un modello suo, l'arma ricca non si scarica nemmeno (docs/36). Chi la passa chiama poi `conAspetto` */ id?: string): Promise<Corredo> {
+  const file = pronti.has(nome) ? undefined : aspettoArma(id)?.file, chi = file ? `${nome}/serie` : nome; let p = pronti.get(chi); const passi = IN_PRESTITO[nome] ?? nome;
   if (!p) {
-    p = Promise.all([caricaModello(`${DOVE.replace('/modelli/', '/modelli/leggeri/')}${nome}.glb`) /* con il rilievo a metà: quello intero arriva a gioco avviato */, caricaModello(`${DOVE}guerriero_mosse_${passi === 'spada_luna' ? 'eclissario' : passi}.glb`), passi === 'spadone' ? import('./mosse-spadone').then((d) => d.MOSSE_SPADONE) : passi === 'spada_ninja' ? import('./mosse-spada_ninja').then((d) => d.MOSSE_SPADA_NINJA) : passi === 'ventaglio' ? import('./mosse-ventaglio').then((d) => d.MOSSE_VENTAGLIO) : passi === 'spada_luna' ? import('./mosse-eclissario').then((d) => d.MOSSE_ECLISSARIO) : passi === 'arco' ? import('./mosse-arco').then((d) => d.MOSSE_ARCO) : import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI)]).then(([ferro, m, mosse]) => { dopo(async () => arricchisci(ferro.scene, (await caricaModello(`${DOVE}${nome}.glb`)).scene)); return monta(ferro.scene, m.animations, mosse, nome); });
-    pronti.set(nome, p); p.catch(() => pronti.delete(nome));
+    p = Promise.all([caricaModello(file ? `/modelli/armi/${file}.glb` : `${DOVE.replace('/modelli/', '/modelli/leggeri/')}${nome}.glb`) /* con il rilievo a metà: quello intero arriva a gioco avviato */, caricaModello(`${DOVE}guerriero_mosse_${passi === 'spada_luna' ? 'eclissario' : passi}.glb`), passi === 'spadone' ? import('./mosse-spadone').then((d) => d.MOSSE_SPADONE) : passi === 'spada_ninja' ? import('./mosse-spada_ninja').then((d) => d.MOSSE_SPADA_NINJA) : passi === 'ventaglio' ? import('./mosse-ventaglio').then((d) => d.MOSSE_VENTAGLIO) : passi === 'spada_luna' ? import('./mosse-eclissario').then((d) => d.MOSSE_ECLISSARIO) : passi === 'arco' ? import('./mosse-arco').then((d) => d.MOSSE_ARCO) : import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI)]).then(([ferro, m, mosse]) => { if (file) return monta(copia(ferro.scene), m.animations, mosse, nome); dopo(async () => arricchisci(ferro.scene, (await caricaModello(`${DOVE}${nome}.glb`)).scene)); return monta(ferro.scene, m.animations, mosse, nome); });
+    pronti.set(chi, p); p.catch(() => pronti.delete(chi));
   }
   return p;
 }
+/** una copia con i materiali suoi: chi la monta li può cambiare senza toccare l'originale */
+function copia(o: THREE.Object3D) { const c = o.clone(); c.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh) m.material = (m.material as THREE.Material).clone(); }); return c; }
 /** Mette insieme lo spadone, i pugnali o l'arco: una maglia sola che cambia forma con la distanza. */
 export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], mosse: Record<string, DatiMossa>, nome: Exclude<NomeCorredo, 'sciabola'> = 'spadone'): Corredo {
   if (nome === 'spada_ninja') { rifinisci(scena); return { nome, arma: scena, clip: dividi(animazioni), mosse, piatto: [0.52, 0.52, 0, 1.4], tocca: /^(caduta|morte)$/ }; }
