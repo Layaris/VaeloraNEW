@@ -32,7 +32,7 @@ export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti & { ca
     await a.prepara().catch((e) => console.error('guerra', e)); await new Promise((f) => setTimeout(f, Math.max(60, VELO_MS - (performance.now() - da)))); if (questa === volta) cala(false);
   }
   return {
-    /** fuori dalla valle, dovunque si sia */ get dentro() { return dentro || cripta.dentro; }, /** nel campo delle Tre Torri */ get guerra() { return dentro; }, get scena() { return cripta.scena; }, get campo() { return campo; }, get contorno() { return contorno; }, get velato() { return cripta.velato || velo?.style.opacity === '1'; },
+    /** fuori dalla valle, dovunque si sia */ get dentro() { return dentro || cripta.dentro; }, /** nel campo delle Tre Torri */ get guerra() { return dentro; }, get scena() { return cripta.scena; }, /** la Cripta com’è adesso: serve alle prove */ get stato() { return cripta.stato; }, get campo() { return campo; }, get contorno() { return contorno; }, get velato() { return cripta.velato || velo?.style.opacity === '1'; },
     mappa(id: string) {
       if (viva.mappa.id === id) return; if (id !== MAPPA_TORRI && !dentro) return cripta.mappa(id);
       stato = null; diventaMia(null); viva.diventa(id === MAPPA_TORRI ? id : 'valle_lumeria'); dentro = id === MAPPA_TORRI; { const q = a.effetti?.(); if (q && dentro && altruiFuori === null) { altruiFuori = q.altrui; q.altrui = Math.min(q.altrui, MAGIE_ALTRUI); } else if (q && !dentro && altruiFuori !== null) { q.altrui = altruiFuori; altruiFuori = null; } } void cambia(); if (!dentro) cripta.mappa(id);
