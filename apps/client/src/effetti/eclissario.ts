@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import type { Autore, Mira } from './abilita.ts';
 import { Arte, caso, DEL_GRADO } from './arte.ts';
-import { AGO, PENNACCHIO, TENDA, VELAME } from './magia.ts';
-import { BRACE, FULMINE } from './particelle.ts';
+import { AGO, PENNACCHIO, VELAME } from './magia.ts';
+import { BRACE, FILO, FULMINE } from './particelle.ts';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 export const TINTE_ECLISSARIO = {
@@ -138,7 +138,7 @@ export class ArteEclissario extends Arte {
     if (id === 'lama_vorace') { /* lingue scure che salgono dal lato della spada */ if (this.tocca(id, acceso, 0.3)) { const b = this.passo++ * 2.4; this.lega({ x: Math.sin(b) * 0.42, y: 0.35, z: Math.cos(b) * 0.42, vx: 0, vy: 0.5, vz: 0, durata: 0.9, colore: this.passo % 3 ? T.cremisi : T.viola, tipo: PENNACCHIO, grandezza: 1.0, peso: 0.9, freno: 0.5, giro: b % 2 > 1 ? 1.2 : -1.2 }); } }
     else if (id === 'guscio_ombra') { /* aghi neri corti che spuntano e rientrano attorno al busto */ if (this.tocca(id, acceso, 0.22)) for (let i = 0; i < 3; i++) { const b = caso(0, 6.28), u = caso(-0.5, 0.7); this.lega({ x: Math.sin(b) * 0.25, y: 1.0, z: Math.cos(b) * 0.25, vx: Math.sin(b), vy: u, vz: Math.cos(b), durata: 0.6, colore: i ? T.viola : DEL_GRADO, tipo: AGO, grandezza: 0.035, giro: caso(0.6, 1.0), peso: 0, freno: 1 }); } }
     else if (id === 'velo_cinereo') { /* la sfera di pizzo, appena visibile */ if (this.tocca(id, acceso, 0.6)) this.lega({ x: 0, y: 1.02, z: 0, vx: 0, vy: 0, vz: 0, durata: 1.3, colore: this.passo++ % 2 ? T.velo : T.veloRosa, tipo: VELAME, grandezza: 1.45, peso: 0.25, freno: 0, giro: 0 }); }
-    else if (this.tocca(id, acceso, 0.45)) /* luce d'alba che sale piano dai piedi */ this.lega({ x: caso(-0.35, 0.35), y: 0.05, z: caso(-0.35, 0.35), vx: 0, vy: 0, vz: 0, durata: 1.1, colore: this.passo++ % 3 ? T.velato : DEL_GRADO, tipo: TENDA, grandezza: 0.55, giro: 1.9 });
+    else if (this.tocca(id, acceso, 0.12)) { /* fili d'alba che salgono piano dai piedi al petto */ const b = this.passo++ * 2.4, r = caso(0.3, 0.55); this.lega({ x: Math.sin(b) * r, y: caso(0.05, 0.4), z: Math.cos(b) * r, vx: 0, vy: caso(0.5, 0.95), vz: 0, durata: caso(0.9, 1.4), colore: this.passo % 3 ? T.oro : DEL_GRADO, tipo: FILO, grandezza: caso(0.04, 0.065), giro: 0.42 }); }
   }
 
   /** quello che resta addosso finché il potenziamento dura: un orlo sottile, mai un mantello */
