@@ -5,7 +5,7 @@ import type { FormaPericolo } from '@vaelora/protocol';
 import { Arte, caso, polvere } from './arte.ts';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
-const TERRA = polvere(0.34, 0.255, 0.165), TERRA2 = polvere(0.25, 0.185, 0.12), FUMO = C(0.045, 0.035, 0.030), CHIARO = C(1.1, 1.0, 0.85);
+const TERRA = polvere(0.34, 0.255, 0.165), TERRA2 = polvere(0.25, 0.185, 0.12), SABBIA = polvere(0.42, 0.34, 0.24), FUMO = C(0.045, 0.035, 0.030), CHIARO = C(1.1, 1.0, 0.85);
 /** la tinta di una legge è pensata per brillare: per il fuoco serve più satura e mai sopra 1 */
 const fuoco = (c: THREE.Color) => { const m = Math.max(c.r, c.g, c.b, 0.001); const caldo = c.r >= c.b * 2 && c.r > c.g, e = caldo ? 1.55 : 1.45, l = caldo ? 1 : 0.8; return C((c.r / m) ** e * l, (c.g / m) ** e * l, (c.b / m) ** e * l); };
 interface P { x: number; y: number; z: number }
@@ -19,6 +19,8 @@ export class ArtePietra extends Arte {
   /** verso chi guarda: lì di solito c'è l'eroe, e gli sbuffi restano bassi e piccoli */ private verso(s: number, k: number) { return k * this.k.destra.x - s * this.k.destra.z > 0.35; }
   /** polvere e colore che corrono via dal cratere, bassi: è l'onda */
   private corre(p: P, quanti: number, r0: number, v: number, grande: number, c: readonly THREE.Color[], fumo: number, ritardo = 0) { const n = this.quanti(quanti); for (let i = 0; i < n; i++) { const b = ((i + caso(-0.35, 0.35)) / n) * 6.283, s = Math.sin(b), k = Math.cos(b), w = v * caso(0.8, 1.15), q = this.verso(s, k) ? 0.36 : 1; this.boato(p.x + s * r0, this.k.altezza(p.x + s * r0, p.z + k * r0) + grande * 0.42 * q, p.z + k * r0, grande * q * caso(0.75, 1.25), caso(1, 1.6), c[i % c.length], fumo, 0, ritardo + caso(0, 0.06), [s * w, 0.5, k * w]); } }
+  /** l'aria spinta via da un tallone, da un tuffo o da un pestone: terriccio basso che corre fino a `r` metri e si perde. Prima era un anello bianco disegnato a terra */
+  soffia(x: number, z: number, r: number, durata: number, tinta: THREE.Color | null = null) { const n = this.quanti(5 + Math.round(r * 2.2)), g = 0.2 + r * 0.085, c = tinta ? [fuoco(tinta), TERRA] : [TERRA, SABBIA]; for (let i = 0; i < n; i++) { const b = ((i + caso(-0.35, 0.35)) / n) * 6.283, s = Math.sin(b), k = Math.cos(b), w = (r / durata) * caso(0.75, 1.1), q = this.verso(s, k) ? 0.6 : 1, a = r * 0.22; this.boato(x + s * a, this.k.altezza(x + s * a, z + k * a) + g * 0.4 * q, z + k * a, g * q * caso(0.75, 1.25), durata * caso(1.3, 1.9), c[i % 2]!, 0.5, 0, caso(0, 0.04), [s * w, 0.3, k * w]); } }
   /** un filo di luce dice dove cadrà */
   annuncio(p: P, tinta: THREE.Color, sec: number) { const f = fuoco(tinta); for (let i = 0; i < Math.max(1, Math.floor(sec / 0.5)); i++) this.k.tra(i * 0.5, () => { this.tenda(p.x, p.y, p.z, 0.45 + i * 0.12, 15 + i * 2, 0.75, f); this.corre(p, 5, 0.8, 1.8 + i * 0.5, 0.5, [f, TERRA], 0.7); }); }
   cade(p: P, scia: THREE.Color, tinta: THREE.Color, tinta2: THREE.Color, k: number) {
