@@ -127,3 +127,20 @@ Daniele ha bocciato di nuovo Guerriero ed Eclissario. Studio rifatto su serie in
 - **`ammorbidisci`**: il polso non gira più di pochi gradi a fotogramma nel caricamento. **`passo`** sotto 1: il piede d'appoggio resta piatto, si torna in guardia un piede alla volta. **`fuori` e `porta`**: la lama resta dalla sua parte anche di corsa.
 - **Serie**: il secondo e il quarto colpo partono da dove finisce quello prima.
 - **Per guardare da vicino**: `node tools/studio.mjs "?classe=…" tavola.jpg "0.1 attacco3" --viste=90`.
+
+## Quinto giro (27/12/2026, notte): tutte le classi da mosse di un animatore
+Nessuna mossa è registrata da una persona vera: vengono da un animatore (raccolte CC0 in `CREDITS.md`), portate sulle nostre ossa. Tempi e numeri di gioco non cambiano.
+
+| Classe | File | Da dove |
+|---|---|---|
+| Guerriero, spada | `vero.py` | raccolta SoulsLike, spada a una mano; `~` in fondo al nome = la stessa mossa allo specchio |
+| Guerriero, spadone | `vero_due.py` | la stessa raccolta, arma a due mani: fendenti larghi, il corpo gira prima della lama |
+| Ninja, pugnali | `vero_paio.py` | la stessa raccolta, due armi |
+| Eclissario | `vero_luna.py` | spada a una mano con le chiusure lunghe (`_Rec`) |
+| Sciamana | `vero_vento.py` | gesti di magia e di lancio; le quattro benedizioni restano nostre |
+
+**Il difetto "a scatti" ha un numero.** `mosse.py` stampa per ogni mossa "fermo X s da Y": per quanto tempo, dopo il colpo, la lama va sotto 0,8 metri al secondo. Prima arrivava a 0,45 s sullo spadone e 0,32 sulla spada del Ninja; adesso sta entro 0,10, con qualche potenziamento a 0,17. L'istante del colpo non si sposta mai.
+
+**Frecce vere**: legno, punta e piume (`effetti/ninja.ts`), non più righe di luce.
+
+**Magie**: via aghi, croci, falci, comete e righe dritte da tutte le classi. Pezzi nuovi in `effetti/arte.ts`: `squarcio` (sbuffi lungo un taglio) e `corrono` (scintille da un punto all'altro). La Fenice è un uccello con le ali di fuoco che battono; il fulmine è uno solo, sottile, e trema due volte. Le benedizioni non fanno fumo.

@@ -440,3 +440,8 @@ Formato da usare:
 - **27/12/2026, lama che brucia**: lingue disegnate attorno al ferro sembrano adesivi. La lama ha **fiammelle vere che la seguono e restano indietro**, piccole.
 - **27/12/2026, guardare di fianco un effetto**: il fuoco si mette "dietro" rispetto alla camera del gioco. `tools/studio.mjs` ora avvisa gli effetti di quale lato si guarda; senza, l'eroe pare una sagoma arancio che nel gioco non c'è.
 - **27/12/2026, corpo che scivola a fine colpo**: se un movimento avanza e poi si torna a una posa ferma presa da un altro movimento, il corpo rientra di colpo (1,2 m in due decimi). **La fine del colpo si prende dallo stesso movimento**, e il bacino resta entro 30-40 cm dal posto del personaggio.
+- **27/12/2026, soste dopo il colpo**: gli "scatti" erano anche pose tenute ferme fino a mezzo secondo dopo ogni colpo. **Dopo il colpo la lama non sta mai ferma più di un decimo di secondo** (riga "fermo" di `mosse.py`): il corpo torna in guardia o parte subito per il colpo dopo.
+- **27/12/2026, fuoco freddo**: viola e azzurro scuri diventano solo fumo grigio. **Il fuoco freddo ha il cuore chiaro**, e niente magenta (diventa rosa).
+- **27/12/2026, fumo contro il cielo**: il fumo sottile prendeva il viola del cielo. **Il fumo del fuoco è bruno caldo; solo le nubi del temporale restano grigio blu.**
+- **27/12/2026, benedizioni**: il fumo scuro saliva sopra la testa, dove sta il nome. **Chi si benedice non brucia: niente fumo, solo luce dal basso e fiamme leggere dietro.**
+- **27/12/2026, foto dei regni**: un paesaggio vuoto non racconta nulla. **Ogni regno ha un volto**: chi lo serve, di spalle, davanti a casa sua.
