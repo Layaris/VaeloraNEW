@@ -45,7 +45,7 @@ export class AltroGiocatore implements Corpo {
 // ------------------------------------------------------------------ la folla (docs/36)
 /** I campi del corpo vero che servono per riprendere una posa. Sono privati in personaggi/index.ts: se cambiano nome lo dice la prova in altri.test.ts. */
 export interface DentroCorpo { corso: (Corso & { k: number; libera: number }) | null; fase: number; t: number; guardia: number; velMorbida: number; muove: number; corsa: number; corsaSu: number; pesi: Record<'fermo' | 'guardia' | 'cammina' | 'corre', number>; taglio: number; accumulo: number; inerzia: { pronta: boolean }; livelli: { visible: boolean; castShadow: boolean }[][]; ombra: Object3D[]; massa: { pronta: boolean } }
-/** ossa e mosse della sciabola, prese da un corpo già fatto */ export const manichino = (p: Personaggio) => ({ corredo: p['base0'] ?? p['corredo'], corpo: p['modello'].livelli[0] });
+/** ossa e mosse della sciabola, prese da un corpo già fatto */ export const manichino = (p: Personaggio) => p.manichino();
 const dentro = (a: AltroGiocatore) => a.corpo as unknown as DentroCorpo;
 
 /** Quello che il regista vede di un altro giocatore: dietro c'è un corpo vero o una figura della folla, e si passa dall'uno all'altra senza che si noti. */

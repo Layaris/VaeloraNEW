@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CORSA, PASSO_MOTO, nuovoMoto, passoMoto, type Voglia } from '../gioco/movimento.ts';
 import { dividi, monta, type Corredo } from './corredi.ts';
+import { MOSSE } from './mosse-guerriero.ts';
 import { MOSSE_SPADONE } from './mosse-spadone.ts';
 import { MOSSE_PUGNALI } from './mosse-pugnali.ts';
 import { MOSSE_SPADA_NINJA } from './mosse-spada_ninja.ts';
@@ -29,7 +30,7 @@ export async function caricaProva() {
   // l'arco: solo i punti e una scheggia per pezzo, la forma vera qui non serve
   const legno = new THREE.Group(); for (const n of ['arco', 'freccia']) { const o = new THREE.Group(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0.8, -0.1, 0, -0.5, -0.1], 3)); o.name = n; const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial()); m.name = n + '_l0'; o.add(m); legno.add(o); }
   arco = monta(legno, (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse_arco'), '')).animations, MOSSE_ARCO, 'arco');
-  modello = { id: 'prova', livelli: [s, new THREE.Group(), new THREE.Group()], arma, clip };
+  modello = { id: 'prova', livelli: [s, new THREE.Group(), new THREE.Group()], base: { nome: 'sciabola', arma, clip, mosse: MOSSE, piatto: [0, 0, 0, 0], tocca: /^(caduta|morte)$/ } };
   return modello;
 }
 

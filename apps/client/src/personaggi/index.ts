@@ -7,7 +7,8 @@ import { Arco } from './arco.ts';
 import { Voci } from './voci.ts';
 import { clone as clonaScheletro } from 'three/addons/utils/SkeletonUtils.js';
 import type { Azione } from '@vaelora/protocol';
-import { arrivaCorpo, cambiaForma } from './arrivo.ts';
+import { arrivaCorpo, arrivaFerro, cambiaForma } from './arrivo.ts';
+import { dopo } from '../grafica/dopo.ts';
 import { MOSSE, type NomeEvento } from './mosse-guerriero';
 import { siediGonna } from './grembo';
 import { cuciTeli, Molle } from './molle';
@@ -25,7 +26,7 @@ import { aspettoArma, caricaCorredo, conAspetto, corredoPer, dividi, monta, rifi
 const DOVE = '/modelli/personaggi/';
 const VEL_CORSA = MOSSE.corre.vel ?? 6.2, VEL_PASSO = MOSSE.cammina.vel ?? 1.5;      // velocità per cui sono disegnate corsa e camminata, metri al secondo
 
-export interface ModelloPersonaggio { id: string; /** le fattezze scelte, se non sono le prime */ viso?: Fattezze; livelli: THREE.Object3D[]; arma: THREE.Object3D; clip: Coppie; /** il corredo con cui nasce, se non è la sciabola */ base?: Corredo; /** da chiamare quando arriva il livello da vicino (arrivo.ts) */ attende?: Set<() => void>; /** scarica subito il livello da vicino */ subito?(): Promise<void> }
+export interface ModelloPersonaggio { id: string; /** le fattezze scelte, se non sono le prime */ viso?: Fattezze; livelli: THREE.Object3D[]; /** il corredo con cui si comincia: quello di nascita o, se si entra con un'altra arma, il suo */ base: Corredo; /** con che cosa nasce questo corpo, e come averlo: se non serve per entrare arriva a gioco avviato */ nato?: NomeCorredo; nascita?(): Promise<Corredo>; /** da chiamare quando arriva il livello da vicino (arrivo.ts) */ attende?: Set<() => void>; /** scarica subito il livello da vicino */ subito?(): Promise<void> }
 const pronti = new Map<string, Promise<ModelloPersonaggio>>();
 
 /** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti (la Guerriera ha tre ossa in più per la coda; le donne hanno clavicole e braccia più corte, le mosse sono solo rotazioni). L'Eclissario nasce con la sua spada, la Sciamana con il ventaglio (arma in NASCE). Il Ninja, uomo o donna, nasce con i due pugnali e con le loro mosse: guardia, passo e corsa bassa sono i suoi. */
@@ -39,11 +40,13 @@ const NASCE: Partial<Record<Corpo, typeof PUGNALI | typeof LUNA | typeof VENTAGL
 export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 
 /** Scarica una volta sola; tutte le copie condividono geometria, materiali e texture. */
-export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vicino: no in qualità bassa */ vicino = true): Promise<ModelloPersonaggio> {
+export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vicino: no in qualità bassa */ vicino = true, /** l'arma che ha già in mano: se non è quella di nascita si scarica prima lei */ arma?: string): Promise<ModelloPersonaggio> {
   let p = pronti.get(id);
   if (!p) {
     const n = NASCE[id];
-    p = Promise.all([arrivaCorpo(DOVE, id, n?.mosse ?? 'guerriero_mosse', n?.ferro ?? 'sciabola', vicino, rifinisci), n?.dati(), caricaTagli(id, DOVE)]).then(([a, mosse]) => { const base = mosse ? monta(a.arma, a.mosse, mosse, n!.corredo) : undefined; return { id, livelli: a.livelli, arma: a.arma, clip: base?.clip ?? dividi(a.mosse), base, attende: a.attende, subito: a.subito }; });
+    const nato: NomeCorredo = n?.corredo ?? 'sciabola'; let sua: Promise<Corredo> | null = null; const nascita = () => { if (!sua) { sua = Promise.all([arrivaFerro(DOVE, n?.mosse ?? 'guerriero_mosse', n?.ferro ?? 'sciabola', rifinisci), n?.dati()]).then(([f, mosse]): Corredo => (mosse ? monta(f.arma, f.mosse, mosse, n!.corredo) : { nome: 'sciabola', arma: f.arma, clip: dividi(f.mosse), mosse: MOSSE, piatto: [0, 0, 0, 0], tocca: TOCCA_TERRA })); sua.catch(() => { sua = null; }); } return sua; };
+    const nome = arma && arma !== MANO ? corredoPer(nato, arma) : nato, altra = nome !== nato && nome !== 'sciabola', prima = altra ? caricaCorredo(nome, arma).catch(() => nascita()) : nascita();
+    p = Promise.all([arrivaCorpo(DOVE, id, vicino, rifinisci), prima, caricaTagli(id, DOVE)]).then(([a, base]) => { if (altra) dopo(nascita); return { id, livelli: a.livelli, base, nato, nascita, attende: a.attende, subito: a.subito }; });
     pronti.set(id, p); p.catch(() => pronti.delete(id));
   }
   return p;
@@ -164,7 +167,7 @@ export class Personaggio {
     }
     for (const l of this.livelli) for (const m of l) { m.castShadow = false; cuciTeli(m); }
     for (const l of [...this.livelli, this.ombra]) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }
-    this.corredo = modello.base ?? { nome: 'sciabola', arma: modello.arma, clip: modello.clip, mosse: MOSSE, piatto: [0, 0, 0, 0], tocca: TOCCA_TERRA }; this.voluto = this.corredo.nome; this.metti();
+    this.corredo = modello.base; this.nato = modello.nato ?? this.corredo.nome; this.voluto = this.corredo.nome; this.metti();
     this.misto = new THREE.AnimationMixer(this.corpo); const mosse = this.prepara();
     this.inerzia = new Inerzia([...mosse].map((n) => this.ossa.get(n)!).filter(Boolean), this.ossa.get('pelvis')!);
     for (const l of ['l', 'r']) this.piedi.push({ coscia: this.ossa.get('thigh_' + l)!, stinco: this.ossa.get('calf_' + l)!, piede: this.ossa.get('foot_' + l)!, pianta: this.ossa.get('ball_' + l)!, fermo: false, dove: new THREE.Vector3(), scarto: new THREE.Vector3(), passo: 0, dura: PASSETTO, alto: 0, da: new THREE.Vector3(), pende: new THREE.Quaternion(), gira: new THREE.Quaternion(), tacco: 0, carico: 1, scivola: false, perno: false, via: 0, resto: new THREE.Vector3(), verso: 0, giro: 0, dritto: 0, base: new THREE.Vector3() });
@@ -182,10 +185,12 @@ export class Personaggio {
     if (this.armaId === id) return; const era = this.armaId, detto = this.armaDetta; this.armaId = id; this.armaDetta = true; const via = id === MANO, prima = era !== MANO;
     // lo scambio passa per la luce solo se si vede e non è la prima volta che si sa che arma ha
     const passa = (f: () => void) => { const g = () => { f(); this.disarma(via); }; if (detto && (prima || !via) && this.inVista()) this.passaggio.arma(prima, !via, g); else g(); };
-    const mio = (this.base0 ?? this.corredo).nome, nome = corredoPer(mio, id === MANO ? undefined : id), aspetto = via ? null : aspettoArma(id), serie = aspetto?.tinta === 38 ? null : aspetto, /* la 38 è l'arma ricca com'è nata */ voluto = serie ? nome + '/' + serie.chiave : nome; if (voluto === this.voluto) return passa(() => {}); this.voluto = voluto;
-    const metti = (c: Corredo) => { if (this.voluto === voluto) passa(() => { if (this.voluto === voluto) this.cambia(c); }); }, base = nome === mio ? this.base0 ?? this.corredo : null; if (base && !serie) return metti(base);
-    if (base || nome !== 'sciabola') (base ? Promise.resolve(base) : caricaCorredo(nome as Exclude<NomeCorredo, 'sciabola'>, serie?.file ? id : undefined)).then((c) => conAspetto(c, serie ? id : undefined)).then(metti).catch((e) => { if (this.voluto === voluto) { this.voluto = chiaveDi(this.corredo); this.armaDetta = false; this.armaId = undefined; } console.error('arma', e); });
+    const mio = this.nato, nome = corredoPer(mio, id === MANO ? undefined : id), aspetto = via ? null : aspettoArma(id), serie = aspetto?.tinta === 38 ? null : aspetto, /* la 38 è l'arma ricca com'è nata */ voluto = serie ? nome + '/' + serie.chiave : nome; if (voluto === this.voluto) return passa(() => {}); this.voluto = voluto;
+    const metti = (c: Corredo) => { if (this.voluto === voluto) passa(() => { if (this.voluto === voluto) this.cambia(c); }); }, base = nome !== mio ? null : this.base0 ?? (this.corredo.nome === mio ? this.corredo : null); if (base && !serie) return metti(base);
+    if (!base && nome === mio && this.modello.nascita) { this.modello.nascita().then((c) => { this.base0 ??= c; return conAspetto(c, serie ? id : undefined); }).then(metti).catch((e) => this.senza(voluto, e)); return; }
+    if (base || nome !== 'sciabola') (base ? Promise.resolve(base) : caricaCorredo(nome as Exclude<NomeCorredo, 'sciabola'>, serie?.file ? id : undefined)).then((c) => conAspetto(c, serie ? id : undefined)).then(metti).catch((e) => this.senza(voluto, e));
   }
+  private senza(voluto: string, e: unknown) { if (this.voluto === voluto) { this.voluto = chiaveDi(this.corredo); this.armaDetta = false; this.armaId = undefined; } console.error('arma', e); }
   private armaId: string | undefined; private armaDetta = false; private vesteId: string | undefined; private vesteDetta = false; private luceVeste = false; private eta = 0; private disarmato = false;
   private inVista() { return this.eta > 0.5 && this.livello >= 0 && this.livello < 2 && !!this.radice.parent; }
   /** questo corpo adesso è di un altro: il prossimo aspetto si mette senza luce */ daCapo() { this.pass?.chiudi(); this.armaDetta = this.vesteDetta = false; }
@@ -203,7 +208,8 @@ export class Personaggio {
     if (luce && (uguale || !haPesante(this.modello.id))) this.passaggio.armatura(() => {}); // la forma non cambia: resta il gesto di luce
     if (!haPesante(this.modello.id) || (!id && !this.armadio)) return; this.armadio ??= new Guardaroba({ chi: this.modello.id, viso: this.modello.viso, radice: this.radice, ossa: this.ossa, livelli: this.livelli, ombra: this.ombra, corpo: () => this.modello.livelli, vicino: () => this.vicino === 0, passa: (f) => { if (this.luceVeste && this.inVista()) this.passaggio.armatura(f); else f(); }, cambiato: () => { this.ginocchia.pesante = this.livelli[0].some((m) => m.name.startsWith('pesante')); if (this.mantello) { this.mantello.libera(); this.mantello = this.cuciMantello(); } this.mostra(this.livello); posaNuova(this.radice); this.armaCambiata?.(); this.vestito?.(); } }); this.armadio.indossa(id);
   }
-  private base0: Corredo | null = null;
+  /** il corredo di nascita, appena c'è */ private base0: Corredo | null = null; private nato: NomeCorredo;
+  /** ossa e mosse di nascita: la folla ci fa muovere tutti */ async manichino() { return { corredo: this.base0 ?? (this.corredo.nome === this.nato || !this.modello.nascita ? this.corredo : await this.modello.nascita()), corpo: this.modello.livelli[0] }; }
   /** il Mantello del Viandante Senza Nome (SchedaEntita.coperto): un panno vero sopra quello che si porta. Se cambia l'armatura si ritaglia addosso a quella nuova */
   private mantello: Mantello | null = null;
   coperto = false;
@@ -211,13 +217,14 @@ export class Personaggio {
   private cuciMantello() {
     const m = this.modello.livelli[0]; m.updateWorldMatrix(true, true); const ossa = new Map<string, THREE.Object3D>(); m.traverse((o) => { if ((o as THREE.Bone).isBone) ossa.set(o.name, o); }); const riposo = { ossa, maglie: this.livelli[1] }, k = this.livelli[1].map((q) => q.geometry.uuid).join(); let t = tagliati.get(k); if (!t) tagliati.set(k, (t = taglia(riposo))); const x = new Mantello(this.radice, this.ossa, riposo, t); x.ferri = () => [...(this.ferroVero?.visible && !this.disarmato ? [{ base: this.baseLama, punta: this.puntaLama, lato: this.corredo.tira ? 1 : -1 }] : []), ...(this.ferroS?.visible && this.coppia ? [{ base: this.coppia.base, punta: this.coppia.punta, lato: 1 }] : [])]; return x;
   }
+  private tieniNascita() { if (this.corredo.nome === this.nato) this.base0 ??= this.corredo; }
   /** il corredo è pronto: nuovo ferro nella presa, nuove movenze dalla stessa posa */
   cambia(c: Corredo) {
     if (c.nome === this.corredo.nome) {      // stesse mosse, un altro ferro: cambia solo quello che si vede
-      if (c.aspetto === this.corredo.aspetto) return; this.base0 ??= this.corredo; this.voluto = chiaveDi(c); this.corredo = c; this.unisciLavori(); this.metti(); this.mostra(this.livello); this.armaCambiata?.(); return;
+      if (c.aspetto === this.corredo.aspetto) return; this.tieniNascita(); this.voluto = chiaveDi(c); this.corredo = c; this.unisciLavori(); this.metti(); this.mostra(this.livello); this.armaCambiata?.(); return;
     }
     this.voluto = chiaveDi(c); const posa = [...this.ossa.values()].map((o) => [o, o.quaternion.clone(), o.position.clone()] as const); for (const v of this.voci.values()) { v.sotto.stop(); v.sopra.stop(); } for (const [o, q, p] of posa) { o.quaternion.copy(q); o.position.copy(p); }      // three, fermando una mossa, rimette le ossa in posa di partenza: qui no
-    this.base0 ??= this.corredo; this.corredo = c; this.metti(); this.prepara(); this.unisciLavori(); this.arco = 0; this.tiene = 0;      // la mano sinistra raggiunge l'elsa, non ci salta
+    this.tieniNascita(); this.corredo = c; this.metti(); this.prepara(); this.unisciLavori(); this.arco = 0; this.tiene = 0;      // la mano sinistra raggiunge l'elsa, non ci salta
     /* si guarda il corredo già unito ai lavori: chi è seduto e riceve l'arma resta seduto */ if (this.corso) { const m = this.corredo.mosse[this.corso.nome]; if (m) this.corso.scala = this.corso.durata / m.durata; else this.corso = null; } this.taglio = Math.max(this.taglio, 13); this.mostra(this.livello); this.armaCambiata?.();
   }
   /** i movimenti del corredo sul nostro scheletro; si preparano una volta sola */
@@ -323,7 +330,7 @@ export class Personaggio {
   /** A cavallo non si tira: l'arco va a tracolla e la destra impugna un pugnale; scesi, torna in mano. */
   private inGroppa: Corredo | null = null; private aTracolla: THREE.Object3D | null = null;
   private groppa() {
-    const su = !!this.lavori?.inSella; if (su && this.corredo.tira && this.base0) { this.inGroppa = this.corredo; this.cambia(this.base0); }
+    const su = !!this.lavori?.inSella; if (su && this.corredo.tira && !this.base0) void this.modello.nascita?.().then((c) => { this.base0 ??= c; }).catch(() => {}); if (su && this.corredo.tira && this.base0) { this.inGroppa = this.corredo; this.cambia(this.base0); }
     const arco = this.inGroppa; if (!arco) return; const suo = !!this.armaId?.startsWith('arco'); if (!su || !suo) { this.inGroppa = null; this.aTracolla?.removeFromParent(); this.aTracolla = null; if (!su && suo) this.cambia(arco); return; }
     if (this.aTracolla) return; const o = (this.aTracolla = arco.arma.clone()); new Arco(o, arco.tira!); this.pettoARiposo().multiply(TRACOLLA).decompose(o.position, o.quaternion, o.scale); this.ossa.get('spine_03')!.add(o);
   }
