@@ -22,15 +22,15 @@ import { corpoDi } from '../gioco/corpi.ts';
 
 /** Quanto può costare la folla, qualità per qualità: qui si ritocca tutto.
  *  triangoli: per tutti gli altri giocatori, ombre comprese. veri: corpi veri quando c'è folla. pochi: fino a tanti giocatori attorno sono tutti veri. ombre: quante figure fanno ombra vera. effetti: abilità altrui accese insieme; colpi: segni di lama altrui al secondo. speciali: in sella, seduti, al lavoro. scena: tutto il quadro, il tetto da non passare */
-export const FOLLA: Record<Qualita, { triangoli: number; /** triangoli garantiti alle figure anche se la scena è già pesante */ minimo: number; veri: number; /** quanti, tra i più vicini alla camera, hanno il corpo vero anche a quadro pieno: i loro triangoli li cedono le figure, il totale non cresce */ accanto: number; pochi: number; ombre: number; effetti: number; colpi: number; speciali: number; scena: number; /** triangoli di tutto il quadro oltre cui i corpi veri dei vicini diminuiscono */ tetto: number; /** al massimo tanti triangoli per i corpi veri dei vicini */ corpi: number }> = {
-  bassa: { triangoli: 25_000, minimo: 21_000, veri: 4, accanto: 2, pochi: 2, ombre: 0, effetti: 2, colpi: 4, speciali: 1, scena: 195_000, tetto: 221_000, corpi: 30_000 },
+export const FOLLA: Record<Qualita, { triangoli: number; /** triangoli garantiti alle figure anche se la scena è già pesante */ minimo: number; veri: number; /** quanti, tra i più vicini alla camera, hanno il corpo vero anche oltre la parte dei corpi veri, finché tutto il quadro sta sotto il tetto */ accanto: number; pochi: number; ombre: number; effetti: number; colpi: number; speciali: number; scena: number; /** triangoli di tutto il quadro oltre cui i corpi veri dei vicini diminuiscono */ tetto: number; /** al massimo tanti triangoli per i corpi veri dei vicini */ corpi: number }> = {
+  bassa: { triangoli: 25_000, minimo: 21_000, veri: 4, accanto: 2, pochi: 2, ombre: 0, effetti: 2, colpi: 4, speciali: 1, scena: 195_000, tetto: 218_000, corpi: 30_000 },
   media: { triangoli: 74_000, minimo: 40_000, veri: 8, accanto: 3, pochi: 4, ombre: 16, effetti: 4, colpi: 10, speciali: 2, scena: 488_000, tetto: 536_000, corpi: 60_000 },
   alta: { triangoli: 98_000, minimo: 34_000, veri: 10, accanto: 4, pochi: 6, ombre: 40, effetti: 7, colpi: 20, speciali: 4, scena: 1_440_000, tetto: 1_486_000, corpi: 90_000 },
   ultra: { triangoli: 240_000, minimo: 120_000, veri: 14, accanto: 6, pochi: 10, ombre: 90, effetti: 12, colpi: 40, speciali: 8, scena: 3_000_000, tetto: 3_200_000, corpi: 200_000 },
 };
 export const POSTI = 160;
 /** corpo -> la sua figura con l'armatura pesante (tools/figure.mjs) */ export const PESANTE: Record<string, string | undefined> = { guerriero: 'pesante', guerriera: 'pesante_f', ninja: 'pesante_n', ninja_f: 'pesante_nf' };
-/** fino a quanti metri i più vicini hanno il corpo vero */ export const VICINI = 14; /** da qui in giù chi è addosso alla camera sfuma via */ export const ADDOSSO = 2.1; /** chi passa così vicino alla camera ha il corpo vero anche quando il quadro è già pieno: da qui la figura leggera si vedrebbe a spigoli */ export const ACCANTO = 6.5;
+/** fino a quanti metri i più vicini hanno il corpo vero */ export const VICINI = 14; /** da qui in giù chi è addosso alla camera sfuma via */ export const ADDOSSO = 2.1; /** chi passa così vicino alla camera ha il corpo vero anche oltre la parte dei corpi veri, se il quadro regge: da qui la figura leggera si vedrebbe a spigoli */ export const ACCANTO = 6.5;
 /** passaggio fra figura e corpo vero, secondi */ const RETINO = 0.22;
 
 // ------------------------------------------------ chi ha la figura più ricca

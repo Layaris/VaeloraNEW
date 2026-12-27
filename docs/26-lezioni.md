@@ -384,3 +384,4 @@ Formato da usare:
 - 2026-12-26. [ME] Con lo spadone la spalla nuda bucava la mantella dell'armatura → **sotto l'armatura la pelle coperta si ritira di tre centimetri (`pesante/sotto.mjs`); ogni armatura nuova si guarda anche da dietro nella guardia di ogni arma.**
 - 2026-12-26. [ME] Alzandosi dal fuoco l'arma saltava in mano da sola e cambiava colore → **un oggetto passa di mano solo se la mano lo raggiunge, e lo stesso oggetto ha lo stesso aspetto posato, in volo e in mano.**
 - 2026-12-27. [ME] Un nome senza corpo è un errore. Finché qualcosa carica si mostra una versione pronta, mai niente.
+- 2026-12-27. [ME] Dando il corpo vero ai vicini "anche a quadro pieno" la piazza piena ha superato il limite di 7 mila triangoli → **una regola nuova sulla folla può superare la sua parte, mai il tetto di tutto il quadro; dopo ogni modifica a `folla.ts` o `altri.ts` si lancia `npm run folla`, non solo la prova della guerra.**
