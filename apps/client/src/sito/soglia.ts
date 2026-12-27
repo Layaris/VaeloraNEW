@@ -83,7 +83,7 @@ export function apri(chi: 'continua' | 'ingresso') {
   function regno() {
     void accendi(); const titolo = el('h1', '', t('soglia.regno.titolo')), divide = el('div', 'cieli-s');
     for (const r of ['solenne', 'umbrar'] as const) {
-      const aperto = testi.aperti.includes(r), scrive = el('div', '', el('h2', '', CHIAMA[r]), el('p', '', t('soglia.regno.' + r))), meta = el('div', 'meta-s ' + r + (aperto ? '' : ' chiuso'), foto(r === 'solenne' ? 'valle-giorno' : 'valle-notte'), scrive);
+      const aperto = testi.aperti.includes(r), scrive = el('div', '', el('h2', '', CHIAMA[r]), el('p', '', t('soglia.regno.' + r))), meta = el('div', 'meta-s ' + r + (aperto ? '' : ' chiuso'), foto(r === 'solenne' ? 'regno-solenne' : 'regno-umbrar'), scrive);
       if (aperto) { const b = tasto(t('soglia.regno.scegli'), 'gioca', () => { io.regno = r; chiSei(); }); scrive.append(b); meta.addEventListener('click', (e) => { if (e.target !== b) b.click(); }); } else scrive.append(el('p', 'chiuso-s', el('b', '', t('soglia.regno.chiuso')), el('span', '', t('soglia.regno.chiuso_spiega'))));
       divide.append(meta);
     }

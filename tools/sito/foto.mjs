@@ -13,6 +13,9 @@ export const FOTO = {
   casa: { ...alba, a: [5, -7.6, 3.14], cam: [4.3, 1.55, 4.6, -2.6, 5, -26, 34] }, 'casa-dritta': { ...alba, a: [5.4, -7.6, 3.14], cam: [5, 1.5, 5.4, 5.1, 6.2, -26, 54], misura: [1080, 2160] },
   // il palco è lo sfondo della creazione: la camera è scritta anche in apps/client/src/sito/palco.ts (PRESA) e devono restare uguali
   palco: { ...alba, a: [60, 60, 0], cam: [5.2, 1.25, 5.4, 5.6, 1.62, -26, 34], misura: [2400, 1350] }, 'palco-dritto': { ...alba, a: [60, 60, 0], cam: [5.2, 1.25, 5.4, 5.6, 1.62, -26, 46], misura: [1080, 2160] },
+  // i due regni: chi li serve, di spalle, davanti a casa sua. L'eroe di Solenne sta a due quinti della foto, quello di Umbrar a quattro quinti: la pagina ne mostra la parte sinistra e la destra
+  'regno-solenne': { via: BORGO + '&regno=solenne', a: [5, -60, 2.8], relativa: true, cam: [-0.5, 1.4, 2.6, 6.6, 5, -20, 38], ora: 6.95, tempo: 'sereno', passi: 74 },
+  'regno-umbrar': { via: BORGO.replace('guerriero', 'eclissario').replace('spadone', 'spada') + '&regno=umbrar', a: [4.5, -34, 2.9], relativa: true, cam: [0.45, 1.2, 2.66, -10.3, 4.2, -14.2, 40], ora: 20.3, tempo: 'nebbia', passi: 64 },
   'valle-giorno': { ...valle, ora: 6.62 }, 'valle-notte': { ...valle, ora: 20.4 },
   pietra: { ...pietra('brace', 20.2), senzaEroe: false, cam: [-1.9, 0.8, 3.6, -0.6, 1.35, -11, 33], misura: [2560, 1440] }, 'pietra-dritta': { ...pietra('brace', 20.2), cam: [-1.2, 0.8, 1.6, 0.1, 1, -9, 62], misura: [1080, 2160] },
   ...Object.fromEntries([['brace', 20.2], ['branco', 5.33], ['zanna', 5.33], ['osso', 5.33], ['crepuscolo', 20.2]].map(([id, ora]) => ['pietra-' + id, pietra(id, ora)])),
@@ -25,7 +28,7 @@ if (process.argv[1]?.endsWith('foto.mjs')) {
   for (const [nome, f] of Object.entries(FOTO)) if (vuole(nome)) {
     const p = await b.newPage({ viewport: { width: 640, height: 400 } }), [w, h] = f.misura ?? [2560, 1440]; await p.goto(`${dove}/${f.via}`); await p.waitForFunction('window.PRONTO', null, { timeout: 600000 });
     await p.evaluate(({ f, prepara }) => { const V = window.VAELORA, vista = V.vista.aggiorna.bind(V.vista); if (f.a) [V.moto.x, V.moto.z, V.moto.dir] = f.a; if (f.ora) window.ORA = f.ora; if (f.tempo) window.TEMPO = f.tempo; if (f.senzaEroe) V.eroe.radice.visible = false; for (const q of prepara) new Function('V', `(${q})(V)`)(V);
-      const c = [...f.cam], base = f.relativa ? [V.moto.x, V.eroe.radice.position.y, V.moto.z] : [0, 0, 0]; for (let i = 0; i < 6; i++) c[i] += base[i % 3]; V.vista.aggiorna = (...a) => { vista(...a); const k = V.motore.camera; k.position.set(c[0], c[1], c[2]); k.lookAt(c[3], c[4], c[5]); if (k.fov !== c[6]) { k.fov = c[6]; k.updateProjectionMatrix(); } };
+      const c = [...f.cam], base = f.relativa ? (f.a && window.PASSO(1 / 30), [V.moto.x, V.eroe.radice.position.y, V.moto.z]) : [0, 0, 0]; for (let i = 0; i < 6; i++) c[i] += base[i % 3]; V.vista.aggiorna = (...a) => { vista(...a); const k = V.motore.camera; k.position.set(c[0], c[1], c[2]); k.lookAt(c[3], c[4], c[5]); if (k.fov !== c[6]) { k.fov = c[6]; k.updateProjectionMatrix(); } };
       const M = V.motore, d = M.disegna; M.disegna = () => {}; for (let i = 0; i < f.passi - 4; i++) window.PASSO(1 / 30); M.disegna = d; for (let i = 0; i < 4; i++) window.PASSO(1 / 30); }, { f: { ...f, prepara: undefined }, prepara: (f.prepara ?? []).map(String) });
     await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => { dispatchEvent(new Event('resize')); window.PASSO(1 / 30); }); await p.screenshot({ path: `${cartella}/${nome}.png`, timeout: 600000 }); await p.close(); console.log('fatta', nome);
   }

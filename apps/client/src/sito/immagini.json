@@ -363,5 +363,43 @@
    }
   ],
   "riserva": "/sito/nome-1280.3064e215.webp"
+ },
+ "regno-solenne": {
+  "w": 2560,
+  "h": 1440,
+  "file": [
+   {
+    "via": "/sito/regno-solenne-960.05f33bda.avif",
+    "w": 960
+   },
+   {
+    "via": "/sito/regno-solenne-1920.f15c4226.avif",
+    "w": 1920
+   },
+   {
+    "via": "/sito/regno-solenne-2560.0f15fa10.avif",
+    "w": 2560
+   }
+  ],
+  "riserva": "/sito/regno-solenne-1920.1442771d.webp"
+ },
+ "regno-umbrar": {
+  "w": 2560,
+  "h": 1440,
+  "file": [
+   {
+    "via": "/sito/regno-umbrar-960.62db291a.avif",
+    "w": 960
+   },
+   {
+    "via": "/sito/regno-umbrar-1920.a5b585fd.avif",
+    "w": 1920
+   },
+   {
+    "via": "/sito/regno-umbrar-2560.03dc2a97.avif",
+    "w": 2560
+   }
+  ],
+  "riserva": "/sito/regno-umbrar-1920.48637c25.webp"
  }
 }

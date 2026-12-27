@@ -8,6 +8,8 @@ const alba = { neri: 0.035, luci: 0.86, contrasto: 0.32, mezzi: 1.02, colore: 1.
 export const RICETTE = {
   casa: { misure: [1280, 1920, 2560], q: 50, ...alba }, 'casa-dritta': { misure: [720, 1080], q: 50, ...alba },
   palco: { misure: [1280, 2048], q: 50, ...alba }, 'palco-dritto': { misure: [720, 1080], q: 50, ...alba },
+  'regno-solenne': { misure: [960, 1920, 2560], q: 48, neri: 0.03, luci: 0.94, contrasto: 0.24, mezzi: 1.03, colore: 0.96, ombre: [0, 0, 0.01], chiari: [0.04, 0.016, -0.04] },
+  'regno-umbrar': { misure: [960, 1920, 2560], q: 50, neri: 0.01, luci: 0.9, contrasto: 0.2, mezzi: 1.12, colore: 0.96, ombre: [0, 0, 0.012], chiari: [0.01, 0, -0.005] },
   'valle-giorno': { misure: [960, 1920, 2560], q: 48, neri: 0.03, luci: 0.95, contrasto: 0.25, mezzi: 1.04, colore: 0.86, ombre: [0, 0, 0.01], chiari: [0.05, 0.02, -0.05] },
   'valle-notte': { misure: [960, 1920, 2560], q: 50, neri: 0.01, luci: 0.8, contrasto: 0.2, mezzi: 1.1, colore: 0.95, ombre: [0, 0, 0.02], chiari: [0, 0, 0] },
   pietra: { misure: [1280, 1920, 2560], q: 48, neri: 0.02, luci: 0.94, contrasto: 0.28, mezzi: 1, colore: 1, ombre: [0, 0, 0.01], chiari: [0.015, 0.004, -0.01] }, 'pietra-dritta': { misure: [720, 1080], q: 48, come: 'pietra' },

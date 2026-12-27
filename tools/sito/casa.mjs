@@ -46,7 +46,7 @@ export function casa(lingua, im) {
 </section>
 <section id="regni" class="terre">
  <div class="intro"><h2>${pezzo('terre.titolo')}</h2><p>${pezzo('terre.testo')}</p></div>
- <div class="cieli" style="--taglio:62%">${figura(im, 'valle-giorno', { alt: '' })}<div class="notte">${figura(im, 'valle-notte', { alt: '' })}</div><i class="lama"></i>
+ <div class="cieli" style="--taglio:62%">${figura(im, 'regno-solenne', { alt: '' })}<div class="notte">${figura(im, 'regno-umbrar', { alt: '' })}</div><i class="lama"></i>
  <input type="range" min="8" max="92" value="62" aria-label="${pezzo('regni')}: Solenne, Umbrar">
  <div class="regno solenne"><h3>Solenne</h3><p>${pezzo('terre.solenne')}</p><small>${pezzo('terre.aperto')}</small></div><div class="regno umbrar"><h3>Umbrar</h3><p>${pezzo('terre.umbrar')}</p><small>${pezzo('terre.chiuso')}</small></div></div>
 </section>
