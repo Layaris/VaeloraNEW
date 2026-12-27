@@ -2,10 +2,12 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>/* senza domande nell'indirizzo è la pagina principale; con ?classe, ?rete, ?gioca… è il gioco, come sempre */
+(function(){var q=new URLSearchParams(location.search),h=document.documentElement,g=false;q.forEach(function(_,k){if(!/^(utm_|fbclid|gclid|ref$|lingua$)/.test(k))g=true});h.className='js'+(g?' gioco':'')+(q.has('gioca')?' dal-sito':'');if(g)document.querySelector('[name=viewport]').content+=',user-scalable=no';
+var l=location.pathname.slice(0,3)==='/en'?'en':'';try{if(l)localStorage.setItem('vaelora.lingua',l);else if(!g&&!localStorage.getItem('vaelora.lingua')&&navigator.language&&navigator.language.slice(0,2)!=='it'&&location.pathname==='/')location.replace('/en'+location.hash)}catch(e){}})()</script>
 <meta name="theme-color" content="#14110e">
 <link rel="icon" href="data:,">
-  <title>Vaelora</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#14110e;color:#f1e7d3;font-family:Georgia,'Times New Roman',serif;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
 #scena{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
@@ -16,11 +18,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#14110e;color:#f1e7d3;
 #caricamento i b{display:block;height:100%;width:100%;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(90deg,#a9702a,#f2c868)}
 #caricamento p{margin:0;opacity:.75;font-size:15px}
 </style>
+<!--testa--><title>Vaelora</title><!--/testa-->
 </head>
 <body>
+<!--casa--><!--/casa-->
 <canvas id="scena" tabindex="0"></canvas>
 <div id="interfaccia"></div>
 <div id="caricamento"><h1>VAELORA</h1><i><b></b></i><p></p></div>
-<script type="module" src="/src/main.ts"></script>
+<script type="module" src="/src/sito/porta.ts"></script>
 </body>
 </html>

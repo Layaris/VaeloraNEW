@@ -27,7 +27,7 @@ export function casa(lingua, im) {
 <main id="contenuto">
 <section class="apre">
  <div class="nome-gioco"><h1>${im.nome ? `<picture><source type="image/avif" srcset="${im.nome.file.map((f) => `${f.via} ${f.w}w`).join(', ')}" sizes="(max-aspect-ratio:4/5) 86vw, 44vw"><img src="${im.nome.riserva}" width="${im.nome.w}" height="${im.nome.h}" alt="Vaelora" fetchpriority="high"></picture>` : 'Vaelora'}</h1><p class="motto">${pezzo('motto')}</p>
- <div class="gesti"><button class="gioca" data-gioca>${pezzo('gioca')}</button><button class="cambia" data-gioca="cambia" hidden>${pezzo('cambia')}</button><a class="filo" href="${V.guida}">${pezzo('guida')}</a></div><p class="dove">${pezzo('dove')}</p></div>
+ <div class="gesti"><a class="gioca" href="/?gioca" data-gioca data-continua="${h(S.continua)}">${pezzo('gioca')}</a><a class="cambia filo" href="/?gioca" data-gioca="cambia" hidden>${pezzo('cambia')}</a><a class="filo" href="${V.guida}">${pezzo('guida')}</a></div><p class="dove">${pezzo('dove')}</p></div>
  <a class="scendi" href="#pietre"><span>${pezzo('scendi')}</span></a>
 </section>
 <section id="pietre" class="piena pietre">${figura(im, 'pietra', { dritta: 'pietra-dritta', alt: S.pietre.immagine })}
@@ -53,7 +53,7 @@ export function casa(lingua, im) {
  <a class="filo" href="${V.fabbro}">${pezzo('forgia.tutto')}</a></div>
 </section>
 <section class="patti"><h2>${pezzo('patti.titolo')}</h2><ul>${Object.values(S.patti.elenco).map((p) => `<li>${h(p)}</li>`).join('')}</ul></section>
-<section class="fine">${figura(im, 'palco', { dritta: 'palco-dritto', alt: '' })}<div><h2>${pezzo('fine.titolo')}</h2><p>${pezzo('fine.testo')}</p><div class="gesti"><button class="gioca" data-gioca>${pezzo('gioca')}</button><a class="filo" href="${V.stato}">${pezzo('fine.stato')}</a></div></div></section>
+<section class="fine">${figura(im, 'palco', { dritta: 'palco-dritto', alt: '' })}<div><h2>${pezzo('fine.titolo')}</h2><p>${pezzo('fine.testo')}</p><div class="gesti"><a class="gioca" href="/?gioca" data-gioca>${pezzo('gioca')}</a><a class="filo" href="${V.stato}">${pezzo('fine.stato')}</a></div></div></section>
 </main>
 <footer class="piede"><p>${pezzo('piede.fatto')}</p><nav><a href="${V.guida}">${pezzo('guida')}</a><a href="${V.crediti}">${pezzo('piede.crediti')}</a><a href="${altra.casa}" lang="${lingua === 'it' ? 'en' : 'it'}" data-lingua="${lingua === 'it' ? 'en' : 'it'}">${pezzo('lingua')}</a></nav></footer>
 </div>`;

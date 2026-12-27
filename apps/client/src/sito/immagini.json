@@ -38,18 +38,67 @@
   "h": 1440,
   "file": [
    {
-    "via": "/sito/valle-giorno-960.fc9d5e19.avif",
+    "via": "/sito/valle-giorno-960.f654d5a8.avif",
     "w": 960
    },
    {
-    "via": "/sito/valle-giorno-1920.179f7ac8.avif",
+    "via": "/sito/valle-giorno-1920.9d8e869b.avif",
     "w": 1920
    },
    {
-    "via": "/sito/valle-giorno-2560.da45c6a0.avif",
+    "via": "/sito/valle-giorno-2560.335a4377.avif",
     "w": 2560
    }
   ],
-  "riserva": "/sito/valle-giorno-1920.81c48d37.webp"
+  "riserva": "/sito/valle-giorno-1920.568b061a.webp"
+ },
+ "palco": {
+  "w": 2400,
+  "h": 1350,
+  "file": [
+   {
+    "via": "/sito/palco-1280.32c18820.avif",
+    "w": 1280
+   },
+   {
+    "via": "/sito/palco-2048.f22de5d3.avif",
+    "w": 2048
+   }
+  ],
+  "riserva": "/sito/palco-2048.d09c3b8f.webp"
+ },
+ "palco-dritto": {
+  "w": 1080,
+  "h": 2160,
+  "file": [
+   {
+    "via": "/sito/palco-dritto-720.dd692ae2.avif",
+    "w": 720
+   },
+   {
+    "via": "/sito/palco-dritto-1080.e92fd934.avif",
+    "w": 1080
+   }
+  ],
+  "riserva": "/sito/palco-dritto-1080.a762927f.webp"
+ },
+ "valle-notte": {
+  "w": 2560,
+  "h": 1440,
+  "file": [
+   {
+    "via": "/sito/valle-notte-960.dd4dcd75.avif",
+    "w": 960
+   },
+   {
+    "via": "/sito/valle-notte-1920.827fea3e.avif",
+    "w": 1920
+   },
+   {
+    "via": "/sito/valle-notte-2560.ce5b6243.avif",
+    "w": 2560
+   }
+  ],
+  "riserva": "/sito/valle-notte-1920.501b87aa.webp"
  }
 }
