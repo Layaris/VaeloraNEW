@@ -45,3 +45,27 @@ Come si conta: una zona accesa un'ora = 0,128 x 3.600 = 461 GB-s, con dieci gioc
 6. **Si salva a gruppi**: ogni 60 secondi se è cambiato qualcosa, subito per scambi, potenziamenti e oggetti rari.
 7. **Ping con risposta automatica** (`setWebSocketAutoResponse`): non sveglia l'oggetto e non si paga.
 8. Niente richieste al Worker durante il gioco oltre al collegamento iniziale.
+
+## La facciata: pagina principale, ingresso e guida (parte A, 27/12/2026)
+Pagine ufficiali rilette il 27/12/2026: i **file fermi** (pagina, immagini, modelli, guida) sono gratis e senza limite anche nel piano gratuito, purché non passino dal Worker; il Worker gratuito ha 100.000 richieste al giorno e 10 ms di calcolo l'una; al massimo 20.000 file da 25 MB l'uno. Attenzione alle **100.000 righe scritte al giorno**: contano anche le cancellazioni, le sveglie e la creazione delle tabelle. Fonti: developers.cloudflare.com/workers/static-assets/billing-and-limitations, …/static-assets/routing/worker-script, …/workers/platform/limits, …/durable-objects/platform/pricing.
+
+**Misurato in locale** (27/12, versione costruita dentro `wrangler dev`, contando ogni chiamata e ogni riga; mai provato su un conto vero):
+
+| Chi arriva | Richieste al Worker prima | adesso | Chiamate agli oggetti prima | adesso | Righe scritte prima | adesso |
+|---|---|---|---|---|---|---|
+| Guarda la pagina o la guida e se ne va | 0 | **0** | 0 | **0** | 0 | **0** |
+| Giocatore nuovo, fino al mondo e all'uscita | 3 | **2** | 15 | **12** | circa 57 | **circa 56** |
+| Chi torna e preme "Continua" | 2 | **1** | 11 | **8** | 13 | **12** |
+| Chi torna e vuole cambiare personaggio, in più | | 1 | | 3 | | 1 |
+| Nome già preso | dentro al mondo | 1 | | 2 | un conto inutile | 1, nessun conto |
+
+- **Il conto nasce solo con il nome.** Regno, classe, corpo e aspetto si scelgono senza chiamare nessuno; "Entra" manda nome e classe insieme alla richiesta di ospite, che prenota il nome e solo se è libero crea il conto.
+- **"Continua" non chiede il conto**: usa l'ultimo personaggio ricordato dal dispositivo e apre subito il collegamento. Se il server dice di no si torna al fuoco.
+- Delle circa 56 righe di un giocatore nuovo **34 sono le tabelle vuote** del suo conto, create tutte subito. Proposta per la parte B: crearle quando servono. Oggi 100.000 righe bastano per circa 1.700 iscritti nuovi in un giorno.
+- Niente contatore dei giocatori collegati, niente notizie dal server, nessuna statistica di visita.
+
+**Configurazione del sito intero**: `npm run costruisci && node tools/sito/cloudflare.mjs` scrive `apps/server/wrangler.sito.json` (non va nel repository) partendo da `wrangler.jsonc`. Svegliano il server solo `/accesso/*`, `/canali`, `/canali/*`, `/zona`, `/zona/*`: la strada nuda e quella con `/*` vanno scritte tutte e due, altrimenti `/zona` riceve una pagina 404 e non entra nessuno (errore trovato provando la versione vera). Un indirizzo sbagliato riceve la pagina 404 ferma. I **canali sono 2** invece di 10: per due o tre amici bastano, e `/canali` sveglia ogni zona che elenca. `_headers`: un anno di memoria per i file con l'impronta nel nome, sempre ricontrollate le pagine.
+
+**Peso, versione costruita, compressa**: prima schermata completa circa 180 KB (pagina 12, caratteri 63, nome in bronzo 14-30, fotografia 68-91); fino alla fine del caricamento 593 KB al computer e 717 KB al telefono. Primo disegno 0,31 s su telefono a 9 Mbit, 0,37 s a 1,6 Mbit. Poi, a riposo e se non è attivo il risparmio dati, si prepara il gioco: 756 KB. Fino al personaggio in piedi altri 7,8 MB, fino al mondo circa 10 MB in tutto. Il sito intero: 1.272 file, 531 MB (505 sono i modelli, già così prima), nessun file oltre 20 MB. **Al primo invio su Cloudflare partono tutti i 531 MB, poi solo i file cambiati.**
+
+**Prima di pubblicare servono, e li decide Daniele**: il sì, il conto Cloudflare, il segreto `EMAIL_PEPE` e un servizio per le e-mail. Senza e-mail si gioca lo stesso come ospiti e con il codice di recupero; "Ho già un conto" con l'indirizzo risponde che l'invio è spento.

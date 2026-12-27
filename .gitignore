@@ -31,3 +31,4 @@ riferimenti/confronto-metin2/
 
 # modelli leggeri per l'ingresso: nascono da soli (tools/leggeri.mjs)
 apps/client/public/modelli/leggeri/
+apps/server/wrangler.sito.json

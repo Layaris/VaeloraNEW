@@ -90,6 +90,11 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 84 | **Capo di un dungeon: dove finisce la sua sala** (parte B, 26/12). Il capo non esce dalla stanza; le regole non dicono la misura | 1,5 m oltre la porta valgono ancora come sala; a sala vuota aspetta 3 secondi, poi torna a posto e guarisce | dopo la prova |
 | 85 | **Scettro della Cripta** (parte B, 27/12). Fra i rari della Cripta c'è uno Scettro, ma nessuna classe usa gli scettri | messo come campana della Sciamana, con le statistiche del raro di quella serie | Daniele |
 | 86 | **Misure minori di Cripta, Tre Torri e Compagnie** (parte B, 27/12). Le regole non le dicono | proposte nei dati. Cripta: il gruppo entra se è entro 20 m. Torri: le iscrizioni si chiudono 60 secondi prima, si può entrare fino a 10 minuti dopo l'inizio, classifica per 45 secondi con 10 nomi, fiaccola presa da 3 m, vita della Pietra che cresce di 0,35 a giocatore fino a 8 e resta 100 secondi, Razziatori uno ogni quattro giocatori per 80 secondi. Compagnie: presentazione di 120 lettere, 20 per pagina, 12 colori | Daniele |
+| 87 | **Indirizzo nudo** (parte A, 27/12). Aprendo il sito senza parametri prima partiva il gioco | adesso c'è la pagina principale; chi torna trova "Continua con" il suo nome | Daniele, guardandola |
+| 88 | **Regno Umbrar nella scelta** (parte A, 27/12) | si vede e si legge, ma non si sceglie: "apre più avanti", senza data | dopo la prova |
+| 89 | **Canali nella prova con gli amici** (parte A, 27/12) | 2 invece di 10, per non svegliare zone vuote; si cambia con un numero in `tools/sito/cloudflare.mjs` | dopo la prova |
+| 90 | **Nome del sito** (parte A, 27/12). Senza dominio mancano l'elenco delle pagine per i motori di ricerca e l'indirizzo intero dell'immagine che si vede quando si manda il collegamento | si aggiungono quando c'è il dominio | Daniele |
+| 91 | **E-mail di accesso** (parte A, 27/12). In pubblicazione l'invio è spento: serve un servizio di posta | la prova si fa come ospiti, con il codice di recupero | Daniele |
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.
