@@ -4,8 +4,8 @@ import type { FormaPericolo, Rarita } from '@vaelora/protocol';
 import { copre, FUSIONE } from './fusione.ts';
 
 const TERRA = 'varying vec2 vP; void main(){ vP=uv; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; vec4 q=projectionMatrix*vec4(mv.xyz*(1.-.25/length(mv.xyz)),1.); gl_Position.z=q.z/q.w*gl_Position.w; }';
-/** il pericolo si deve leggere anche dove il terreno è mosso (Gola): passa davanti alle gobbe basse */
-const TERRA_PERICOLO = TERRA.replace('.25/length', '.60/length');
+/** il pericolo si deve leggere anche dove il terreno è mosso (Gola), ma senza coprire i piedi di chi ci sta sopra: le gobbe le segue la maglia (`adagia` con `gobbe`), qui basta un soffio che cresce con la distanza */
+const TERRA_PERICOLO = TERRA.replace('.25/length(mv.xyz)', 'min(.60,.06+.014*length(mv.xyz))/length(mv.xyz)');
 const N = 20;
 /** Quanto la riga scura esce dalla zona di pericolo, in metri: la zona vera finisce al filo chiaro. */
 const ORLO = 0.11;
@@ -42,15 +42,15 @@ void main(){ vec2 q=vP; float r=length(q), d, pieno;
       ${copre(0.8)} }` }));
     this.anello.visible = false; this.anello.renderOrder = 7; scena.add(this.anello);
   }
-  private adagia(mesh: THREE.Mesh<THREE.PlaneGeometry>, x: number, z: number, dir: number, x0: number, x1: number, y0: number, y1: number, scala = 1) {
-    const a = mesh.geometry.attributes.position as THREE.BufferAttribute, uv = mesh.geometry.attributes.uv as THREE.BufferAttribute, c = Math.cos(dir), s = Math.sin(dir), l = Math.round(Math.sqrt(a.count));
-    for (let i = 0; i < a.count; i++) { const lx = x0 + ((i % l) / (l - 1)) * (x1 - x0), lz = y0 + (Math.floor(i / l) / (l - 1)) * (y1 - y0); const wx = x + lx * scala * c + lz * scala * s, wz = z - lx * scala * s + lz * scala * c; a.setXYZ(i, wx, this.altezza(wx, wz) + 0.05, wz); uv.setXY(i, lx, lz); }
+  private adagia(mesh: THREE.Mesh<THREE.PlaneGeometry>, x: number, z: number, dir: number, x0: number, x1: number, y0: number, y1: number, scala = 1, gobbe = false) {
+    const a = mesh.geometry.attributes.position as THREE.BufferAttribute, uv = mesh.geometry.attributes.uv as THREE.BufferAttribute, c = Math.cos(dir), s = Math.sin(dir), l = Math.round(Math.sqrt(a.count)), mx = ((x1 - x0) / (l - 1)) * scala * 0.5, mz = ((y1 - y0) / (l - 1)) * scala * 0.5;
+    for (let i = 0; i < a.count; i++) { const lx = x0 + ((i % l) / (l - 1)) * (x1 - x0), lz = y0 + (Math.floor(i / l) / (l - 1)) * (y1 - y0); const wx = x + lx * scala * c + lz * scala * s, wz = z - lx * scala * s + lz * scala * c; let h = this.altezza(wx, wz); if (gobbe) for (const [u, v] of [[mx, mz], [-mx, mz], [mx, -mz], [-mx, -mz]]) h = Math.max(h, this.altezza(wx + u * c + v * s, wz - u * s + v * c)); a.setXYZ(i, wx, h + 0.05, wz); uv.setXY(i, lx, lz); }
     a.needsUpdate = uv.needsUpdate = true;
   }
   pericolo(id: number, f: FormaPericolo, x: number, z: number, dir: number, durata: number) {
     const p = this.pericoli.find((q) => q.libero) ?? this.pericoli[0], v = p.mesh.material.uniforms.forma.value as THREE.Vector4;
     if (f.tipo === 'cerchio') v.set(0, f.raggio, 0, 0); else if (f.tipo === 'anello') v.set(1, f.raggio, f.interno, 0); else if (f.tipo === 'cono') v.set(2, f.raggio, f.angolo, 0); else v.set(3, f.lunghezza, f.larghezza, 0);
-    if (f.tipo === 'linea') this.adagia(p.mesh, x, z, dir, -f.larghezza / 2 - ORLO, f.larghezza / 2 + ORLO, -ORLO, f.lunghezza + ORLO); else this.adagia(p.mesh, x, z, dir, -f.raggio - ORLO, f.raggio + ORLO, -f.raggio - ORLO, f.raggio + ORLO);
+    if (f.tipo === 'linea') this.adagia(p.mesh, x, z, dir, -f.larghezza / 2 - ORLO, f.larghezza / 2 + ORLO, -ORLO, f.lunghezza + ORLO, 1, true); else this.adagia(p.mesh, x, z, dir, -f.raggio - ORLO, f.raggio + ORLO, -f.raggio - ORLO, f.raggio + ORLO, 1, true);
     p.id = id; p.da = this.tempo.value; p.durata = durata; p.libero = false; p.mesh.visible = true;
   }
   /** il cerchio di luce di un duello: un filo a terra e una tenda bassa che sale e svanisce */

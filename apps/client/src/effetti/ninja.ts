@@ -46,7 +46,8 @@ export class ArteNinja extends Arte {
   /** l'arrivo, che conta quanto la partenza (docs/37): uno scoppio a raggi largo due corpi, una nuvola accesa che resta, faville e schegge */
   private esplode(x: number, y: number, z: number, R: number, notte: boolean, schiaccia = 0.12) {
     const c = notte ? T.notte : T.acqua, chiara = notte ? T.notteChiara : T.acquaChiara, nube = notte ? T.nubeNotte : T.nube, g = this.k.grado(), k = R * (0.85 + this.cresce * 0.15), terra = this.k.altezza(x, z);
-    this.luce(x, y, z, c, k * 1.9, 0.4); this.segno(LAMPO, x, y, z, 1.75 * k, 1.75 * k, 0.46, c, [11 + g * 2, schiaccia, 0, 0], { giro: caso(-0.6, 0.6) }); this.nube(x, terra + 0.55 * k, z, 1.25 * k, 0.85 * k, 0.85, nube, 2, 0.5 * k, 0.04);
+    // la luce grande sta dietro al nemico, che si staglia davanti ai raggi: messa davanti lo copriva e il colpo non si vedeva. Davanti resta solo una scintilla sul punto toccato
+    const D = this.k.destra, via = 0.75 * k; this.luce(x + D.z * via, y, z - D.x * via, c, k * 1.9, 0.4); const giro = caso(-0.6, 0.6); this.segno(LAMPO, x, y, z, 1.9 * k, 1.9 * k, 0.46, c, [11 + g * 2, schiaccia, 0.5 + via, 0], { giro }); this.segno(LAMPO, x, y, z, 0.62 * k, 0.62 * k, 0.2, c, [7, schiaccia, 0, 0], { giro: -giro }); this.nube(x, terra + 0.55 * k, z, 1.25 * k, 0.85 * k, 0.85, nube, 2, 0.5 * k, 0.04);
     const n = this.quanti(8 + g * 3); for (let i = 0; i < n; i++) { const b = (i / n) * 6.283 + caso(-0.2, 0.2), su = caso(-0.1, 1), v = caso(4.5, 8) * k; this.filo(x, y, z, Math.sin(b) * v, su * v, Math.cos(b) * v, caso(0.2, 0.36), i % 3 ? c : T.argento, 0.05 * k, 0.9 * k); }
     this.brilla(x, y, z, 6 + g * 4, chiara, 0.7 * k, 1.3); this.k.lampo(x, y + 0.6, z, c, 5.5 * R, 0.24);
   }
