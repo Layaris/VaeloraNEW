@@ -49,7 +49,7 @@ export function caricaPesante(vicino = true, corpo = 'guerriero'): Promise<Capo>
     });
     capi.set(corpo, capo); capo.catch(() => { capi.delete(corpo); });
   }
-  if (vicino) void capo.then((c) => c.fine(), () => {}); return capo;
+  if (vicino) { const q = capo; dopo(async () => { (await q).fine(); }, true); } /* entrando si vede la forma media; quella fine, tre megabyte e mezzo, scende a gioco avviato */ return capo;
 }
 
 const kit = new Map<string, Promise<THREE.Object3D[]>>();

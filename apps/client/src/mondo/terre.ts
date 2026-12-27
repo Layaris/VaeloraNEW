@@ -1,4 +1,5 @@
 // Le terre lontane dal Borgo: due file (cedri, pietre e accampamenti) che si scaricano solo quando ci si avvicina, il Cedro Nero, i fuochi e l'aria di ogni zona.
+import { dopo } from '../grafica/dopo.ts';
 import * as THREE from 'three';
 import { dalSentiero, fuoriConca, POSE_TERRE, ZONE, type Zona } from '@vaelora/mappe';
 import { caricaModello, caricaTexture } from '../grafica/carica.ts';
@@ -52,7 +53,7 @@ export function creaTerre(b: Banco) {
     /** Comincia a scaricare quello che serve vicino a un punto; con `tutto` aspetta e mette in scena subito. */
     async serve(x: number, z: number, tutto = false): Promise<void> {
       if (!cedri && Math.hypot(x, z) > 45 && Math.min(distaZona(x, z, 'cedrombra'), Math.hypot(x + 424, z - 321) - 40) < b.lontano + 50) cedri = pianta().catch((e) => { console.warn('cedri', e); });
-      if (!cova && Math.hypot(x, z) < 90) nido(); // il nido dell'Allevatrice sta nel Borgo: non aspetta le terre
+      if (!cova && Math.hypot(x, z) < 90) { cova = true; dopo(async () => nido()); } // il nido dell'Allevatrice sta nel Borgo: non aspetta le terre, ma nemmeno l'ingresso aspetta lui
       if (!pietre && Math.hypot(x, z) > 70) pietre = posa().catch((e) => { console.warn('terre', e); });
       if (tutto) { await Promise.all([cedri, pietre]); while (coda.length) coda.shift()!(); }
     },
