@@ -7,6 +7,7 @@ import movimenti as mv
 import pugnali_base as pu
 from movimenti import V, T, Passo, Mossa, con, norm
 from pugnali import P, posa, _gz
+from spada import carica
 from pugnali_avanti import posa as distesa      # la stessa, ma sceglie anche da che parte sta il gomito
 ELSA, LAMA, COPPIA, VUOTA = .0, 0., -1, True
 # secondi disegnati; in gioco si stringono o allungano sull'intervallo vero, 1 / 1,8 = 0,556 s (dati/classi.json). L'istante forte resta 0,40
@@ -22,10 +23,10 @@ def cammina(f):
     def g(p, u, t): g0(p, u, t); d = math.cos(2 * math.pi * u - 1.0); p['lama'] = norm(V(-.34, -.62 + .10 * d, -.56 - .05 * d)); p['pugno'] = V(.5)
     return g
 def corre(f):
-    """Corsa bassa: la spada pende dietro, punta in basso vicino alla gamba, polso dritto; il braccio la porta avanti e indietro di poco e la lama arriva tardi. La sinistra taglia l'aria."""
+    """Corsa bassa: la spada guarda avanti dal fianco, più bassa di quella del Guerriero (docs/39, 27/12/2026); il gomito pompa, il polso arriva tardi e la punta sussulta a ogni appoggio. La sinistra taglia l'aria."""
     g0 = pu_corre(f)
     def g(p, u, t):
-        g0(p, u, t); a = 2 * math.pi * u; q = math.cos(a - .15); d = math.cos(a - 1.2); p['md'] = V(-.385 + .010 * q, .035 - .100 * q, -.475 + .018 * abs(q)); p['gor'] = V(-.85, .60, .05); p['lama'] = mv.punta(11 - 4 * d, -40 - 4 * d) @ mv.eul(p['pet'] * V(1, 1, .15)); p['sr'] = V(-2, 8 * q); p['pugno'] = V(.62)
+        g0(p, u, t); a = 2 * math.pi * u; q = math.cos(a - .15); d = math.cos(a - 1.35); s2 = math.sin(2 * a - .9); k = mv.urto(u - .07, .12, .17); p['md'] = V(-.345 + .030 * max(q, 0.), -.120 - .170 * q, -.430 + .050 * q * q + .015 * s2); p['gor'] = V(-.45, 1., -.05); p['lama'] = mv.punta(44. - 7. * d, 8. + 8. * d - 8. * k) @ mv.eul(p['pet'] * V(1, 1, .7)); p['sr'] = V(-3 + 3 * s2 - 2.5 * k, 10 * q); p['pugno'] = V(.65)
     return g
 def colpi(M):
     """I cinque colpi, rifatti il 26/12/2026 sullo studio al rallentatore di docs/39. Leggero e lungo: ogni colpo parte raccolto, passa per una posa alta o tutta girata e cade a gambe larghissime col braccio e la lama su una linea sola. La mano vuota vola sempre dalla parte opposta.
@@ -36,6 +37,7 @@ def colpi(M):
         nonlocal prima
         d, c = RITMI[n]; s = D[n][0]; via = mv.passo_moto(*D[n], d, CODA); adv = lambda u: float(via[min(len(via) - 1, int(u * d * 240))]); gi = fineg; g = con(GUARDIA, sr=(0, 0), sl=(0, 0), yl=0, yr=0, zl=0, zr=0)
         if gi: g.update({x: tuple(V(*GUARDIA[x]) + V(0, 0, gi)) for x in ('bacr', 'pet', 'tes')}); g.update({x: R(gi, *GUARDIA[x]) for x in BR})
+        carica(pose, n in ('attacco2', 'attacco3', 'attacco4'), n in ('attacco1', 'attacco2', 'attacco3'))
         for u, W, q in pose:
             if 'bac' in q: q['bac'] = (q['bac'][0], -W * s + q['bac'][1] + adv(u), q['bac'][2])
         F = lambda u0, u1, x, y, *z: Passo(u0, u1, x, y - s, *z)
