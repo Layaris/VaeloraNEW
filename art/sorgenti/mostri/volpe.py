@@ -8,7 +8,7 @@ from quadrupedi import locale, mescola, gruppi, RUM, RUM2
 from lupo import zampa
 
 NOME = 'volpe'; SCALA_FINALE = .54; ULULA = False; CADUTA = .34; CHIARO_LONTANO = 1.085
-ANDATURE = dict(passo=3.20, corsa=6.2, Tp=.43, Tc=.36); COLPI = dict(attacca1=.32, attacca2=.80)
+ANDATURE = dict(passo=3.20, corsa=6.2, Tp=.43, Tc=.36); COLPI = dict(attacca1=.32, attacca2=1.20, attacca3=.42)
 # corpo lungo e leggero, zampe sottili, coda lunga quasi quanto il tronco
 G = dict(bacino=(0, .600, -.33), lombi=(0, .615, -.15), dorso=(0, .612, .05), torace=(0, .600, .20), collo1=(0, .600, .30), collo2=(0, .682, .392), testa=(0, .770, .470),
          coda1=(0, .603, -.425), coda2=(0, .556, -.545), coda3=(0, .488, -.675), coda4=(0, .425, -.805), coda5=(0, .385, -.935), codaF=(0, .368, -1.080),
