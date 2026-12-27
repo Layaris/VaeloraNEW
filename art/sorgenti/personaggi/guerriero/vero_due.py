@@ -16,7 +16,7 @@ def da_mossa(sk, W, P, piedi):
     return q
 class Due(Vero):
     """entra, esce: secondi per lasciare la guardia e per ritrovarla. terra: quanto la punta può scendere (metri; negativo: entra nel suolo), dove lo dice `pianta` = (da, a) in frazioni."""
-    due = True; scelte = None
+    due = True; continua = True; scelte = None
     def __init__(s, *a, capi=(None, None), guardia=None, entra=.0, esce=.42, terra=.05, pianta=None, filo=1., **k): s.filo = filo; super().__init__(*a, **k); s.capi, s.guardia, s.entra, s.esce, s.terra, s.pianta = capi, guardia, entra, esce, terra, pianta
     def originale(s, sk, t):
         q = super().originale(sk, t); q = fondi(s.guardia, q, float(liscio(0, s.entra, t))) if s.entra and t < s.entra else q
@@ -55,13 +55,13 @@ def serie(sk, D, G):
     L1, L2, C1, C2, R = 'SS_TH_Light_Attack_01', 'SS_TH_Light_Attack_02', 'SS_TH_Charge01_Heavy', 'SS_TH_Charge02_Heavy', 'SS_TH_Roll_Attack'
     colpo('attacco1', [(0, L1, .10), (.18, L1, .24), (.27, L1, .37), (.40, L1, .485), (.52, L1, .56), (.66, L1, .63), (1., L1, .78), (2., L1, 1.10)])
     colpo('attacco2', [(0, L2, .02), (.16, L2, .16), (.27, L2, .34), (.40, L2, .46), (.52, L2, .545), (.66, L2, .62), (1., L2, .78), (2., L2, 1.08)], 'attacco1')
-    colpo('attacco3', [(0, L2, .78), (.03, L2, .79), (.14, C1, .30), (.27, C1, .40), (.40, C1, .49), (.50, C1, .56), (.62, C1, .64), (1., C1, .84), (1.73, C1, 1.22)], 'attacco2', sfuma_s=.12)
-    colpo('attacco4', [(0, C1, .84), (.03, C1, .85), (.16, R, .28), (.27, R, .37), (.40, R, .46), (.52, R, .535), (.66, R, .60), (1., R, .72), (1.84, R, .92)], 'attacco3', sfuma_s=.14)
-    colpo('attacco5', [(0, R, .72), (.03, R, .73), (.20, C2, .12), (.32, C2, .31), (.45, C2, .455), (.54, C2, .53), (.66, C2, .655), (1., C2, .765), (1.58, C2, .91)], 'attacco4', sfuma_s=.20, scia=(.36, .56), pianta=(.38, .50, .70, .90, -.12))
+    colpo('attacco3', [(0, L2, .78), (.03, L2, .79), (.14, C1, .30), (.27, C1, .40), (.40, C1, .49), (.50, C1, .56), (.62, C1, .64), (1., C1, .84), (1.73, C1, 1.22)], 'attacco2', sfuma_s=.12, centro=(0, -.42))
+    colpo('attacco4', [(0, C1, .84), (.03, C1, .85), (.16, R, .28), (.27, R, .37), (.40, R, .46), (.52, R, .535), (.66, R, .60), (1., R, .72), (1.84, R, .92)], 'attacco3', sfuma_s=.14, centro=(0, -.38))
+    colpo('attacco5', [(0, R, .72), (.03, R, .73), (.20, C2, .12), (.32, C2, .31), (.45, C2, .455), (.54, C2, .53), (.66, C2, .655), (1., C2, .765), (1.58, C2, .91)], 'attacco4', sfuma_s=.20, centro=(0, -.42), scia=(.36, .56), pianta=(.38, .50, .70, .90, -.12))
     # le abilità: tempi e istanti dei colpi sono quelli della spada (vero.py)
     S1, S2, RA, SP, ID = 'SS_TH_Charge01_Start', 'SS_TH_Charge02_Start', 'SS_TH_Run_Attack', 'Sprint_SS_TH', 'Idle_SS_TH'
     colpo('colpo_spaccaguardia', [(0, S1, .06), (.16, S1, .34), (.20, C1, .39), (.316, C1, .50), (.45, C1, .62), (.56, C1, .70), (.76, C1, .88), (1.05, C1, 1.04), (1.47, C1, 1.24)], ritmo=(.95, .316), coda=.45, scia=(.22, .46), sfuma_s=.08, tiene=.70, alto=.9)
-    colpo('affondo_ruggente', [(0, RA, .02), (.08, RA, .11), (.22, RA, .30), (.35, RA, .425), (.42, RA, .56), (.49, RA, .74), (.52, S2, .10), (.61, S2, .30), (.63, C2, .33), (.70, C2, .45), (.80, C2, .54), (1.0, C2, .70), (1.45, C2, .91)], ritmo=(1., .35), coda=.45, scia=(.24, .46), poi=[(.60, 'scia_inizio'), (.70, 'colpo'), (.80, 'scia_fine')], tiene=.92, alto=.9, sfuma_s=.09, filo=.6)
+    colpo('affondo_ruggente', [(0, RA, .02), (.08, RA, .11), (.22, RA, .30), (.35, RA, .425), (.42, RA, .56), (.49, RA, .74), (.52, S2, .10), (.61, S2, .30), (.63, C2, .33), (.70, C2, .45), (.80, C2, .54), (1.0, C2, .70), (1.45, C2, .91)], ritmo=(1., .35), coda=.45, scia=(.24, .46), poi=[(.60, 'scia_inizio'), (.70, 'colpo'), (.80, 'scia_fine')], tiene=.92, alto=.9, sfuma_s=.09, filo=.6, centro=(0, -.65))
     colpo('carica_leone', [(0, ID, 0), (.08, SP, .0), (.50, SP, .42), (.55, RA, .28), (.64, RA, .36), (.72, RA, .425), (.86, RA, .54), (1.15, RA, .68), (1.77, RA, .93)], ritmo=(.75, .72), coda=.60, scia=(.60, .98), sfuma_s=.10, tiene=.98, alto=.9)
     colpo('fendente_sole', [(0, S2, .02), (.12, S2, .30), (.20, C2, .10), (.40, C2, .30), (.46, C2, .37), (.522, C2, .455), (.60, C2, .54), (.76, C2, .655), (1.05, C2, .78), (1.478, C2, .91)], ritmo=(1.15, .522), coda=.55, scia=(.40, .62), sfuma_s=.12, tiene=.80, alto=1., salto=(.18 * 1.15, .515 * 1.15, .85), centro=(0, -.12), pianta=(.44, .56, .66, .86, -.10))
     return M

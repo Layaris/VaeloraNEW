@@ -94,10 +94,10 @@ def ammorbidisci(Q, polso=10, busto=2):
 class Vero:
     """Una mossa nostra. pezzi: [(istante nostro in secondi, fonte, clip, istante originale)…]; un cambio di clip si sfuma in `sfuma_s` secondi.
     strada: metri che il gioco fa fare, uno ogni 1/240 s; via: quanta strada in più o in meno si dà ai piedi mentre sono in aria. mano: 'spada' = la destra stringe il ferro."""
-    ciclo = False; due = False; giri = None
+    ciclo = False; due = False; giri = None; continua = False
     def __init__(s, nome, durata, pezzi, coda=0., eventi=(), fps=60, ciclo=False, tagli=None, giu=0., piega=(0, 0, 0), sfuma_s=.12, gira=0., fine=None, extra=None, strada=None, largo=0., inizio=None, colpo=None, tiene=None, centro=None, alto=1., salto=None, posto=None, passo=1., polso=10):
         s.nome, s.durata, s.coda, s.eventi, s.fps, s.ciclo, s.tagli, s.giu, s.piega, s.sf, s.gira0, s.fine, s.extra, s.largo, s.inizio = nome, durata, coda, list(eventi), fps, ciclo, tagli, giu, piega, sfuma_s, gira, fine, extra, largo, inizio; s.salto, s.posto, s.passo, s.polso = salto, posto, passo, polso; s.colpo, s.tiene, s.centro, s.alto = colpo, tiene, centro, alto   # alto: quanta parte della discesa del bacino resta
-        s.pezzi = pezzi; s.tot = durata + coda; s.n = int(round(s.tot * fps)) + 1; s.viene = None
+        s.pezzi, s.salti = pezzi, {}; s.tot = durata + coda; s.n = int(round(s.tot * fps)) + 1; s.viene = None
         s.strada = strada if strada is not None else mv.passo_moto(*mv.SPOSTA.get(nome, (0, 0, 0)), durata, coda); s.arrivo = float(s.strada[-1])
     def metri(s, t): return np.interp(t, np.arange(len(s.strada)) / 240, s.strada)
     def originale(s, sk, t):
@@ -106,14 +106,20 @@ class Vero:
         for p in s.pezzi:
             if gruppi and gruppi[-1][0] == p[1:3]: gruppi[-1][1].append((p[0], p[3]))
             else: gruppi.append((p[1:3], [(p[0], p[3])]))
-        q = None
-        for (f, c), T in gruppi:
-            a = T[0][0]
-            if q is not None and t < a - s.sf / 2: break
-            X = [x for x, _ in T]; Y = [[y] for _, y in T]; x = float(curva(X, Y, np.array([t]))[0, 0]) if len(X) > 1 else Y[0][0]
+        def posa(j, t):
+            (f, c), T = gruppi[j]; X = [x for x, _ in T]; Y = [[y] for _, y in T]; x = float(curva(X, Y, np.array([t]))[0, 0]) if len(X) > 1 else Y[0][0]
             if t < X[0] and len(X) > 1: x = Y[0][0] - (X[0] - t) * (Y[1][0] - Y[0][0]) / (X[1] - X[0])
             if t > X[-1] and len(X) > 1: x = Y[-1][0] + (t - X[-1]) * (Y[-1][0] - Y[-2][0]) / (X[-1] - X[-2])
-            p = leggi(sk, Fonte(f), c, x); q = p if q is None else fondi(q, p, float(liscio(a - s.sf / 2, a + s.sf / 2, t)))
+            p = leggi(sk, Fonte(f), c, x)
+            if s.continua and j:      # il movimento nuovo comincia dove il corpo è arrivato con quello prima, non da capo
+                if j not in s.salti: a = T[0][0]; s.salti[j] = 0.; s.salti[j] = (posa(j - 1, a).bac - posa(j, a).bac) * V(1, 1, 0)
+                p.bac = p.bac + s.salti[j]; p.piede_l = p.piede_l + s.salti[j]; p.piede_r = p.piede_r + s.salti[j]
+            return p
+        q = None
+        for j, (_, T) in enumerate(gruppi):
+            a = T[0][0]
+            if q is not None and t < a - s.sf / 2: break
+            p = posa(j, t); q = p if q is None else fondi(q, p, float(liscio(a - s.sf / 2, a + s.sf / 2, t)))
         return q
     def campiona(s, sk):
         t = np.arange(s.n) / s.fps; Q = [s.originale(sk, x) for x in t]; st = s.metri(t)
