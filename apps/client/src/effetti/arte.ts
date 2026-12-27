@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { Autore, Mira } from './abilita.ts';
 import type { Forme } from './forme.ts';
-import { AGO, BOATO, PALLA, PENNACCHIO, VELAME } from './magia.ts';
+import { AGO, BOATO, NASTRO, PALLA, PENNACCHIO, VELAME } from './magia.ts';
 import { BRACE, CURVA, FILO, FULMINE, Particelle, POLVERE, type Spruzzo } from './particelle.ts';
 import { AUREOLA, COLONNA, COMETA, LEGATO, PETALO, SCOPPIO } from './sagome.ts';
 import { REGNO, VESTI } from './grado.ts';
@@ -68,6 +68,10 @@ export class Arte {
   protected boato(x: number, y: number, z: number, grande: number, durata: number, c: THREE.Color, fumo = 0.5, dove = 0, ritardo = 0, v: readonly [number, number, number] = [0, 0.3, 0]) { this.k.particelle.nasce({ x, y, z, vx: v[0], vy: dove === 1 ? 0 : v[1], vz: v[2], durata, colore: this.tinge(c), tipo: BOATO, grandezza: grande, peso: POLVERI.has(c) ? 2 : fumo, freno: dove + (dove === 1 ? 0 : Math.max(0, Math.min(0.99, (y - this.k.altezza(x, z)) / 10))), giro: caso(0, 6.28), ritardo }); }
   /** fuoco che sale dal punto. parte: da che punto della vita comincia (0 = nasce, 1 = già alto) */
   protected vampa(x: number, y: number, z: number, alta: number, durata: number, c: THREE.Color, fumo = 0.3, parte = 0.4, ritardo = 0, vy = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy, vz: 0, durata, colore: this.tinge(c), tipo: PENNACCHIO, grandezza: alta, peso: fumo, freno: parte, giro: caso(1.3, 2) * (Math.random() < 0.5 ? -1 : 1), ritardo }); }
+  /** una striscia di fuoco da un punto a un altro. fatti = metri già percorsi dalla lama (pezzi in fila); libera = 1 da sola, a punta ai due capi */
+  protected nastro(p: Punto, q: Punto, larga: number, durata: number, c: THREE.Color, fatti = 0, libera = 0, ritardo = 0) { const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, d = Math.hypot(dx, dy, dz); if (d > 0.03) this.k.particelle.nasce({ x: q.x, y: q.y, z: q.z, vx: dx / d, vy: dy / d, vz: dz / d, durata, colore: this.tinge(c), tipo: NASTRO, grandezza: larga, giro: d, freno: fatti, peso: libera, ritardo }); return d; }
+  /** il fuoco che un proiettile lascia dietro di sé, da p a q in t secondi: una striscia sola che si accende mentre passa, più stretta in fondo, con il filo di un altro colore dentro */
+  protected coda(p: Punto, q: Punto, t: number, larga: number, durata: number, c: readonly THREE.Color[], ritardo = 0) { const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, d = Math.hypot(dx, dy, dz), n = Math.max(1, Math.min(7, Math.round(d / 1.3))), da = caso(0, 20); for (let i = 0; i < n; i++) { const u = i / n, v = (i + 1) / n, A = { x: p.x + dx * u, y: p.y + dy * u, z: p.z + dz * u }, B = { x: p.x + dx * v, y: p.y + dy * v, z: p.z + dz * v }, l = larga * (0.7 + 0.3 * v); this.nastro(A, B, l, durata * caso(0.92, 1.08), c[0]!, da + d * u, n === 1 ? 1 : 0, ritardo + v * t); if (c[1]) this.nastro(A, B, l * 0.5, durata * 0.72, c[1], da + 7 + d * u, n === 1 ? 1 : 0, ritardo + v * t); } }
   protected ago(x: number, y: number, z: number, dx: number, dy: number, dz: number, lungo: number, grosso: number, durata: number, c: THREE.Color, nero = 0, ritardo = 0, entra = 0) { this.k.particelle.nasce({ x, y, z, vx: dx, vy: dy, vz: dz, durata, colore: this.tinge(c), tipo: AGO, grandezza: grosso, giro: lungo, peso: entra, freno: nero, ritardo }); }
   /** una saetta vera da un punto a un altro, ramificata */
   protected fulmine(da: { x: number; y: number; z: number }, a: { x: number; y: number; z: number }, c: THREE.Color, largo: number, durata: number, ritardo = 0) { const dx = a.x - da.x, dy = a.y - da.y, dz = a.z - da.z, d = Math.max(0.2, Math.hypot(dx, dy, dz)); this.k.particelle.nasce({ x: a.x, y: a.y, z: a.z, vx: dx / d, vy: dy / d, vz: dz / d, durata, colore: this.tinge(c), tipo: FULMINE, grandezza: largo, giro: -d * 1.02, ritardo }); }
