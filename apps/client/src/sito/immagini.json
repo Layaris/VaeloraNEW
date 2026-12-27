@@ -100,5 +100,268 @@
    }
   ],
   "riserva": "/sito/valle-notte-1920.501b87aa.webp"
+ },
+ "pietra": {
+  "w": 2560,
+  "h": 1440,
+  "file": [
+   {
+    "via": "/sito/pietra-1280.8ae94f66.avif",
+    "w": 1280
+   },
+   {
+    "via": "/sito/pietra-1920.d6749faa.avif",
+    "w": 1920
+   },
+   {
+    "via": "/sito/pietra-2560.86f81f13.avif",
+    "w": 2560
+   }
+  ],
+  "riserva": "/sito/pietra-1920.902b6998.webp"
+ },
+ "pietra-dritta": {
+  "w": 1080,
+  "h": 2160,
+  "file": [
+   {
+    "via": "/sito/pietra-dritta-720.3f1423f8.avif",
+    "w": 720
+   },
+   {
+    "via": "/sito/pietra-dritta-1080.7fb7755c.avif",
+    "w": 1080
+   }
+  ],
+  "riserva": "/sito/pietra-dritta-1080.aaa4777c.webp"
+ },
+ "classe-guerriero": {
+  "w": 1100,
+  "h": 1500,
+  "file": [
+   {
+    "via": "/sito/classe-guerriero-640.32c8b226.avif",
+    "w": 640
+   },
+   {
+    "via": "/sito/classe-guerriero-1100.9942e1e3.avif",
+    "w": 1100
+   }
+  ],
+  "riserva": "/sito/classe-guerriero-1100.4820cfb5.webp"
+ },
+ "classe-ninja": {
+  "w": 1100,
+  "h": 1500,
+  "file": [
+   {
+    "via": "/sito/classe-ninja-640.6e82ae25.avif",
+    "w": 640
+   },
+   {
+    "via": "/sito/classe-ninja-1100.6c7a305e.avif",
+    "w": 1100
+   }
+  ],
+  "riserva": "/sito/classe-ninja-1100.0a5f5c79.webp"
+ },
+ "classe-eclissario": {
+  "w": 1100,
+  "h": 1500,
+  "file": [
+   {
+    "via": "/sito/classe-eclissario-640.9d7cdcb6.avif",
+    "w": 640
+   },
+   {
+    "via": "/sito/classe-eclissario-1100.26cf8585.avif",
+    "w": 1100
+   }
+  ],
+  "riserva": "/sito/classe-eclissario-1100.7a56ccf5.webp"
+ },
+ "classe-sciamana": {
+  "w": 1100,
+  "h": 1500,
+  "file": [
+   {
+    "via": "/sito/classe-sciamana-640.a7126bca.avif",
+    "w": 640
+   },
+   {
+    "via": "/sito/classe-sciamana-1100.7f7aef87.avif",
+    "w": 1100
+   }
+  ],
+  "riserva": "/sito/classe-sciamana-1100.5d0f33f3.webp"
+ },
+ "lama-0": {
+  "w": 2048,
+  "h": 1152,
+  "file": [
+   {
+    "via": "/sito/lama-0-960.60dbce63.avif",
+    "w": 960
+   },
+   {
+    "via": "/sito/lama-0-1920.e67d89e2.avif",
+    "w": 1920
+   }
+  ],
+  "riserva": "/sito/lama-0-1920.459c8e18.webp"
+ },
+ "lama-7": {
+  "w": 2048,
+  "h": 1152,
+  "file": [
+   {
+    "via": "/sito/lama-7-960.d498acd2.avif",
+    "w": 960
+   },
+   {
+    "via": "/sito/lama-7-1920.9760d235.avif",
+    "w": 1920
+   }
+  ],
+  "riserva": "/sito/lama-7-1920.593235ba.webp"
+ },
+ "lama-8": {
+  "w": 2048,
+  "h": 1152,
+  "file": [
+   {
+    "via": "/sito/lama-8-960.157faf59.avif",
+    "w": 960
+   },
+   {
+    "via": "/sito/lama-8-1920.1d2d997b.avif",
+    "w": 1920
+   }
+  ],
+  "riserva": "/sito/lama-8-1920.cda042db.webp"
+ },
+ "lama-9": {
+  "w": 2048,
+  "h": 1152,
+  "file": [
+   {
+    "via": "/sito/lama-9-960.22eb081d.avif",
+    "w": 960
+   },
+   {
+    "via": "/sito/lama-9-1920.bca89a24.avif",
+    "w": 1920
+   }
+  ],
+  "riserva": "/sito/lama-9-1920.11774a8d.webp"
+ },
+ "pietra-branco": {
+  "w": 1200,
+  "h": 960,
+  "file": [
+   {
+    "via": "/sito/pietra-branco-480.557f7ee3.avif",
+    "w": 480
+   },
+   {
+    "via": "/sito/pietra-branco-960.cddffc61.avif",
+    "w": 960
+   }
+  ],
+  "riserva": "/sito/pietra-branco-960.d55ccb7c.webp"
+ },
+ "pietra-zanna": {
+  "w": 1200,
+  "h": 960,
+  "file": [
+   {
+    "via": "/sito/pietra-zanna-480.9f3d3c6a.avif",
+    "w": 480
+   },
+   {
+    "via": "/sito/pietra-zanna-960.339454fb.avif",
+    "w": 960
+   }
+  ],
+  "riserva": "/sito/pietra-zanna-960.9c694328.webp"
+ },
+ "pietra-osso": {
+  "w": 1200,
+  "h": 960,
+  "file": [
+   {
+    "via": "/sito/pietra-osso-480.72b05c66.avif",
+    "w": 480
+   },
+   {
+    "via": "/sito/pietra-osso-960.f07f5658.avif",
+    "w": 960
+   }
+  ],
+  "riserva": "/sito/pietra-osso-960.77ce42a9.webp"
+ },
+ "pietra-crepuscolo": {
+  "w": 1200,
+  "h": 960,
+  "file": [
+   {
+    "via": "/sito/pietra-crepuscolo-480.6120043c.avif",
+    "w": 480
+   },
+   {
+    "via": "/sito/pietra-crepuscolo-960.e4cba36a.avif",
+    "w": 960
+   }
+  ],
+  "riserva": "/sito/pietra-crepuscolo-960.2194f87b.webp"
+ },
+ "pietra-brace": {
+  "w": 1200,
+  "h": 960,
+  "file": [
+   {
+    "via": "/sito/pietra-brace-480.2419a05d.avif",
+    "w": 480
+   },
+   {
+    "via": "/sito/pietra-brace-960.5e90621a.avif",
+    "w": 960
+   }
+  ],
+  "riserva": "/sito/pietra-brace-960.ff5a4ae9.webp"
+ },
+ "cripta": {
+  "w": 2560,
+  "h": 1440,
+  "file": [
+   {
+    "via": "/sito/cripta-960.41697cf1.avif",
+    "w": 960
+   },
+   {
+    "via": "/sito/cripta-1920.a98ecd51.avif",
+    "w": 1920
+   },
+   {
+    "via": "/sito/cripta-2560.9dc11d05.avif",
+    "w": 2560
+   }
+  ],
+  "riserva": "/sito/cripta-1920.9a56162e.webp"
+ },
+ "nome": {
+  "w": 2560,
+  "h": 600,
+  "file": [
+   {
+    "via": "/sito/nome-640.dfe4a2bf.avif",
+    "w": 640
+   },
+   {
+    "via": "/sito/nome-1280.673e0b33.avif",
+    "w": 1280
+   }
+  ],
+  "riserva": "/sito/nome-1280.3064e215.webp"
  }
 }

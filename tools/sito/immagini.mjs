@@ -12,7 +12,9 @@ export const RICETTE = {
   'valle-notte': { misure: [960, 1920, 2560], q: 50, neri: 0.01, luci: 0.8, contrasto: 0.2, mezzi: 1.1, colore: 0.95, ombre: [0, 0, 0.02], chiari: [0, 0, 0] },
   pietra: { misure: [1280, 1920, 2560], q: 48, neri: 0.02, luci: 0.94, contrasto: 0.28, mezzi: 1, colore: 1, ombre: [0, 0, 0.01], chiari: [0.015, 0.004, -0.01] }, 'pietra-dritta': { misure: [720, 1080], q: 48, come: 'pietra' },
   ...Object.fromEntries(['guerriero', 'ninja', 'eclissario', 'sciamana'].map((c) => ['classe-' + c, { misure: [640, 1100], q: 52, neri: 0.03, luci: 0.92, contrasto: 0.3, mezzi: 1.02, colore: 1.02, ombre: [0, 0, 0.012], chiari: [0.02, 0.006, -0.015] }])),
-  ...Object.fromEntries([0, 7, 8, 9].map((g) => ['lama-' + g, { misure: [960, 1920], q: 50, neri: 0.02, luci: 0.96, contrasto: 0.22, mezzi: 1, colore: 1, ombre: [0, 0, 0.01], chiari: [0.01, 0, -0.01] }])),
+  ...Object.fromEntries([0, 7, 8, 9].map((g) => ['lama-' + g, { misure: [960, 1920], q: 50, neri: 0.02, luci: 0.96, contrasto: 0.22, mezzi: 0.88, colore: 0.92, ombre: [0, 0, 0.012], chiari: [0.01, 0, -0.01] }])),
+  ...Object.fromEntries(['branco', 'zanna', 'osso', 'crepuscolo', 'brace'].map((c) => ['pietra-' + c, { misure: [480, 960], q: 50, neri: 0.02, luci: 0.94, contrasto: 0.28, mezzi: 1.02, colore: 1, ombre: [0, 0, 0.01], chiari: [0.015, 0.004, -0.01] }])),
+  cripta: { misure: [960, 1920, 2560], q: 46, neri: 0.03, luci: 0.96, contrasto: 0.3, mezzi: 0.96, colore: 0.86, ombre: [0, 0, 0.012], chiari: [0.01, 0.002, -0.01] },
   nome: { misure: [640, 1280], q: 62 },
 };
 const impronta = (b) => createHash('sha256').update(b).digest('hex').slice(0, 8);
