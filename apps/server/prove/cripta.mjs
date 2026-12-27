@@ -21,7 +21,7 @@ const deboli = { name: 'prova-cripta', setup(b) {
 await build({ entryPoints: [qui + 'src/index.ts'], outfile: stato + '/codice/server.mjs', bundle: true, format: 'esm', target: 'es2022', external: ['cloudflare:workers'], logLevel: 'error', plugins: [deboli] });
 async function accendi() {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CF_|CLOUDFLARE_)/.test(k)));
-  w = spawn(process.execPath, [fileURLToPath(new URL('../../../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'dev', stato + '/codice/server.mjs', '--no-bundle', '--config', qui + 'wrangler.jsonc', '--local', '--port', PORTA, '--inspector-port', '9246', '--var', 'PROVA:1', '--persist-to', stato + '/archivi', '--show-interactive-dev-session=false'], { cwd: qui, env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, detached: true });
+  w = spawn(process.execPath, [fileURLToPath(new URL('../../../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'dev', stato + '/codice/server.mjs', '--no-bundle', '--config', qui + 'wrangler.jsonc', '--local', '--port', PORTA, '--inspector-port', '9246', '--var', 'PROVA:1', '--persist-to', stato + '/archivi', '--show-interactive-dev-session=false'], { cwd: qui, env: { ...env, WRANGLER_SEND_METRICS: 'false', X_LOCAL_OBSERVABILITY: 'false', CI: '1' }, detached: true });
   w.stdout.on('data', (d) => (log += d)); w.stderr.on('data', (d) => (log += d));
   if (!(await finche(async () => { try { await rapporto(); return true; } catch { return false; } }, 90000))) { console.log(log); throw new Error('wrangler dev non parte'); }
 }

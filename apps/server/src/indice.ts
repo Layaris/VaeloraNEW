@@ -13,11 +13,11 @@ export class Indice extends DurableObject<Ambiente> implements PortaIndice {
   async lascia(chi: string) { this.ctx.storage.sql.exec('DELETE FROM voce WHERE chi = ?', chi); }
 }
 
-/** Uno per regno: in quale zona sta giocando ognuno. Si scrive una riga solo quando cambia qualcosa, e una per zona al minuto. */
+/** Uno per regno: in quale zona sta giocando ognuno. Si scrive una riga solo quando cambia qualcosa, e una per zona al minuto. Senza ROWID: con una chiave di testo ogni scrittura ne varrebbe due. */
 export class Presenze extends DurableObject<Ambiente> implements PortaPresenze {
   constructor(ctx: StatoOggetto, env: Ambiente) {
-    super(ctx, env); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS zona (nome TEXT PRIMARY KEY, vita TEXT NOT NULL, visto INTEGER NOT NULL)');
-    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS presenza (chiave TEXT PRIMARY KEY, zona TEXT NOT NULL, riga TEXT NOT NULL)');
+    super(ctx, env); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS zona (nome TEXT PRIMARY KEY, vita TEXT NOT NULL, visto INTEGER NOT NULL) WITHOUT ROWID');
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS presenza (chiave TEXT PRIMARY KEY, zona TEXT NOT NULL, riga TEXT NOT NULL) WITHOUT ROWID');
   }
   private riga(nome: string): RigaAltrove | null {
     const [r] = this.ctx.storage.sql.exec<{ riga: string }>('SELECT p.riga AS riga FROM presenza p JOIN zona z ON z.nome = p.zona WHERE p.chiave = ? AND z.visto > ?', chiave(nome), Date.now() - SCADE_MS).toArray(); return r ? (JSON.parse(r.riga) as RigaAltrove) : null;
