@@ -9,16 +9,15 @@ ELSA, LAMA = .195, 1.405          # distanza fra i pugni e lunghezza dal pugno d
 # ritmi in un posto solo, secondi: durata dei cinque colpi base (docs/19) e frazione dell'istante forte (packages/sim: 0,40 dell'intervallo). In gioco si allungano o stringono sull'intervallo vero, 1 / 1,75
 RITMI = dict(attacco1=(.55, .40), attacco2=(.55, .40), attacco3=(.75, .40), attacco4=(.65, .40), attacco5=(.95, .45))
 CODA = .55
-SPALLA = dict(md=(-.250, -.279, -.190), lama=(-.36, .66, .66), gor=(-.75, .25, -.75), gol=(.55, .1, -.9))      # il dorso della lama sulla spalla destra, l'elsa davanti al petto
-FERMO = dict(ml=(.10, -.40, -.35), bac=(-.060, .012, -.036), bacr=(-3, 5.0, -8), pet=(0, -4.0, -4), tes=(3, 1.5, 8), due=1, pugno=.8, **SPALLA)
+SPALLA = dict(md=(-.285, -.270, -.375), lama=(-.52, -.44, .73), gor=(-.55, .85, -.35), gol=(.55, .35, -.75))      # come lo porta: tutte e due le mani al fianco destro, la lama davanti alla spalla, in alto e in fuori
+FERMO = dict(ml=(.10, -.40, -.35), bac=(-.060, .012, -.055), bacr=(-1, 4.0, -12), pet=(3, -3.0, -10), tes=(2, 1.0, 10), due=1, pugno=.8, **SPALLA)
 GUARDIA = dict(ml=(-.23, -.41, -.45), bac=(-.098, .04, -.165), bacr=(5, -3, -3), pet=(7, -2, 9), tes=(5, 2, -5), md=(-.283, -.37, -.27), lama=(-.30, .22, .92), gor=(-.10, .40, -1), gol=(1, .10, -.10), sr=(-5, -7), sl=(-2, 8), due=1, pugno=1, tr=8)      # lama alta accanto alla spalla destra, gomito destro giù vicino al fianco, spalla destra un poco avanti: da dietro le due braccia si vedono uguali (misurate nel gioco, docs/26)
 PG = dict(l=(.24, -.375, -4), r=(-.335, .28, -52))
-def dorso(alto=0.): return V(*SPALLA['md']), norm(V(*SPALLA['lama']))
-def porta(f, giro=.55, alza=0.):
-    """Camminata e corsa: il corpo è quello di sempre, le braccia tengono la lama sulla spalla. A ogni appoggio il ferro rimbalza un dito e ricade, un attimo dopo il corpo; le spalle girano meno, perché le mani sono legate insieme."""
+def porta(f, svolta=.55, alzo=46., fuori=50., pompa=.05, corre=False):
+    """Camminata e corsa: gambe e bacino sono quelli di sempre; le due mani tengono l'elsa al fianco destro e la lama guarda avanti e in alto. Le spalle girano insieme alle mani, la punta arriva tardi e a ogni appoggio il peso la fa scendere e risalire."""
     def g(p, u, t):
-        f(p, u, t); k = urto(u - .09, .13, .18); a = 2 * math.pi * u; m, l = dorso(); p['pet'] = p['pet'] * V(1, 1, giro)
-        p['md'] = m + V(.004 * math.cos(a), .006 * math.sin(2 * a), -.016 * k); p['lama'] = norm(l + V(.02 * math.sin(a), 0, alza - .045 * k)); p['gor'], p['gol'] = V(*SPALLA['gor']), V(*SPALLA['gol']); p['due'] = V(1); p['pugno'] = V(.85); p['sr'] = V(2.5 + 2 * k, 3); p['sl'] = V(-1.5 * k, 6)
+        f(p, u, t); a = 2 * math.pi * u; k = urto(u - .08, .13, .18); q = math.cos(a - .35); d = math.cos(a - 1.5); p['pet'] = p['pet'] * V(1, 1, svolta) + V(0, 0, -9)
+        p['md'] = V(-.275 + .012 * q, -.285 - pompa * q, -.365 + (.055 if corre else 0.) - .018 * k + .012 * math.sin(2 * a)); p['lama'] = punta(fuori - 6. * d, alzo + 4. * d - (9. if corre else 5.) * k) @ eul(p['pet'] * V(1, 1, .7)); p['gor'], p['gol'] = V(*SPALLA['gor']), V(*SPALLA['gol']); p['due'] = V(1); p['pugno'] = V(.85); p['sr'] = V(1.5 - 2.5 * k, 5 * q); p['sl'] = V(1.5 - 2.5 * k, 8 + 4 * q)
         for c in ('ml', 'rollio'): p[c] = p[c] * 0
     return g
 def riposo(p, u, t):
@@ -33,54 +32,59 @@ def allerta(p, u, t):
     p['bac'] = p['bac'] + V(.014 * math.sin(w + .6), .024 * a, -.010 + .012 * b); p['bacr'] = p['bacr'] + V(1.6 * a, 1.0 * math.sin(w + .6), 1.6 * math.sin(2 * w + .4)); p['pet'] = p['pet'] + V(2.0 * r - 1.6 * a, .8 * math.sin(w + 1), 2.2 * math.sin(2 * w - .2)); p['tes'] = p['tes'] + V(-1.6 * r + 1.2 * a, .6 * math.sin(w + 2), -2.4 * math.sin(2 * w - .5))
     p['sr'] = p['sr'] + V(2.4 * r, 1.5 * a); p['sl'] = p['sl'] + V(2.4 * r, 1.5 * a); p['md'] = p['md'] + V(.008 * math.sin(w + 1.2), .010 * a, .014 * q); p['lama'] = p['lama'] + V(.035 * math.sin(w + .9), .060 * math.sin(2 * w - 2.1), .0)
 def colpi(M):
-    """I cinque colpi, rifatti il 26/12/2026 sullo studio al rallentatore di docs/39. Il ferro è pesante: lo muovono le gambe e il busto, mai le sole braccia.
-    Ogni colpo è raccolto e basso con la lama lontana dietro, poi si apre, poi cade in un affondo lungo coi piedi distanti quanto una gamba; il busto gira di mezzo giro (ora il petto, ora la schiena) e la posa piena resta ferma un attimo.
-    1 dalla spalla destra giù in avanti; 2 di rovescio, si riapre col petto al cielo; 3 passo lunghissimo e falciata al ginocchio; 4 dal punto più basso su, fino a restare in piedi su una gamba sola; 5 salto e tutto il corpo addosso alla lama.
+    """I cinque colpi, rifatti da capo il 27/12/2026 mettendo i fotogrammi accanto a quelli dello studio (docs/39). Uno spadone non si muove come una spada: gira largo attorno al corpo, all'altezza del petto, tirato dalle anche;
+    la lama resta sempre indietro rispetto al busto finché taglia, poi lo sorpassa e se lo porta dietro. La testa resta quasi alla stessa altezza per tutta la serie: si scende davvero una volta sola, all'ultimo colpo.
+    Il taglio dura un decimo di secondo, la posa che segue è lunga e non è mai ferma: il peso continua a trascinare un poco.
+    1 falciata larga da destra a sinistra, finisce con la lama lontana dietro la spalla sinistra; 2 stessa strada al contrario, salendo: il petto si apre; 3 passo e giro intero, la lama fa tutto il cerchio;
+    4 da dietro in basso su fino al cielo, resta su una gamba con la lama sdraiata sopra la testa; 5 salto e tutto il corpo addosso alla lama.
     W è la strada già fatta dal bacino, che corre davanti allo spostamento del gioco; i piedi si scrivono rispetto al punto d'arrivo."""
     D = mv.SPOSTA; prima = None
-    def m(n, pose, l, r, scia, **k):
+    def m(n, pose, l, r, scia, giro=0, **k):
         nonlocal prima
-        d, c = RITMI[n]; s = D[n][0]; coda = k.pop('coda', CODA); tardi = k.pop('tardi', 0.); via = mv.passo_moto(*D[n], d, coda); adv = lambda u: float(via[min(len(via) - 1, int(u * d * 240))]); fine = T(1 + coda * .94 / d, **con(GUARDIA, terra=.06, tl=0)); F = lambda a, b, x, y, *z: Passo(a, b, x, y - s, *z)
+        G = {**GUARDIA, **{x: tuple(V(*GUARDIA[x]) + V(0, 0, giro)) for x in ('bacr', 'pet', 'tes')}}
+        d, c = RITMI[n]; s = D[n][0]; coda = k.pop('coda', CODA); tardi = k.pop('tardi', 0.); via = mv.passo_moto(*D[n], d, coda); adv = lambda u: float(via[min(len(via) - 1, int(u * d * 240))]); fine = T(1 + coda * .94 / d, **con(G, terra=.06, tl=0)); F = lambda a, b, x, y, *z: Passo(a, b, x, y - s, *z)
         a = 1 + (.16 + tardi) / d; b = 1 + (.50 + tardi) / d; q = (a + b) / 2; primo, dopo = ('r', 'l') if k.pop('destro', True) else ('l', 'r'); piedi = dict(l=[mv.PG['l'], *[F(*i) for i in l]], r=[mv.PG['r'], *[F(*i) for i in r]])      # si rimette in guardia con due passi corti: prima il piede che ha più strada
-        piedi[primo].append(F(a, q + .03 / d, *PG[primo], .06, .5)); piedi[dopo].append(F(q, b, *PG[dopo], .05, .5)); L = []
+        pg = {x: (PG[x][0], PG[x][1], PG[x][2] + giro) for x in 'lr'}; piedi[primo].append(F(a, q + .03 / d, *pg[primo], .06, .5)); piedi[dopo].append(F(q, b, *pg[dopo], .05, .5)); L = []
         for u, W, x in pose:
             if 'bac' in x: x['bac'] = (x['bac'][0], -W * s + x['bac'][1] + (adv(u) if u <= 1.001 else s), x['bac'][2])
             L.append(T(u, **x))
         L = gomiti([T(0, **{x: next(v[x] for _, v in reversed(prima.vie) if x in v) if prima else GUARDIA[x] for x in LAVORO}), *L, fine])[1:-1]
-        M[n] = Mossa(n, d, [*([T(0, **GUARDIA)] if prima is None else []), *L, fine], piedi, coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine')], filo=.8, insieme=True, da=(prima, 1.) if prima else None, guida=1.6, **k); M[n].morbido = .0105; M[n].vie = L; prima = M[n]
+        M[n] = Mossa(n, d, [*([T(0, **GUARDIA)] if prima is None else []), *L, fine], piedi, coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine')], filo=.8, insieme=True, da=(prima, 1.) if prima else None, guida=1.6, **k); M[n].morbido = .0105; M[n].vie = L; M[n].giri = bool(giro); prima = M[n]
     K = lambda u, W, **q: (u, W, q); AL = dict(gor=(-.9, .2, -.4), gol=(.9, -.1, -.5)); BA = dict(gor=(-.8, .2, -.6), gol=(.8, .2, -.6)); DR = dict(gor=(-.7, .4, -.6), gol=(.4, -.5, -.8)); SI = dict(gor=(-.8, .1, -.6), gol=(.7, .4, -.6))
-    # 1: si siede sulla gamba dietro con la lama tutta indietro, la porta in cielo e le cade dietro in affondo; finisce bassa oltre il fianco sinistro, si vede la schiena
-    m('attacco1', [K(.15, .02, bac=(-.04, .07, -.32), bacr=(6, 0, -48), pet=(14, -4, -74), tes=(4, 0, -4), md=(-.40, .09, -.09), lama=(-.44, .80, .36), sr=(4, -6), sl=(4, 12), tr=6, **DR),
-        K(.28, .50, bac=(-.02, -.08, -.10), bacr=(-2, 0, -26), pet=(-12, 0, -46), tes=(-4, 0, 0), md=(-.22, -.04, .40), lama=(-.18, .74, .64), sr=(16, 0), sl=(14, 6), tr=22, **AL),
-        K(.40, 1.0, bac=(.0, -.28, -.36), bacr=(22, 2, 12), pet=(38, 2, 16), tes=(4, 0, 4), md=(-.06, -.65, -.12), lama=(-.08, -.99, .04), sr=(0, 10), sl=(0, 6), tr=36, **BA),
-        K(.52, 1.0, bac=(.02, -.30, -.41), bacr=(23, 2, 24), pet=(43, 6, 42), tes=(4, 0, 2), md=(.18, -.50, -.36), lama=(.64, -.68, -.36), tr=38),
-        K(.72, 1.0, bac=(.04, -.25, -.42), bacr=(18, 0, 38), pet=(36, 8, 72), tes=(4, 0, -4), md=(.33, -.24, -.32), lama=(.86, .48, -.18), tr=32, **SI),
-        K(1, 1.0, bac=(.04, -.21, -.40), bacr=(17, 0, 42), pet=(34, 6, 82), tes=(3, 0, -8), md=(.34, -.10, -.29), lama=(.60, .79, -.12), tr=26)],
-        [(.15, .375, .17, -.80, 4, .11, 1.)], [(.24, .46, -.20, .36, -54, .05, .6)], (.28, .60), destro=False)
-    # 2: si schiaccia ancora, il piede dietro si avvicina; poi il rovescio attraversa tutto il fronte salendo e finisce lontano dietro, a petto spalancato
-    m('attacco2', [K(.14, .06, bac=(.05, -.15, -.47), bacr=(20, 0, 50), pet=(40, 4, 98), tes=(5, 0, -10), md=(.34, -.02, -.29), lama=(.46, .88, -.10), tr=0, **SI),
-        K(.28, .55, bac=(.02, -.20, -.40), bacr=(16, 0, 20), pet=(30, 0, 56), tes=(4, 0, 0), md=(.28, -.42, -.34), lama=(.95, -.26, -.18), tr=14),
-        K(.40, 1.0, bac=(.0, -.28, -.29), bacr=(11, -2, -8), pet=(15, 0, -4), tes=(2, 0, 0), md=(-.10, -.65, -.05), lama=(-.02, -.99, .10), tr=30, **BA),
-        K(.52, 1.0, bac=(-.02, -.18, -.18), bacr=(2, -4, -32), pet=(-6, -6, -46), tes=(-2, 0, 2), md=(-.46, -.38, .12), lama=(-.84, -.36, .40), sr=(6, 0), sl=(4, 10), tr=16),
-        K(.74, 1.0, bac=(-.04, -.11, -.24), bacr=(-4, -4, -46), pet=(-16, -8, -80), tes=(-4, 0, 6), md=(-.46, .02, .20), lama=(-.66, .52, .54), sr=(8, -6), sl=(6, 12), tr=2, **DR),
-        K(1, 1.0, bac=(-.04, -.09, -.28), bacr=(-2, -3, -48), pet=(-12, -6, -86), tes=(-2, 0, 6), md=(-.44, .08, .12), lama=(-.52, .74, .42), tr=0)],
-        [(.15, .375, .17, -.80, 4, .10, 1.)], [(.01, .19, -.20, .36, -54, .05, .6)], (.27, .60), destro=False)
-    # 3: la lama cade dietro, il piede destro corre avanti in due tempi e si allunga; falciata all'altezza del ginocchio col bacino quasi a terra
-    m('attacco3', [K(.13, .10, bac=(-.04, .02, -.36), bacr=(10, 0, -54), pet=(20, -2, -96), tes=(4, 0, 2), md=(-.36, .28, -.20), lama=(-.44, .89, -.06), sr=(2, -4), sl=(4, 12), **DR),
-        K(.27, .58, bac=(-.02, -.10, -.30), bacr=(14, 0, -24), pet=(24, 0, -56), tes=(4, 0, 0), md=(-.46, -.06, -.24), lama=(-.88, .46, -.06)),
-        K(.40, 1.0, bac=(.0, -.29, -.45), bacr=(23, 4, 20), pet=(41, 4, 12), tes=(-2, 0, 2), md=(-.07, -.61, -.32), lama=(-.12, -.98, -.14), sr=(0, 10), sl=(0, 4), terra=.09, tl=36, **BA),
-        K(.52, 1.0, bac=(.02, -.28, -.47), bacr=(21, 4, 40), pet=(41, 8, 50), tes=(0, 0, 4), md=(.28, -.45, -.34), lama=(.88, -.44, -.16), tl=30),
-        K(.72, 1.0, bac=(.04, -.22, -.43), bacr=(17, 2, 54), pet=(34, 9, 88), tes=(2, 0, -6), md=(.30, -.13, -.32), lama=(.82, .56, -.10), tl=20, terra=.06, **SI),
-        K(1, 1.0, bac=(.04, -.18, -.41), bacr=(16, 1, 58), pet=(32, 7, 98), tes=(2, 0, -10), md=(.29, -.04, -.33), lama=(.66, .73, -.14), tl=14)],
-        [(.42, .62, .20, .36, 50, .05, .7)], [(.0, .165, -.13, .26, -16, .07, .7), (.185, .385, -.17, -.84, -6, .10, 1.)], (.27, .58))
-    # 4: dal punto più basso di tutta la serie; le gambe spingono, la lama sale dal ginocchio al cielo e lo porta in punta di piedi, poi il peso la tira dietro e lui rincula sulla gamba dietro: resta alto su un piede solo, ginocchio su, la lama sdraiata sopra la testa
-    m('attacco4', [K(.15, .06, bac=(.04, -.14, -.50), bacr=(24, 0, 58), pet=(40, 4, 106), tes=(0, 0, -12), md=(.34, .0, -.30), lama=(.44, .88, -.16), tl=0, **SI),
-        K(.28, .55, bac=(.02, -.20, -.44), bacr=(20, 0, 24), pet=(34, 0, 54), tes=(0, 0, 0), md=(.24, -.46, -.38), lama=(.76, -.50, -.42), tl=16),
-        K(.40, 1.0, bac=(.0, -.27, -.25), bacr=(6, -2, -6), pet=(6, 0, -4), tes=(-4, 0, 0), md=(-.08, -.64, .04), lama=(-.02, -.90, .44), sr=(8, 8), sl=(8, 6), tl=30, **BA),
-        K(.52, 1.0, bac=(-.01, -.23, -.14), bacr=(-8, -2, -24), pet=(-18, -2, -28), tes=(-10, 0, 0), md=(-.17, -.28, .45), lama=(-.18, -.10, .98), sr=(18, 0), sl=(16, 4), tl=34, tr=0, **AL),
-        K(.40, 1.0, zr=0), K(.52, 1.0, zr=.02), K(.76, 1.0, bac=(.08, .13, -.035), bacr=(-14, 5, -18), pet=(-24, 3, -26), tes=(-6, 0, 2), md=(-.17, -.06, .43), lama=(-.20, .84, .52), tl=0, tr=26, zr=.36),
-        K(1, 1.0, bac=(.09, .14, -.05), bacr=(-12, 5, -18), pet=(-19, 3, -26), tes=(-5, 0, 2), md=(-.17, -.04, .39), lama=(-.18, .93, .32), tl=0, tr=30, zr=.38)],
-        [(.01, .19, .20, .28, 50, .05, .6)], [(.15, .375, -.17, -.68, -4, .10, 1.), (.49, .74, -.13, -.16, -8, .06, .3)], (.27, .60))
+    # 1: le anche si caricano a destra e la lama va dietro, piatta; il sinistro si allunga, le anche tornano per prime, la lama arriva come una porta che si chiude
+    m('attacco1', [K(.17, .02, bac=(-.05, .12, -.19), bacr=(4, 0, -36), pet=(8, -5, -70), tes=(3, 0, -8), md=(-.42, .08, -.12), lama=(-.52, .85, .10), sr=(2, -6), sl=(4, 12), tr=2, **DR),
+        K(.29, .50, bac=(-.03, -.04, -.19), bacr=(8, 0, -12), pet=(11, 0, -40), tes=(3, 0, -2), md=(-.48, -.18, -.10), lama=(-.86, .50, .05), sr=(2, 0), sl=(4, 12), tr=14),
+        K(.40, 1.0, bac=(.0, -.22, -.24), bacr=(12, 2, 14), pet=(17, 4, 20), tes=(3, 0, 4), md=(-.07, -.65, -.10), lama=(-.12, -.99, -.01), sr=(0, 10), sl=(0, 6), tr=32, **BA),
+        K(.50, 1.0, bac=(.02, -.23, -.25), bacr=(12, 3, 30), pet=(17, 6, 56), tes=(3, 0, 4), md=(.35, -.44, -.09), lama=(.92, -.38, .06), tr=36),
+        K(.62, 1.0, bac=(.03, -.22, -.25), bacr=(11, 2, 42), pet=(14, 7, 82), tes=(3, 0, 0), md=(.41, -.12, -.05), lama=(.78, .60, .14), tr=34, **SI),
+        K(1, 1.0, bac=(.04, -.21, -.24), bacr=(9, 1, 48), pet=(11, 7, 92), tes=(2, 0, -6), md=(.39, .0, -.04), lama=(.50, .84, .20), tr=30)],
+        [(.13, .385, .19, -.66, 4, .10, 1.)], [(.26, .48, -.19, .32, -50, .04, .6)], (.29, .60), destro=False)
+    # 2: il ferro ricade un poco dietro, il corpo lo riprende e lo riporta per la stessa strada, salendo; alla fine il petto è aperto e la lama sta dietro la spalla destra
+    m('attacco2', [K(.15, .06, bac=(.05, -.10, -.29), bacr=(13, 0, 54), pet=(20, 5, 102), tes=(4, 0, -8), md=(.36, .10, -.24), lama=(.44, .88, -.14), tr=4, **SI),
+        K(.28, .52, bac=(.03, -.15, -.27), bacr=(12, 0, 26), pet=(19, 2, 62), tes=(3, 0, 0), md=(.38, -.28, -.27), lama=(.94, .22, -.24), tr=14),
+        K(.40, 1.0, bac=(.0, -.23, -.21), bacr=(7, -2, -4), pet=(9, 0, 4), tes=(2, 0, 0), md=(-.02, -.66, -.08), lama=(.04, -.99, .04), tr=30, **BA),
+        K(.50, 1.0, bac=(-.02, -.17, -.17), bacr=(1, -4, -26), pet=(-3, -6, -40), tes=(-1, 0, 2), md=(-.45, -.40, .08), lama=(-.86, -.38, .34), sr=(6, 0), sl=(4, 10), tr=20),
+        K(.62, 1.0, bac=(-.03, -.14, -.18), bacr=(-2, -4, -40), pet=(-10, -8, -68), tes=(-3, 0, 5), md=(-.49, -.02, .12), lama=(-.76, .54, .36), sr=(8, -4), sl=(6, 12), tr=8, **DR),
+        K(1, 1.0, bac=(-.04, -.12, -.19), bacr=(-2, -3, -46), pet=(-11, -7, -80), tes=(-3, 0, 6), md=(-.46, .07, .10), lama=(-.52, .80, .30), tr=2)],
+        [(.15, .385, .18, -.64, 4, .09, 1.)], [(.02, .20, -.20, .32, -54, .05, .6)], (.27, .60), destro=False)
+    # 3: il destro entra davanti e diventa il perno; la lama cade a mezza altezza, colpisce passando e non si ferma: porta tutto il corpo in giro, il sinistro fa il giro largo e si pianta davanti. Finisce trascinata dietro, bassa
+    m('attacco3', [K(.13, .08, bac=(-.04, .0, -.22), bacr=(5, 0, -54), pet=(8, -4, -94), tes=(3, 0, -4), md=(-.42, .15, -.12), lama=(-.44, .89, .12), sr=(2, -4), sl=(4, 12), **DR),
+        K(.27, .50, bac=(-.03, -.06, -.23), bacr=(9, 0, -22), pet=(13, 0, -54), tes=(3, 0, 0), md=(-.50, -.10, -.18), lama=(-.92, .38, -.04)),
+        K(.40, .92, bac=(-.05, -.22, -.26), bacr=(12, 3, 26), pet=(18, 5, 22), tes=(2, 0, 10), md=(-.07, -.64, -.20), lama=(-.12, -.99, -.06), sr=(0, 10), sl=(0, 4), tl=30, **BA),
+        K(.50, 1.0, bac=(-.06, -.24, -.24), bacr=(9, 4, 104), pet=(13, 6, 104), tes=(4, 0, 96), md=(.50, -.28, -.16), lama=(.94, -.33, .02)),
+        K(.60, 1.0, bac=(-.05, -.22, -.22), bacr=(7, 2, 186), pet=(10, 4, 190), tes=(4, 0, 214), md=(.22, .46, -.14), lama=(.34, .94, .04)),
+        K(.70, 1.0, bac=(-.03, -.20, -.22), bacr=(8, 0, 252), pet=(12, 0, 246), tes=(3, 0, 300), md=(-.42, .32, -.18), lama=(-.62, .78, -.04), tl=10),
+        K(.82, 1.0, bac=(-.03, -.16, -.24), bacr=(9, 0, 296), pet=(14, -2, 272), tes=(3, 0, 346), md=(-.44, .12, -.24), lama=(-.60, .78, -.18), tl=0, **DR),
+        K(1, 1.0, bac=(-.03, -.13, -.25), bacr=(9, 0, 304), pet=(14, -3, 276), tes=(3, 0, 350), md=(-.42, .13, -.27), lama=(-.48, .84, -.24))],
+        [(.44, .70, .19, -.58, 354, .10, .8)], [(.12, .375, -.16, -.22, 30, .10, 1.), (.40, .82, -.16, -.22, 300, .012, .3)], (.27, .68), giro=360)
+    # 4: da dietro in basso la lama passa di fuori, sale davanti e tira su tutto il corpo; il peso la porta oltre la testa e lui resta alto, su una gamba sola
+    m('attacco4', [K(.14, .06, bac=(-.03, .02, -.31), bacr=(12, 0, -54), pet=(20, -3, -86), tes=(1, 0, -6), md=(-.40, .16, -.30), lama=(-.52, .80, -.28), tl=0, **DR),
+        K(.28, .55, bac=(-.02, -.12, -.28), bacr=(10, 0, -22), pet=(16, 0, -44), tes=(0, 0, 0), md=(-.46, -.20, -.32), lama=(-.90, -.16, -.40), tl=14),
+        K(.40, 1.0, bac=(.0, -.24, -.18), bacr=(4, 0, 6), pet=(3, 0, 4), tes=(-4, 0, 0), md=(-.10, -.65, .02), lama=(-.10, -.95, .30), sr=(8, 8), sl=(8, 6), tl=26, **BA),
+        K(.50, 1.0, bac=(.02, -.20, -.09), bacr=(-6, 0, 2), pet=(-14, 0, 0), tes=(-9, 0, 0), md=(-.13, -.32, .44), lama=(-.13, -.16, .98), sr=(18, 0), sl=(16, 4), tl=10, tr=0, **AL),
+        K(.40, 1.0, zr=0), K(.50, 1.0, zr=.02), K(.70, 1.0, bac=(.09, .0, -.03), bacr=(-10, 5, -10), pet=(-20, 3, -20), tes=(-5, 0, 2), md=(-.16, -.07, .44), lama=(-.20, .78, .59), tl=0, tr=22, zr=.34),
+        K(1, 1.0, bac=(.10, .02, -.05), bacr=(-8, 5, -14), pet=(-16, 3, -24), tes=(-4, 0, 2), md=(-.17, -.04, .39), lama=(-.20, .95, .24), tl=0, tr=28, zr=.37)],
+        [(.17, .36, .19, .12, 40, .05, .7)], [(.13, .375, -.17, -.66, -4, .10, 1.), (.47, .70, -.13, -.26, -8, .06, .3)], (.27, .58))
     # 5: il più pesante: si raccoglie, salta col ginocchio alto e la lama sdraiata sopra la testa, tutto il corpo le cade addosso; la terra ferma il ferro e lui resta lì, larghissimo
     # la lama cade ventiquattro gradi a destra: dalla visuale di gioco non resta nascosta dietro il corpo
     m('attacco5', [K(.12, .10, zr=.20, bac=(.0, -.16, -.28), bacr=(10, 0, -20), pet=(12, 0, -28), tes=(2, 0, 0), md=(-.16, .02, .30), lama=(-.10, .92, .36), sr=(12, 0), sl=(12, 4), **AL), K(.27, .52, zr=0, bac=(.0, -.10, .10), bacr=(-12, 0, -8), pet=(-26, 0, -10), tes=(-12, 0, 0), md=(-.06, -.06, .46), lama=(.0, .97, .24), sr=(18, 0), sl=(18, 0)),
@@ -93,7 +97,7 @@ def tutte():
     """Tutte le mosse del Guerriero rifatte per lo spadone, con gli stessi nomi."""
     import presa_vera; presa_vera.Presa.CHIUDE = (4., 26., 60.); passo, corsa = mv.passo, mv.corsa          # si cambia il modulo una volta per tutte: camminata e corsa sui pendii lo rileggono mentre si calcolano
     for k in ('FERMO', 'GUARDIA', 'PG', 'riposo', 'allerta'): setattr(mv, k, globals()[k])
-    mv.passo = lambda p, u, t, **k: porta(lambda *a: passo(*a, **k))(p, u, t); mv.corsa = lambda p, u, t, largo=0., **k: porta(lambda *a: corsa(*a, **k), .62)(p, u, t); M = {m.nome: m for m in mv.tutte()}; colpi(M)
+    mv.passo = lambda p, u, t, **k: porta(lambda *a: passo(*a, **k))(p, u, t); mv.corsa = lambda p, u, t, largo=0., **k: porta(lambda *a: corsa(*a, **k), .6, 34., 46., .075, True)(p, u, t); M = {m.nome: m for m in mv.tutte()}; colpi(M)
     for n, m in M.items():
         if not isinstance(m, (mv.Registrata, mv.Ciclo)): m.can['due'] = ([0.], [V(1)])
     ritocca(M); return list(M.values())
