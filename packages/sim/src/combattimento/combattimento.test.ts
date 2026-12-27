@@ -242,3 +242,20 @@ test('danni nel tempo: un colpo al secondo, tipo dot; le cure non superano il ma
   const b = banco(), e = eroe(b), f = fantoccio(b, 0, 2, { vita: 1000 }), C = b.sim.mondo.s.combattimento; b.eventi(e);
   C.effetto(f, { id: 'veleno', durata: 5, valore: 10, da: e }); b.passi(6); expect(colpi(b.eventi(e), 'dot').map((x) => x.danno)).toEqual([10, 10, 10, 10, 10]); expect(C.cura(e, e, 1e6)).toBe(0); expect(e.vita).toBe(e.vitaMax);
 });
+
+// ---------------------------------------------------------------- chi viene spinto
+test('chi viene spinto lo sa nello stesso istante, e sa il posto giusto: da un mostro, da un muro, due volte di fila', () => {
+  const b = banco({ ostacoli: [{ f: 'rett', x: 40, z: 1.5, mx: 6, mz: 0.1, giro: 0 }] }), C = b.sim.mondo.s.combattimento, e = eroe(b, { livello: 20 }), f = fantoccio(b, 0, -2), dove = () => b.eventi(e).filter((x): x is Extract<Evento, { t: 'correggi' }> => x.t === 'correggi').at(-1);
+  muovi(b, e, 7, 0, 0); b.passi(PASSO); b.eventi(e);
+  C.infliggi(f, e, { coeff: 0.1, tipo: 'normale', spinta: 2 }); expect(e.z).toBeCloseTo(2);
+  const q = dove(); expect(q).toBeDefined(); expect(q!.n).toBe(7); expect(q!.x).toBeCloseTo(e.x); expect(q!.z).toBeCloseTo(e.z);   // prima di qualunque altro passo e di qualunque altro comando
+  C.infliggi(f, e, { coeff: 0.1, tipo: 'normale', spinta: 1 }); C.infliggi(f, e, { coeff: 0.1, tipo: 'normale', spinta: 1 }); expect(dove()!.z).toBeCloseTo(4);   // più spinte insieme: l'ultima dice dov'è davvero
+  e.x = 40; e.z = 0; f.x = 40; C.infliggi(f, e, { coeff: 0.1, tipo: 'normale', spinta: 5 }); expect(e.z).toBeLessThan(1.5); expect(dove()!.z).toBeCloseTo(e.z);   // contro il muro: il posto dove si è fermato, non quello della spinta intera
+});
+test('chi è spinto e ha già detto dov\'era prima della spinta non torna indietro', () => {
+  const b = banco(), C = b.sim.mondo.s.combattimento, e = eroe(b, { livello: 20 }), f = fantoccio(b, 0, -2); b.passi(1); muovi(b, e, 1, 0, 0);
+  C.infliggi(f, e, { coeff: 0.1, tipo: 'normale', spinta: 2 }); muovi(b, e, 2, 0, 0, 0, 0); expect(e.z).toBeCloseTo(2);   // il comando era già in viaggio
+});
+test('chi non si muove di suo (una Pietra) o non è un giocatore non riceve richiami', () => {
+  const b = banco(), C = b.sim.mondo.s.combattimento, e = eroe(b, { livello: 20 }), f = fantoccio(b, 0, 2, { vita: 1e6 }); b.eventi(e); C.infliggi(e, f, { coeff: 0.1, tipo: 'normale', spinta: 2 }); expect(f.z).toBeCloseTo(4); expect(b.eventi(e).some((x) => x.t === 'correggi')).toBe(false);
+});

@@ -32,12 +32,12 @@ export class Traccia {
   metti(ora: number, x: number, z: number, dir: number, da: { x: number; z: number; dir: number }, fa?: string, /** un mostro: se si sposta di colpo è perché l'hanno spinto */ spinto = false) {
     const f = this.foto, u = f[f.length - 1]; if (spinto && u && ora - u.t > 1e-4) { const p = f[f.length - 2], dx = x - u.x, dz = z - u.z, d = Math.hypot(dx, dz), va = (a: Foto, b: { x: number; z: number }, h: number) => Math.hypot(b.x - a.x, b.z - a.z) / h;
       // il server sposta chi è spinto tutto in un passo: qui scivola via in un attimo, veloce ma continuo. La strada di prima si sposta con lui e la differenza si scioglie
-      if (d > 0.5 && d < 6 && va(u, { x, z }, Math.min(PASSO_FOTO, ora - u.t)) > 16 && (!p || va(p, u, u.t - p.t) < 14)) { for (const q of f) { q.x += dx; q.z += dz; } this.sx.x -= dx; this.sz.x -= dz; this.scioglie = ora; } } if (!u) f.push({ t: ora - 0.1, x: da.x, z: da.z, dir: da.dir }); else if (ora - u.t < 1e-4) { u.x = x; u.z = z; u.dir = dir; u.fa = fa; return; } else {
+      if (d > 0.5 && d < 6 && va(u, { x, z }, Math.min(PASSO_FOTO, ora - u.t)) > 16 && (!p || va(p, u, u.t - p.t) < 14)) { for (const q of f) { q.x += dx; q.z += dz; } this.sx.x -= dx; this.sz.x -= dz; this.scioglie = ora; } } if (!u) { f.push({ t: ora - 0.1, x: da.x, z: da.z, dir: da.dir }); if (!this.messo && Math.hypot(x - da.x, z - da.z) < 4) { this.px.metti(da.x); this.pz.metti(da.z); this.messo = true; } /* la prima volta che si muove parte da dove lo si vedeva: saltava di venti centimetri */ } else if (ora - u.t < 1e-4) { u.x = x; u.z = z; u.dir = dir; u.fa = fa; return; } else {
       const buco = ora - u.t; if (buco > PASSO_FOTO * 1.5) { // chi sta fermo non manda righe. Se invece correva e ha continuato, è solo la folla: il server lo racconta più di rado
         const p = f[f.length - 2], vp = p ? Math.hypot(u.x - p.x, u.z - p.z) / (u.t - p.t) : 0, v = Math.hypot(x - u.x, z - u.z) / buco; const continua = buco < 0.6 && vp > 0.4 && v > vp * 0.55; if (continua) this.cadenza = buco; else { const t = ripartenza(u, { x, z }, ora); if (t > u.t + 1e-3) f.push({ ...u, t }); } } else this.cadenza = PASSO_FOTO; }
     f.push({ t: ora, x, z, dir, fa }); while (f.length > 14) f.shift(); }
-  /** il corpo ha un peso: nessuno si ferma o parte nello spazio di un fotogramma */ private px = new Morbido(45); private pz = new Morbido(45); /** chi arriva lanciato in carica frena in un po' più di spazio */ private lanciato = 0; private messo = false; /** spinta ancora da vedere, e da quando comincia */ private sx = new Morbido(16); private sz = new Morbido(16); private scioglie = 0;
-  guarda(vista: number, dt: number, ultima: number) { if (!this.foto.length) return; this.cerca(vista, dt, ultima); if (this.sx.x || this.sz.x) { if (vista >= this.scioglie) { this.sx.passo(0, dt); this.sz.passo(0, dt); if (Math.abs(this.sx.x) + Math.abs(this.sz.x) < 0.004) { this.sx.metti(0); this.sz.metti(0); } } this.x += this.sx.x; this.z += this.sz.x; } if (!this.messo || Math.hypot(this.x - this.px.x, this.z - this.pz.x) > 4) { this.px.metti(this.x); this.pz.metti(this.z); this.messo = true; } else { this.lanciato = this.v > 8 ? 0.35 : Math.max(0, this.lanciato - dt); this.px.w = this.pz.w = this.px.w + ((this.lanciato ? 26 : 45) - this.px.w) * (1 - Math.exp(-14 * dt)); this.x = this.px.passo(this.x, dt); this.z = this.pz.passo(this.z, dt); } }
+  /** il corpo ha un peso: nessuno si ferma o parte nello spazio di un fotogramma */ private px = new Morbido(45); private pz = new Morbido(45); /** chi arriva lanciato in carica frena in un po' più di spazio */ private lanciato = 0; private carica = 0; private messo = false; /** spinta ancora da vedere, e da quando comincia */ private sx = new Morbido(16); private sz = new Morbido(16); private scioglie = 0;
+  guarda(vista: number, dt: number, ultima: number) { if (!this.foto.length) return; this.cerca(vista, dt, ultima); if (this.sx.x || this.sz.x) { if (vista >= this.scioglie) { this.sx.passo(0, dt); this.sz.passo(0, dt); if (Math.abs(this.sx.x) + Math.abs(this.sz.x) < 0.004) { this.sx.metti(0); this.sz.metti(0); } } this.x += this.sx.x; this.z += this.sz.x; } if (!this.messo || Math.hypot(this.x - this.px.x, this.z - this.pz.x) > 4) { this.px.metti(this.x); this.pz.metti(this.z); this.messo = true; } else { if (this.v > 14) this.carica = 0.3; else this.carica = Math.max(0, this.carica - dt); this.lanciato = this.v > 8 ? 0.35 : Math.max(0, this.lanciato - dt); this.px.w = this.pz.w = this.px.w + ((this.carica ? 19 /* un cinghiale in carica fa 19 metri al secondo */ : this.lanciato ? 26 : 45) - this.px.w) * (1 - Math.exp(-14 * dt)); this.x = this.px.passo(this.x, dt); this.z = this.pz.passo(this.z, dt); } }
   /** ultima: di quando è l'ultima fotografia arrivata, di chiunque sia. Se è più nuova della sua ultima riga, lui è fermo lì */
   private cerca(vista: number, dt: number, ultima: number) {
     const f = this.foto; const m = Math.min(0.5, this.cadenza - PASSO_FOTO); this.indietro += Math.max(-0.2 * dt, Math.min(0.3 * dt, m - this.indietro)); vista -= this.indietro;
@@ -75,4 +75,18 @@ export class Moto {
 export class Fermo {
   private resta = 0; private debito = 0; ferma(sec: number) { this.resta = Math.max(this.resta, sec); }
   tempo(dt: number) { const q = Math.min(dt, this.resta); this.resta -= q; let d = dt - q * 0.7; this.debito += q * 0.7; if (!q && this.debito > 0) { const r = Math.min(this.debito, dt * 0.3); this.debito -= r; d += r; } return d; }
+}
+
+/** Dov'era il proprio eroe poco fa. La correzione del server racconta un posto vecchio di un viaggio di andata e ritorno: si confronta con dov'era l'eroe ALLORA e si applica solo la differenza.
+ * Senza, chi corre e viene spinto (o corretto di poco) era anche tirato indietro di tutta la strada fatta nel frattempo: con 120 ms sono 75 cm che si vedevano. */
+export class Passato {
+  private f: { t: number; x: number; z: number }[] = [];
+  segna(t: number, x: number, z: number) { this.f.push({ t, x, z }); while (this.f.length > 2 && this.f[1]!.t < t - 0.4) this.f.shift(); }
+  /** il server dice (x, z): dove si va adesso (ax, az). Un viaggio lontano (Ritorno, segnalibro) porta esattamente lì */
+  corretto(t: number, viaggio: number, x: number, z: number, ax: number, az: number): [number, number] {
+    const f = this.f; let i = f.length - 1; while (i > 0 && f[i]!.t > t - viaggio) i--; const a = f[i], b = f[i + 1]; let px = ax, pz = az;
+    if (a) { const k = b ? Math.max(0, Math.min(1, (t - viaggio - a.t) / Math.max(1e-6, b.t - a.t))) : 0; px = a.x + ((b?.x ?? a.x) - a.x) * k; pz = a.z + ((b?.z ?? a.z) - a.z) * k; }
+    const dx = x - px, dz = z - pz; if (Math.hypot(dx, dz) > 12) { this.f.length = 0; return [x, z]; }
+    for (const q of f) { q.x += dx; q.z += dz; } return [ax + dx, az + dz]; } // chi dice due volte la stessa cosa non sposta due volte
+  azzera() { this.f.length = 0; }
 }

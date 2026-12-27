@@ -1,6 +1,6 @@
 // Il movimento sullo schermo è continuo: nessun gradino fra un aggiornamento e l'altro, nessuno sbalzo quando la rete balla. La partita intera la misura tools/b/fluidita-lotta.mjs.
 import { describe, expect, it } from 'vitest';
-import { Fermo, Morbido, Orologio, Traccia, passoAvanti } from './continuo.ts';
+import { Fermo, Morbido, Orologio, Passato, Traccia, passoAvanti } from './continuo.ts';
 
 const caso = (seme: number) => () => (seme = (seme * 16807) % 2147483647) / 2147483647;
 /** la molla finale del corpo (45 al secondo) sta sempre indietro di questi secondi: il posto vero si guarda lì */ const MOLLA = 2 / 45;
@@ -18,6 +18,7 @@ describe('chi si vede muoversi', () => {
   it('con 20 e 40 ms di arrivi irregolari resta continuo', () => { for (const balla of [0.02, 0.04]) for (const seme of [3, 8, 21]) { const m = mostra({ balla, seme, ritardo: 0.06 }); expect(m.massima).toBeLessThan(8); expect(m.scatto).toBeLessThan(6); } });
   it('chi si ferma si ferma dove dice il server e la sua velocità torna zero', () => { const t = new Traccia(); for (let i = 0; i <= 10; i++) t.metti(i * 0.05, i * 0.3, 0, 0, { x: 0, z: 0, dir: 0 }); for (let v = 0.4; v < 2; v += 0.016) t.guarda(v, 0.016, v + 0.1); expect(t.x).toBeCloseTo(3); expect(t.v).toBe(0); });
   it('un mostro spinto dal server di tre metri in un passo scivola via, senza salti, e arriva dove deve', () => { for (const fps of [30, 60]) { const t = new Traccia(), da = { x: 0, z: 0, dir: 0 }; let n = 0, prima = 0, vp = 0, scatto = 0, massima = 0; for (let v = -0.1; v < 2; v += 1 / fps) { while (n * 0.05 <= v + 0.1) { const o = n * 0.05; if (o <= 1) t.metti(o, o < 0.5 ? o * 2 : 4, 0, 0, da, 'cammina', true); n++; } t.guarda(v, 1 / fps, v + 0.1); const w = (t.x - prima) * fps; if (v > 0.1) { scatto = Math.max(scatto, Math.abs(w - vp)); massima = Math.max(massima, w); expect(w).toBeGreaterThan(-0.3); } prima = t.x; vp = w; } expect(t.x).toBeCloseTo(4, 2); expect(massima).toBeLessThan(22); expect(scatto).toBeLessThan(fps < 60 ? 14 : 9); } });
+  it('chi non si era mai mosso parte da dove lo si vedeva, anche se la notizia arriva tardi', () => { const t = new Traccia(), da = { x: 5, z: 0, dir: 0 }; let n = 0, prima = 5, peggio = 0; for (let v = 0; v < 1; v += 1 / 60) { while (n * 0.05 <= v + 0.02) { t.metti(n * 0.05, 5 + (n + 1) * 0.31, 0, 0, da); n++; } t.guarda(v, 1 / 60, n * 0.05); if (v < 0.03) peggio = Math.max(peggio, Math.abs(t.x - prima)); prima = t.x; } expect(peggio).toBeLessThan(6.2 / 60); /* mai più di quanto fa chi corre già */ });
   it('le righe rade della folla non fanno fermate', () => { const t = new Traccia(), x: number[] = []; let n = 0; for (let v = -0.3; v < 4; v += 1 / 60) { while (n * 0.2 <= v + 0.1) { t.metti(n * 0.2, n * 0.2 * 5, 0, 0, { x: 0, z: 0, dir: 0 }); n++; } t.guarda(v, 1 / 60, v + 0.1); x.push(t.x); } const passi = x.slice(90).map((a, i) => a - x[89 + i]!); expect(Math.min(...passi) * 60).toBeGreaterThan(3); expect(Math.max(...passi) * 60).toBeLessThan(7); });
 });
 describe('orologio', () => {
@@ -30,4 +31,12 @@ describe('molle e fermo immagine', () => {
   it('gira per la strada più corta', () => { const m = new Morbido(20); m.metti(3); for (let i = 0; i < 60; i++) m.gira(-3, 1 / 60); expect(m.x).toBeCloseTo(-3 + Math.PI * 2, 2); });
   it('il passo avanti arriva dove deve, parte con la velocità che si ha, da qualunque parte si corresse, e finisce fermo', () => { for (const metri of [0.1, 0.6, 1.4, 9]) for (const [x, z] of [[0, 0], [0, 1.2], [1, 0], [0, -1]] as const) { let p = [0, 0], massimo = 0; const n = 60, passi = []; for (let i = 1; i <= n; i++) { const q = passoAvanti(i / n, metri, 0, { x, z }), d = [q[0] - p[0]!, q[1] - p[1]!]; passi.push(d); massimo = Math.max(massimo, Math.hypot(d[0]!, d[1]!) * n); p = q; } expect(p[0]).toBeCloseTo(0, 6); expect(p[1]).toBeCloseTo(metri, 6); expect(massimo).toBeLessThan(metri * 1.5 + 1.6); expect(Math.hypot(...passi[n - 1]!) * n).toBeLessThan(metri * 0.06 + 0.06); expect(Math.hypot(passi[0]![0]! * n - x, passi[0]![1]! * n - z)).toBeLessThan(metri * 0.06 + 0.12); } });
   it('il fermo immagine rende tutto il tempo che ha preso', () => { const f = new Fermo(); f.ferma(0.075); let t = 0, vero = 0, piano = 9; for (let i = 0; i < 40; i++) { const q = f.tempo(1 / 60); piano = Math.min(piano, q * 60); t += q; vero += 1 / 60; } expect(piano).toBeCloseTo(0.3); expect(t).toBeCloseTo(vero, 6); });
+});
+describe('correzione del server', () => {
+  /** corre a 6,2 m/s; il server lo spinge di `spinta` metri di lato e la notizia arriva dopo il viaggio */
+  const corre = (viaggio: number, spinta: number, volte = 1) => { const p = new Passato(); let x = 0, z = 0; for (let t = 0; t < 1; t += 1 / 60) { z = t * 6.2; p.segna(t, x, z); } const t = 59 / 60, vecchia = (t - viaggio) * 6.2; for (let i = 0; i < volte; i++) [x, z] = p.corretto(t, viaggio, spinta, vecchia, x, z); return { x, indietro: t * 6.2 - z }; };
+  it('chi è spinto mentre corre si sposta della spinta e basta: non torna indietro della strada fatta durante il viaggio', () => { for (const v of [0, 0.06, 0.12, 0.25]) { const q = corre(v, 2); expect(q.x).toBeCloseTo(2, 5); expect(Math.abs(q.indietro)).toBeLessThan(0.01); } });
+  it('la stessa correzione detta due volte non sposta due volte', () => { const q = corre(0.12, 2, 2); expect(q.x).toBeCloseTo(2, 5); expect(Math.abs(q.indietro)).toBeLessThan(0.01); });
+  it('un viaggio lontano porta esattamente dove dice il server', () => { const p = new Passato(); p.segna(0, 0, 0); p.segna(0.1, 0.6, 0); expect(p.corretto(0.1, 0.06, 100, 50, 0.6, 0)).toEqual([100, 50]); });
+  it('appena entrati, senza passato, vale il posto del server', () => { expect(new Passato().corretto(5, 0.1, 3, 4, 0, 0)).toEqual([3, 4]); });
 });

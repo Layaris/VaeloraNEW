@@ -17,7 +17,7 @@ function collega(g) {
     if (e.t === 'eco') g.eco.push(ora() - e.ms); else if (e.t === 'esito') { if (!e.ok) { const k = `${/-\w+-/.test(e.op) ? 'operazione' : e.op}: ${e.motivo}`; g.negati[k] = (g.negati[k] ?? 0) + 1; } g.aspetta.get(e.op)?.(e); g.aspetta.delete(e.op); }
     else if (e.t === 'scambio') { if (e.scambio) g.patto = e.scambio; else if (e.invito) g.invito = e.invito; else if (e.fine) { g.patto = null; g.fine = e.fine; if (e.fine === 'fatto') g.scambi++; } }
     else if (e.t === 'bancarella') g.guarda = e; else if (e.t === 'annuncio' && /^rete\.canale\./.test(e.chiave)) { g.note ??= {}; g.note[e.chiave] = (g.note[e.chiave] ?? 0) + 1; }
-    f.evento(e); if (e.t === 'benvenuto') { g.patto = null; if (g.taglio) { g.rientri.push({ che: g.taglio.che, ms: ora() - g.taglio.quando }); g.taglio = null; } }
+    f.evento(e); if (e.t === 'benvenuto') { g.entrato = ora(); g.patto = null; if (g.taglio) { g.rientri.push({ che: g.taglio.che, ms: ora() - g.taglio.quando }); g.taglio = null; } }
   } catch (x) { g.errori++; console.error(o.nome, x); } }); f.entra(); return g;
 }
 /** un'operazione con la sua chiave; torna l'esito, o null se non arriva */
@@ -97,6 +97,7 @@ const fai = {
     for (const g of l) if (!g.dove) void missioni(g, mete); const m = l.filter((g) => g.dove && g.dove !== 'banco'); for (let i = 0; i + 1 < m.length; i += 2) void commercia(m[i], m[i + 1], listino); return true;
   },
   /** prova lunga: i banchi aprono, e ognuno comincia ad andare e venire */
+  /** chi non è ancora rientrato almeno una volta negli ultimi `ms` */ mancano({ ms }) { return [...tutti.values()].filter((g) => !((g.entrato ?? 0) > ora() - ms)).map((g) => g.nome); },
   senzaEco() { echi = false; return true; },
   vivono({ ogni, canali }) { const l = [...tutti.values()], b = l.filter((g) => g.dove === 'banco'); for (const g of b) { g.vive = true; void mercante(g, b); } for (const g of l) void vita(g, ogni, canali); return true; },
   /** esce ognuno, ma il conto resta: poi `tornano` */ async escono() { for (const g of tutti.values()) { g.via = true; g.turno = (g.turno ?? 0) + 1; g.taglio = null; g.t.chiudi(); } return true; },

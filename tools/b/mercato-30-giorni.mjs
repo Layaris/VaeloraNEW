@@ -1,5 +1,5 @@
 // TRENTA GIORNI DI MERCATO: persone finte che cacciano, spaccano Pietre, vanno dal Fabbro, vendono e comprano. Dice se i prezzi reggono e dove si gonfiano.
-//   node tools/b/mercato-30-giorni.mjs [--gente=1000] [--giorni=30] [--semi=5] [--scena=apertura,avviato,valle,pochi] [--json=file] [--prove=pietre,tassa,anelli,fabbro] [--girate] [--da=file.json: rifà solo la pagina] [--pagina=file.html]
+//   node tools/b/mercato-30-giorni.mjs [--gente=1000] [--giorni=30] [--semi=5] [--scena=apertura,avviato,valle,pochi] [--json=file] [--prove=pietre,tassa,uscita15,fabbro,meta,insieme,uscita20] [--girate] [--da=file.json: rifà solo la pagina] [--pagina=file.html]
 // I NUMERI DEL GIOCO vengono tutti da dati/ e dal catalogo vero (packages/shared): Aurei e cadute dei mostri, Pietre, Fabbro, botteghe, tassa, commissione. Qui non se ne cambia nessuno.
 // LE IPOTESI SULLE PERSONE (quanto giocano, quanto hanno fretta, come fanno i prezzi) sono tutte in IPOTESI, una riga l'una: nessuna è misurata, il gioco non è ancora aperto.
 import { writeFileSync } from 'node:fs';
@@ -39,8 +39,11 @@ export const PROVE = {
   oggi: {},
   pietre: { che: 'le Pietre tornano più in fretta quando c’è folla: mai meno di 3 all’ora a testa', pietreMinime: 3 },
   tassa: { che: 'tassa di vendita al 10%', tassa: 0.10 },
-  anelli: { che: 'un’uscita in più: 15% di quello che resta in tasca ogni giorno (sala della Compagnia, banco da 80, aspetti)', uscita: 0.15 },
+  uscita15: { che: 'un’uscita in più: 15% di quello che resta in tasca ogni giorno (sala della Compagnia, banco da 80, aspetti)', uscita: 0.15 },
   fabbro: { che: 'costo del Fabbro in Aurei x2', fabbro: 2 },
+  meta: { che: 'metà degli Aurei da mostri e Pietre', aurei: 0.5 },
+  insieme: { che: 'metà degli Aurei da mostri e Pietre e, in più, un’uscita che toglie ogni giorno il 10% di quello che resta in tasca', aurei: 0.5, uscita: 0.10 },
+  uscita20: { che: 'un’uscita che toglie ogni giorno il 20% di quello che resta in tasca', uscita: 0.20 },
 };
 
 export function simula({ gente = 1000, giorni = 30, seme = 1, scena = 'apertura', prova = {} }) {
@@ -78,8 +81,8 @@ export function simula({ gente = 1000, giorni = 30, seme = 1, scena = 'apertura'
     for (const p of oggi) {
       const l = p.livello, Lm = Math.min(l, tettoMostri), dif = l - Lm, resta = dif <= 10 ? 1 : dif <= 15 ? 0.5 : 0, prima = p.aurei; presiPezzo = null;
       // ---------- si gioca
-      const perOra = Math.min(H.tempo.pietreOra, pietreTesta[mappaDi(l).id]), nP = l < 5 ? 0 : conta(p.oggi, perOra), nM = conta(uccisioniOra(Lm) * p.oggi, 1 - (l < 5 ? 0 : H.tempo.pietre * (perOra / H.tempo.pietreOra))); const a = aureiMostro(Lm); let lordo = nM * a * resta; crea(p, 'mostri', lordo);
-      const Lp = fascia(l), S = scaglione(Lp), vale = Math.abs(l - Lp) <= 10 ? 1 : Math.abs(l - Lp) <= 15 ? 0.5 : 0, kP = nP * vale; if (kP) { const n = kP * R.aurei_n * aureiMostro(Lp); lordo += n; crea(p, 'Pietre', n); }
+      const perOra = Math.min(H.tempo.pietreOra, pietreTesta[mappaDi(l).id]), nP = l < 5 ? 0 : conta(p.oggi, perOra), nM = conta(uccisioniOra(Lm) * p.oggi, 1 - (l < 5 ? 0 : H.tempo.pietre * (perOra / H.tempo.pietreOra))); const kA = prova.aurei ?? 1, a = aureiMostro(Lm) * kA; let lordo = nM * a * resta; crea(p, 'mostri', lordo);
+      const Lp = fascia(l), S = scaglione(Lp), vale = Math.abs(l - Lp) <= 10 ? 1 : Math.abs(l - Lp) <= 15 ? 0.5 : 0, kP = nP * vale; if (kP) { const n = kP * R.aurei_n * aureiMostro(Lp) * kA; lordo += n; crea(p, 'Pietre', n); }
       metti(p, slug(serieDi(Lm).materialePotenziamento), conta(nM * resta, C.materialeZona)); metti(p, 'scheggia_mistica', Math.round(kP * tra(S.schegge[0], S.schegge[1]))); const cu = conta(kP, S.cuoreDiPietra); for (let i = 0; i < cu; i++) metti(p, 'cuore_di_pietra#' + Lp, 1);
       for (let i = nP; i > 0; i--) metti(p, scegli(LIBRI).id, 1); if (Lm >= 15) { for (let i = conta(nM * resta, C.libroAbilitaDal15); i > 0; i--) metti(p, scegli(LIBRI).id, 1); metti(p, 'pergamena_dell_incisione', conta(nM * resta, C.pergamenaIncisioneDal15)); }
       const cade = (n, rarita, L) => { const z = PEZZI.get(serieDi(L).livello); for (; n > 0; n--) trova(p, { id: scegli(z).id, rarita }); }, quF = C.equipaggiamentoFine / (C.equipaggiamentoFine + C.equipaggiamentoComune), nQ = conta(kP, (R.equipaggiamento[0] + R.equipaggiamento[1]) / 2), nF = conta(nQ, quF);

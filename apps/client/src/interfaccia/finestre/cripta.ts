@@ -52,6 +52,7 @@ export const portaCripta = (cx: Contesto) => carta(cx.arch.mappa || 'valle_lumer
 /** il capo che ha già la barra grande in alto: come bersaglio non se ne mostra un'altra */
 export const capoMostrato = (cx: Contesto) => (inCripta(cx) ? stato?.capo : undefined);
 /** secondi che mancano perché la sala ricominci, se tutti sono a terra */
+/** dentro non c'è nessun altro: le frasi sui compagni non servono */ export const daSolo = (cx: Contesto) => ![...cx.arch.enti.values()].some((a) => a.e.tipo === 'giocatore' && a.e.id !== cx.arch.io);
 export const siRicomincia = (cx: Contesto) => (stato?.ricomincia ? Math.max(0, Math.ceil(stato.ricomincia - cx.arch.ora)) : 0);
 
 // ------------------------------------------------------------------ davanti alla porta
@@ -79,7 +80,7 @@ export const cripta_premio: Costruttore = (cx) => {
   const nodo = el('div', 'cripta-premio'); let scelto = -1, manda = false; const mio = premio;
   function disegna() {
     if (!mio) return nodo.replaceChildren(el('p', 'spiega', t('cripta.niente_forziere'))); const o = mio.scelte[scelto];
-    const prendi = bottone(o ? `${t('cripta.prendi')}: ${nomeOggetto(o)}` : t('cripta.scegli'), () => { if (manda) return; manda = true; prendi.disabled = true; cx.operazione((op) => ({ t: 'cripta', op, azione: 'premio', scelta: scelto }) as Comando, (e) => { manda = false; if (!e.ok) return disegna(); for (const q of (e.dati as { presi: { id: string; quanti: number; piu: number }[] }).presi) cx.avviso(t('cripta.preso', { cosa: nomeOggetto(q) }), 'buono'); cx.chiudi('cripta_premio'); }); }, 'forte grande'); prendi.disabled = !o;
+    const prendi = bottone(o ? `${t('cripta.prendi')}: ${nomeOggetto(o)}` : t('cripta.scegli'), () => { if (manda) return; manda = true; prendi.disabled = true; cx.operazione((op) => ({ t: 'cripta', op, azione: 'premio', scelta: scelto }) as Comando, (e) => { manda = false; if (!e.ok) return disegna(); cx.avviso(t('cripta.preso', { cosa: (e.dati as { presi: { id: string; quanti: number; piu: number }[] }).presi.map((q) => nomeOggetto(q)).join(' · ') }), 'buono'); cx.chiudi('cripta_premio'); }); }, 'forte grande'); prendi.disabled = !o;
     nodo.replaceChildren(el('div', 'tre', ...mio.scelte.map((k, i) => { const n = el('button', 'uno' + (i === scelto ? ' si' : ''), schedaOggetto(k, cx.arch.stato, { prezzo: '', icona: 160 })); n.addEventListener('click', () => { scelto = i; disegna(); }); return n; })), el('div', 'preme-cripta', prendi));
   }
   disegna(); return { larga: 1420, nodo, ogni() { if (premio !== mio && !manda) cx.chiudi('cripta_premio'); } };
@@ -95,7 +96,7 @@ export function creaCripta(cx: Contesto, f: Finestre) {
   function disegna() {
     const s = stato, ora = cx.arch.ora; if (!s) return; const G = s.gruppi, io = cx.arch.enti.get(cx.arch.io), resta = s.finoA - ora, manca = siRicomincia(cx);
     scrivi(sala, t('cripta.sala.' + s.sala)); scrivi(tempo, minuti(resta)); classe(tempo, 'poco', resta < 300); scrivi(cosa, s.fatta ? t(premio ? 'cripta.obiettivo.fine' : 'cripta.obiettivo.via') : t('cripta.obiettivo.' + s.sala, G && { n: G.filter((g) => g.fatto).length, su: G.length })); ossari.hidden = !G;
-    let detto = manca ? t('cripta.ricomincia', { n: manca }) : '';
+    let detto = manca ? t(daSolo(cx) ? 'cripta.ricomincia_solo' : 'cripta.ricomincia', { n: manca }) : '';
     if (G) { G.forEach((g, i) => { const n = ossari.children[i] as HTMLElement; variabile(n, '--v', String(g.fatto ? 1 : (g.ondata - 1) / g.ondate)); classe(n, 'si', g.fatto); }); const vicini = L.SALE[0].gruppi.map((q, i) => ({ i, d: io ? Math.hypot(q.x - io.x, q.z - io.z) : 0 })).filter((q) => !G[q.i]!.fatto).sort((a, b) => a.d - b.d)[0]; if (!manca && vicini) { const g = G[vicini.i]!; detto = t('cripta.ondata', { n: g.ondata, su: g.ondate }) + ' · ' + t(g.restano === 1 ? 'cripta.resta_uno' : 'cripta.restano', { n: g.restano }); } }
     scrivi(sotto, detto); sotto.hidden = !detto;
     const c = s.capo === undefined ? undefined : cx.arch.enti.get(s.capo), si = !!c && c.azione !== 'morto'; classe(cx.radice, 'con-capo', si); classe(barra, 'si', si); if (!si) return;

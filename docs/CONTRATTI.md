@@ -543,3 +543,14 @@ Pagina principale, accesso, scelta del regno, creazione e wiki ora sono della **
 **Prove**: `npx vitest run apps/server/src/accesso.test.ts`; `npm run prova:accesso -w @vaelora/server`; `node apps/client/prove-b/accesso.prova.mjs` e `fuoco.prova.mjs` (cercano i pulsanti per nome: se cambiate i testi aggiornatele). Per vederlo: `npm run avvio -w @vaelora/server`, poi `npm run avvio` e aprire il gioco con `?rete=ws://localhost:8791/zona`.
 
 **Ancora della B**: cambio del nome e cancellazione del personaggio (punto 20) solo come regole e richieste del server, spente. Il posto del pulsante lo scegliete voi. **Wiki**: niente di fatto; i dati da mostrare stanno tutti in `dati/` e `content/`, non copiate i numeri a mano.
+
+### Mostri a due gambe, mosse rifatte (parte B, 27/12/2026)
+| Che cosa | Prima | Dopo |
+|---|---|---|
+| Salto della testa da guardia a colpo | 25-88 cm | 6-10 cm |
+| Salto della mano destra da guardia a colpo | 70-116 cm | 15-33 cm |
+| Piedi che scivolano in corsa, predoni e bruti | 70-115 cm/s | 12-22 cm/s |
+| Passo di Predone con rete / Gobbo / Spaccaossa | 33 / 30 / 27 cm/s | 7 / 12 / 3 cm/s |
+| Corsa degli scheletri / del Re Sepolto | 39 / 27 cm/s | 21 / 14 cm/s |
+
+Le mosse si rifanno con `art/sorgenti/mostri/mosse_umane.sh`; dopo, ripristinare `tinte.json`, che cambia solo ordine. Nel gioco vero le pose che scattano restano 78-84 al minuto (limite 50), quasi tutte di lupi arrivati da fuori mentre corrono.
