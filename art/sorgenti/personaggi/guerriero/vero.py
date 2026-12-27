@@ -22,6 +22,9 @@ class Fonte:
         J = carica(f); s.J, s.fps = J, J['fps']; s.r = {k: (C.T @ np.array(v['t']), C.T @ mat(v['q']) @ C) for k, v in J['riposo'].items()}; s.clip = {}
         s.gamba = np.linalg.norm(s.r['calf_l'][0] - s.r['thigh_l'][0]) + np.linalg.norm(s.r['foot_l'][0] - s.r['calf_l'][0])
     def __getitem__(s, nome):
+        if nome not in s.clip and nome.endswith('~'):      # allo specchio: quello che l'animatore fa con la sinistra lo fa la destra, e viceversa
+            n, o = s[nome[:-1]]; S = np.diag([-1., 1., 1.]); altra = lambda k: k[:-2] + {'_l': '_r', '_r': '_l'}[k[-2:]] if k[-2:] in ('_l', '_r') else k
+            s.clip[nome] = (n, {altra(k): (P @ S, np.array([S @ R @ S for R in Rs])) for k, (P, Rs) in o.items()})
         if nome not in s.clip:
             c = s.J['clip'][nome]; o = {}
             for k, v in c['ossa'].items():
@@ -254,9 +257,9 @@ def misto(a, b):
     for k in ('clavicle_l', 'upperarm_l', 'hand_l'): q.D[k] = X @ b.D[k]
     q.braccio_l = tuple(X @ x for x in b.braccio_l); q.lama_l = tuple(X @ x for x in b.lama_l); return q
 FERME = dict(ruota_tempesta=[(.97, 1.16, 1.03)], pestone_sismico=[(.47, .94, .66)], lama_ardente=[(.61, .84, .69)], pelle_bronzo=[(.52, .80, .64)], urlo_guerra=[(.36, .56, .46), (.57, .82, .66)], spirito_indomito=[(.71, .90, .79)], furia=[(.585, .80, .69)])
-def scorre(m):
+def scorre(m, tratti=None):
     """Le abilità scritte a mano restavano ferme in posa dopo il colpo, come statue: la posa dura meno e il ritorno in guardia prende il tempo che avanza. Prima della posa non cambia niente, quindi il colpo cade dove deve."""
-    for da, a, na in FERME.get(m.nome, ()):
+    for da, a, na in FERME.get(m.nome, ()) if tratti is None else tratti:
         u = m.tot / m.durata; f = lambda x: float(np.interp(x, [-9, da, a, u, u + 9], [-9, da, na, u, u + 9]))
         for k, (T, Y) in m.can.items(): T[:] = [f(t / m.durata) * m.durata for t in T]
         for l in 'lr':
@@ -293,8 +296,8 @@ def serie(sk, D):
     def colpo(n, d, coda, pezzi, prima=None, scia=(.25, .60), c=.40, poi=(), **k):
         x = M[n] = Vero(n, d, [(t * d, f(a), b, o) for t, a, b, o in pezzi], coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine'), *poi], inizio=prima and M[prima].dove(M[prima].durata), fine=g, colpo=c * d, tiene=k.pop('tiene', .80) * d, alto=k.pop('alto', .66), **k); x.campiona(sk); return x
     L = 'SS_Main_Light_Attack_0'
-    colpo('attacco1', .50, .42, [(0, A, L + '1', .16), (.20, A, L + '1', .33), (.40, A, L + '1', .475), (.62, A, L + '1', .60), (1., A, L + '1', .76), (1.84, A, L + '1', 1.066)], passo=.35)
-    colpo('attacco2', .50, .42, [(0, A, L + '1', .76), (.02, A, L + '1', .765), (.13, A, L + '2', .23), (.20, A, L + '2', .32), (.40, A, L + '2', .475), (.62, A, L + '2', .60), (1., A, L + '2', .76), (1.84, A, L + '2', 1.066)], 'attacco1', passo=.6, sfuma_s=.14)
+    colpo('attacco1', .50, .42, [(0, A, L + '1', .16), (.20, A, L + '1', .33), (.40, A, L + '1', .475), (.58, A, L + '1', .585), (.66, A, L + '1', .68), (1., A, L + '1', .84), (1.84, A, L + '1', 1.066)], passo=.35)
+    colpo('attacco2', .50, .42, [(0, A, L + '1', .84), (.02, A, L + '1', .845), (.13, A, L + '2', .23), (.20, A, L + '2', .32), (.40, A, L + '2', .475), (.58, A, L + '2', .585), (.67, A, L + '2', .67), (1., A, L + '2', .76), (1.84, A, L + '2', 1.066)], 'attacco1', passo=.6, sfuma_s=.14)
     colpo('attacco3', .60, .42, [(0, A, L + '3', .12), (.20, A, L + '3', .34), (.40, A, L + '3', .515), (.60, A, L + '3', .64), (1., A, L + '3', .84), (1.70, A, L + '3', 1.116)], 'attacco2', passo=.4)
     R = 'SS_Main_Run_Attack'
     colpo('attacco4', .55, .46, [(0, A, L + '3', .84), (.02, A, L + '3', .85), (.13, A, R, .37), (.22, A, R, .42), (.40, A, R, .50), (.60, A, R, .59), (1., A, R, .74), (1.84, A, R, .98)], 'attacco3', tiene=.75, sfuma_s=.14, passo=.8)

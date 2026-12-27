@@ -168,4 +168,4 @@ def ritocca(M):
 def tutte():
     for k in ('FERMO', 'GUARDIA', 'PF', 'PG', 'riposo', 'allerta', 'cammina', 'corre', 'colpi', 'ritocca', 'abilita'): setattr(pu, k, globals()[k])
     pu.UNA_LAMA = True
-    mv.SPOSTA = {}; return pu.tutte()
+    mv.SPOSTA = {k: (0, 0, 0) for k in mv.SPOSTA}; return pu.tutte()
