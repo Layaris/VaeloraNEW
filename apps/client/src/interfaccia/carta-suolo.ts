@@ -14,6 +14,18 @@ const RAGGIO_PINNACOLO: Record<string, number> = { a: 30, b: 33, c: 22 };
 
 /** torna una funzione che riempie una riga alla volta, dall'alto in basso (la luce ha bisogno della riga prima) */
 export function suolo(id: string, n: number): (y: number, dati: Uint8ClampedArray, da: number) => void {
+  if (id === mappe.MAPPA_CRIPTA) { // sottoterra: le stanze, più chiare verso il mezzo, e nero attorno
+    const L = mappe.cripta, S = L.SALE_CRIPTA, m = 160 / n, piedi = L.PILASTRI_CRIPTA, orloDi = (r: (typeof S)[number], x: number, z: number) => ('tonda' in r ? r.tonda - Math.hypot(x - L.CENTRO_CUSTODE.x, z - L.CENTRO_CUSTODE.z) : Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z));
+    return (y, dati, da) => { const z = (y + 0.5) * m - 80; for (let i = 0; i < n; i++) { const x = (i + 0.5) * m - 80, orlo = Math.max(...S.map((r) => orloDi(r, x, z))), f = rumore(x * 0.6, z * 0.6), giunto = Math.min(Math.abs(x % 2), Math.abs(z % 2)) < 0.16 ? 0.88 : 1, piede = piedi.some(([a, b, r]) => Math.hypot(a - x, b - z) < r), k = orlo > 0 ? (piede ? 62 : (112 + f * 26) * giunto) : orlo > -0.9 ? 168 : 17, j = da + i * 4; dati[j] = k * 1.04; dati[j + 1] = k * 0.98; dati[j + 2] = k * 0.9; dati[j + 3] = 255; } };
+  }
+  if (id === mappe.MAPPA_TORRI) { // il campo delle Tre Torri: prato, sentieri, ruscello, campi, e quello che ripara; fuori dal prato è bosco
+    const T = mappe.torri, m = 256 / n, vicino = (d: number) => stringi(1.2 - d), tondi = [...T.ALBERI.map((a) => ({ ...a, r: 3.4 * a.s, k: [52, 70, 34] })), ...T.MASSI.map((a) => ({ ...a, k: [150, 142, 128] }))], muri = [...T.MURETTI.map((a) => ({ x: a.x, z: a.z, m: a.m, l: 0.7, g: (a.giro * Math.PI) / 180, k: [186, 176, 156] })), ...T.PALI.filter((a) => !a.porta).map((a) => ({ x: a.x, z: a.z, m: 1.8, l: 0.7, g: a.giro, k: [96, 66, 38] }))];
+    return (y, dati, da) => { const z = (y + 0.5) * m - 128, qt = tondi.filter((a) => Math.abs(a.z - z) < a.r + 1), qm = muri.filter((a) => Math.abs(a.z - z) < a.m + 1); for (let i = 0; i < n; i++) {
+      const x = (i + 0.5) * m - 128, f = rumore(x * 0.19 + 3, z * 0.19) * 0.6 + rumore(x * 0.47, z * 0.47 + 9) * 0.4, fuori = stringi(T.oltreCampo(x, z) / 5), base = Math.min(...T.BASI.map((b) => Math.hypot(b.x - x, b.z - z) - b.raggio)), torre = Math.min(...T.TORRI.map((b) => Math.hypot(b.x - x, b.z - z))), c = [92 + f * 26, 104 + f * 22, 54 + f * 10], su = (q: number[], k: number) => { for (let j = 0; j < 3; j++) c[j]! += (q[j]! - c[j]!) * k; };
+      su([170, 140, 98], Math.max(stringi((3.2 - T.dalSentiero(x, z) + f) / 1.6), stringi((1 - base) / 2) * 0.8, stringi((9 - torre) / 2.5) * 0.85)); if (torre > 6) su([84, 126, 132], stringi((4.4 - Math.abs(x - T.centroAcqua(z)) + f) / 1.2)); su([48, 60, 32], fuori * (0.8 + f * 0.2));
+      for (const a of qt) su(a.k, vicino((Math.hypot(a.x - x, a.z - z) - a.r) * 1.4 + 1)); for (const a of qm) { const s = Math.sin(a.g), o = Math.cos(a.g), dx = x - a.x, dz = z - a.z; su(a.k, vicino(Math.max(Math.abs(dx * o - dz * s) - a.m, Math.abs(dx * s + dz * o) - a.l) * 1.6 + 1)); }
+      const j = da + i * 4; dati[j] = c[0]!; dati[j + 1] = c[1]!; dati[j + 2] = c[2]!; dati[j + 3] = 255; } };
+  }
   const mappa = mappe.caricaMappa(id), lato = mappa.lato, m = lato / n, lum = id === 'valle_lumeria', E = extraDi(id), alt = E.altezzaTerreno ?? mappa.altezza, centro = mappa.sicure[0] ?? { x: 0, z: 0, raggio: 40 }, cresta = (a: number, b: number) => 1 - 2 * Math.abs(rumore(a, b) - 0.5);
   const rocce = (E.PINNACOLI ?? []).map((p) => ({ x: p.x, z: p.z, r: (RAGGIO_PINNACOLO[p.m] ?? 28) * p.s })).filter((p) => Math.max(Math.abs(p.x), Math.abs(p.z)) < lato / 2 + p.r); let sopra: Float32Array | null = null;
   return (y, dati, da) => {

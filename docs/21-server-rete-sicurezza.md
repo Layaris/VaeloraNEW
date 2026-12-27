@@ -172,7 +172,7 @@ Tabelle principali. Nomi in italiano, chiavi `uuid`, date con fuso, `versione` n
 - limiti per indirizzo su ospiti, codici, tentativi e recuperi; nomi unici senza distinzione tra maiuscole e minuscole;
 - registro di ogni movimento di Aurei e oggetti con il motivo, sole aggiunte, e controllo che i conti tornino; scambio, duello con scommessa e oggetto gettato a terra si scrivono insieme per tutti e due, prima di andare nei conti;
 - magazzino comune ai personaggi del conto; "non leggere più" e "segnala" dalla chat, con gli ultimi 20 messaggi letti; le sanzioni di docs/16.4 le decide sempre una persona.
-- **Mancano**: passkey, Google, Apple, e-mail vere (servono dominio e servizi: decide Daniele), parole offensive e nomi riservati, chat dei minori, banco di regia (oggi solo una rotta di prova in locale).
+- **Mancano**: passkey, Google, Apple, e-mail vere (servono dominio e servizi: decide Daniele), chat dei minori, banco di regia (oggi solo una rotta di prova in locale).
 
 **Controlli su ogni comando**
 
@@ -238,6 +238,16 @@ A Daniele si presentano sempre tre offerte confrontate, con prezzo, traffico inc
 | Lunga durata | 24 ore con 300 personaggi: memoria stabile |
 | Cadute | zona spenta a forza: nessun oggetto doppio, nessuno perso oltre l'ultimo secondo |
 | Economia | 10.000 scambi e potenziamenti con disconnessioni a caso: saldi esatti |
+
+**Rete cattiva e cadute, provate il 26/12/2026 in locale** con `node tools/b/prova-carico.mjs` (un comando solo: 2, 30 e 300 giocatori finti, circa 15 minuti). Il server è quello vero, acceso dentro a Node invece che nel motore di Cloudflare; i giocatori finti usano il client di rete vero dietro a una linea da 150 ms con il 2% di pacchetti persi e rispediti. Cacciano, consegnano Cacce, scambiano, comprano e depositano; intanto a ognuno cade la linea mentre combatte, qualcuno resta 38 secondi senza rete, qualche telefono si spegne, si prova una linea pessima (300 ms, blocchi fino a 3 secondi, un comando su cinquanta che la rompe) e il server viene ucciso di colpo. Alla fine 51 controlli per ogni numero di giocatori: tutti giusti.
+
+| Giocatori | Passo, solo processore: media / 95° / 99° (ms) | Passo, orologio (ms) | Dal server, a testa | Rientro dopo una linea caduta: metà / 95° | Rientro dopo il server ucciso: metà / massimo |
+|---|---|---|---|---|---|
+| 2 | 0,4 / 0,8 / 4,3 | 0,6 / 0,8 / 9,9 | 1,1 kB/s | 0,3 s / 0,3 s | 8,5 s / 8,5 s |
+| 30 | 0,7 / 1,2 / 3,3 | 0,8 / 1,3 / 8,3 | 1,3 kB/s | 0,3 s / 0,6 s | 7,4 s / 8,2 s |
+| 300 | 1,9 / 3,7 / 7,1 | 4,5 / 14,6 / 26,8 | 2,3 kB/s | 0,3 s / 0,6 s | 10,1 s / 14,5 s |
+
+L'orologio conta anche le attese: la macchina (4 processori) era divisa con altri programmi pesanti. Il rientro dopo il server ucciso comprende i circa 4 secondi in cui il server è spento. **Che cosa si perde se il server muore**: della caccia normale fino a un minuto, come deciso (docs/31); scambi, acquisti, depositi e consegne si scrivono entro un secondo. In tutte le prove nessuna cosa segnata è sparita o si è raddoppiata. Difetti trovati e corretti: i gruppi sparivano con il server, un telefono spento lasciava il personaggio nel mondo per sempre. Non provati qui: le correzioni di posto al minuto (i finti non indovinano il movimento come il gioco vero), i combattimenti tra giocatori, le 24 ore di fila, Cloudflare vero.
 
 **Misure del 24/12/2026** (`node --expose-gc tools/b/folla.mjs --processore`): millisecondi di processore per passo da 50, simulazione più codifica, media / 99%. Si conta il tempo di calcolo e non l'orologio, perché la macchina di lavoro (4 processori) è divisa con altri programmi. Tra una misura e l'altra ballano di circa il 10%, il 99% anche di più.
 

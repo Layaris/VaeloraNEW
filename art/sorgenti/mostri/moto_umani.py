@@ -56,8 +56,8 @@ MOSSE = dict(
  bruto=dict(fermo=('g', 'guardia', .8), cammina=('g', 'cammina', .82), corre=('g', 'corre', .86), attacca1=('g', 'fendente_sole', 1), attacca2=('g', 'pestone_sismico', 1), attacca3=('g', 'attacco4', .85), colpito=('g', 'colpito', 1), caduto=('g', 'caduta', .9), morte=('g', 'morte', .9)))
 MOSSE['gobbo'] = MOSSE['bruto']; FAMIGLIA = dict(gobbo='bruto', predona='predone')
 # le mosse con ~b sono la seconda coreografia: varianti.mjs le mette, con gli stessi nomi, nel modello gemello (predone_b, bruto_b). p = pugnali, d = spadone a due mani, 'prona' = cade in avanti
-MOSSE['predone'].update({'cammina~b': ('g', 'cammina_giu', .80), 'corre~b': ('g', 'corre', .92), 'attacca1~b': ('g', 'attacco4', 1), 'attacca2~b': ('g', 'attacco3', 1), 'attacca3~b': ('g', 'colpo_spaccaguardia', 1), 'colpito~b': ('g', 'colpito_destra', 1), 'caduto~b': ('g', 'caduta', .94), 'morte~b': ('g', 'morte', 1)})
-MOSSE['bruto'].update({'cammina~b': ('g', 'cammina_su', .66), 'corre~b': ('g', 'corre', .80), 'attacca1~b': ('d', 'attacco3', .85), 'attacca2~b': ('d', 'attacco5', 1.15), 'attacca3~b': ('d', 'attacco1', .95), 'colpito~b': ('g', 'colpito_sinistra', 1), 'caduto~b': ('g', 'caduta', .86), 'morte~b': ('g', 'morte', .9)})
+MOSSE['predone'].update({'fermo~b': ('g', 'guardia', .92), 'cammina~b': ('g', 'cammina_giu', .80), 'corre~b': ('g', 'corre', .92), 'attacca1~b': ('g', 'attacco4', 1), 'attacca2~b': ('g', 'attacco3', 1), 'attacca3~b': ('g', 'colpo_spaccaguardia', 1), 'colpito~b': ('g', 'colpito_destra', 1), 'caduto~b': ('g', 'caduta', .94), 'morte~b': ('g', 'morte', 1)})
+MOSSE['bruto'].update({'fermo~b': ('g', 'guardia', .75), 'cammina~b': ('g', 'cammina_su', .66), 'corre~b': ('g', 'corre', .80), 'attacca1~b': ('d', 'attacco3', .85), 'attacca2~b': ('d', 'attacco5', 1.15), 'attacca3~b': ('d', 'attacco1', .95), 'colpito~b': ('g', 'colpito_sinistra', 1), 'caduto~b': ('g', 'caduta', .86), 'morte~b': ('g', 'morte', .9)})
 MOSSE['predona'] = dict(fermo=('p', 'guardia', 1), cammina=('p', 'cammina_su', .92), corre=('p', 'corre', 1.04), attacca1=('p', 'attacco1', 1), attacca2=('p', 'attacco2', 1), attacca3=('p', 'attacco5', .9), colpito=('p', 'colpito_sinistra', 1), caduto=('p', 'caduta', 1.05), morte=('p', 'morte', 1.05))
 MOSSE['gobbo'] = {**{k: v for k, v in MOSSE['bruto'].items() if '~' not in k}, 'cammina': ('g', 'cammina_giu', .74), 'attacca1': ('d', 'attacco2', .85), 'attacca3': ('d', 'attacco4', .95), 'colpito': ('g', 'colpito_destra', 1)}
 CURVO = {'predone': (7, 5, -9, .020), 'predone~b': (12, 11, -20, .030), 'predona': (5, 3, -6, .025), 'bruto': (6, 9, -12, .015), 'bruto~b': (4, 6, -6, .030), 'gobbo': (17, 24, 0, .060)}      # gradi: lombi, torace, testa che si rialza; metri: bacino piu' basso
@@ -119,7 +119,7 @@ def mosse(u, chi, lav):
     AG, AS = piega(g, GU), piega(sc, SC); lama_g = AG['mano_d'].T @ g.R0['presa_r'][:, 1]; lama_s = AG['mano_s'].T @ g.R0['presa_l'][:, 1]
     gamba = lambda P, m: np.linalg.norm(P[m['femore_s']] - P[m['tibia_s']]) + np.linalg.norm(P[m['tibia_s']] - P[m['piede_s']]); mia = np.linalg.norm(J['femore_s'] - J['tibia_s']) + np.linalg.norm(J['tibia_s'] - J['piede_s'])
     i = np.random.default_rng(5).choice(len(u.v), 2600, replace=False); cp, cw = u.v[i], u.W[i]; corte = np.isin(cw.argmax(1), [IX[x + l] for x in ('piede', 'punta') for l in ('_s', '_d')])
-    for m, (f, clip, vel) in {**MOSSE[chi], **({'fermo2': (MOSSE[chi]['fermo'][0], 'fermo', MOSSE[chi]['fermo'][2])} if hasattr(u, 'presa') else {})}.items():
+    for m, (f, clip, vel) in {**MOSSE[chi], **({'fermo2' + z: (MOSSE[chi]['fermo' + z][0], 'fermo', MOSSE[chi]['fermo' + z][2]) for z in ('', '~b') if 'fermo' + z in MOSSE[chi]} if hasattr(u, 'presa') else {})}.items():
         nome_m = m; m, due_ = m.split('~')[0], '~' in m; ch = chi + '~b' if due_ else chi; F, mp, A = (sc, SC, AS) if f == 's' else (ALTRE.get(f, g), GU, AG); f = 's' if f == 's' else 'g'; T, W, P = F.mondo(clip); n = len(T); D = {}
         for o in CATENA[:-3]: D[o] = W[mp[o]] @ F.R0[mp[o]].T @ A[o]
         largo_ = {'colpito': dict(bacino=1.2, torace=1.3, testa=1.25), 'cammina': PASSO.get(ch), 'corre': PASSO.get(ch)}.get(m) if ch in PASSO else None
@@ -168,12 +168,16 @@ def mosse(u, chi, lav):
         # colpo: quando la punta dell'arma corre di piu'
         pu = X['arma'] + np.einsum('nij,j->ni', D['arma'], lama_g) * .7; ve = np.linalg.norm(np.diff(pu, axis=0), axis=1); R[nome_m] = (T / vel, D, rel, float(T[ve[2:-2].argmax() + 2] / T[-1]) if len(ve) > 6 else .5)
     if hasattr(u, 'presa'):      # da fermi non stanno sempre in guardia: ogni tanto si raddrizzano e guardano in giro. Il cambio cade presto, così chi nasce insieme non si muove uguale
-        (T1, D1, r1, co), (T2, D2, r2, _) = R['fermo'], R.pop('fermo2'); dt = T1[1] - T1[0]; np_ = int(.9 / dt); k = gradino(0, 1, np.arange(1, np_) / np_); n1, t0_ = len(T1), int(1.4 / dt); C1 = np.r_[np.arange(n1 - t0_, n1), np.arange(0, 1)]
-        def lega(a, b, k, rot):
-            if not rot: return a + (b - a) * k[:, None]
-            q0, q1 = quat(np.repeat(a[None], len(k), 0)), quat(np.repeat(b[None], len(k), 0)); q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); q = q0 + (q1 - q0) * k[:, None]; return R_(q / np.linalg.norm(q, axis=1, keepdims=True))
-        def cuce(a, b, rot): return np.concatenate([a[n1 - 1 - t0_:n1], lega(a[-1], b[0], k, rot), b, lega(b[-1], a[0], k, rot), a[:n1 - t0_]])
-        D = {o: cuce(D1[o], D2[o], True) for o in D1}; rel = cuce(r1, r2, False); R['fermo'] = (np.arange(len(rel)) * dt, D, rel, co); print('  fermo in due pose', round(len(rel) * dt, 1), 's')
+        from pose_ferme import in_posa, GESTI
+        for z in ('', '~b'):
+            if 'fermo' + z not in R: continue
+            ch = chi + z; (T1, D1, r1, co), (T2, D2, r2, _) = R['fermo' + z], R.pop('fermo2' + z); dt = T1[1] - T1[0]; tot = GESTI[ch]['lungo']; n1, n2, np_, t0_ = len(T1), len(T2), int(.9 / dt), int(1.1 / dt); N = int(tot / dt); f1 = t0_ + np_; f2 = N - f1; i1, i2 = np.arange(N) % (n1 - 1), np.arange(N) % (n2 - 1)
+            i1 = np.where(np.arange(N) < N // 2, i1, (np.arange(N) - (N - 1)) % (n1 - 1)); k = gradino(t0_, f1, np.arange(N)) * (1 - gradino(f2, N - 1 - t0_, np.arange(N)))      # guardia, poi le pose, poi di nuovo guardia: la fine torna all'inizio
+            def cuce(a, b, rot):
+                a, b = a[i1], b[i2]
+                if not rot: return a + (b - a) * k[:, None]
+                q0, q1 = quat(a), quat(b); q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); q = q0 + (q1 - q0) * k[:, None]; return R_(q / np.linalg.norm(q, axis=1, keepdims=True))
+            T = np.arange(N) * dt; D, rel = in_posa(u, J, ch, T, {o: cuce(D1[o], D2[o], True) for o in D1}, cuce(r1, r2, False), CATENA, PADRE, [(t0_ * dt, f1 * dt), (f2 * dt, (N - 1 - t0_) * dt)], lama_g); R['fermo' + z] = (T, D, rel, co); print('  fermo', ch, round(T[-1], 1), 's')
     an = {}
     for m, (T, D, rel, _) in R.items():
         nome_m = m; m, due_ = m.split('~')[0], '~' in m; prono = m == 'morte' and (chi + '~b' if due_ else chi) in PRONA; n = len(T); tr = {'bacino': J['bacino'] + rel}; arma = minima(V(0, 1, 0), lama_g); arco = minima(V(0, 1, 0), lama_s); D['arma'] = D['arma'] @ arma; D['arco'] = D['arco'] @ arco; D['corda'] = D['arco']

@@ -316,22 +316,75 @@ Formato da usare:
 - 2026-12-26. [ME] In un giro il braccio con l'arma superava il corpo di mezzo giro → **quando il corpo gira, l'arma resta indietro e lo segue: se il busto va a destra, il braccio destro passa davanti.**
 - 2026-12-26. [AM] Le crepe accese della Gola, da lontano, si spezzavano in puntini gialli → **una riga luminosa si allarga e sbiadisce quanto un pixel (`fwidth`), non scompare sotto il pixel.**
 - 2026-12-26. [ME] I piedi dei mostri entravano nel terreno in salita → **i piedi vicini seguono il terreno sotto ognuno, e il bacino scende al piede più basso** (`Reazione.terra`).
+
+## Server di prova, 26/12 (parte B, terzo giro)
+- Quello che sta solo nella memoria del server sparisce quando cade: ogni cosa che un giocatore si aspetta di ritrovare va anche nel salvataggio (i gruppi sparivano tutti).
+- Una linea aperta non vuol dire che dall'altra parte c'è qualcuno: serve un tempo massimo di silenzio.
+- Una prova di carico deve dimostrare di aver fatto qualcosa: la prima versione era tutta verde, ma nessun acquisto e nessuna missione arrivavano al server.
+- Con la macchina carica si guarda il tempo di processore, non solo l'orologio.
+
+## Scheletro e Re Sepolto, 26/12 (parte B, terzo giro)
+- La clip "colpito" si somma alle molle di `reazione.ts`: va tenuta corta e piccola e provata in `prove-b/colpiti.html`.
+- Dopo aver rifatto un modello si lancia `fusa.test`: i nomi dei pezzi possono cambiare.
+- La riduzione dei triangoli in Blender ha un minimo per ogni pezzo: sotto quello non cala più e deforma. Si chiede un numero appena sopra.
+
+## Prima ora giocata, 26/12 (parte B, terzo giro)
+- Dopo ogni passaggio il riquadro dice sempre che cosa fare adesso e che cosa manca.
+- Chi cade deve leggere chi l'ha battuto.
+- Le strade automatiche si provano camminando con il corpo vero dell'eroe, anche dagli angoli.
+- Gli spallacci del Re erano belli a riposo e si aprivano con le braccia alzate: ogni armatura si fotografa anche nella posa più estrema delle sue mosse, prima di rifinire i materiali.
+- Un movimento rifatto si guarda in piccolo accanto al vecchio: se non si vede la differenza, non è rifatto.
+- Un mantello si approva solo dopo averlo visto anche in corsa, attacco e caduta. Ogni ritocco a cappucci e mantelline si guarda anche da dietro e dall'alto, sull'ultimo modello.
+
+## Schermata attorno al fuoco, 26/12 (parte B, terzo giro)
+- Il fumo e il fuoco non devono passare davanti al viso di chi si sceglie.
+- Il peso va misurato anche entrando in rete, non solo nel gioco locale.
+- Lo stendardo aveva il palo davanti all'emblema: stemmi e scritte si controllano dal punto esatto in cui guarda il giocatore.
+- Un'arma appoggiata si controlla di lato e da dietro, misurando la distanza dal corpo: di fronte sembra giusta anche quando non tocca.
+- Le armature che devono scorrere si fanno a gusci concentrici attorno all'articolazione, ognuno con una parte della rotazione del braccio: le fasce legate a un osso solo si aprono in anelli.
+- Le macchie fatte su una griglia dritta diventano quadretti: vanno ruotate e deformate.
+- Quando un'arma entra nel terreno serve terra rotta attorno, e la ripresa di prova deve farla vedere.
+- Il mantello schiarito per il buio si confondeva con le ossa di giorno: ogni correzione di colore si prova con le due luci, giorno e cripta, prima di chiuderla.
 - 2026-12-26. [EF] Gli effetti erano tutti sottili e piccoli, fatti degli stessi anelli e nastri → **ogni abilità ha una sagoma sola, grande e sua, che si riconosce da 15 metri; cuore bianco per un terzo di secondo, poi resta il colore.**
 - 2026-12-26. [EF] Fiamma Pallida copriva mezzo schermo e le frecce vicine erano enormi → **quello che passa a meno di quattro metri dalla telecamera si fa trasparente** (già nei due disegni comuni, `particelle.ts` e `ninja-forme.ts`).
 - 2026-12-26. [EF] Vicino ai predoni col fuoco il gioco si fermava: si cercava di accendere al colpo un materiale di luce pura → **ogni specie si carica almeno una volta con `luogo=` prima di dire che va; un errore all'avvio non si scambia per lentezza.**
 - 2026-12-26. [ME] Nei video di caccia si vedevano solo tre abilità su undici → **per giudicare le abilità si gira con `copione=caccia&pronte=1&lato=0.9`: tutte in fila, di tre quarti, con nemici che non muoiono.**
+- Un movimento nuovo si confronta col vecchio negli stessi istanti e in piccolo (150 pixel): se la differenza va cercata, è bocciato (26/12/2026).
+- Un quadrupede abbattuto cade sul fianco, con la testa per ultima, mai sdraiato sulla pancia. Prima di approvare una posa a terra si guarda l'ombra: se c'è luce sotto la pancia, il corpo è appeso alle zampe (26/12/2026).
+- Il fermo di una bestia dura almeno 8 secondi con due gesti diversi; in un colpo ricevuto le parti del corpo reagiscono in istanti diversi (da 0,07 a 0,16 s). Dopo ogni ritocco: `appoggi.mjs` (26/12/2026).
+- Uno stemma si controlla anche per il significato: lo stendardo del campo era quello dei predoni (26/12/2026).
+- Il peso si misura contando i byte veri: contando i nomi dei file, quelli scaricati due volte non si vedono (26/12/2026).
+- Una classe corta come `io` o `mostra` esiste già nel foglio comune: nelle finestre nuove usa nomi propri, e guarda la foto prima di fidarti (26/12/2026).
+- Il limite era controllato quando si manda l'invito, non quando si accetta: ogni limite si ricontrolla nel momento in cui la cosa succede, con una prova a inviti già aperti (26/12/2026).
+- Una luce dentro un corpo si fa con gusci deboli uno dentro l'altro: è morbida da ogni lato. I dischi piatti mostrano il bordo (26/12/2026).
+- Prima di correggere un colore visto nella scena di prova, guardarlo nel gioco: può essere colpa del faro di prova (26/12/2026).
+- Una copia di sicurezza vecchia può riscrivere una partita viva: una copia si usa solo quando la zona si riaccende, e la prova fa rientrare qualcuno dopo che il gioco è andato avanti (26/12/2026).
+- Un capo scuro va fotografato dall'ingresso della sua sala, con l'eroe spostato di lato, e deve avere una luce dietro (26/12/2026).
+- La trama `stoffe` è un campionario di tessuti diversi: su teli grandi sembra una toppa, serve una tinta sola (26/12/2026).
+- Una zona riaccesa non prende lo stato dal primo che rientra: fra più biglietti vale sempre quello più avanti, e la prova fa rientrare per primo chi era rimasto indietro (26/12/2026).
+- Quando cambiano le misure di una sala, controllare che il capo raggiunga ogni punto: se non arriva, rinuncia e guarisce (26/12/2026).
+- Un capo in una stanza chiusa usava il guinzaglio dei mostri all'aperto: nei dungeon il limite è la stanza, e quando il capo torna a casa si azzera tutto quello che ha chiamato (26/12/2026).
+- Dopo ogni regola nuova sui capi si rifà la durata da soli: una regola giusta per il gruppo può rendere impossibile lo scontro a chi è solo (26/12/2026).
+- Ogni stato salvato (a terra, con la fiaccola, in piedi) si prova anche facendo entrare quella persona per prima in una zona appena riaccesa (26/12/2026).
+- Dopo un'unione si cercano i segni di conflitto prima di salvare, non dopo (26/12/2026).
 - 2026-12-26. [PG] Occhi più aperti nell'anteprima, ma nel gioco lo sguardo puntava al cielo: sotto l'iride restava il bianco → **quando si aprono le palpebre si abbassa e si allarga anche l'iride, e il volto si guarda nel gioco prima di dirlo finito.**
 - 2026-12-26. [ME] Sottoterra il fuoco tingeva ossa e pietra dello stesso arancio e gli scheletri sparivano → **al chiuso i mostri hanno un filo freddo sul bordo; e niente foglie dove non ci sono alberi.**
 - 2026-12-26. [ME] Una Pietra provata da sola era giusta, ma in partita cadeva sempre con la forma di un'altra → **ogni modello nuovo si prova anche dentro la partita vera, dal momento in cui compare, non solo nella scena di prova.**
 - 2026-12-26. [PG] Nel primo provino del campo il personaggio correva contro un muro e la fiamma del braciere gli stava in testa → **prima di registrare un video si guardano i provini a due fotogrammi al secondo di ogni quadro.**
+- Un corpo accanto a un oggetto si guarda anche di fianco: da davanti il tallone dentro il ceppo non si vedeva (26/12/2026).
 - 2026-12-26. [ME] Il campo di battaglia finiva in un argine verde liscio con una fila di alberi uguali → **il bordo di una mappa vuole altezze diverse, rocce, alberi a gruppi e guglie nella foschia; ogni roccia affonda finché il lato più basso tocca terra.**
 - 2026-12-26. [ME] L'erba del campo non si era mai vista e nessuno se n'era accorto: il codice c'era, ma non leggeva la carta del suolo → **una cosa scritta si dà per fatta solo quando si vede in una foto presa dagli occhi del giocatore; e niente erba né fiori sulla roccia.**
 - 2026-12-26. [PG] La Sciamana sembrava in piedi anche seduta, con le mani in aria → **una posa seduta è buona solo se bacino, mani e piedi toccano qualcosa, guardata da vicino per ogni classe; chi ha la gonna lunga ha una posa sua.**
+- Il peso si misura dal conto all'ingresso e con almeno una classe diversa dal Guerriero: il controllo che apriva il gioco senza conto diceva 11 MB quando erano 13 (26/12/2026).
+- In mischia gli effetti degli altri coprivano tutto: in guerra gli effetti altrui sono più leggeri, e bersaglio e giocatore si devono sempre vedere (26/12/2026).
+- Una serie di oggetti mostrata con un pezzo solo non si può giudicare: ogni raro si fotografa addosso alla sua classe, davanti e dietro, prima del voto (26/12/2026).
 - 2026-12-26. [INT] Il triangolo della squadra restava sospeso sull'erba nelle conche asciutte, perché seguiva la quota del ruscello → **ogni segno a terra si prova su prato, pendio, riva e acqua, e si inclina con il terreno.**
 - 2026-12-26. [PG] La gonna della Sciamana seduta si bucava perché ogni strato seguiva ossa diverse → **una stoffa che cambia forma del tutto (seduti, a cavallo) si piega intera con una funzione sola, poi si lega al bacino: vedi `personaggi/grembo.ts`.**
 - 2026-12-26. [ME] Spezzando il profilo delle colline con un rumore fitto l'erba sembrava stoffa stropicciata → **il prato resta morbido e largo; a rompere il profilo sono rocce vere piantate nei tratti ripidi.**
 - 2026-12-26. [ME] Con lo spadone la spalla nuda bucava la mantella dell'armatura → **sotto l'armatura la pelle coperta si ritira di tre centimetri (`pesante/sotto.mjs`); ogni armatura nuova si guarda anche da dietro nella guardia di ogni arma.**
 - 2026-12-26. [ME] Alzandosi dal fuoco l'arma saltava in mano da sola e cambiava colore → **un oggetto passa di mano solo se la mano lo raggiunge, e lo stesso oggetto ha lo stesso aspetto posato, in volo e in mano.**
+- 2026-12-27. [ME] Un nome senza corpo è un errore. Finché qualcosa carica si mostra una versione pronta, mai niente.
+- 2026-12-27. [ME] Dando il corpo vero ai vicini "anche a quadro pieno" la piazza piena ha superato il limite di 7 mila triangoli → **una regola nuova sulla folla può superare la sua parte, mai il tetto di tutto il quadro; dopo ogni modifica a `folla.ts` o `altri.ts` si lancia `npm run folla`, non solo la prova della guerra.**
 - 2026-12-27. [ME] I lampi delle abilità coprivano il nemico proprio nel momento del colpo → **la luce grande sta dietro al corpo colpito, davanti resta solo una scintilla: chi incassa si vede sempre.**
 - 2026-12-27. [ME] I segnali a terra coprivano piedi e gonne → **un segno a terra segue le gobbe con la sua maglia, non tirandolo verso la camera.**
 - 2026-12-27. [ME] Foto con una telecamera spostata a mano mostravano figure povere → **chi fotografa la folla sposta la telecamera del gioco e aspetta due secondi, se no giudica il dettaglio sbagliato. Una fila di cambi non deve mai fermarsi sul primo che non è pronto.**
@@ -341,6 +394,10 @@ Formato da usare:
 - 2026-12-27. [EF] Il fuoco steso a terra sotto i potenziamenti sembrava vernice versata → **a terra solo quando il colpo è un'esplosione; per i potenziamenti sbuffi bassi che si allargano.**
 - 2026-12-27. [EF] Le nuvole tagliavano il terreno con una riga dritta → **ogni nuvola sa quanto è lontana da terra e sfuma prima di toccarla** (`vSuolo` in `effetti/magia.ts`).
 - 2026-12-27. [MO] Da dietro la spada dell'Eclissario spariva dietro la giacca → **ogni arma si guarda anche dalle spalle, da fermo e al passo: è la vista di chi gioca.**
+- 2026-12-27. [ME] Spostata la camera attorno al fuoco per mostrare la spada di Teodora, sono comparsi mezza persona tagliata dal pannello e il palo della tenda dietro la sua testa → **dopo ogni cambio di camera si guardano anche i vicini, i bordi del pannello e che cosa c'è dietro la testa, su computer, telefono dritto e telefono sdraiato.**
+- 2026-12-27. [ME] I corpi di chi è in sella o seduto non stavano nel conto della folla e la piazza in bassa sforava di un corpo, solo in certi momenti → **ogni corpo vero passa dallo stesso conto, anche i casi speciali; una scena vicina al limite si misura tre volte, non una.**
+- 2026-12-27. [INT] Su computer a 1280x720 le scritte del forziere e della porta della Cripta erano alte 11-12 pixel: lì un'unità dell'interfaccia vale 0,77 pixel → **le finestre da leggere con calma usano almeno 19-20 unità, e la prova misura i pixel veri a 1280x720 e 1920x1080.**
+- 2026-12-27. [INT] In quattro, sul telefono di lato, il pulsante fisso "Apri la Cripta" copriva il costo → **quello che si spende sta sempre scritto dentro o accanto al pulsante.**
 - 2026-12-27. [EF] Bocciate le magie di una classe, le altre avevano lo stesso difetto (disegni piatti, rosoni a terra, un occhio sopra la testa) → **quando Daniele boccia uno stile si rifà per tutte le classi, non solo per quella nominata.**
 - 2026-12-27. [EF] Le nuvole riempivano il loro riquadro e nel filmato sembravano quadrate → **il bordo si consuma in modo irregolare da fuori verso dentro** (`effetti/magia.ts`).
 - 2026-12-27. [EF] Aghi del colore del grado sopra il blu sembravano bastoncini beige; fuoco giallo chiaro sembrava popcorn → **aghi dello stesso colore della magia, e il fuoco parte arancio: il bianco lo fa già il cuore.**
@@ -348,6 +405,7 @@ Formato da usare:
 - 2026-12-27. [CO] La spada della Via della Luce risultava "azzurra" nelle prove e viola nel gioco: la prova dava sempre un grado, un eroe giovane non ne ha → **una cosa è fatta solo quando si vede nel gioco vero, con un personaggio di livello basso.** Nello stesso modo è uscito che chi gioca non vedeva partire le proprie schegge.
 - 2026-12-27. [EF] Un anello con una perla sopra la testa sembrava un occhio → **niente segni sopra la testa: lì sta il nome.**
 - 2026-12-27. [EF] Il leone di luce della Carica, un modello a ciocche, tagliava il fuoco e si leggeva come uno scarabocchio → **il leone lo fa il fuoco: una scia piena che parte dal petto e uno schianto grande.**
+- 2026-12-27. [ME] Due prove sono fallite una volta sola con la macchina carica: misuravano i pulsanti mentre la finestra si stava ancora aprendo → **una misura sullo schermo aspetta la fine delle animazioni; non si allarga la soglia.**
 - 2026-12-27. [EF] Il segnale di pericolo spariva e non succedeva niente → **dopo un avviso si deve vedere il colpo, nella stessa forma dell'avviso.** La terra fa polvere e zolle, senza raggi di luce: quelli solo alle magie.
 - 2026-12-27. [EF] Sbuffi piccoli e staccati lungo un tiro sembravano popcorn → **una scia di fuoco si fa con sbuffi che si toccano: circa due per metro, larghi mezzo metro, vita sotto mezzo secondo.**
 - 2026-12-27. [EF] La scia dei pugnali, piena e larga, sembrava un pezzo di vetro; gli anelli della campana e dell'aria a terra sembravano disegnati → **scie sottili di fili, mai superfici piene; niente anelli.**
@@ -366,6 +424,8 @@ Formato da usare:
 - 2026-12-27. [EF] Ai piedi del Ninja c'erano batuffoli piccoli e staccati, e sulle lame una fila di palline ferme → **a terra solo fiamme basse che si toccano (`nube` in `ninja.ts`); le gocce di veleno cadono dal filo.**
 - 2026-12-27. [EF] Fumo scuro sopra il bianco = disco grigio; palle di fuoco piccole a terra = batuffoli → **regola per tutte le classi: il fumo scuro arriva con `spegne` (arte.ts), a terra il fuoco è `vampa`, mai sbuffi piccoli e staccati.**
 - 2026-12-27. [EF] Quando il fuoco si raffreddava restavano macchie di un colore solo → **il fuoco che muore ha vene vive, solchi scuri e si apre a brandelli (`medio` in `effetti/magia.ts`); in qualità bassa se ne fa a meno (`LEGGERO`). Gli scoppi non nascono mai addosso a chi lancia.**
+- 2026-12-27. [B] Un controllo del codice fatto da chi non l'ha scritto ha trovato nove errori che 1.565 prove verdi non vedevano → **prima di chiedere di unire, due letture indipendenti: una sul server, una sul gioco a schermo. Ogni errore trovato diventa una prova che senza la correzione fallisce.**
+- 2026-12-27. [B] Un limite rispettato per 300 triangoli su 550 mila passa per fortuna → **quando il margine è sotto l'1% si corregge anche se la prova è verde.**
 - **27/12/2026, fiamme a terra da vicino** (visto nei filmati, non nelle strisce): il fuoco che sale (`PENNACCHIO`) preso dalla tavola del fluido, ingrandito, pareva vernice schizzata: due colori piatti e l'orlo netto. Ora le lingue si calcolano nel disegno stesso: alte e basse, che si muovono, con vene chiare e solchi scuri, e la base sfuma prima di toccare terra. Regola: guardare sempre un fotogramma ingrandito del filmato vero, non solo la striscia.
 - **27/12/2026, scie di fuoco**: sbuffi tondi in fila lungo la strada della lama o di un proiettile sembrano palline. La scia è **una striscia sola** (`NASTRO` in `effetti/magia.ts`; `nastro` e `coda` in `effetti/arte.ts`), con l'orlo a lingue; gli sbuffi sono pochi, piccoli e se ne staccano. Vale per spadone, pugnali, carica, frecce, comete di Sciamana ed Eclissario.
 - **27/12/2026, potenziamenti**: sbuffi tondi in cerchio attorno al corpo sembrano zucchero filato. Chi si potenzia ha **due nastri sottili uno di fronte all'altro** che salgono girando dai piedi al petto (`avvolge` in `effetti/arte.ts`); davanti al corpo passano ancora più sottili.

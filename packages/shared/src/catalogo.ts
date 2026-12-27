@@ -2,6 +2,7 @@
 //
 // REGOLA DEGLI ID (stabili: finiscono nei salvataggi, non si cambiano mai)
 //   equipaggiamento  <tipo>_<livello della serie>   spada_5, campana_20, corazza_10, giaco_oscuro_10, elmo_1, collana_15
+//   rari di un dungeon <tipo>_<livello>_<dungeon>   pugnali_20_cripta (Zanne della Cripta): il tipo davanti, così corpo e icona si trovano da soli
 //   pozioni          pozione_vita_<taglia>, pozione_mana_<taglia>   taglia = livello da cui si usa: 1, 20, 45, 70
 //   libri            libro_<id abilità di classi.json>   libro_carica_leone; più trattato_di_comando
 //   frammenti        frammento_<nome>_<grado>   frammento_eco_della_furia_1
@@ -46,6 +47,7 @@ export interface VoceCatalogo {
   /** quante volte vale quando si tira a caso un pezzo della serie (oggetti.json armi, peso) */ peso?: number;
   /** arma a due mani: toglie la mano secondaria (spadone, campana) */ dueMani?: boolean;
   /** frase dei dati su che cosa fa */ effetto?: string;
+  /** pezzo con un nome suo che viene solo da un posto ('cripta'): non cade in giro, non si vende in bottega, non è il premio di una caccia */ solo?: string;
 }
 
 export const TUTTE: readonly Classe[] = DATI.classi.classi.map((c) => c.id as Classe);
@@ -100,6 +102,10 @@ export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
     id: `${slug(t.nome)}_${s.livello}`, nome: `${t.nome} ${s.nome}`, categoria: t.categoria, tipo: slug(t.nome), serie: s.livello, posto: t.posto, classi: t.classi,
     livello: s.livello, ingombro: t.ingombro, impila: 1, prezzo: mostri(s.livello, B.mostriPerPezzo * (B.peso as Record<string, number>)[t.posto]), ...(t.dueMani && { dueMani: true }), ...(t.peso && { peso: t.peso }),
   });
+  // --- i rari della Cripta: il pezzo di quella serie, con nome e aspetto suoi
+  const K = D.rariCriptaPezzi; for (const [nome, tipo] of Object.entries(K.tipi)) { const base = m.get(`${tipo}_${K.serie}`)!; metti({ ...base, id: `${tipo}_${K.serie}_cripta`, nome, solo: 'cripta' }); }
+  // --- quello che apre un dungeon: sta nella borsa a parte
+  for (const c of D.chiavi) metti({ id: slug(c.nome), nome: c.nome, categoria: 'materiale', tipo: 'chiave', livello: 1, prezzo: mostri(K.serie, VALORE.consumabile), effetto: c.effetto });
   // --- pozioni e consumabili
   for (const c of D.consumabili) {
     if ('taglie' in c && c.taglie) for (const g of c.taglie) {
@@ -141,7 +147,8 @@ export function voceCatalogo(id: string): VoceCatalogo {
 
 // ------------------------------------------------------------------ rarità, statistiche, prezzi
 /** serie -> i suoi pezzi, ognuno tante volte quanto pesa: si tira a caso qui. La spada vale 2 perché serve a due classi, come la lama oscura prima di lei. */
-export const PEZZI: ReadonlyMap<number, VoceCatalogo[]> = new Map(D.serie.map((s) => [s.livello, [...CATALOGO.values()].filter((v) => v.serie === s.livello).flatMap((v) => Array<VoceCatalogo>(v.peso ?? 1).fill(v))]));
+export const PEZZI: ReadonlyMap<number, VoceCatalogo[]> = new Map(D.serie.map((s) => [s.livello, [...CATALOGO.values()].filter((v) => v.serie === s.livello && !v.solo).flatMap((v) => Array<VoceCatalogo>(v.peso ?? 1).fill(v))]));
+/** i rari della Cripta di Lumeria */ export const RARI_CRIPTA: readonly string[] = [...CATALOGO.values()].filter((v) => v.solo === 'cripta').map((v) => v.id), SIGILLO_CRIPTA = slug(D.chiavi[0]!.nome);
 export const RARITA = new Map(D.rarita.map((r) => [r.id, r]));
 /** Statistiche base di un pezzo: valore del livello x grado x rarità. Gioielli, bracciali, cintura e faretra (con arco e pugnali non si para) danno solo le Incisioni. */
 export function statisticheOggetto(o: Oggetto): { attArma: number; difesa: number } {
@@ -249,7 +256,7 @@ const LIVELLO_BOTTEGHE = DATI.mappe.mappe.find((m) => m.id === 'valle_lumeria')!
 export const fattoreDiLivello = (livello: number) => Math.max(1, (livello / 15) ** 2);
 /** ogni bottega vende voci (id), posti dell'equipaggiamento, tipi o categorie. Il Rinnovo costa quanto dicono i dati ("Mercante Generale 20.000 Aurei x fattore di livello"). */
 const NEGOZI = B.vende as Record<string, string[]>;
-const vende = (negozio: string, v: VoceCatalogo) => { const l = NEGOZI[negozio]!; return l.includes(v.id) || l.includes(v.posto ?? v.categoria) || l.includes(v.tipo); };
+const vende = (negozio: string, v: VoceCatalogo) => { const l = NEGOZI[negozio]!; return !v.solo && (l.includes(v.id) || l.includes(v.posto ?? v.categoria) || l.includes(v.tipo)); };
 export const negozioEsiste = (negozio: string) => Object.hasOwn(NEGOZI, negozio);
 /** Che cosa vende un negozio, in ordine di catalogo. `voce` è quello che va nel comando 'compra'. Con `livello` (del giocatore) restano solo le pozioni della sua taglia: sono le uniche che può comprare. */
 export function listino(negozio: string, livello?: number): { voce: string; prezzo: number }[] {

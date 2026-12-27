@@ -13,13 +13,14 @@ const SENZA_FRETTA = new Set(['raccogli', 'sposta', 'ordina', 'blocca', 'indossa
 /** Guarda gli eventi destinati a un giocatore e dice se è successo qualcosa che non si può perdere: un'operazione con chiave riuscita
  *  (potenziamento, anche se il grado scende; acquisto, vendita, magazzino), livello nuovo, oggetto raro in più o in meno. */
 export function creaGuardiano() {
-  let rari = -1;
+  let rari = -1, sala = '';
   return (eventi: Evento[], io: number): boolean => {
     let subito = false;
     for (const e of eventi) {
       if (e.t === 'esito' && (e.ok || e.dati !== undefined) && !SENZA_FRETTA.has(e.op)) subito = true;
       else if (e.t === 'livello' && e.chi === io) subito = true;
       else if (e.t === 'annuncio' && PERSO.has(e.chiave)) subito = true;
+      else if (e.t === 'cripta') { if (e.premio) subito = true; if (e.stato) { const ora = e.stato.sala + (e.stato.fatta ? '!' : ''); if (sala && ora !== sala) subito = true; sala = ora; } }   // una sala vinta e il forziere non si rifanno dopo un guasto
       const borsa = e.t === 'stato' ? e.stato.borsa : e.t === 'benvenuto' ? e.stato.borsa : undefined;
       if (borsa) { const n = conta(borsa); if (rari >= 0 && n !== rari) subito = true; rari = n; }
     }

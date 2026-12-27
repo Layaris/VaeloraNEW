@@ -3,11 +3,14 @@
 import type { MappaSim, Ostacolo, Vec2 } from '@vaelora/protocol';
 
 const CELLA = 8, CAMPIONE = 0.35, SALITA = Math.tan((50 * Math.PI) / 180), ARIA = 0.12;
+/** la salita massima di chi cammina da solo, con un margine su quella che ferma l'eroe (1,25), e ogni quanti metri la si guarda */ const DOLCE = 1.1, PASSETTO = 0.1; /* un passo a 60 al secondo: un gradino di 19 cm ferma l'eroe anche se la salita attorno è dolce */
+/** metri: sotto questa differenza tra due celle vicine un gradino non c'è di sicuro */ const GRADINO = 0.1;
+/** metri: chi guarda i pendii tira il filo al massimo così lontano, perché ogni tratto dritto si riguarda passo per passo */ const FILO = 24;
 /** celle esaminate al massimo in una ricerca: circa 25 m attorno */ export const NODI = 1500;
 /** i corpi si dividono in taglie: la griglia si calcola una volta per taglia */ const TAGLIE = [0.55, 0.9, 1.7];
 const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]] as const, OBLIQUO = Math.SQRT2;
 
-export interface OpzioniStrada { /** raggio del corpo */ raggio?: number; /** i mostri non entrano nelle zone sicure */ evitaSicure?: boolean; nodi?: number }
+export interface OpzioniStrada { /** raggio del corpo */ raggio?: number; /** i mostri non entrano nelle zone sicure */ evitaSicure?: boolean; nodi?: number; /** guarda i pendii anche nei tratti dritti: serve a chi cammina da solo, perché l'eroe su un terrapieno troppo ripido si ferma */ pendii?: boolean }
 export interface Strada { /** punti da raggiungere in ordine, l'ultimo è l'arrivo (o il punto più vicino) */ punti: Vec2[]; /** falso se l'arrivo non si raggiunge */ completa: boolean; /** celle esaminate */ costo: number }
 
 export function creaPercorsi(mappa: MappaSim) {
@@ -46,9 +49,16 @@ export function creaPercorsi(mappa: MappaSim) {
     return true;
   }
 
+  /** ... e senza salite troppo ripide? */
+  function piana(da: Vec2, a: Vec2): boolean {
+    const dx = a.x - da.x, dz = a.z - da.z, l = Math.hypot(dx, dz), n = Math.ceil(l / PASSETTO); let h = mappa.altezza(da.x, da.z);
+    for (let i = 1; i <= n; i++) { const q = mappa.altezza(da.x + (dx * i) / n, da.z + (dz * i) / n); if ((q - h) / (l / n) > DOLCE) return false; h = q; }
+    return true;
+  }
+
   function percorso(da: Vec2, a: Vec2, opz: OpzioniStrada = {}): Strada {
-    const raggio = opz.raggio ?? 0.45, evita = opz.evitaSicure ?? false, tetto = opz.nodi ?? NODI;
-    if (aperta(da, a, raggio, evita)) return { punti: [{ x: a.x, z: a.z }], completa: true, costo: 0 };
+    const raggio = opz.raggio ?? 0.45, evita = opz.evitaSicure ?? false, tetto = opz.nodi ?? NODI, salita = opz.pendii ? DOLCE : SALITA, dritta = (p: Vec2, q: Vec2) => aperta(p, q, raggio, evita) && (!opz.pendii || piana(p, q));
+    if (dritta(da, a)) return { punti: [{ x: a.x, z: a.z }], completa: true, costo: 0 };
     const t = Math.max(0, TAGLIE.findIndex((r) => r >= raggio)), taglia = TAGLIE[t]!, kt = t * 2 + (evita ? 1 : 0);
     let chiuse = tavole.get(kt); if (!chiuse) tavole.set(kt, (chiuse = new Uint8Array(N * N)));
     if (!g) { g = new Float32Array(N * N); padre = new Int32Array(N * N); visto = new Int32Array(N * N); alto = new Float32Array(N * N); }
@@ -67,6 +77,7 @@ export function creaPercorsi(mappa: MappaSim) {
       return meglio;
     };
     const inizio = cella(da), fine = cella(a); if (inizio < 0) return { punti: [], completa: false, costo: 0 };
+    /* chi va lontano si accontenta di una strada un filo più lunga, trovata guardando molte meno celle */ const fretta = opz.pendii ? 1.4 : 1;
     const mx = fine < 0 ? a.x : px(fine), mz = fine < 0 ? a.z : pz(fine);
     const stima = (i: number) => { const x = Math.abs(px(i) - mx), z = Math.abs(pz(i) - mz); return x > z ? x + 0.4142 * z : z + 0.4142 * x; };
     // mucchio ordinato per costo stimato; a pari merito vince chi è entrato prima
@@ -90,16 +101,17 @@ export function creaPercorsi(mappa: MappaSim) {
         const nx = x + ax, nz = z + az; if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
         const j = nz * N + nx; if (visto[j] === mio * 2 + 1 || !ok(j)) continue;
         const storto = ax !== 0 && az !== 0; if (storto && (!ok(z * N + nx) || !ok(nz * N + x))) continue;   // niente spigoli tagliati
-        const lungo = storto ? OBLIQUO : 1; if ((quota(j) - quota(i)) / lungo > SALITA) continue;
+        const lungo = storto ? OBLIQUO : 1; if ((quota(j) - quota(i)) / lungo > salita) continue;
         const c = G[i]! + lungo; if (visto[j] === mio * 2 && c >= G[j]!) continue;
-        G[j] = c; padre[j] = i; visto[j] = mio * 2; metti(j, c + stima(j));
+        if (opz.pendii && quota(j) - quota(i) > GRADINO && !piana({ x: px(i), z: pz(i) }, { x: px(j), z: pz(j) })) continue;   // per ultimo: guardare il terreno costa
+        G[j] = c; padre[j] = i; visto[j] = mio * 2; metti(j, c + stima(j) * fretta);
       }
     }
     const celle: Vec2[] = []; for (let i = arrivo >= 0 ? arrivo : vicino; i >= 0; i = padre[i]!) celle.push({ x: px(i), z: pz(i) });
-    celle.reverse(); if (arrivo >= 0 && aperta(celle[celle.length - 1]!, a, raggio, evita)) celle.push({ x: a.x, z: a.z });
+    celle.reverse(); if (arrivo >= 0 && dritta(celle[celle.length - 1]!, a)) celle.push({ x: a.x, z: a.z });
     // tira il filo: tiene solo i punti dove serve girare
     const punti: Vec2[] = []; let qui: Vec2 = da;
-    for (let i = 0; i < celle.length; ) { let j = i; while (j + 1 < celle.length && aperta(qui, celle[j + 1]!, raggio, evita)) j++; qui = celle[j]!; punti.push(qui); i = j + 1; }
+    for (let i = 0; i < celle.length; ) { let j = i; while (j + 1 < celle.length && (!opz.pendii || Math.hypot(celle[j + 1]!.x - qui.x, celle[j + 1]!.z - qui.z) < FILO) && dritta(qui, celle[j + 1]!)) j++; qui = celle[j]!; punti.push(qui); i = j + 1; }
     return { punti, completa: arrivo >= 0, costo };
   }
   return { aperta, percorso };

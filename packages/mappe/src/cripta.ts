@@ -55,3 +55,21 @@ export function mappaCripta(chiuse: readonly string[] = []): MappaSim {
     zone: [{ id: 'cripta_ossari', nome: 'Sala degli Ossari', livelli: [18, 21], x: 0, z: 26, raggio: 16, libera: true }, { id: 'cripta_custode', nome: 'Sala del Custode', livelli: [21, 23], x: 0, z: -4, raggio: 11, libera: true }, { id: 'cripta_trono', nome: 'Trono del Re Sepolto', livelli: [23, 26], x: 0, z: -38, raggio: 18, libera: true }],
   };
 }
+
+// ------------------------------------------------------------------ quello che serve alle regole (parte B): dove si ricomincia, dove stanno mostri, capi e forziere. I posti stanno liberi da muri, pilastri, sarcofagi e bracieri: lo controlla posti.test.ts
+export const MAPPA_CRIPTA = ID_CRIPTA;
+export interface Rettangolo { /** bordi, metri */ x0: number; x1: number; z0: number; z1: number }
+const stanza = (id: (typeof SALE_CRIPTA)[number]['id']): Rettangolo => SALE_CRIPTA.find((s) => s.id === id)!;
+/** Le tre sale: dove si ricomincia e i loro posti. */
+export const SALE = [
+  { id: 'ossari', stanza: stanza('ossari'), inizio: { x: 0, z: 43.4 }, /** centro dei tre gruppi: in mezzo alla navata, poi i due angoli in fondo */ gruppi: [{ x: 0, z: 25.5 }, { x: 9.1, z: 14.9 }, { x: -9.1, z: 14.9 }], /** il loculo di ogni gruppo, nel muro: la sua fiamma si spegne quando il gruppo è finito. giro in gradi, verso la sala */ ossari: [{ x: -11.75, z: 28.3, giro: 90 }, { x: 11.75, z: 14, giro: -90 }, { x: -11.75, z: 15.7, giro: 90 }] },
+  { id: 'custode', stanza: stanza('custode'), inizio: { x: 0, z: 9.4 }, capo: { x: 0, z: -5 } },
+  { id: 'trono', stanza: stanza('trono'), inizio: { x: 0, z: -18 }, capo: { x: 0, z: -39.2 } },
+] as const;
+export const FORZIERE = { x: 3.7, z: -44.2 }, /** la luce da cui si torna fuori: in cima alla scala */ USCITA = { x: 0, z: 47.4, raggio: 2.6 };
+/** i sigilli ancora chiusi quando ne sono stati aperti tanti (0, 1, 2) */
+export const chiuse = (aperte: number): string[] => PORTE_CRIPTA.slice(aperte).map((p) => p.id);
+/** In che sala è chi sta a questa quota: 0, 1, 2. I passaggi sono della sala a cui portano */
+export const salaDi = (z: number) => (z > PORTE_CRIPTA[0].z ? 0 : z > PORTE_CRIPTA[1].z ? 1 : 2);
+/** la mappa di chi gioca: tutto chiuso, i mostri li mette la Cripta stessa sala per sala, e il nome è uno solo con i livelli di docs/09 */
+export const criptaChiusa = (): MappaSim => ({ ...mappaCripta(chiuse(0)), sicure: [], branchi: [], nascita: { ...SALE[0].inizio, dir: Math.PI }, luoghi: [{ id: 'uscita_cripta', ...USCITA }], zone: [{ id: 'cripta', nome: 'Cripta di Lumeria', livelli: [18, 26], x: 0, z: 0, raggio: 120, libera: false }] });

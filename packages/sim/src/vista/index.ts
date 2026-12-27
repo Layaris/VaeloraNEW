@@ -10,9 +10,10 @@ import { VISTA, type Destinatari, type Entita, type Mondo } from '../nucleo.ts';
 export function scheda(e: Entita): SchedaEntita {
   return {
     id: e.id, tipo: e.tipo, modello: e.modello, nome: e.nome, livello: e.livello, x: giro(e.x, 100), z: giro(e.z, 100), dir: giro(e.dir, 100), vita: e.vita, vitaMax: e.vitaMax,
-    ...(e.regno && { regno: e.regno }), ...(e.corpo && { corpo: e.corpo }), ...(e.fattezze && { fattezze: { ...e.fattezze } }), ...(e.aspetto && { aspetto: { ...e.aspetto } }), ...(e.rarita && { rarita: e.rarita }), ...(e.ostile !== undefined && { ostile: e.ostile }), ...(e.fama && { fama: e.fama }), ...(e.libera && { libera: true }), ...(e.coperto && { coperto: true }), ...(e.sella && { sella: e.sella }), ...(e.seduto && { seduto: true }), ...(e.titolo && { titolo: e.titolo }), ...(e.famiglio && { famiglio: { ...e.famiglio } }), ...(e.b?.perso && { perso: { di: [...e.b.di], finoA: giro(e.b.riservatoFinoA, 100), ...(e.b.gruppo && { poi: [...e.b.gruppo], tuttiDa: giro(e.b.tuttiA!, 100) }) } }),
+    ...(e.regno && { regno: e.regno }), ...(e.corpo && { corpo: e.corpo }), ...(e.fattezze && { fattezze: { ...e.fattezze } }), ...(e.aspetto && { aspetto: { ...e.aspetto } }), ...(e.rarita && { rarita: e.rarita }), ...(e.ostile !== undefined && { ostile: e.ostile }), ...(e.fama && { fama: e.fama }), ...(e.libera && { libera: true }), ...(e.coperto && { coperto: true }), ...(e.squadra !== undefined && { squadra: e.squadra }), ...(e.sella && { sella: e.sella }), ...(e.seduto && { seduto: true }), ...(e.titolo && { titolo: e.titolo }), ...(e.compagnia && { compagnia: e.compagnia }), ...(e.famiglio && { famiglio: { ...e.famiglio } }), ...(e.b?.perso && { perso: { di: [...e.b.di], finoA: giro(e.b.riservatoFinoA, 100), ...(e.b.gruppo && { poi: [...e.b.gruppo], tuttiDa: giro(e.b.tuttiA!, 100) }) } }),
   };
 }
+/** `dati.grado` di un potenziamento, da numero a lettera (lo scrive combattimento/mosse.ts) */ const GRADI = [undefined, 'C', 'B', 'A', 'S'] as const;
 const OGNI = Math.round(1 / FOTO_AL_SECONDO / PASSO);
 const giro = (n: number, u: number) => Math.round(n * u) / u;
 
@@ -38,7 +39,7 @@ const CELLA = 32;
 
 /** Quello che serve di un'entità: si aggiorna una volta sola per passo e vale per tutti quelli che la guardano. Sta anche nell'entità stessa (e.vista), così non si cerca. */
 interface Voce {
-  e: Entita; /** posto nelle tavole */ k: number; riga: RigaFoto; nome: string; livello: number; vitaMax: number; ostile?: boolean; fama?: number; libera?: boolean; coperto?: boolean; sella?: number; seduto?: boolean; titolo?: string; famiglio?: Entita['famiglio']; arma?: string; armatura?: string; piuArma: number; piuArmatura: number;
+  e: Entita; /** posto nelle tavole */ k: number; riga: RigaFoto; nome: string; livello: number; vitaMax: number; ostile?: boolean; fama?: number; libera?: boolean; coperto?: boolean; squadra?: 0 | 1; sella?: number; seduto?: boolean; titolo?: string; famiglio?: Entita['famiglio']; compagnia?: Entita['compagnia']; arma?: string; armatura?: string; piuArma: number; piuArmatura: number;
   velata: boolean; /** a chi è riservata */ per?: IdEntita[]; /** la scheda pronta: vale per un passo e finché la riga è quella */ appare: Evento | null; appareA: number; appareCon: RigaFoto | null; /** il testo della scheda, e di quale versione */ pezzi: PezziScheda | null; pezziA: number; base: SchedaEntita | null; /** la riga di chi appare a metà di una mossa: la scheda non dice l'azione, quindi per chi guarda è ferma */ ferma: RigaFoto | null; fermaDi: RigaFoto | null;
   guardie: Set<Occhi>; /** chi la guarda da vicino */ attente: Set<Occhi>; /** se è un giocatore, i suoi occhi */ occhi: Occhi | null;
   /** passo dell'ultimo colpo raccontato agli estranei */ dettoA: number;
@@ -63,7 +64,7 @@ export function creaVista(m: Mondo, raggio: number) {
 
   /** Velo della Notte: finché dura, chi è di un altro regno non riceve niente di lui (docs/21.4: un client modificato non può vedere quello che non riceve) */
   const velata = (e: Entita) => e.tipo === 'giocatore' && e.effetti.length > 0 && conti(e).velo;
-  const amici = (a: Entita, b: Entita) => a === b || a.regno === b.regno || m.s.gruppo.stesso(a, b);
+  const amici = (a: Entita, b: Entita) => a === b || (a.squadra !== undefined ? a.squadra === b.squadra : a.regno === b.regno || m.s.gruppo.stesso(a, b));
   const nascostaA = (v: Voce, g: Entita) => (v.velata && !amici(v.e, g)) || (!!v.e.visibileA && !v.e.visibileA.includes(g.id));
 
   // ---------------------------------------------------------------- le tavole
@@ -93,15 +94,15 @@ export function creaVista(m: Mondo, raggio: number) {
   }
   function aggiorna(v: Voce): Voce {
     const e = v.e, k = v.k, a = e.aspetto, r = rigaDi(e, v.riga); px[k] = e.x; pz[k] = e.z; if (r !== v.riga) { v.riga = ultime[k] = r; riga[k]!++; }
-    if (v.nome !== e.nome || v.livello !== e.livello || v.vitaMax !== e.vitaMax || v.ostile !== e.ostile || v.fama !== e.fama || v.libera !== e.libera || v.coperto !== e.coperto || v.sella !== e.sella || v.seduto !== e.seduto || v.titolo !== e.titolo || v.famiglio !== e.famiglio || v.arma !== a?.arma || v.armatura !== a?.armatura || v.piuArma !== (a?.piuArma ?? -1) || v.piuArmatura !== (a?.piuArmatura ?? -1)) {
-      ver[k]!++; v.nome = e.nome; v.livello = e.livello; v.vitaMax = e.vitaMax; v.ostile = e.ostile; v.fama = e.fama; v.libera = e.libera; v.coperto = e.coperto; v.sella = e.sella; v.seduto = e.seduto; v.titolo = e.titolo; v.famiglio = e.famiglio; v.arma = a?.arma; v.armatura = a?.armatura; v.piuArma = a?.piuArma ?? -1; v.piuArmatura = a?.piuArmatura ?? -1;
+    if (v.nome !== e.nome || v.livello !== e.livello || v.vitaMax !== e.vitaMax || v.ostile !== e.ostile || v.fama !== e.fama || v.libera !== e.libera || v.coperto !== e.coperto || v.squadra !== e.squadra || v.sella !== e.sella || v.seduto !== e.seduto || v.titolo !== e.titolo || v.famiglio !== e.famiglio || v.compagnia !== e.compagnia || v.arma !== a?.arma || v.armatura !== a?.armatura || v.piuArma !== (a?.piuArma ?? -1) || v.piuArmatura !== (a?.piuArmatura ?? -1)) {
+      ver[k]!++; v.nome = e.nome; v.livello = e.livello; v.vitaMax = e.vitaMax; v.ostile = e.ostile; v.fama = e.fama; v.libera = e.libera; v.coperto = e.coperto; v.squadra = e.squadra; v.sella = e.sella; v.seduto = e.seduto; v.titolo = e.titolo; v.famiglio = e.famiglio; v.compagnia = e.compagnia; v.arma = a?.arma; v.armatura = a?.armatura; v.piuArma = a?.piuArma ?? -1; v.piuArmatura = a?.piuArmatura ?? -1;
     }
     const velo = velata(e); if ((v.velata && !velo) || v.per !== e.visibileA) nate.push(v); v.velata = velo; v.per = e.visibileA; segreta[k] = v.velata || e.visibileA ? 1 : 0; return v;
   }
   function voce(e: Entita): Voce {
     if (e[VISTA]) return e[VISTA] as Voce;
     const k = liberi.pop() ?? posti++; if (k >= largo) allarga();
-    const v: Voce = { e, k, riga: rigaDi(e), nome: '', livello: -1, vitaMax: -1, ostile: undefined, fama: undefined, libera: undefined, coperto: undefined, sella: undefined, seduto: undefined, titolo: undefined, famiglio: undefined, arma: undefined, armatura: undefined, piuArma: -1, piuArmatura: -1, velata: false, per: e.visibileA, appare: null, appareA: -1, appareCon: null, pezzi: null, pezziA: -1, base: null, ferma: null, fermaDi: null, guardie: new Set(), attente: new Set(), occhi: null, dettoA: -9, cella: null, dorme: false };
+    const v: Voce = { e, k, riga: rigaDi(e), nome: '', livello: -1, vitaMax: -1, ostile: undefined, fama: undefined, libera: undefined, coperto: undefined, squadra: undefined, sella: undefined, seduto: undefined, titolo: undefined, famiglio: undefined, compagnia: undefined, arma: undefined, armatura: undefined, piuArma: -1, piuArmatura: -1, velata: false, per: e.visibileA, appare: null, appareA: -1, appareCon: null, pezzi: null, pezziA: -1, base: null, ferma: null, fermaDi: null, guardie: new Set(), attente: new Set(), occhi: null, dettoA: -9, cella: null, dorme: false };
     e[VISTA] = v; aPosto[k] = v; ultime[k] = v.riga; riga[k]! += 16; ver[k]!++; natoA[k] = m.passo; liberaA[k] = -9; nomi[k] = e.id; ferma[k] = e.tipo === 'pietra' ? 1 : e.tipo === 'png' ? 2 : 0; visto[k] = fisso[k] = incontrato[k] = 0; voci.set(e.id, v); nate.push(v); return aggiorna(v);
   }
   const apparizione = (v: Voce): Evento => { if (!v.appare || v.appareA !== m.passo || v.appareCon !== v.riga) {
@@ -175,12 +176,17 @@ export function creaVista(m: Mondo, raggio: number) {
   }
   /** i campi uno per uno: una copia porterebbe con sé anche i numeri già pronti della riga vera, e chi guarda crederebbe di sapere già l'azione */
   function daFermo(v: Voce): RigaFoto { const r = v.riga; if (v.fermaDi !== r) { v.fermaDi = r; v.ferma = { id: r.id, x: r.x, z: r.z, dir: r.dir, azione: 'fermo', vita: r.vita }; } return v.ferma!; }
+  /** Comincia a guardarla da vicino: se è un giocatore con dei potenziamenti già accesi glieli si dice adesso, con i secondi che restano, perché l'accensione non l'ha sentita (docs/CONTRATTI). Va chiamata dopo la sua apparizione. */
+  function attento(o: Occhi, v: Voce) {
+    if (v.attente.has(o)) return; v.attente.add(o); const e = v.e; if (e.tipo !== 'giocatore' || e.morto) return;
+    for (const f of e.effetti) { const q = f.dati?.grado; if (q === undefined || f.finoA <= m.ora) continue; const grado = GRADI[q]; o.coda.push({ t: 'effetto', su: e.id, id: f.id, durata: Math.round((f.finoA - m.ora) * 1000) / 1000, attivo: true, ...(grado && { grado }) }); }
+  }
   /** chi colpisce o è colpito si vede sempre, da subito, anche se la folla lo aveva lasciato fuori */
   function incontra(chi: Voce, v: Voce) {
     const o = chi.occhi, k = v.k; if (!o) return; const w = o.noti[k]!, u = (w >> 1) - DA; if (u === m.passo && w & 1 && u > natoA[k]!) return;   // già incontrato in questo passo
     const e = v.e; if (velata(e) && !amici(e, o.io)) return;
     if (o.piena) { if (u <= natoA[k]!) o.scontri.push(v); o.noti[k] = ((m.passo + DA) << 1) | (w & 1); } if (w & 1 || (e.visibileA && !e.visibileA.includes(chi.e.id))) return;
-    aggiorna(v); o.coda.push(apparizione(v)); o.posti.push(k); o.righe.push(daFermo(v)); o.numeri.push(-1 - riga[k]!); o.versi.push(ver[k]!); o.gradi.push(o.piena ? 1 : 2); o.noti[k]! |= 1; v.guardie.add(o); if (!o.piena) v.attente.add(o);
+    aggiorna(v); o.coda.push(apparizione(v)); o.posti.push(k); o.righe.push(daFermo(v)); o.numeri.push(-1 - riga[k]!); o.versi.push(ver[k]!); o.gradi.push(o.piena ? 1 : 2); o.noti[k]! |= 1; v.guardie.add(o); if (!o.piena) attento(o, v);
   }
 
   // ---------------------------------------------------------------- scegliere chi si vede
@@ -246,14 +252,14 @@ export function creaVista(m: Mondo, raggio: number) {
     if (!fatto) { const era = o.piena; raccogli(o, Infinity); o.piena = quante > MASSIME_VISTE; if (o.piena) { if (!era) contano(o); sfoltisci(o, Infinity); } else gradi.fill(2, 0, quante); }
     const n = quante;
     for (let i = 0; i < n; i++) if (visto[scelte[i]!] === giri) gia++;
-    if (gia === n && n === prima.length) { for (let i = 0; i < n; i++) { const k = scelte[i]!, j = dove[k]!, q = gradi[i]! as Grado; if (o.gradi[j] !== q) { o.gradi[j] = q; if (q === 2) aPosto[k]!.attente.add(o); else aPosto[k]!.attente.delete(o); } } return; }
+    if (gia === n && n === prima.length) { for (let i = 0; i < n; i++) { const k = scelte[i]!, j = dove[k]!, q = gradi[i]! as Grado; if (o.gradi[j] !== q) { o.gradi[j] = q; if (q === 2) attento(o, aPosto[k]!); else aPosto[k]!.attente.delete(o); } } return; }
     // qualcosa è cambiato: gli elenchi si rifanno in ordine di id, così le righe della fotografia costano meno byte
     for (let i = 0; i < n; i++) ordine[i] = nomi[scelte[i]!]! * 65536 + i; ordine.subarray(0, n).sort();   // solo numeri: nessuna funzione da chiamare a ogni confronto
     const { posti, righe: mandate, numeri, versi, gradi: importanza } = scorta;             // gli elenchi vecchi di questo diventano quelli nuovi del prossimo
     for (let h = 0; h < n; h++) {
       const i = ordine[h]! % 65536, k = scelte[i]!, v = aPosto[k]!, q = gradi[i]! as Grado, j = dove[k]!; posti[h] = k; importanza[h] = q;
-      if (visto[k] !== giri) { coda.push(apparizione(v)); mandate[h] = v.riga; numeri[h] = riga[k]!; versi[h] = ver[k]!; o.noti[k]! |= 1; v.guardie.add(o); if (q === 2) v.attente.add(o); if (v.riga.azione !== 'fermo') { righe[scritte++] = v.riga; fotografo.nuova(v.riga); } }   // la scheda non dice l'azione: chi appare mentre corre o è a terra ha bisogno della sua riga
-      else { mandate[h] = o.righe[j]!; numeri[h] = o.numeri[j]!; versi[h] = o.versi[j]!; visto[k] = -giri; if (o.gradi[j] !== q) if (q === 2) v.attente.add(o); else v.attente.delete(o); }
+      if (visto[k] !== giri) { coda.push(apparizione(v)); mandate[h] = v.riga; numeri[h] = riga[k]!; versi[h] = ver[k]!; o.noti[k]! |= 1; v.guardie.add(o); if (q === 2) attento(o, v); if (v.riga.azione !== 'fermo') { righe[scritte++] = v.riga; fotografo.nuova(v.riga); } }   // la scheda non dice l'azione: chi appare mentre corre o è a terra ha bisogno della sua riga
+      else { mandate[h] = o.righe[j]!; numeri[h] = o.numeri[j]!; versi[h] = o.versi[j]!; visto[k] = -giri; if (o.gradi[j] !== q) if (q === 2) attento(o, v); else v.attente.delete(o); }
     }
     for (const k of prima) if (visto[k] === giri) { const v = aPosto[k]!; o.noti[k]! &= ~1; v.guardie.delete(o); v.attente.delete(o); coda.push({ t: 'sparisce', id: v.e.id, motivo: 'lontano' }); }
     scorta = { posti: o.posti, righe: o.righe, numeri: o.numeri, versi: o.versi, gradi: o.gradi }; o.posti = posti; o.righe = mandate; o.numeri = numeri; o.versi = versi; o.gradi = importanza;

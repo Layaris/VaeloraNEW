@@ -10,7 +10,8 @@ const DIRETTE = new Set(['spada', 'spadone', 'pugnali', 'arco', 'campana', 'vent
 /** Gli altri si riconoscono dalla prima parola del nome (corno_intagliato = corno), la stessa delle immagini in indice.json: un'immagine nuova si aggancia da sola. Le tre pergamene e gli Echi hanno ciascuno il suo aspetto: lì conta il nome intero (gli Echi senza il grado). */
 const ALTRE: Record<string, string> = { piatti: 'infuso' };
 const PROTETTE = new Set(['anello_del_giuramento', 'sale_dell_espiazione', 'mantello_del_viandante_senza_nome']);
-export const formaDi = (v: Pick<VoceCatalogo, 'id' | 'tipo'>) => { if (DIRETTE.has(v.tipo)) return v.tipo; if (v.tipo === 'ricerca' || v.tipo === 'uovo' || PROTETTE.has(v.id)) return v.id; if (TIPI_MESTIERI.has(v.tipo)) return `${v.tipo}:${v.id}`; if (/^(pergamena|frammento)_/.test(v.id)) return v.id.replace(/_\d+$/, ''); const p = v.id.split('_')[0]; return ALTRE[p] ?? p; };
+/** I pezzi con un nome loro (campo `solo` del catalogo) hanno la forma del loro tipo e un'immagine propria: 'spada@cripta' cerca spada_cripta.webp */
+export const formaDi = (v: Pick<VoceCatalogo, 'id' | 'tipo' | 'solo'>) => { if (DIRETTE.has(v.tipo)) return v.solo ? `${v.tipo}@${v.solo}` : v.tipo; if (v.tipo === 'ricerca' || v.tipo === 'uovo' || v.tipo === 'chiave' || PROTETTE.has(v.id)) return v.id; if (TIPI_MESTIERI.has(v.tipo)) return `${v.tipo}:${v.id}`; if (/^(pergamena|frammento)_/.test(v.id)) return v.id.replace(/_\d+$/, ''); const p = v.id.split('_')[0]; return ALTRE[p] ?? p; };
 export const iconaDi = (id: string, piu = 0, casella = 96): Tela => { const v = voceCatalogo(id); return copia(iconaOggetto(formaDi(v), v.serie ?? v.livello, piu, casella)); };
 export const coloreRarita = (o: Pick<Oggetto, 'rarita'>) => RARITA.get(o.rarita)?.colore ?? '#E6E6E6';
 export const nomeOggetto = (o: Pick<Oggetto, 'id' | 'piu'>) => tr(voceCatalogo(o.id).nome) + (o.piu ? ` +${o.piu}` : '');
@@ -36,9 +37,9 @@ export function schedaBreve(o: Oggetto, st: StatoGiocatore | null): HTMLElement 
   const n = el('div', 'breve', el('b', 'nome-b', nomeOggetto(o)), primo[1] ? riga(t('stat.' + primo[0]), primo[1], primo[2]) : el('div', 'riga', el('span', '', effettoOggetto(v) || t('ogg.livello', { n: v.livello })))); n.style.setProperty('--rar', coloreRarita(o)); return n;
 }
 /** Scheda completa, con confronto con quello che si indossa. */
-export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indossato?: boolean; /** vuoto: non è roba mia, quanto vale non interessa */ prezzo?: string } = {}): HTMLElement {
+export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indossato?: boolean; /** vuoto: non è roba mia, quanto vale non interessa */ prezzo?: string; /** grana dell'icona */ icona?: number } = {}): HTMLElement {
   const v = voceCatalogo(o.id), s = statisticheOggetto(o), addosso = !opz.indossato && v.posto && st ? st.indossato[v.posto] : undefined, c = addosso ? statisticheOggetto(addosso) : v.posto && !opz.indossato ? { attArma: 0, difesa: 0 } : null;
-  const testa = el('div', 'testa', el('div', 'miniatura', iconaDi(o.id, o.piu, 64)), el('div', '', el('h4', '', nomeOggetto(o)), el('small', '', `${t('rarita.' + o.rarita)} · ${t('categoria.' + v.categoria)}`)));
+  const testa = el('div', 'testa', el('div', 'miniatura', iconaDi(o.id, o.piu, opz.icona ?? 64)), el('div', '', el('h4', '', nomeOggetto(o)), el('small', '', `${t('rarita.' + o.rarita)} · ${t('categoria.' + v.categoria)}`)));
   const d = el('div', 'scheda', testa); d.style.setProperty('--rar', coloreRarita(o));
   if (s.attArma) d.append(riga(t('stat.attacco'), s.attArma, c && c.attArma));
   // chi può scegliere tra due armi da vicino legge in una riga che cosa cambia (dati/classi.json)

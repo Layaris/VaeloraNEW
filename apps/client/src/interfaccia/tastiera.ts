@@ -5,7 +5,7 @@ import { t } from './dom.ts';
 import { TASTI_PRESTO, type AzioneTasto } from './impostazioni.ts';
 import { creaPremi } from './premi.ts';
 
-const FINESTRE: Partial<Record<AzioneTasto, string>> = { borsa: 'borsa', personaggio: 'personaggio', abilita: 'abilita', mappa: 'mappa', gruppo: 'gruppo', missioni: 'missioni', amici: 'amici', famiglio: 'famigli' };
+const FINESTRE: Partial<Record<AzioneTasto, string>> = { borsa: 'borsa', personaggio: 'personaggio', abilita: 'abilita', mappa: 'mappa', gruppo: 'gruppo', missioni: 'missioni', amici: 'amici', famiglio: 'famigli', compagnia: 'compagnia' };
 /** secondi nomi fissi, comodi e senza conflitti */ const ANCHE: Record<string, AzioneTasto> = { ArrowUp: 'avanti', ArrowDown: 'indietro', ArrowLeft: 'sinistra', ArrowRight: 'destra', KeyI: 'borsa', ShiftRight: 'schiva', NumpadEnter: 'chat' };
 const ROTELLA = 0.01;
 /** camminare piano (docs/17.8): un tasto passa da corsa a passo. È la stessa levetta del telefono spinta poco: il server non sa niente di nuovo */ const LENTO = DATI.regole.combattimento.camminata / DATI.regole.combattimento.velocitaCorsa;

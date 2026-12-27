@@ -4,6 +4,7 @@ import type { Classe, MappaSim, StatoGiocatore } from '@vaelora/protocol';
 import borgo from '../../../dati/missioni-borgo.json' with { type: 'json' };
 import luoghi from '../../../dati/cose-missioni.json' with { type: 'json' };
 import storia from '../../../dati/missioni-storia.json' with { type: 'json' };
+import { MOSTRI } from './dati.ts';
 import type { PremioPezzo } from './missioni.ts';
 
 /** fai: 'caccia' (cosa = livello della Caccia del Capitano consegnata), 'indossa', 'grado' (un pezzo portato a +quanti dal Fabbro; cosa = posto), 'via', 'parla' (cosa = la persona), 'pietra', 'prestito', 'sella', 'uccidi' (cosa = il mostro),
@@ -60,7 +61,8 @@ export function puntiDi(mappa: Pick<Qui, 'luoghi'>, p: Pick<PassoStoria, 'luogo'
 /** i mostri che compaiono solo per chi ha la missione: appena la mappa ne ha un branco vero, non servono più */
 export const apparizioniDi = (mappa: Qui): Apparizione[] => { const d = APPARIZIONI[mappa.id]; return (mappa.apparizioni ?? (d?.lato === mappa.lato ? d.mostri : [])).filter((c) => !mappa.branchi.some((b) => b.mostro === c.mostro)); };
 /** i mostri che vanno bene per questo passo */ export const mostriDi = (p: PassoStoria): readonly string[] => p.mostri ?? (p.fai === 'uccidi' ? [p.cosa] : []);
-const siTrova = (mappa: Qui, mostro: string) => mappa.branchi.some((b) => b.mostro === mostro) || apparizioniDi(mappa).some((c) => c.mostro === mostro);
+/** chi sta dentro la Cripta si trova passando dalla sua porta */
+const siTrova = (mappa: Qui, mostro: string) => mappa.branchi.some((b) => b.mostro === mostro) || apparizioniDi(mappa).some((c) => c.mostro === mostro) || (MOSTRI.get(mostro)?.zona === 'cripta' && !!mappa.luoghi?.some((l) => l.id === 'porta_cripta'));
 const CON_LUOGO = new Set(['raccogli', 'segui', 'scorta', 'ombra']);
 /** in questa mappa si può fare tutta, dall'inizio alla fine. Se manca solo una persona le si parla dal diario, tranne quando è scritta in `serve` */
 export function siPuoFare(q: MissioneStoria, mappa: Qui): boolean {

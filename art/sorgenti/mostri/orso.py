@@ -358,6 +358,7 @@ def animazioni(m):
           (1.10, dict(pos=(-.36, -.46, 0), rot=(1, 0, 60), collo1=(20, 0, -8), collo2=(8, 1, -8), testa=(-15, 0, -9), occhi=.2, As=(.10, .10, .14, 34, 34), Ad=(0, .05, .20, 20, 30), Ps=(.12, .02, -.14, 18, 24))), (1.42, dict(pos=(-.070, -.205, .015), rot=(2, 0, 8), lombi=(2, 0, 0), collo1=(24, 0, -5), collo2=(6, 0, 0), testa=(-22, 0, -5), att=0., terra=0., dentro_d=0., As=(0, 0, .160, -16, 0), Ad=PIEDI['Ad'], Ps=PIEDI['Ps'], Pd=PIEDI['Pd'], gPs=(18, 0), gPd=(18, 0), su_s=.05, su_d=.05)),
           (1.72, dict(pos=(0, -.120, .010), rot=(-3, 0, 2), lombi=(4, 0, 0), collo1=(22, 0, 0), testa=(-20, 0, 0), su_s=.02, su_d=.02, As=PIEDI['As'], Ad=PIEDI['Ad'], Ps=PIEDI['Ps'], Pd=PIEDI['Pd'], gPs=PIEDI['gPs'], gPd=PIEDI['gPd'], orecchie=(-26, 4), labbro=14, naso=.5, ciglio=.8, occhi=.1)), (1.94, dict(pos=(0, -.035, 0), rot=(0, 0, -3), torace=(0, 0, 4), testa=(-14, 0, 9))), (2.05, dict(rot=(0, 0, 2.5), torace=(0, 0, -4), testa=(-14, 0, -8))), (2.25, F0)]
     r['caduto'] = (2.25, lambda t: ch(z7, t), False)
+    import moto_bestie; moto_bestie.rifai(m, r, F0, 1.)
     return {n: (d, molle(f, d, cic), cic) for n, (d, f, cic) in r.items()}
 M.animazioni = animazioni
 

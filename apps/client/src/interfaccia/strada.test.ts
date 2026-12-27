@@ -1,0 +1,37 @@
+// "Portami lì" arriva davvero: dal Capitano a ogni caccia dei primi dieci livelli e ritorno, con le collisioni vere dell'eroe.
+import { expect, test } from 'vitest';
+import { caricaMappa } from '@vaelora/mappe';
+import { apparizioniDi, DATI } from '@vaelora/shared';
+import type { AzioneGioco } from '../contratti.ts';
+import { nuovoMoto, passoMoto } from '../gioco/movimento.ts';
+import { creaStrada } from './strada.ts';
+
+const mappa = caricaMappa('valle_lumeria'), DT = 1 / 30;
+/** come main.ts: la meta è un punto solo, ci si va dritti e a un metro si spegne */
+function cammina(da: { x: number; z: number }, a: { x: number; z: number }, max = 120) {
+  const moto = nuovoMoto(da.x, da.z, 0, mappa), voglia = { dx: 0, dz: 0, salta: false, moltiplicatore: 1, guarda: null }; let meta: { x: number; z: number } | null = null, svolte = 0;
+  const strada = creaStrada((q: AzioneGioco) => { if (q.a === 'vai') { meta = { x: q.x, z: q.z }; svolte++; } }, () => mappa); strada.ogni(DT, moto); strada.va(a.x, a.z);
+  for (let t = 0; t < max; t += DT) {
+    strada.ogni(DT, moto); if (!strada.attiva) return { arriva: Math.hypot(a.x - moto.x, a.z - moto.z), t, svolte };
+    const m = meta as { x: number; z: number } | null, d = m ? Math.hypot(m.x - moto.x, m.z - moto.z) : 0; if (d < 1) meta = null; voglia.dx = m && d >= 1 ? (m.x - moto.x) / d : 0; voglia.dz = m && d >= 1 ? (m.z - moto.z) / d : 0; for (let k = 0; k < 2; k++) passoMoto(moto, voglia, mappa);
+  }
+  return { arriva: Math.hypot(a.x - moto.x, a.z - moto.z), t: max, svolte };
+}
+const capitano = mappa.png.find((q) => q.id === 'capitano')!, qui = { x: capitano.x + Math.sin(capitano.dir) * 1.6, z: capitano.z + Math.cos(capitano.dir) * 1.6 };
+const branco = (mostro: string) => [...mappa.branchi, ...apparizioniDi(mappa)].filter((b) => b.mostro === mostro).sort((p, q) => Math.hypot(p.x - qui.x, p.z - qui.z) - Math.hypot(q.x - qui.x, q.z - qui.z))[0];
+
+test('dalla prima alla decima caccia: si parte dal Capitano, si arriva dal branco e si torna', () => {
+  const fermi: string[] = []; for (const id of new Set(DATI.cacce.cacce.filter((c) => c.livello <= 10).flatMap((c) => c.bersagli.map((b) => b.mostro)))) { const b = branco(id); if (!b) { fermi.push(id + ': nessun branco'); continue; } const va = cammina(qui, b), torna = cammina(b, qui); if (va.arriva > 4) fermi.push(`${id}, andata: mancano ${va.arriva.toFixed(0)} m`); if (torna.arriva > 4) fermi.push(`${id}, ritorno: mancano ${torna.arriva.toFixed(0)} m`); }
+  expect(fermi).toEqual([]);
+}, 60000);
+test('si arriva davanti a ogni persona del Borgo, da dove si nasce', () => {
+  expect(mappa.png.filter((p) => Math.hypot(p.x, p.z) < 60).map((p) => [p.id, cammina(mappa.nascita, p)] as const).filter(([, v]) => v.arriva > 4.2).map(([id]) => id)).toEqual([]);
+}, 30000);
+test('anche da un angolo stretto si trova l\'uscita: dalla fucina del Fabbro al Mercante e al Capitano', () => {
+  const fermi: string[] = []; for (const [x, z] of [[-13, -1.4], [-13.6, -1.5], [-12, -1.6], [-12.5, 1]] as const) for (const id of ['mercante_generale', 'capitano', 'fabbro']) { const p = mappa.png.find((q) => q.id === id)!, v = cammina({ x, z }, p); if (v.arriva > 4.2) fermi.push(`da (${x}, ${z}) a ${id}: mancano ${v.arriva.toFixed(0)} m`); }
+  expect(fermi).toEqual([]);
+}, 30000);
+test('chi prende i comandi interrompe la strada; un viaggio la cancella', () => {
+  const detti: AzioneGioco[] = [], s = creaStrada((a) => detti.push(a), () => mappa); s.ogni(0.1, { x: 15, z: -66 }); s.va(qui.x, qui.z); expect(s.attiva).toBe(true); expect(detti.length).toBe(1); s.ferma(); expect(s.attiva).toBe(false); expect(detti.at(-1)).toEqual({ a: 'vai', x: 15, z: -66 }); s.ferma(); expect(detti.length).toBe(2);
+  s.va(qui.x, qui.z); s.ogni(0.1, { x: 200, z: 200 }); expect(s.attiva).toBe(false);
+});

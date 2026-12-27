@@ -399,12 +399,84 @@ Misurato sui file `.glb`. **Nessuna specie è senza `colpito`.** Quelle che lo h
 Le aure dei potenziamenti (Scudo di Giada, Ardore, Ali di Seta, Lama Vorace, Guscio d'Ombra, Velo, Patto) ora si vedono anche sugli altri giocatori: i sette più vicini entro 18 metri. Il client le accende e le spegne con l'evento `effetto`, che il server manda già a chi è vicino.
 **Manca un caso:** chi arriva dopo, o entra nella vista con il potenziamento già attivo, non riceve nessun evento e l'aura non si vede.
 Richiesta: in `SchedaEntita`, solo per i giocatori, un campo facoltativo `attivi?: { id: string; grado?: 'C' | 'B' | 'A' | 'S'; durata: number }[]` con i potenziamenti in corso (`durata` = secondi che restano), mandato con `appare`. In alternativa, dopo `appare`, gli stessi eventi `effetto` con `attivo: true`: in quel caso il client non ha bisogno di nessun cambio.
+**Fatto da B, 26/12/2026** (seconda strada, nessun cambio nel client): appena un giocatore comincia a guardarne un altro da vicino, subito dopo `appare` riceve un `effetto` con `attivo: true`, grado e secondi che restano per ogni potenziamento acceso. Vale anche quando nella folla uno torna tra i venti in dettaglio. Veleni e controlli non si mandano. **Da sapere**: chi nella folla esce dai venti in dettaglio non riceve lo spegnimento, quindi l'aura va spenta anche dal client quando la `durata` finisce.
+
+## Dal terzo giro della parte B (26/12): server, gruppi, parole
+- Nel salvataggio ci sono `extra.compagni` e `extra.compagniDa`; i salvataggi vecchi valgono ancora. `SistemaGruppo` ha `ricordo` e `ricorda`.
+- `Filo.sentito()` è facoltativo: chi non lo dà non viene mai chiuso per silenzio.
+- `rapporto()` della zona dà `durata.passo` e `durata.giro` (media, 95°, 99°, massimo). Su Cloudflare restano zero.
+- Per ogni testo scritto dai giocatori si usa `@vaelora/shared/src/parole.ts` (`copri`, `offende`, `nomeNo`), solo sul server.
+
+## Dal terzo giro della parte B (26/12): scheletro e Re Sepolto, richieste alla parte A
+1. Passare `impatti[0]` dal regista alla mossa, così il colpo della clip (`extras.colpo`) cade nell'istante del danno.
+2. Da fermi usare ogni tanto `fermo2`; per gli Ossuti usare `rialza`.
+3. Tenere più a lungo il corpo dei capi: la morte del Re Sepolto dura 4,6 s.
+4. Usare la clip `furia` (1,6 s) quando un capo si infuria.
+5. Un fattore di peso per i capi in `reazione.ts`: adesso le abilità forti li sbalzano troppo.
+
+## Dal terzo giro della parte B (26/12): prima ora
+- `interfaccia/strada.ts` (B) riceve ogni "vai" dell'interfaccia e dà al gioco una svolta alla volta; `percorso.ts` ha l'opzione `pendii`, usata solo da lì: i mostri non cambiano.
+- Aiuti ai comandi in `primi-passi.ts`, memoria locale `vaelora.primi-passi`.
+- **Richieste alla parte A**: (1) `grafica/dopo.ts`: se `apriFila()` parte con la fila vuota, la fila non riparte più; basta un `await` all'inizio di `scorri()`. (2) Gradino di circa 19 cm nel terreno a z = -55 (x da 6 a 21, 24-28; anche -27,53): è un muro invisibile. (3) Il branco `orso_rocce` in (-255, 395) non si raggiunge.
+
+## Dal terzo giro della parte B (26/12): predoni e bruti
+- Il mantello di Ramiro usa 35 ossa nel modello `predone_b`, da `manto00` a `manto46`, animate nelle mosse: non spostarle dal codice. In predoni, bruti, Nerina e Gobbo `fermo` dura 18-21 secondi e contiene più gesti, diversi fra modello e gemello `_b`.
+- **Richiesta alla parte A** (`creatura.ts`, riga 78, non provata): `c.mixer.update(Math.random() * (c.clip.get('fermo')?.getClip().duration ?? 3))` al posto di `* 3`, così un gruppo appena nato non è tutto nella stessa posa.
+
+## Dal terzo giro della parte B (26/12): scelta dei personaggi attorno al fuoco
+- `Motore.prepara` e `Motore.disegna` accettano scena e camera, facoltative. In `main.ts` i `Corpi` nascono prima del mondo. L'elenco del conto manda in più `aspetto`, `coperto` e `fama`: client e server si pubblicano insieme.
+- **Richieste alla parte A**: (1) `personaggi/vesti.ts`, `caricaPesante(vicino)`: poter chiedere dopo la forma fine dell'armatura, così al fuoco si scaricano solo le forme leggere (circa 6 MB in meno). (2) `Personaggio.cambia()`: quando arriva l'arma il corpo seduto si rialza. (3) Una posa seduta su un ceppo, con l'arma appoggiata accanto.
+
+### Bestie: movimenti nuovi e richieste alla parte A (B, 26/12/2026)
+`art/sorgenti/mostri/moto_bestie.py` (passo, colpito, basi), `azioni_bestie.py` (fermo, corsa, attacchi, cadute, versi) e `mosse.py`/`mosse.mjs` (ricuociono solo le mosse) sono della parte B. In `movimento.py` c'è una sola aggiunta: `m.SK = s`. La correzione a `varianti.py` riga 83 (`& ~np.asarray(s.capo)`) va tenuta in ogni copia. Durate e istanti di colpo come prima, tranne il fermo (8-9 s) e il passo del lupo (0,76 s, stessa velocità).
+Richieste, tutte in file vostri (`creatura.ts`, `reazione.ts`), che noi non tocchiamo:
+1. **Secondo fermo**: oggi lo usano solo i famigli. Per i mostri farlo partire ogni 14-30 s quando sono fermi, senza che `stato('fermo')` lo interrompa.
+2. **Verso**: è tagliato a 2,8 s ma nel lupo dura 3,3 e nell'orso 3,4. Usare la durata della clip.
+3. **Passo e corsa**: velocità della clip = velocità vera / (`velocitaPasso` o `velocitaCorsa` × scala), così le zampe non scivolano.
+4. **Balzo**: allineare l'impatto a `extras.colpo`.
+5. **`reazione.ts`**: un limite alla somma all'indietro di collo e testa con le abilità frontali.
+
+### Cripta di Lumeria: come è fatta e richieste alla parte A (B, 26/12/2026)
+Comando ed evento nuovi `cripta` nel protocollo; zona `cripta_lumeria/<15 cifre>`, una per gruppo. In `main.ts` la mappa ora cambia contenuto: nessuno tenga copie di `ostacoli`; i paesani stanno nel gruppo `gente`. Se il server non risponde, chi era nella Cripta riprova lì per 60 secondi, poi torna alla porta con "Rientra".
+Oggi l'interno è provvisorio, fatto con pietra, colonne e luci già nel repository (`apps/client/src/cripta/scena.ts`). Punti e misure: `packages/mappe/src/cripta.ts`. Richieste:
+1. **Interno definitivo**: muri alti 7 m, pezzi da 4 m, si scende di 2 m a ogni passaggio, pedana del trono +0,5 m. Ossari x ±20, z 12…56; Custode x ±16, z −32…0; Trono x ±20, z −84…−44; porte a z 10 e −35; trono (0, −80,5); forziere (0, −70,5); uscita (0, 78). Va tenuta l'interfaccia `ScenaCripta` (`porte`, `ossari`, `forziere`, più quella di `Mondo`).
+2. **Modelli**: porta che scende, ossario acceso e spento, forziere, trono, tombe.
+3. **Aspetto proprio** per i 7 rari `<tipo>_20_cripta` e icona di `sigillo_della_cripta`.
+4. **Effetto visibile** per `scudo_runico` e per la furia del Re.
+5. **Suoni**: ambiente della Cripta (ora usa `interno`), porta di pietra, scudo che si rompe, forziere.
+
+### Scaricamenti che si fermano (B, 26/12/2026)
+`grafica/carica.ts`: `scorta` (scarica in anticipo e si può fermare), `trattieni`, `lascia`. `grafica/dopo.ts`: `rinvia`. `gioco/corpi.ts`: `rimanda`. `gioco/bagaglio.ts` elenca i file di ogni corpo, arma e armatura: **se aggiungete o rinominate un modello dei giocatori va aggiornato**; se manca un file il gioco funziona lo stesso, ma quello scaricamento non si ferma.
+Richiesta: spadone (1,5 MB) e armatura del Guerriero (1,4 MB) in versione leggera. La richiesta su `caricaPesante` non è più urgente.
+
+### Compagnie, parte semplice (B, 26/12/2026)
+Comando `compagnia {op, azione, …}`, evento `compagnia {n, mia, carta, inviti, nuovo?}`, `SchedaEntita.compagnia?`, `CosaChiesta` + `compagnia`, `Simulazione.compagnia(id, segno|null)`. Durable Object nuovo `Compagnie` (collegamento `COMPAGNIE` in `wrangler.jsonc`): nasce alla prossima pubblicazione, che resta una scelta di Daniele. Lo stendardo si disegna in canvas, senza file.
+
+### Le Tre Torri, guerra di prova (B, 26/12/2026)
+Comando ed evento `guerra`; campo nuovo `SchedaEntita.squadra`; mappa `campo_tre_torri` (`packages/mappe/src/torri.ts`). `packages/sim/src/istanze.ts` raccoglie le zone separate e `creaPassaggi` avvolge anche il passaggio della Cripta. `ScenaGuerra` (`stato`, `gente`, `accendi`) è il punto d'aggancio per l'arte definitiva. `avversario()` e `miaSquadra()` in `apps/client/src/guerra/squadra.ts` dicono chi è nemico. `?guerra=8` apre una prova da soli con i finti, mai in linea.
+Richieste alla parte A: campo definitivo (terreno, acqua, torri, bandiere, porte, palizzata); fiaccola in mano con modello e posa; aspetto proprio per la Pietra Corrotta; suoni (corno d'inizio, torre presa e persa, fiaccola, fine) e una musica per il campo.
+
+**Compagnie, aggiunta**: `StatoCompagnia.assenza?: { giorni; a?; tra? }` da 45 giorni di assenza del Capitano (`a` e `tra` solo se c'è un Vice attivo). Dati in `dati/compagnie.json`, `semplice.capoAssente`.
+
+**Cripta, aggiunta (26/12/2026)**: `colpo.parato?: true`, solo con tipo `mancato`, dice che uno scudo intero ha fermato il colpo. `ScenaCripta.capo(dove)` dà alla scena il posto del capo per la luce che lo segue: l'arte definitiva deve tenerla, e deve tenere i posti di `SARCOFAGI` e `BRACIERI` (`packages/mappe/src/cripta.ts`), che ora fermano chi cammina. Se volete, un suono suo per "parato": oggi suona come il colpo mancato.
 
 ## Ora, tempo e Cripta (A, 26/12/2026)
 - **Orologio e tempo**: in `@vaelora/mappe` ci sono `oraDi(ms)`, `parteDi(ora)`, `notteDi(ora)`, `tempoDi(ms)`: funzioni pure sull'ora vera, uguali per tutti senza messaggi. Un giorno dura 96 minuti (6 alba, 60 luce, 12 tramonto, 18 notte); il tempo cambia ogni 8 minuti. Se una regola deve dipendere dalla notte o dalla pioggia (mostri, pesca, erbe) il server usa queste. Per l'orologio nell'interfaccia: `mondo.atmosfera.ora` e `.tempo` (sottoterra `atmosfera` non c'è).
 - **Cripta di Lumeria**: `caricaMappa('cripta_lumeria')` dà l'interno, `mappaCripta(chiuse)` lo dà con i sigilli chiusi (`PORTE_CRIPTA`: `sigillo_ossari`, `sigillo_custode`). `esisteMappa` risponde ancora **no**: ci si entra solo da un'istanza, e quando, con che livello, quante volte e che cosa apre i sigilli è della parte B (docs/09). Branchi e zone in `packages/mappe/src/cripta.ts` sono una proposta: i numeri si decidono con Daniele. Il client la disegna già: `?mappa=cripta`. Manca (A) il disegno del sigillo che si apre; manca (B) il passaggio tra le due mappe con un nuovo `benvenuto`. Quando un sigillo si apre basta `mondo.sigilli.apri(id)`: spettacolo e suono (`sigillo_apre`) partono da soli; `apri(id, true)` per chi entra a strada già aperta.
 - **Suoni nuovi**: `Audio3D.cielo(notte, pioggia, tuono)` e il luogo `cripta`.
 
+### Cripta e Tre Torri dentro il lavoro della A (B, 26/12/2026)
+- **Cripta**: vale l'interno della parte A; le nostre richieste su misure, modelli e posti qui sopra sono superate. In `packages/mappe/src/cripta.ts` abbiamo solo aggiunto in fondo i posti per le regole. I sigilli si aprono con `mondo.sigilli.apri(id)` dallo stato del server.
+- **Richieste alla A**: mettere 1,6 per `custode_cripta` in `art/sorgenti/mostri/varianti.mjs` (ora la scala sta solo in `tinte.json` e si perde rigenerando); `cripta_l1` anche con qualità media (sul telefono in quattro si arriva a 519 mila triangoli); camera che non entri nel muro sulle soglie delle porte; una luce dominante diversa per ogni sala.
+- **Tre Torri**: il biglietto ha il campo facoltativo `rialza` (l'ora vera dell'ondata di chi è a terra); la `foto` vale solo se è più vecchia dell'accensione del campo. Avvisi di tipo `di-guerra`; `cx.scorda(tipo)` toglie quelli in coda. `tools/b/folla-guerra.mjs [--per=80] [--qualita=…] [--scene=guado,sparsi]` misura il campo pieno.
+- **Lampo bianco** in mischia: viene dal Balzo Infernale (`effetti/eclissario.ts`, funzione `balzo`): disco a terra e colonna diventano bianchi. Da guardare voi.
+- **Tre Torri, aggiunta**: `rialza` si riscrive anche quando si entra a terra; il nome della Pietra in guerra sta in `PIETRA_GUERRA` (`finestre/guerra.ts`).
+- **Richiesta alla A, menta**: `erba_menta_di_fiume_lontano.glb` è alta 0,58 m e quella vicina 0,44: da lontano cresce. Va rigenerata dal modello nuovo (prova `modelli.prova.mjs`).
+- **Cripta, secondo giro grafico, richieste alla A (in ordine)**: 1) i quattro drappi della sala del Custode (`ricetta_cripta.py` riga 261, a 0,8 m dal muro) finiscono davanti alla camera quando arretra fino al muro e coprono il Custode (visto con il personaggio a 2,6; 1): farli svanire vicino alla camera o accostarli al muro; 2) lo stipite della porta copre un terzo dello schermo con il personaggio a 1,2; 1; 3) la testa caduta a -7,1; -12 sporge 2,3 m e si attraversa: ostacolo o spostarla.
+- **Cripta, arredi**: quelli di `cripta-posti.json` sono solo disegno. Se uno sporge più di mezzo metro nel passaggio serve un ostacolo in `packages/mappe/src/cripta.ts`, e poi si rifanno le prove di raggiungibilità.
+- **Tre Torri, telefono dritto**: `--riq` è l'altezza vera del riquadro di guerra, scritta da `finestre/guerra.ts`; chi mette qualcosa sotto quel riquadro parte da lì.
+- **Luce al chiuso**: `AL_CHIUSO` e i colori delle foglie della A ora cambiano anche quando si entra nella Cripta dalla porta e tornano all'uscita (`main.ts`, `alChiuso`).
+- **Già fatte dalla A (26/12, sera), grazie**: drappi e stipiti che si aprono davanti alla camera, testa caduta con il suo ostacolo, una luce per ogni sala, Cripta leggera sui telefoni, menta lontana. Le regole tengono: prove della Cripta ripetute dopo l'unione.
 ## Tre Torri, rari della Cripta, fuoco dei personaggi (A a B, 26/12/2026 sera)
 **Come si prende**: B unisce il ramo base, poi `git apply --3way docs/consegne/tre-torri.patch` (fatta sopra `4087bba3`, tocca solo file di B). Provata sul ramo di B: tipi puliti, 191 prove di codifica, guerra e Pietre passate, con 160 persone (`folla-guerra.mjs`) 227 mila triangoli in bassa e 547 mila in media: in media si è al limite di 550, quindi prima di aggiungere qualcosa al campo si toglie altro.
 - **Mosse più leggere**: `art/sorgenti/personaggi/mosse_leggere.mjs` scrive le rotazioni in 2 byte invece di 4 (errore 0,004 gradi). Tutte le `guerriero_mosse*.glb` sono già passate; `mosse.mjs` lo fa da solo.
@@ -420,5 +492,35 @@ Richiesta: in `SchedaEntita`, solo per i giocatori, un campo facoltativo `attivi
 - **Aure**: `effetti.aura(chi, id, attivo, autore, grado, durata)` si spegne da sola dopo `durata` anche se la fine non arriva. Resta aperta la richiesta `attivi` in `SchedaEntita`.
 - **Rari della Cripta**: modelli `*_20_cripta` per tutte le armi e `corazza_20_cripta`; icone `<tipo>_cripta`, scelte dal campo `solo: 'cripta'` del catalogo. I file nuovi vanno aggiunti a `gioco/bagaglio.ts`. Gli elmi hanno solo l'icona: non si vedono addosso.
 - **Fatte anche**: furia dei capi, scala del Custode in `varianti.mjs`, tana dell'orso raggiungibile, lampo bianco del Balzo, cicli dei mostri sfasati, collo e testa con un limite.
+### Risposta di B alla consegna delle Tre Torri (26/12/2026 notte)
+- **Aure di chi entra nella vista: fatto, niente campo `attivi`.** Vale la vostra alternativa: subito dopo `appare` il server rimanda gli stessi eventi `effetto`, con grado e secondi che restano (commit `20cc90d`). La richiesta si può chiudere.
+- **Consegna**: applicata anche la seconda versione della patch (forme leggere, `CARRI`). In `al-fuoco.ts` teniamo il nostro passo avanti di 24 cm, che parte quando il piede si stacca: è la stessa correzione dei vostri 34 cm.
+- **Rari della Cripta**: un pezzo con `solo: 'x'` cerca l'icona `<tipo>_x.webp`; se manca usa quella del tipo. Un modello nuovo di arma o armatura va previsto in `gioco/bagaglio.ts`: `bagaglio.test.ts` controlla che i file elencati esistano, `fuoco.prova` che non ne manchi nessuno.
+- **Richiesta alla A, fuoco**: l'arma piantata accanto (`arma-accanto.ts`) non ha il bagliore del potenziamento: pugnali +7 bianchi in mano e spenti a terra sembrano due armi diverse.
+- **Patch delle Tre Torri**: applicate tutte le versioni fino a `8c2924d`. La prossima fatela sopra il nostro ramo aggiornato e non più sopra `4087bba3`: stiamo cambiando anche noi `guerra/scena.ts` (blocchi e resti di battaglia), quindi se dovete rimetterci mano ditecelo qui prima.
+### Peso all'ingresso: che cosa abbiamo tolto e che cosa può togliere la A (B, 26/12/2026 notte)
+`npm run peso` ora fa la strada vera (conto, fuoco, Entra) e dura circa 7 minuti. Prima apriva il gioco senza conto e non vedeva 2 MB. Personaggi appena creati: da 13,07 a 10,80 MB su 12. **Livelli alti ancora sopra** (Guerriera con spadone e corazza del 26: misura del 27/12 più sotto, 12,6-12,8 MB). Proposte, dalla più utile:
+1. Non scaricare il ferro di base quando c'è quello della serie (`caricaCorredo`, `arrivaCorpo`): spadone 1,50 MB, arco 0,74, campana, sciabola e spada della luna 0,33, pugnali 0,24, ventaglio 0,15. Poi va tolto anche da `gioco/bagaglio.ts`.
+2. `pesante*_l1` con immagini ridotte: fino a 0,57 MB in meno.
+3. `armature/*` e `armi/*` di serie in versione leggera con `tools/leggeri.mjs`, trame piene dopo con `arricchisci`: 0,21-0,27 MB a personaggio.
+4. `tagli_*` (0,16-0,24 MB) solo se il taglio non è quello di base; `cova` (0,37 MB) dopo l'ingresso.
+- **Forma fine dell'armatura**: in partita arriva dopo l'ingresso, si entra con quella media. La schermata aspetta che l'eroe sia vestito e armato, al massimo 20 secondi.
+- **Tre Torri, misure e due piccole richieste alla A**: il campo ora è diviso in 15 blocchi e resta tutto in ogni qualità (179 mila triangoli in bassa, 495 in media con 160 persone), quindi c'è di nuovo margine. Da ritoccare: la carta delle lanterne sui piloni d'ingresso sembra legno; i sassi sott'acqua nel ruscello, da vicino, sono coni verdi a bordo netto.
+- **Tre Torri, altri ritocchi per la A** (dal revisore): palizzata con righe orizzontali sfocate, servono venature verticali; colline vicine troppo lisce; muretti troppo regolari, con spigoli rotti e muschio starebbero meglio.
+- **Resta alla A**: versione più leggera di spadone (1,5 MB) e armatura del Guerriero (1,4 MB). La gonna da seduta ha una forma sua (`personaggi/grembo.ts`), che si mette e si toglie da sola.
+- **Richieste alla A dalle foto del fuoco e della Cripta**: 1) presa a una mano da fermo (spade di Guerriero ed Eclissario): il pollice resta dritto lungo il manico e la mano sembra aperta; piegare `thumb_02_r` e `thumb_03_r` di altri 35-40 gradi, da provare; 2) Corazza Ossidiana (`guerriero_20_cripta`, `guerriera_20_cripta`): schinieri aperti dietro, si vede lo stivale marrone; una fascia sul polpaccio o lo stivale più scuro.
+- **Luce al fuoco**: il chiarore sul posto scelto ora è basso in mezzo e pieno ai lati (`accampamento.ts`, `lume`): Aria al centro si bruciava.
 - **L'arma di chi siede sul ceppo** (`personaggi/arma-accanto.ts`, `posata()` in `personaggi/index.ts`): la mano va all'impugnatura, il ferro la segue, e da posato brilla del suo grado. Le due lame dei pugnali stanno una per lato, l'arco a sinistra, ventaglio e campana appoggiati al ceppo.
 - **Armi e armatura pesante più leggere all'ingresso** (26/12): spadone 1.556 → 744 KB, arco 786 → 415, corazza del Guerriero 1.335 → 1.040. Si entra con il rilievo a metà (`tools/leggeri.mjs`), quello intero arriva a gioco avviato: i file veri non cambiano. La gonna da seduta ha una forma sua (`personaggi/grembo.ts`), che si mette e si toglie da sola.
+
+### 27/12, parte B: guerra di prova, cose nuove e una richiesta alla parte A
+- `personaggi/folla.ts`: i corpi veri vanno ai più vicini alla camera finché tutto il quadro sta sotto il tetto (`FOLLA[q].tetto`), mai oltre; chi resta senza si vede come figura. Il limite `accanto`, che poteva sforare, è stato tolto. `Mosse.quali()` dà mosse di riserva, così una figura non è mai invisibile mentre carica.
+- `gioco/altri.ts`: `svela()` confronta `nome/aspetto` (per esempio `sciabola/spada_1`). Chi aggiunge serie d'armi tenga questa forma, altrimenti il corpo vero arriva sempre dopo sei secondi.
+- **Richiesta (`effetti/`)**: un'opzione da accendere da fuori, per esempio `effetti.altrui` da 0 a 1, che quando `!a.mio` riduca numero, altezza, larghezza e opacità di `colonna` e `cerchioDiColonne`. In una mischia le colonne di luce degli altri coprono i corpi. Il caso peggiore è `tempesta(a)` in `effetti/sciamana.ts` (10 colonne più 5 fulmini), poi le colonne rosse dell'Eclissario e i canti. `tetto.effetti` non basta: bersaglio e attaccanti restano a piena forza. Appena c'è la accendiamo noi in guerra.
+- Difetti visti: la carta delle lanterne sembra legno; le rocce sott'acqua sono coni verdi a spigoli.
+- Le luci del fuoco: preso il vostro lume più forte a sinistra (5,4), tenuta la nostra luce bassa su chi è scelto al centro.
+**27/12/2026, dalla parte A: magie degli altri giocatori.** `effetti.altrui` (da 0 a 1, ora 0,6) dice quanto si vedono le magie di chi non è il proprio eroe: colonne, tende di luce, fuochi, aghi e palle nascono in meno, più bassi, più stretti e durano meno. Vale da solo per tutte le classi, anche per la Tempesta della Sciamana. La parte B può collegarlo a una voce delle opzioni: basta scrivere il numero. Le proprie magie restano sempre piene.
+- 27/12/2026, B: **peso ai livelli alti, che cosa manca**. In `gioco/bagaglio.ts` l'arma ricca non è più in lista quando la serie ha un modello suo. Misurata per la strada vera (conto, fuoco, Entra) la Guerriera di livello 26 con spadone e corazza entra con **12,6-12,8 MB, ancora sopra il limite di 12**: `npm run peso:livello26` lo misura e finisce con errore finché non rientra. Sta a parte da `npm run controlli` solo per questo. Richiesta alla A: `arrivaCorpo` (`personaggi/arrivo.ts`) scarica sempre ferro e mosse di nascita; chi entra con un'arma di un altro tipo, per esempio lo spadone, non li usa (0,66 MB). Farli arrivare dopo l'ingresso; poi noi li togliamo da `bagaglio.ts`.
+- 27/12/2026, B: **magie degli altri**. In guerra `effetti.altrui` si abbassa da solo e all'uscita torna com'era. La voce nelle opzioni con tre scelte è una cosa nuova: Daniele ha chiesto di tenere le aggiunte fuori dalla richiesta 4, quindi andrà nella prossima.
+- 27/12/2026, B: **folla**. I corpi di chi è in sella o seduto ora stanno nel conto dei triangoli. Con le mosse nuove la piazza è al limite: media 548 mila su 550, alta 1.488 mila su 1.500. Prima di aggiungere dettagli ai corpi lanciate `npm run folla`.
+- 27/12/2026, B: **Tre Torri, che cosa usiamo del vostro**. In guerra `effetti.altrui` va a 0 e all'uscita torna com'era. Richiesta alla A: fuoco e fumo delle abilità non obbediscono tutti a quel numero e in mischia coprono ancora i corpi. `guerra/contorno.ts` (bordo del bersaglio) usa `scena.onBeforeRender` e `Folla.sagoma(f)`; `creaPassaggi` riceve anche `camera` ed `effetti`; in guerra `hud.ts` ignora l'evento `pietra`. Nuovi: `VistaMondo.cima(id, steso)`, la testa vera sullo schermo, solo per i nomi in guerra (`Presenza.cima`, `AltroGiocatore.osso`, `Mosse.osso`); `Interfaccia.nomeDi(id)`, solo per le prove. `tools/b/folla-guerra.mjs` misura con il bordo acceso.

@@ -31,6 +31,7 @@ export class Presenze extends DurableObject<Ambiente> implements PortaPresenze {
     return cerca.flatMap((n) => { const r = this.riga(n); return r && r.zona !== zona ? [r] : []; });
   }
   async esce(zona: string, nome: string) { this.ctx.storage.sql.exec('DELETE FROM presenza WHERE chiave = ? AND zona = ?', chiave(nome), zona); }
+  async trova(nomi: string[]) { return nomi.flatMap((n) => this.riga(n) ?? []); }
   async dove(nome: string) { return this.riga(nome)?.zona ?? null; }
 }
 

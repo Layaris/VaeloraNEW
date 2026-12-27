@@ -1,0 +1,4 @@
+# le due parti aggiungono righe in fondo a questi file: si tengono tutte e due
+docs/26-lezioni.md merge=union
+docs/CONTRATTI.md merge=union
+docs/32-richieste-di-daniele.md merge=union

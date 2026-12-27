@@ -13,7 +13,7 @@ export function creaRialza(m: Mondo): Sistema {
     comando(e, c) {
       if (c.t !== 'rialza') return false;
       const no = (motivo: string) => { m.manda({ t: 'esito', op: 'rialza', ok: false, motivo }, { solo: e.id }); return true; };
-      const lui = m.giocatori.get(c.chi); if (e.morto) return no('morto'); if (!lui || lui === e || !lui.morto) return no('rialza.in_piedi'); if (lui.regno !== e.regno) return no('rialza.altro_regno');
+      const lui = m.giocatori.get(c.chi); if (e.morto) return no('morto'); if (!lui || lui === e || !lui.morto) return no('rialza.in_piedi'); if (lui.regno !== e.regno || lui.squadra !== e.squadra) return no('rialza.altro_regno');
       if (Math.hypot(lui.x - e.x, lui.z - e.z) > PORTATA) return no('lontano'); if (m.s.combattimento.inCombattimento(e)) return no('in_combattimento');
       if (lavoro(lui).rialzi >= VOLTE) return no('rialza.troppe'); if (presi.has(lui.id)) return no('rialza.gia'); if (m.s.canti.occupato(e)) return no('gia_attivo');
       presi.add(lui.id);
