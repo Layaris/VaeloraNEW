@@ -183,15 +183,15 @@ async function avvia() {
   const doveSono = () => { if (sotto) { luogo.nome = mappa.zone?.find((z) => Math.hypot(pos.x - z.x, pos.z - z.z) < z.raggio)?.nome ?? ''; luogo.suono = 'cripta'; return luogo; } const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; const vuole = dentro ? 'borgo' : TERRE_SUONO[zonaDi(pos.x, pos.z).id] ?? 'valle'; if (vuole === luogo.suono) daQuando = tempo; else if (vuole === 'borgo' || luogo.suono === 'borgo' || tempo - daQuando > 4) { luogo.suono = vuole; daQuando = tempo; } /* sul confine tra due terre la musica non va avanti e indietro */ return luogo; };
 
   const folla = parametri.has('folla') && partita ? new (await import('./gioco/folla-prova.ts')).FollaDiProva(parametri.get('folla') === 'caccia' ? 'caccia' : 'piazza', numero('quanti', 125), parametri.has('ondate'), mappa, { x: numero('fx', px), z: numero('fz', pz) }, parametri.has('ninja')) : null; // prova della folla, docs/36
-  const pietre: PietraMistica[] = [];
+  const pietre: PietraMistica[] = [], attese: { t: number; f: () => void }[] = [];
   if (parametri.has('pietra')) { // scena di prova: ?pietra=branco&cadetra=2.6
-    const g = numero('dir', nascita.dir), d = numero('lontana', 11), q = new PietraMistica(scena, effetti, mappa.altezza, px + Math.sin(g) * d, pz + Math.cos(g) * d, parametri.get('pietra')!, (f) => vista.scuoti(f)); pietre.push(q); q.cade(0, numero('cadetra', 2.6));
+    const g = numero('dir', nascita.dir), d = numero('lontana', 11), q = new PietraMistica(scena, effetti, mappa.altezza, px + Math.sin(g) * d, pz + Math.cos(g) * d, parametri.get('pietra')!, (f) => vista.scuoti(f)); pietre.push(q); q.cade(0, numero('cadetra', 2.6)); /* &rompi=5: si rompe da sola dopo tanti secondi; &onda=4: un'ondata */ for (const [n, f] of [['onda', () => q.ondata(3)], ['rompi', () => q.rompi()]] as const) if (parametri.has(n)) attese.push({ t: numero(n, 5), f });
   }
 
   // ------------------------------------------------ un passo di gioco
   function passo(dt: number) {
     if (fermo > 0) { fermo -= dt; dt *= 0.06; } // fermo immagine: solo un respiro, mai la camera
-    tempo += dt; accumulo += dt; copione?.(tempo, azione, vista); if (aPassi) aPassi.avanza(dt); if (partita) azioni.colpiCombo = (partita.stato?.livello ?? 1) >= 50 ? 5 : (partita.stato?.livello ?? 1) >= 30 ? 4 : 3;
+    tempo += dt; accumulo += dt; while (attese.length && tempo > attese[0].t) attese.shift()!.f(); copione?.(tempo, azione, vista); if (aPassi) aPassi.avanza(dt); if (partita) azioni.colpiCombo = (partita.stato?.livello ?? 1) >= 50 ? 5 : (partita.stato?.livello ?? 1) >= 30 ? 4 : 3;
     if (cariche < 2 && (ricarica += dt) > 1.1) { cariche++; ricarica = 0; }
     scena3d?.aggiorna(tempo); suoniLuoghi?.aggiorna(dt); versoCamera(); azioni.aggiorna(tempo);
     const m = azioni.ora; const e = azioni.avanzamento(tempo);
@@ -279,7 +279,12 @@ async function avvia() {
     if (!cantato && t > (id === 'rialza' ? 2.6 : 1)) { cantato = true; if (id === 'rialza') sim.comando(io, { t: 'rialza', chi: compagno }); else if (id === 'livello') m.manda({ t: 'livello', chi: io!, livello: 17 }, { vicino: mio }); else m.s.canti.inizia(mio, { id, op: 'usa', sec: 5, fine() { const v = parametri.get('verso')?.split(',').map(Number); if (v && id !== 'richiamo') { mio.x = v[0]; mio.z = v[1]; m.manda({ t: 'correggi', n: mio.g!.n, x: mio.x, z: mio.z }, { solo: io }); } } }); }
     if (cantato && parametri.has('rotto') && t > numero('rotto', 3)) mio.x += 0.6;
   };
-  let copione: Copione | null = parametri.get('copione') === 'caccia' ? caccia : parametri.get('copione') === 'duello' ? duello : parametri.get('copione') === 'passeggio' ? passeggio : parametri.get('copione') === 'veste' ? veste : parametri.get('copione') === 'canti' ? canti : null; const scelto = righe[parametri.get('copione') ?? '']; if (scelto) { let i = 0; const gira = numero('ruota', 0); let t0 = 0; copione = (t, a, v) => { v.giro += gira * (t - t0); t0 = t; while (i < scelto.length && scelto[i][0] <= t) a(scelto[i++][1]); }; }
+  // ?copione=cade&legge=brace: una Pietra vera cade a otto metri, il gruppo di mostri esce, un'ondata, poi si rompe. Con i suoni e il bottino veri
+  let pietraVera = -1, passoP = 0; const cade: Copione = (t, a, v) => {
+    const sim = aPassi?.sim, io = partita?.io; if (!sim || !partita?.stato || t < 0.6) return; const m = sim.mondo, mio = m.giocatori.get(io); if (pietraVera < 0) { const d = numero('lontana', 8), g = numero('dir', vista.giro); pietraVera = m.s.pietre.faiCadere(parametri.get('legge') ?? 'branco', mio.x + Math.sin(g) * d, mio.z + Math.cos(g) * d); }
+    mio.vita = mio.vitaMax; const e = m.entita.get(pietraVera); if (e && passoP === 0 && t > 8.5) { passoP = 1; e.vita = e.vitaMax * 0.6; } if (e && passoP === 1 && t > numero('rompi', 11.5)) { passoP = 2; e.vita = 0; m.annuncia('morte', { chi: e, da: mio }); } if (t > 6.3) caccia(t, a, v);
+  };
+  let copione: Copione | null = parametri.get('copione') === 'cade' ? cade : parametri.get('copione') === 'caccia' ? caccia : parametri.get('copione') === 'duello' ? duello : parametri.get('copione') === 'passeggio' ? passeggio : parametri.get('copione') === 'veste' ? veste : parametri.get('copione') === 'canti' ? canti : null; const scelto = righe[parametri.get('copione') ?? '']; if (scelto) { let i = 0; const gira = numero('ruota', 0); let t0 = 0; copione = (t, a, v) => { v.giro += gira * (t - t0); t0 = t; while (i < scelto.length && scelto[i][0] <= t) a(scelto[i++][1]); }; }
 
   // ------------------------------------------------ preparazione: ogni materiale si compila adesso, non in battaglia
   const manuale = parametri.has('manuale') || parametri.has('ferma'); motore.adattiva = !manuale && !parametri.has('qualita');
