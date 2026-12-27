@@ -22,10 +22,10 @@ const fili = new Set(); let scritture = 0;
 function contesto(classe, nome) {
   const db = new DatabaseSync(`${cartella}/${classe}/${encodeURIComponent(nome)}.sqlite`), pronte = new Map(); let dentro = 0, automatica = null; db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = OFF');
   const exec = (t, ...v) => { let s = pronte.get(t); if (!s) { s = db.prepare(t); if (!/^\s*(create|drop|alter)/i.test(t)) pronte.set(t, s); } if (!/^\s*select/i.test(t)) scritture++; const l = s.all(...v); return { toArray: () => l, one: () => l[0], rowsWritten: 0 }; };
-  return { id: { name: nome, toString: () => nome }, waitUntil() {}, storage: { sql: { exec }, transactionSync(f) { const s = 'p' + dentro++; db.exec('SAVEPOINT ' + s); try { const r = f(); db.exec('RELEASE ' + s); return r; } catch (e) { db.exec(`ROLLBACK TO ${s}; RELEASE ${s}`); throw e; } finally { dentro--; } } },
+  return { id: { name: nome, toString: () => nome }, waitUntil() {}, storage: { async deleteAll() { for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()) db.exec(`DROP TABLE "${name}"`); pronte.clear(); }, sql: { exec }, transactionSync(f) { const s = 'p' + dentro++; db.exec('SAVEPOINT ' + s); try { const r = f(); db.exec('RELEASE ' + s); return r; } catch (e) { db.exec(`ROLLBACK TO ${s}; RELEASE ${s}`); throw e; } finally { dentro--; } } },
     acceptWebSocket(f) { f.oggetto = oggetti.get(classe + '/' + nome); fili.add(f); }, getWebSockets: () => [...fili].filter((f) => f.oggetto === oggetti.get(classe + '/' + nome)), setWebSocketAutoResponse(p) { automatica = p; }, get automatica() { return automatica; }, getWebSocketAutoResponseTimestamp: (f) => (f.sentitoA === null ? null : new Date(f.sentitoA)) };
 }
-const oggetti = new Map(), CLASSI = { ZONA: 'Zona', CONTO: 'Conto', INDICE: 'Indice', FRENO: 'Freno', POSTA: 'Posta', MODERAZIONE: 'Moderazione', PRESENZE: 'Presenze', MERCATO: 'Mercato' }, env = { PROVA: '1', CONSIGLIATI_PER_CANALE: '1000', CANALI: '10', ORIGINI: '' };
+const oggetti = new Map(), CLASSI = { ZONA: 'Zona', CONTO: 'Conto', INDICE: 'Indice', FRENO: 'Freno', POSTA: 'Posta', MODERAZIONE: 'Moderazione', PRESENZE: 'Presenze', MERCATO: 'Mercato', COMPAGNIE: 'Compagnie' }, env = { PROVA: '1', CONSIGLIATI_PER_CANALE: '1000', CANALI: '10', ORIGINI: '' };
 let gioco; function prendi(classe, nome) { const k = classe + '/' + nome; let o = oggetti.get(k); if (!o) { const c = contesto(classe, nome); o = new gioco[classe](c, env); o.contesto = c; oggetti.set(k, o); } return o; }
 for (const [dove, classe] of Object.entries(CLASSI)) { mkdirSync(`${cartella}/${classe}`, { recursive: true }); env[dove] = { getByName: (nome) => new Proxy({}, { get: (_, che) => (che === 'then' ? undefined : async (...v) => { await null; const o = prendi(classe, nome); if (che === 'fetch') return o.fetch(...v); const r = await o[che](...structuredClone(v)); return structuredClone(r); }) }) }; }
 
@@ -36,6 +36,7 @@ const guaio = (t) => { if (guai.length < 200) guai.push(t); };
 const cose = (st) => [...st.borsa, ...(st.taschino ?? []), ...(st.magazzino ?? []), ...Object.values(st.indossato)].filter(Boolean).map((o) => `${o.uid}x${o.quanti} ${o.id}`).sort();
 const firma = (st) => JSON.stringify([st.livello, st.esp, st.aurei, st.pozioni, st.missioni ?? [], st.cacciaFatta ?? 0, cose(st)]);
 globalThis.__mondo = (s) => {
+  for (let i = mondi.length; i--;) if (!mondi[i].mondo.giocatori.size) mondi.splice(i, 1);   // quelli spenti: a tenerli qui sembrerebbe che la memoria cresca
   mondi.push(s); const g = s.mondo.s.giocatore, { aurei } = g, { esci, entra, comando } = s;
   g.aurei = (e, q) => { const si = aurei(e, q); if (si !== false) soldi(e.nome).q += Math.round(q); return si; };
   const { passo } = s; s.passo = () => { const c = process.cpuUsage(); passo(); const d = process.cpuUsage(c); if (calcolo.length < 5000) calcolo.push((d.user + d.system) / 1000); };
@@ -63,7 +64,7 @@ async function scritto() {
     const c = prendi('Conto', decodeURIComponent(f.slice(0, -7))), no = await c.controlla(); sbagli.push(...no); if (c.sql('SELECT 1 FROM proprietario').length) sbagli.push('ancora preso da una zona: ' + f.slice(0, 12)); const mag = c.cose() ?? [];
     for (const { chiave } of c.sql('SELECT chiave FROM personaggio')) { const st = c.scheda(chiave).salvato.stato; st.magazzino = mag; righe.push({ nome: st.nome, livello: st.livello, esp: espTotale(st), aurei: st.aurei, cassa: soldi(st.nome).q, missioni: st.missioni ?? [], cacce: st.cacciaFatta ?? 0 }); for (const o of [...st.borsa, ...(st.taschino ?? []), ...mag, ...Object.values(st.indossato)].filter(Boolean)) { if (dove.has(o.uid)) { doppi++; sbagli.push(`${o.uid} sta da ${dove.get(o.uid)} e da ${st.nome}`); } dove.set(o.uid, st.nome); } }
   }
-  const diario = prendi('Zona', 'valle_lumeria/1').contesto.storage.sql.exec('SELECT COUNT(*) AS n FROM diario').toArray()[0].n; if (diario) sbagli.push(`nel diario restano ${diario} righe`);
+  for (const f of readdirSync(cartella + '/Zona').filter((x) => x.endsWith('.sqlite'))) { const nome = decodeURIComponent(f.slice(0, -7)), z = prendi('Zona', nome); z.apri(); const n = z.contesto.storage.sql.exec('SELECT COUNT(*) AS n FROM diario').toArray()[0].n; if (n) sbagli.push(`nel diario di ${nome} restano ${n} righe`); }
   return { righe, segnate: [...dove].filter(([u]) => u.startsWith('segnata-')).map(([u, d]) => [u, d]), doppi, sbagli };
 }
 let prima = { t: adesso(), cpu: process.cpuUsage(), scritture: 0 };
@@ -72,8 +73,8 @@ const PROVA = {
   dota: (l) => l.map(dota), scritto,
   /** dopo un'accensione: la cassa riparte da quello che ognuno ha adesso */
   azzera() { for (const s of mondi) for (const e of s.mondo.giocatori.values()) soldi(e.nome).q = e.g.stato.aurei; return true; },
-  misure() {
-    const r = oggetti.get('Zona/valle_lumeria/1')?.stanza?.rapporto() ?? { accesa: false, giocatori: 0, linee: 0 }, t = adesso(), cpu = process.cpuUsage(prima.cpu), s = (t - prima.t) / 1000, m = process.memoryUsage();
+  misure(zona = 'valle_lumeria/1') {
+    const r = oggetti.get('Zona/' + zona)?.stanza?.rapporto() ?? { accesa: false, giocatori: 0, linee: 0 }, t = adesso(), cpu = process.cpuUsage(prima.cpu), s = (t - prima.t) / 1000, m = process.memoryUsage();
     const nomi = new Set(), due = mondi.flatMap((q) => [...q.mondo.giocatori.values()]).filter((e) => nomi.size === nomi.add(e.nome).size).map((e) => e.nome); for (const n of due) guaio('due volte nel mondo: ' + n);
     const q = calcolo.sort((x, y) => x - y), a = (k) => q[Math.min(q.length - 1, Math.floor(q.length * k))] ?? 0; calcolo = [];
     const v = { zona: { ...r, rete: undefined }, calcolo: { media: q.reduce((x, y) => x + y, 0) / (q.length || 1), p95: a(0.95), p99: a(0.99), massimo: a(1) }, tipi: Object.fromEntries(Object.entries(Object.groupBy(sim()?.mondo.entita.values() ?? [], (e) => e.tipo)).map(([k, l]) => [k, l.length])), secondi: s, cpu: (cpu.user + cpu.system) / 1e6 / s, mb: m.rss / 1e6, vivi: m.heapUsed / 1e6, scritture: (scritture - prima.scritture) / s, attesa: Math.max(0, ...[...fili].map((f) => f.attesa)), guai: guai.splice(0), doppie }; prima = { t, cpu: process.cpuUsage(), scritture }; return v;

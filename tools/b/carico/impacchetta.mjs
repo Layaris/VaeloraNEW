@@ -1,0 +1,8 @@
+// Mette il server in un file solo per tools/b/carico/server.mjs. L'unica aggiunta: il perito (globalThis.__mondo) vede ogni mondo che si accende.
+import { fileURLToPath } from 'node:url'; import { build } from 'esbuild';
+export const radice = fileURLToPath(new URL('../../../', import.meta.url));
+export const impacchetta = (codice, plugins = []) => build({ stdin: { contents: `export * from '${radice}apps/server/src/index.ts'; export { default } from '${radice}apps/server/src/index.ts'; import { CATALOGO, DATI, curvaDi, listino } from '@vaelora/shared'; import { caricaMappa } from '@vaelora/mappe'; export { CATALOGO, DATI, listino, caricaMappa }; export const espLivello = (l) => curvaDi(l).expPerSalire;`, resolveDir: radice + 'apps/server', loader: 'ts' }, outfile: codice, bundle: true, platform: 'node', format: 'esm', target: 'es2022', logLevel: 'error',
+  plugins: [...plugins, { name: 'locale', setup(b) {
+    b.onResolve({ filter: /^cloudflare:workers$/ }, () => ({ path: 'oggetto', namespace: 'locale' })); b.onLoad({ filter: /^oggetto$/, namespace: 'locale' }, () => ({ contents: 'export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }' }));
+    b.onResolve({ filter: /^@vaelora\/sim$/ }, (a) => (a.namespace === 'locale' ? undefined : { path: 'sim', namespace: 'locale' })); b.onLoad({ filter: /^sim$/, namespace: 'locale' }, () => ({ resolveDir: radice, contents: `export * from '${radice}packages/sim/src/index.ts'; import { creaSimulazione as vera } from '${radice}packages/sim/src/index.ts'; export const creaSimulazione = (o) => { const s = vera(o); globalThis.__mondo?.(s); return s; };` }));
+  } }] });
