@@ -1,6 +1,6 @@
 // Il movimento sullo schermo è continuo: nessun gradino fra un aggiornamento e l'altro, nessuno sbalzo quando la rete balla. La partita intera la misura tools/b/fluidita-lotta.mjs.
 import { describe, expect, it } from 'vitest';
-import { Fermo, Morbido, Orologio, Traccia } from './continuo.ts';
+import { Fermo, Morbido, Orologio, Traccia, passoAvanti } from './continuo.ts';
 
 const caso = (seme: number) => () => (seme = (seme * 16807) % 2147483647) / 2147483647;
 /** la molla finale del corpo (45 al secondo) sta sempre indietro di questi secondi: il posto vero si guarda lì */ const MOLLA = 2 / 45;
@@ -17,6 +17,7 @@ describe('chi si vede muoversi', () => {
   it('senza rete che balla: corsa, frenata e ripartenza senza gradini, mai oltre il posto vero', () => { for (const fps of [30, 60, 144]) { const m = mostra({ fps }); expect(m.massima).toBeLessThan(6.6); expect(m.scatto).toBeLessThan(fps < 60 ? 13 : 5); expect(m.peggio).toBeLessThan(0.22); } });
   it('con 20 e 40 ms di arrivi irregolari resta continuo', () => { for (const balla of [0.02, 0.04]) for (const seme of [3, 8, 21]) { const m = mostra({ balla, seme, ritardo: 0.06 }); expect(m.massima).toBeLessThan(8); expect(m.scatto).toBeLessThan(6); } });
   it('chi si ferma si ferma dove dice il server e la sua velocità torna zero', () => { const t = new Traccia(); for (let i = 0; i <= 10; i++) t.metti(i * 0.05, i * 0.3, 0, 0, { x: 0, z: 0, dir: 0 }); for (let v = 0.4; v < 2; v += 0.016) t.guarda(v, 0.016, v + 0.1); expect(t.x).toBeCloseTo(3); expect(t.v).toBe(0); });
+  it('un mostro spinto dal server di tre metri in un passo scivola via, senza salti, e arriva dove deve', () => { for (const fps of [30, 60]) { const t = new Traccia(), da = { x: 0, z: 0, dir: 0 }; let n = 0, prima = 0, vp = 0, scatto = 0, massima = 0; for (let v = -0.1; v < 2; v += 1 / fps) { while (n * 0.05 <= v + 0.1) { const o = n * 0.05; if (o <= 1) t.metti(o, o < 0.5 ? o * 2 : 4, 0, 0, da, 'cammina', true); n++; } t.guarda(v, 1 / fps, v + 0.1); const w = (t.x - prima) * fps; if (v > 0.1) { scatto = Math.max(scatto, Math.abs(w - vp)); massima = Math.max(massima, w); expect(w).toBeGreaterThan(-0.3); } prima = t.x; vp = w; } expect(t.x).toBeCloseTo(4, 2); expect(massima).toBeLessThan(22); expect(scatto).toBeLessThan(fps < 60 ? 14 : 9); } });
   it('le righe rade della folla non fanno fermate', () => { const t = new Traccia(), x: number[] = []; let n = 0; for (let v = -0.3; v < 4; v += 1 / 60) { while (n * 0.2 <= v + 0.1) { t.metti(n * 0.2, n * 0.2 * 5, 0, 0, { x: 0, z: 0, dir: 0 }); n++; } t.guarda(v, 1 / 60, v + 0.1); x.push(t.x); } const passi = x.slice(90).map((a, i) => a - x[89 + i]!); expect(Math.min(...passi) * 60).toBeGreaterThan(3); expect(Math.max(...passi) * 60).toBeLessThan(7); });
 });
 describe('orologio', () => {
@@ -27,5 +28,6 @@ describe('orologio', () => {
 describe('molle e fermo immagine', () => {
   it('una meta che salta non fa saltare il corpo, a qualunque numero di fotogrammi', () => { for (const fps of [30, 60, 120]) { const m = new Morbido(20); let v = 0, peggio = 0; for (let i = 0; i < fps; i++) { const a = m.x, b = m.passo(1, 1 / fps); peggio = Math.max(peggio, Math.abs((b - a) * fps - v)); v = (b - a) * fps; } expect(m.x).toBeCloseTo(1, 3); expect(peggio).toBeLessThan((400 / fps) * 1.01); } });
   it('gira per la strada più corta', () => { const m = new Morbido(20); m.metti(3); for (let i = 0; i < 60; i++) m.gira(-3, 1 / 60); expect(m.x).toBeCloseTo(-3 + Math.PI * 2, 2); });
+  it('il passo avanti fa tutti i suoi metri, non torna mai indietro, parte alla velocità che si ha e finisce fermi', () => { for (const [metri, v0] of [[1.4, 0], [1.4, 1.2], [0.3, 5], [9, 0]] as const) { let p = 0, massimo = 0; for (let i = 1; i <= 60; i++) { const q = passoAvanti(i / 60, metri, v0); expect(q).toBeGreaterThanOrEqual(p - 1e-9); massimo = Math.max(massimo, q - p); p = q; } expect(p).toBeCloseTo(metri, 6); expect(massimo * 60).toBeLessThan(metri * 3.01); expect(passoAvanti(1, metri, v0) - passoAvanti(59 / 60, metri, v0)).toBeLessThan(metri * 0.06); } });
   it('il fermo immagine rende tutto il tempo che ha preso', () => { const f = new Fermo(); f.ferma(0.075); let t = 0, vero = 0, piano = 9; for (let i = 0; i < 40; i++) { const q = f.tempo(1 / 60); piano = Math.min(piano, q * 60); t += q; vero += 1 / 60; } expect(piano).toBeCloseTo(0.3); expect(t).toBeCloseTo(vero, 6); });
 });
