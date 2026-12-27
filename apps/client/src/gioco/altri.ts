@@ -26,6 +26,7 @@ export class AltroGiocatore implements Corpo {
   /** il bagliore di arma e armatura da +7 a +9 */ private bagliore: Bagliore | null = null; private officina: Potenziamenti | null = null;
   luccica(o: Potenziamenti, prova = false) { this.officina = o; this.bagliore = o.per(this.p, this.regno); if (prova) { this.bagliore.imposta({ arma: 'prova', piuArma: 9, piuArmatura: 9 }); this.bagliore.vesti(true); } return this; }
   daCapo() { this.p.daCapo?.(); }
+  /** dove sta un osso del corpo disegnato, nel mondo */ osso(nome: 'head' | 'spine_03', v: Vector3) { const o = this.trovate[nome] ??= this.p.radice.getObjectByName(nome); if (!o) return false; v.setFromMatrixPosition(o.matrixWorld); return true; } private trovate: Partial<Record<string, Object3D>> = {};
   aspetto(a: SchedaEntita['aspetto']) { this.p.impugna?.(a ? a.arma ?? 'mano' : undefined); this.p.indossa?.(a?.armatura); this.bagliore?.imposta(a); }
   stato(a: Azione, v: number) {
     // le mosse arrivano già come evento: qui conta solo se sta andando da qualche parte, così parte, frena e gira come il nostro
@@ -73,6 +74,12 @@ export class Presenza implements Corpo {
   lavora(fa: Lavoro | null, dati?: DatiLavoro) { const era = this.speciale; this.lavoro = fa ? { fa, dati } : null; this.vero?.lavora(fa, dati); if (this.vero && fa) this.usato = true; this.segna(era); }
   canta(id: string, acceso: boolean, con?: { x: number; z: number }) { this.vero?.canta(id, acceso, con); }
   steso() { return this.vero?.steso() ?? null; }
+  /** la cima della testa di quello che si vede, corpo o figura; per chi è a terra il punto sopra il petto. Segue piano, così un nome non balla a ogni colpo */
+  cima(steso: boolean, v: Vector3): boolean {
+    const osso = steso ? 'spine_03' : 'head', r = this.radice.position, vera = !!this.vero && !this.cede && this.attesa < 0; if (vera ? !this.vero!.osso(osso, v) : !this.c.folla.mosse?.osso(osso, this.figura, v)) return false; if (!vera) v.applyMatrix4(this.figura.matrice);
+    v.sub(r); v.y += steso ? 0.35 : 0.24; const ora = performance.now(), k = ora - this.cimaOra > 400 ? 1 : 1 - Math.exp((this.cimaOra - ora) / 90); this.cimaOra = ora; v.copy(this.cimaPrima.lerp(v, k)).add(r); return Number.isFinite(v.x + v.y + v.z);
+  }
+  private cimaOra = -1e9; private cimaPrima = new Vector3();
   gesto(id: string, con?: { x: number; z: number }) { if (this.vero) this.vero.gesto(id, con); else if (id === 'saluto') this.figura.mossa(id, 0); }
   /** passa a un corpo vero: stessa mossa, stesso istante */
   incarna(a: AltroGiocatore) {

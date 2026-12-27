@@ -15,7 +15,7 @@ interface Attore { scheda: SchedaEntita; azione: string; corpo: unknown; x: numb
 function mano(corpo: unknown): Portatore | undefined { const c = corpo as (Partial<Portatore> & { vero?: { corpo?: Portatore } | null; cede?: number; attesa?: number }) | null; if (!c) return undefined; if (c.fiaccola) return c as Portatore; return c.vero && !c.cede && (c.attesa ?? -1) < 0 ? c.vero.corpo : undefined; }
 
 /** oltre questi metri il contorno di chi si sta colpendo non serve */ const VICINO = 20;
-/** quanto si vedono le magie degli altri nella mischia di sedici persone: fuori vale il numero di `effetti` (docs/CONTRATTI.md) */ const MAGIE_ALTRUI = 0.3;
+/** quanto si vedono le magie degli altri nella mischia di sedici persone: fuori vale il numero di `effetti` (docs/CONTRATTI.md) */ const MAGIE_ALTRUI = 0;
 export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti & { camera?: THREE.PerspectiveCamera; /** solo il numero, da mettere in guerra e da ridare all'uscita */ effetti?: () => { altrui: number } }) {
   const cripta = creaPassaggio(viva, a), vuoto = { puntiFuoco: [], libera() {}, aggiorna() {}, collisioniCamera: (da: THREE.Vector3, b: THREE.Vector3) => da.distanceTo(b) };
   let dentro = false, campo: ScenaGuerra | null = null, spegni: (() => void) | null = null, stato: StatoGuerra | null = null, velo: HTMLElement | null = null, volta = 0; const chi: Marciatore[] = []; let porta = new Set<Portatore>(), contorno: Contorno | null = null, altruiFuori: number | null = null;

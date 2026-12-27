@@ -17,6 +17,7 @@ export type AzioneGioco =
 export interface VistaMondo {
   /** pixel CSS; null = fuori dallo schermo o nascosto */
   sulloSchermo(id: IdEntita, alzaMetri: number): { x: number; y: number; distanza: number } | null;
+  /** dove sta davvero la cima della testa di un altro giocatore, anche piegato in un colpo; per chi è a terra, appena sopra il petto. null = non si sa: vale sulloSchermo */ cima?(id: IdEntita, steso: boolean): { x: number; y: number; distanza: number } | null;
   io: { x: number; z: number; dir: number; dirCamera: number };
   bersaglio: IdEntita | null;
   luogo: string; canale: string;
@@ -24,6 +25,7 @@ export interface VistaMondo {
 }
 
 export interface Interfaccia {
+  /** dove è scritto adesso il nome (o la barra) di qualcuno: x, y, largo, alto; per le prove */ nomeDi?(id: IdEntita): readonly number[] | undefined;
   /** Tutti gli eventi della simulazione passano anche di qui. */
   evento(e: Evento): void;
   /** Una volta per fotogramma. L'interfaccia decide da sola di lavorare meno spesso. */

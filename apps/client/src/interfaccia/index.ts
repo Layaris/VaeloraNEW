@@ -154,6 +154,6 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       scritte.disegna(dt, vista, finestre.aperta()); scritte.fumetti(fumetti.aggiorna(vista, pieni, scritte.cima)); segnoM.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi); segniC.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi);
     },
     get finestraAperta() { return finestre.aperta(); }, get stato() { return arch.stato; }, get gruppo() { return arch.gruppo; },
-    apri: (id, dati) => cx.apri(id, dati), interagisci: (id) => hud.interagisci(id),
+    apri: (id, dati) => cx.apri(id, dati), interagisci: (id) => hud.interagisci(id), nomeDi: scritte.cima,
   };
 };
