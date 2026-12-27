@@ -9,7 +9,7 @@ import { COLORE_SQUADRA } from './squadra.ts';
 /** metri attorno al petto che entrano nell'immagine */ const RAGGIO = 1.6, /** il foglietto sta un po' davanti al corpo, così non è lui stesso a coprirlo */ AVANTI = 0.6, /** quanto si vede quando il corpo è già in vista */ TENUE = 0.6, /** spessore del filo, in punti dello schermo */ FILO = 1.7;
 const VERT = 'uniform vec4 dove; uniform float fondo; varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(dove.xy+position.xy*dove.zw,fondo,1.); }';
 const FRAG = `varying vec2 u; uniform sampler2D sagoma; uniform vec2 passo; uniform vec3 colore; uniform float forza;
-float s(vec2 d){ return texture2D(sagoma,u+d*passo).r; }
+float s(vec2 d){ return texture2D(sagoma,u+d*passo).a; } /* la copertura, non il colore: un panno scuro vale come uno chiaro */
 void main(){ float dentro=s(vec2(0.)),filo=0.,orlo=0.; for(int i=0;i<12;i++){ float a=float(i)*.5236; vec2 d=vec2(cos(a),sin(a)); filo=max(filo,s(d)); orlo=max(orlo,s(d*2.1)); }
  filo*=1.-dentro; orlo*=(1.-dentro)*(1.-filo)*.6; float al=(filo+orlo)*forza; if(al<.02) discard; gl_FragColor=vec4(mix(vec3(.035,.012,.004),colore,filo/(filo+orlo)),al);
 #include <tonemapping_fragment>
