@@ -6,7 +6,7 @@ import type { AzioneGioco } from '../contratti.ts';
 
 /** metri: quanto si passa vicino a una svolta; il gioco si ferma un metro prima di ogni meta, quindi la si mette un po' oltre; quanto deve essere vicino l'arrivo; un salto così lungo in un fotogramma è un viaggio */ const SVOLTA = 0.3, OLTRE = 1, ARRIVO = 1.2, SALTO = 12;
 /** secondi fermo prima di cercare un'altra strada da dove si è, e quante volte provarci */ const FERMO = 1.6, VOLTE = 3;
-/** millisecondi: quanto si cerca subito al tocco (quasi tutte le strade ci stanno), e quanto a ogni fotogramma se è lunga: il gioco non si ferma mai */ const SUBITO = 14, A_PEZZI = 7; /** ... ma al tocco almeno questi blocchi di 64 celle, anche su un telefono lento: chi va vicino parte subito */ const BLOCCHI = 30;
+/** millisecondi: quanto si cerca subito al tocco (quasi tutte le strade ci stanno), e quanto a ogni fotogramma se è lunga: il gioco non si ferma mai (un pezzo del fotogramma, mai meno del primo numero né più del secondo) */ const SUBITO = 14, A_PEZZI = [8, 25] as const; /** ... ma al tocco almeno questi blocchi di 64 celle, anche su un telefono lento: chi va vicino parte subito */ const BLOCCHI = 30;
 /** il corpo dell'eroe con un po' d'aria, così non striscia sugli spigoli */ const LARGO = 0.55;
 /** per uscire da un angolo stretto: il corpo vero dell'eroe (0,38 m; chi striscia contro un muro è proprio lì), passi di 35 cm, fino a 9 metri */ const STRETTO = 0.39, FITTO = 0.35, USCITA = 9; /** celle: da un posto chiuso se ne vedono meno di così */ const CHIUSO = 400; /** metri entro cui ci si parla, con un po' di margine (PORTATA_MANO in hud.ts è 4,2) */ const VOCE = 3.5;
 
@@ -45,7 +45,7 @@ export function creaStrada(manda: (a: AzioneGioco) => void, mappa: () => MappaSi
     /** ... e l'eroe si ferma dov'è */ ferma() { if (!arrivo) return; via.lascia(); manda({ a: 'vai', x: io.x, z: io.z }); },
     /** a ogni fotogramma, con la posizione vera dell'eroe */ ogni(dt: number, qui: Vec2) {
       const saltato = lontano(io, qui) > SALTO; io = { x: qui.x, z: qui.z }; if (!arrivo) return; if (saltato) return via.lascia(); // cambio di posto: la strada di prima non vale più
-      if (cercando) return prosegui(A_PEZZI);
+      if (cercando) return prosegui(Math.min(A_PEZZI[1], Math.max(A_PEZZI[0], dt * 400)));
       if (punti.length > 1 && passata(punti[0]!)) { punti.shift(); vai(); } else if (punti.length === 1 && lontano(io, punti[0]!) < ARRIVO) return via.lascia();
       if (lontano(io, fermo) > 0.8) fermo = { ...io, t: 0 }; else if ((fermo.t += dt) > FERMO) { if (++volte > VOLTE) return via.lascia(); fermo = { ...io, t: 0 }; trova(arrivo); }
     },
