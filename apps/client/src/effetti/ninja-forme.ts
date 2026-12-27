@@ -8,7 +8,7 @@ import { copre, FUSIONE } from './fusione.ts';
 /** freccia di luce: [metri di punta, mezzo spessore dell'asta 0..1, 1 = senza punta, 1 = ferma]. Vola lungo la velocità, `alto` = metri di coda */ export const LANCIA = 2;
 /** luna a falce in piedi */ export const LUNA = 3;
 /** occhio con le piume al posto delle ciglia */ export const OCCHIO = 4;
-/** scoppio a raggi: [quanti raggi, quanto è schiacciato, -, -] */ export const LAMPO = 5;
+/** scoppio a raggi: [quanti raggi, quanto è schiacciato, di quanti metri sta dietro al corpo colpito, -] */ export const LAMPO = 5;
 /** nuvola accesa da dentro che resta un momento */ export const NUBE = 6;
 /** il corpo resta un'ombra che il vento sfilaccia di lato: [metri di scivolata, verso, -, -] */ export const OMBRA = 7;
 /** segno a terra del Cielo di Frecce: dodici punte verso il centro, due cerchi e una rosa */ export const BERSAGLIO = 8;
@@ -26,7 +26,7 @@ void main(){ float t=tempo-aPos.w, e=t/aVel.w, k=aCol.w; vUv=uv; vCol=aCol.rgb; 
  if(k>8.5&&k<9.5){ float v=uv.y, a=uv.x*6.28319+an, r=aForma.w>.5?sin(pow(mix(.11,1.,v),.88)*3.14159):mix(aForma.x,aForma.y,v); vec3 f=gira(vec3(cos(a),0.,sin(a)),aVerso), w=p+gira(vec3(cos(a)*r*aDati.x,v*aDati.y,sin(a)*r*aDati.x),aVerso); vMis.z=dot(f,normalize(cameraPosition-w)); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); return; }
  if(k>9.5){ float u=uv.x, a=u*aForma.z*6.28319+an, r=mix(aForma.x,aForma.y,u), y=u*aDati.y+(uv.y-.5)*aForma.w*sin(3.14159*clamp(u,.0,1.)); vec3 f=gira(vec3(cos(a),0.,sin(a)),aVerso), w=p+gira(vec3(cos(a)*r*aDati.x,y,sin(a)*r*aDati.x),aVerso); vMis.z=dot(f,normalize(cameraPosition-w)); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); return; }
  vec2 m=k>.5&&k<1.5||k>7.5?vec2(q.x*c-q.y*s,q.x*s+q.y*c)*aDati.xy:q*aDati.xy;
- if(dot(aVerso,aVerso)<.5){ /* verso chi guarda, mezzo metro più vicino: il corpo colpito non la nasconde */ vec4 b=viewMatrix*vec4(p,1.); b.xyz*=1.-(k>5.5&&k<6.5?.0:.5)/max(length(b.xyz),1.); if(!(k>.5&&k<1.5)) m=vec2(m.x*c-m.y*s,m.x*s+m.y*c); b.xy+=m; gl_Position=projectionMatrix*b; return; }
+ if(dot(aVerso,aVerso)<.5){ /* verso chi guarda, mezzo metro più vicino: il corpo colpito non la nasconde */ vec4 b=viewMatrix*vec4(p,1.); b.xyz*=1.-(k>5.5&&k<6.5?.0:k>4.5&&k<5.5?.5-aForma.z:.5)/max(length(b.xyz),1.); if(!(k>.5&&k<1.5)) m=vec2(m.x*c-m.y*s,m.x*s+m.y*c); b.xy+=m; gl_Position=projectionMatrix*b; return; }
  if(!(k>.5&&k<1.5)&&k<7.5) m=vec2(m.x*c-m.y*s,m.x*s+m.y*c); vec4 b=viewMatrix*vec4(p+gira(vec3(m,0.),aVerso),1.); gl_Position=projectionMatrix*b;
  if(k>7.5||aForma.w<-.5){ /* a terra: più vicino solo in profondità, così erba bassa e gobbe non lo mangiano */ vec4 z=projectionMatrix*vec4(b.xyz*(1.-.45/length(b.xyz)),1.); gl_Position.z=z.z/z.w*gl_Position.w; } }`;
 
