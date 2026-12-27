@@ -1,12 +1,13 @@
 // Camera da dietro: si aggiorna a ogni fotogramma sulla posizione interpolata (lezione CO6).
 import * as THREE from 'three';
+import { Morbido } from './continuo.ts';
 
 /** radianti: quanto di fianco all'eroe deve stare chi si affronta */ const DI_FIANCO = 0.5;
 
 export class CameraGioco {
   giro = Math.PI; alza = 0.075; distanza = 6.6; distanzaVoluta = 6.6; altezzaSguardo = 1.95;
   private vera = 6.4; private fuoco = new THREE.Vector3(); private primo = true; private da = new THREE.Vector3(); private a = new THREE.Vector3();
-  private scossaForza = 0; private scossaT = 0; campo = 52; private campoOra = 52; /** nemici intorno: con tanti la camera si allarga da sola, poi torna */ folla = 0; private largo = 0; private basso = 0;
+  private scossaForza = 0; /** la scossa cresce in due fotogrammi: accesa di colpo sarebbe uno scatto dell'immagine */ private scossa = new Morbido(70); private scossaT = 0; campo = 52; private campoOra = 52; /** nemici intorno: con tanti la camera si allarga da sola, poi torna */ folla = 0; private largo = 0; private basso = 0;
   /** aiuto in combattimento: se chi affrontiamo esce dal centro la camera gira piano verso di lui. Si spegne dalle opzioni e tace appena la mano tocca la visuale. */
   aiuto = true; affronto: { x: number; z: number } | null = null; private mano = 9; /** chi affrontiamo è al bordo o dietro: si arretra un poco */ private fuori = false; private svolta = 0; /** da che parte dell'eroe si tiene chi si affronta, e quanto si guarda più dall'alto combattendo */ private parte = 1; private rialzo = 0;
   /** in combattimento l'inquadratura si sposta verso chi affrontiamo: restano nel quadro tutti e due, senza girare la visuale */ private verso = new THREE.Vector3(); private occhio = new THREE.Vector3();
@@ -52,8 +53,8 @@ export class CameraGioco {
     }
     this.a.y = Math.max(this.a.y, this.suolo(this.a.x, this.a.z) + 0.35);
     this.camera.position.copy(this.a);
-    if (this.scossaForza > 0.001) {
-      this.scossaT += dt * 38; const f = this.scossaForza * 0.09; this.scossaForza *= Math.exp(-9 * dt);
+    if (this.scossaForza > 0.001 || this.scossa.x > 0.001) {
+      this.scossaT += dt * 38; const f = this.scossa.passo(this.scossaForza, dt) * 0.09; this.scossaForza *= Math.exp(-9 * dt);
       this.camera.position.x += Math.sin(this.scossaT * 1.3) * f; this.camera.position.y += Math.sin(this.scossaT * 1.9 + 1) * f;
     }
     this.camera.lookAt(this.da);

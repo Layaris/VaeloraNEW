@@ -151,6 +151,8 @@ export class Regista {
   private pietra(id: IdEntita, x: number, z: number, legge: string) { let p = this.inAttesa.get(id); if (!p) { p = new PietraMistica(this.scena, this.effetti, this.altezza, x, z, legge, this.aiuti.scuoti); this.inAttesa.set(id, p); } const a = this.attori.get(id); if (a) a.pietra = p; return p; }
   /** ora della simulazione secondo l'ultima fotografia */
   ora(t: number) { return this.orologio.ora(t); }
+  /** quanto è lontano davvero, secondo l'ultima notizia del server: chi si vede arrivare è già più vicino di così */
+  lontano(id: IdEntita, x: number, z: number) { const a = this.attori.get(id); if (!a) return Infinity; const q = a.moto?.traccia.adesso; return Math.min(Math.hypot(a.x - x, a.z - z), q ? Math.hypot(q.x - x, q.z - z) : Infinity); }
   private moto(a: Attore) { return (a.moto ??= new Moto(a.dir)); }
   /** dove colpisce: subito nella direzione della mossa, anche mentre il corpo si sta ancora girando */ private punta(a: Attore) { return a.verso && this.orologio.ora(this.t) < a.verso.fino + 0.4 ? a.verso.dir : a.dir; }
   private autori = new WeakMap<Attore, Autore>();

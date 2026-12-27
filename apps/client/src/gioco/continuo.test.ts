@@ -1,6 +1,6 @@
 // Il movimento sullo schermo è continuo: nessun gradino fra un aggiornamento e l'altro, nessuno sbalzo quando la rete balla. La partita intera la misura tools/b/fluidita-lotta.mjs.
 import { describe, expect, it } from 'vitest';
-import { Fermo, Morbido, Orologio, Traccia } from './continuo.ts';
+import { Fermo, Morbido, Orologio, Traccia, passoAvanti } from './continuo.ts';
 
 const caso = (seme: number) => () => (seme = (seme * 16807) % 2147483647) / 2147483647;
 /** la molla finale del corpo (45 al secondo) sta sempre indietro di questi secondi: il posto vero si guarda lì */ const MOLLA = 2 / 45;
@@ -27,5 +27,6 @@ describe('orologio', () => {
 describe('molle e fermo immagine', () => {
   it('una meta che salta non fa saltare il corpo, a qualunque numero di fotogrammi', () => { for (const fps of [30, 60, 120]) { const m = new Morbido(20); let v = 0, peggio = 0; for (let i = 0; i < fps; i++) { const a = m.x, b = m.passo(1, 1 / fps); peggio = Math.max(peggio, Math.abs((b - a) * fps - v)); v = (b - a) * fps; } expect(m.x).toBeCloseTo(1, 3); expect(peggio).toBeLessThan((400 / fps) * 1.01); } });
   it('gira per la strada più corta', () => { const m = new Morbido(20); m.metti(3); for (let i = 0; i < 60; i++) m.gira(-3, 1 / 60); expect(m.x).toBeCloseTo(-3 + Math.PI * 2, 2); });
+  it('il passo avanti fa tutti i suoi metri, non torna mai indietro, parte alla velocità che si ha e finisce fermi', () => { for (const [metri, v0] of [[1.4, 0], [1.4, 1.2], [0.3, 5], [9, 0]] as const) { let p = 0, massimo = 0; for (let i = 1; i <= 60; i++) { const q = passoAvanti(i / 60, metri, v0); expect(q).toBeGreaterThanOrEqual(p - 1e-9); massimo = Math.max(massimo, q - p); p = q; } expect(p).toBeCloseTo(metri, 6); expect(massimo * 60).toBeLessThan(metri * 3.01); expect(passoAvanti(1, metri, v0) - passoAvanti(59 / 60, metri, v0)).toBeLessThan(metri * 0.06); } });
   it('il fermo immagine rende tutto il tempo che ha preso', () => { const f = new Fermo(); f.ferma(0.075); let t = 0, vero = 0, piano = 9; for (let i = 0; i < 40; i++) { const q = f.tempo(1 / 60); piano = Math.min(piano, q * 60); t += q; vero += 1 / 60; } expect(piano).toBeCloseTo(0.3); expect(t).toBeCloseTo(vero, 6); });
 });

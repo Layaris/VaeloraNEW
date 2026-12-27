@@ -28,7 +28,7 @@ export const ripartenza = (u: { t: number; x: number; z: number }, r: { x: numbe
 /** Le ultime posizioni di uno che si muove, e dove sta in un istante qualunque: posizione, velocità e verso continui. */
 export class Traccia {
   readonly foto: Foto[] = []; /** ogni quanto arrivano le sue righe quando si muove */ private cadenza = PASSO_FOTO; private indietro = 0; x = 0; z = 0; dir = 0; v = 0; fa: string | undefined;
-  get vuota() { return !this.foto.length; }
+  get vuota() { return !this.foto.length; } /** dove il server dice che è adesso: più avanti di quello che si vede */ get adesso(): { x: number; z: number } | undefined { return this.foto[this.foto.length - 1]; }
   metti(ora: number, x: number, z: number, dir: number, da: { x: number; z: number; dir: number }, fa?: string) {
     const f = this.foto, u = f[f.length - 1]; if (!u) f.push({ t: ora - 0.1, x: da.x, z: da.z, dir: da.dir }); else if (ora - u.t < 1e-4) { u.x = x; u.z = z; u.dir = dir; u.fa = fa; return; } else {
       const buco = ora - u.t; if (buco > PASSO_FOTO * 1.5) { // chi sta fermo non manda righe. Se invece correva e ha continuato, è solo la folla: il server lo racconta più di rado
@@ -58,6 +58,9 @@ export class Morbido {
   /** un angolo: per la strada più corta */ gira(meta: number, dt: number) { return this.passo(this.x + giro(meta - this.x), dt); }
   metti(x: number) { this.x = x; this.v = 0; return x; }
 }
+
+/** Passo in avanti di un colpo: tutti i suoi metri nel suo tempo, partendo dalla velocità che si ha già e finendo fermi. `u` va da 0 a 1; `v0` sono i metri che si farebbero restando alla velocità di partenza. */
+export function passoAvanti(u: number, metri: number, v0 = 0) { const k = Math.max(0, Math.min(1, u)), a = Math.max(0, Math.min(3 * metri, v0)); return (k ** 3 - 2 * k * k + k) * a + (3 * k * k - 2 * k ** 3) * metri; }
 
 /** Tutto quello che serve a un corpo per muoversi senza scatti sullo schermo. */
 export class Moto {
