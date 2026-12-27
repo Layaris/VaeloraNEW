@@ -5,6 +5,7 @@ import sys, os; sys.dont_write_bytecode = True
 QUI = os.path.dirname(os.path.abspath(__file__)); FILE, NOMI = sys.argv[1], sys.argv[2:]; sys.argv = sys.argv[:2]
 for d in ('../comune', '../natura', '.'): sys.path.insert(0, os.path.join(QUI, d))
 from ricetta_natura import *
+import ricetta_borgo as RB
 from ricetta_borgo import nuova, pietrone, telo, cassa, botte
 O8 = np.pi/8; CHIARA, ARDESIA, BRONZO = 2/255, 3/255, 1/255
 
@@ -95,6 +96,30 @@ def torre_guado():
     return [in_blender(m, 'torre_guado', ao_dist=2.4, campioni=48, minimo=.10)]
 
 # ------------------------------------------------------------------ muri antichi in rovina
+def concio(m, a, h, b, r, tinta, s=.05, usura=1., scoperto=True):
+    """Concio lavorato a mano e consumato: spigoli tondi e disuguali, qualche scheggia saltata, facce un poco storte. Centro in x e z, da y=0 a h."""
+    r = np.random.default_rng(r.integers(1 << 30)); ang = [(1, 1), (1, -1), (-1, -1), (-1, 1)]   # un seme per concio: la forma leggera usa le stesse misure
+    if RB.L1:                                                                           # per i telefoni: quattro lati e uno smusso disuguale
+        if not scoperto: s = 0                                                          # ha un concio sopra: bastano i lati e il coperchio, senza smusso
+        g = np.array(ang)*(a, b)+r.uniform(-.014, .014, (4, 2)); k = s*r.uniform(.6, 1.5, 4); o = r.random(2); R = np.stack([np.stack([g[:, 0]*(1-e*k/a), np.full(4, y)-(k-s)*w, g[:, 1]*(1-e*k/b)], -1) for y, e, w in ((-.035, 0, 0), (h-s, 0, .8), (h, 1, .2))[:3 if scoperto else 2]]); R = np.concatenate([R, R[:, :1]], 1)
+        per = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R[0], axis=0), axis=1))]; m.rete(R, np.stack([np.stack([per*.85+o[0], -q[:, 1]*.85+o[1]], -1) for q in R]), 'sasso', np.array([[tinta]*5, [tinta]*5, [tinta+.05]*5][:len(R)]), CHIARA)
+        m.grezzo(R[-1][:4], R[-1][:4][:, [0, 2]]*.85+o[::-1], [[0, 1, 2, 3]], 'sasso', tinta+.02, CHIARA)
+        return
+    st = r.uniform(-.014, .014, (4, 2)); col = []; r1 = lambda: usura*(r.uniform(0, .5) if r.random() > .26 else r.uniform(1.0, 2.3))
+    for k in range(4):                                                                  # il giro parte dallo spigolo davanti a destra e gira verso dietro
+        (x0, z0), (x1, z1) = [np.array(ang[q % 4])*(a, b)+st[q % 4] for q in (k, k+1)]; d = A3(x1-x0, 0, z1-z0); l = np.linalg.norm(d); d = d/l; n = np.array(ang[k])+np.array(ang[(k+1) % 4]); n = A3(n[0]/2, 0, n[1]/2)
+        for q in (min(s, l*.2), l*r.uniform(.28, .42), l*r.uniform(.58, .72), l-min(s, l*.2)): col.append((A3(x0, 0, z0)+d*q, n, q < l*.25 or q > l*.75))
+    N = len(col); c = np.minimum([r1() for _ in col], 1.9); q = (c[0::4]+np.roll(c[3::4], 1))/2; c[0::4] = q; c[3::4] = np.roll(q, -1); g = np.minimum([r1()*.8 for _ in range(4)], 1.1); C0 = A3(0, 0, 0); R, T_ = [], []
+    for i, (y, ins, bordo) in enumerate(((-.035, 0, 0), (h*r.uniform(.40, .60), 0, 0), (h-s, 0, 1), (h-s*.30, .30, 1), (h, 1., 1))):
+        riga = []
+        for k, (p, n, sp) in enumerate(col):
+            e = ((k+1)//4) % 4; f = g[e]*(.35+.65*abs(np.sin(i*1.7+e*2.1+k)))*s*.7 if sp else 0; v = -np.array([ang[e][0], 0, ang[e][1]])*f if sp else -n*r.uniform(-.006, .012)
+            q = p+v-n*(ins*s*(1+c[k]*(.9 if bordo else 0))); q[1] = y-(s*c[k]*(1.15 if i == 2 else .55 if i == 3 else .12) if bordo else 0); riga.append(q)
+        riga.append(riga[0].copy()); R.append(riga); T_.append([tinta+(.05 if bordo and i > 2 else 0)+.05*min(1, c[k % N])*(i > 1) for k in range(N+1)])
+    R = np.array(R); per = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R[0], axis=0), axis=1))]; o = r.random(2); m.rete(R, np.stack([np.stack([per*.85+o[0], -(q[:, 1]+(.42*s if i > 3 else 0))*.85+o[1]], -1) for i, q in enumerate(R)]), 'sasso', np.array(T_), CHIARA)
+    giro = R[-1][:-1]; mez = giro*.52+giro.mean(0)*.48; mez[:, 1] = h+r.uniform(-.010, .008, N); V = np.vstack([giro, mez, giro.mean(0)[None]+A3(0, r.uniform(-.008, .008), 0)]); j = (np.arange(N)+1) % N; k = np.arange(N)
+    F_ = np.vstack([np.stack([k, j, N+j], -1), np.stack([k, N+j, N+k], -1), np.stack([N+k, N+j, np.full(N, 2*N)], -1)]); m.grezzo(V, V[:, [0, 2]]*.85+o[::-1], F_, 'sasso', tinta+.02, CHIARA)
+
 def muro_rotto(nome, L, seme, vuoto=None):
     """Muro imperiale a conci, spesso 0,84: un capo alto, uno sbriciolato, i conci caduti restano ai piedi. L = mezza lunghezza."""
     m = nuova(seme); r = np.random.default_rng(seme); alto = lambda x: .95+.95*np.clip((x/L+.55)*.9, 0, 1)**1.3-.95*np.clip((x/L-.78)*3.5, 0, 1)+.12*np.sin(x*3.1+seme); y = -.55; k = 0
@@ -103,24 +128,30 @@ def muro_rotto(nome, L, seme, vuoto=None):
         while x < L-.12:
             w = r.uniform(.55, 1.05) if (k % 2 or x > -L+.01) else .42; x1 = min(x+w, L); x1 = L if L-x1 < .3 else x1; c = (x+x1)/2
             if y+h*.55 < alto(c) and not (vuoto and y > .5 and abs(c-vuoto) < .55):
-                e = r.uniform(-.03, .03); cima = y+h > alto(c)-.28; m.spingi(c, y, e, r.uniform(-1.3, 1.3)*(3 if cima else 1)); a = (x1-x)/2-.02; m.blocco(-a, 0, -sp, a, h-.016, sp, 'sasso', seg=1.4, tinta=r.uniform(.06, .34), smusso=.05 if not cima else .075, fitto=.85); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[-5:]]; m.togli()
+                e = r.uniform(-.03, .03); cima = y+h > alto(c)-.28; m.spingi(c, y, e, r.uniform(-1.3, 1.3)*(3 if cima else 1)); a = (x1-x)/2-.02; concio(m, a, h-.014, sp+r.uniform(-.018, .012), r, r.uniform(.06, .34), .034 if not cima else .055, 1. if not cima else 1.5, cima or y+h+.17 > min(alto(x), alto(x1), 9 if not vuoto or abs(c-vuoto) > 1.3 else .5)); m.togli()
             x = x1
         y += h; k += 1
     for i in range(7): s = r.choice((-1, 1)); pietrone(m, r.uniform(-L, L), .02, s*r.uniform(.50, .82), r.uniform(.09, .22), seme+20+i, r.uniform(.4, .55), .65)
-    m.spingi(L*.84, -.10, .72, 24); m.blocco(-.36, 0, -.22, .36, .34, .22, 'sasso', tinta=.5, smusso=.08); m.togli(); m.spingi(L*.98, -.16, -.66, -40); m.blocco(-.30, 0, -.2, .30, .32, .2, 'sasso', tinta=.44, smusso=.08); m.togli()
+    m.spingi(L*.84, -.10, .72, 24); concio(m, .36, .34, .22, r, .28, .055, 1.5); m.togli(); m.spingi(L*.98, -.16, -.66, -40); concio(m, .30, .32, .2, r, .24, .055, 1.5); m.togli()
     for q in m.Q: q[:, 1] = CHIARA   # anche i sassi caduti sono della stessa pietra
-    return [in_blender(m, nome, ao_dist=1., campioni=32, minimo=.12)]
-def muro_a(): return muro_rotto('muro_a', 3.4, 211)
-def muro_b(): return muro_rotto('muro_b', 2.7, 219, -.9)
+    return [in_blender(m, nome+('_l1' if RB.L1 else ''), ao_dist=1., campioni=32, minimo=.12, piega=50, salda=True)]
+def anche_leggero(f):
+    """Il pezzo e il suo gemello nome_l1 per i telefoni, costruito e non ridotto: tagliare i triangoli storcerebbe i conci."""
+    a = f(); RB.L1 = True
+    try: return a+f()
+    finally: RB.L1 = False
+def muro_a(): return anche_leggero(lambda: muro_rotto('muro_a', 3.4, 211))
+def muro_b(): return anche_leggero(lambda: muro_rotto('muro_b', 2.7, 219, -.9))
 
-def macerie():
+def macerie(): return anche_leggero(conci_caduti)
+def conci_caduti():
     """Quello che si è staccato dal muro: conci spezzati della stessa pietra, mezzi affondati, con schegge e terra attorno."""
     m = nuova(233); r = np.random.default_rng(233)
     for x, z, g, a, h, b, giu, ti in ((-.55, .10, 20, .44, .40, .32, .10, .16), (.42, .34, -34, .36, .36, .29, .10, .26), (.10, -.62, 71, .40, .34, .27, .17, .10), (-1.18, -.52, 8, .25, .27, .22, .11, .30), (1.12, -.30, 48, .29, .28, .23, .13, .20)):
-        m.spingi(x, -giu, z, g); m.blocco(-a, 0, -b, a*.55, h, b, 'sasso', seg=1.4, tinta=ti, smusso=.075, fitto=.85); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[-5:]]; pietrone(m, a*.50, h*.46, 0, b*.92, int(ti*100)+61, ti+.05, .60); m.togli()   # il capo spezzato non è mai un taglio dritto
-    for i in range(16): a = r.uniform(0, 6.3); d = r.uniform(.25, 1.75); s = r.uniform(.05, .16); pietrone(m, np.sin(a)*d, s*.15, np.cos(a)*d*.8, s, 300+i, r.uniform(.12, .45), .6)
+        m.spingi(x, -giu, z, g); m.spingi(-a*.22); concio(m, a*.78, h, b, r, ti, .055, 1.6); m.togli(); pietrone(m, a*.50, h*.46, 0, b*.92, int(ti*100)+61, ti+.05, .60); m.togli()   # il capo spezzato non è mai un taglio dritto
+    for i in range(8 if RB.L1 else 16): a = r.uniform(0, 6.3); d = r.uniform(.25, 1.75); s = r.uniform(.05, .16); pietrone(m, np.sin(a)*d, s*.15, np.cos(a)*d*.8, s, 300+i, r.uniform(.12, .45), .6)
     for q in m.Q: q[:, 1] = CHIARA
-    return [in_blender(m, 'macerie', ao_dist=.7, campioni=32, minimo=.14)]
+    return [in_blender(m, 'macerie'+('_l1' if RB.L1 else ''), ao_dist=.7, campioni=32, minimo=.14, piega=50, salda=True)]
 
 # ------------------------------------------------------------------ i campi di guerra
 def padiglione_guerra(nome, u):
@@ -178,12 +209,20 @@ def scudi():
         F_ = [[0, k+1, (k+1) % n+1] for k in range(n)]; m.grezzo(V, uv, F_, 'dettagli', .62); m.grezzo(V, uv, [[q[0], q[2], q[1]] for q in F_], 'dettagli', .30)
     m.trave((-.95, .05, .5), (-.30, .10, .86), .07, .02, strato='sasso', tinta=.9, smusso=0); m.Q[-1][:, 1] = ARDESIA; m.trave((-1.03, .05, .62), (-.90, .05, .40), .05, .05, tinta=.3); m.trave((-.97, .05, .50), (-1.18, .05, .38), .045, .045, tinta=.25)
     return [in_blender(m, 'scudi', ao_dist=.5, campioni=16, minimo=.3)]
-def frecce():
-    m = nuova(227); r = np.random.default_rng(227)
+def frecce(): return anche_leggero(frecce_piantate)
+def frecce_piantate():
+    """Frecce piantate: asta sottile, tre penne a pinna, il filo che le lega, la cocca. Ognuna è entrata con la sua pendenza, una si è spezzata."""
+    m = nuova(227); m.leggero = False; r = np.random.default_rng(227); uv = lambda n: np.stack([.96+.01*(np.arange(n) % 2), .70+.05*np.arange(n)/n], -1)
     for k in range(7):
-        a = r.uniform(0, 6.3); d_ = r.uniform(.1, .85); p = A3(np.sin(a)*d_, -.06, np.cos(a)*d_); d = unit(A3(.55+r.uniform(-.12, .12), 1.0, .25+r.uniform(-.12, .12))); q = p+d*r.uniform(.62, .74); m.trave(p, q, .018, .018, tinta=.62, smusso=0, testa=False)
-        for g in range(3): s = unit(np.cross(d, A3(np.sin(g*2.1), .1, np.cos(g*2.1)))); o = [q-d*.17, q-d*.15+s*.045, q-d*.02+s*.045, q]; m.grezzo(o, np.array([(.96, .7), (.97, .7), (.97, .75), (.96, .75)]), [[0, 1, 2, 3]], 'stoffe', .75); m.grezzo(o, np.array([(.96, .7), (.97, .7), (.97, .75), (.96, .75)]), [[3, 2, 1, 0]], 'stoffe', .55)
-    return [in_blender(m, 'frecce', ao_dist=.3, campioni=8, minimo=.5)]
+        a = r.uniform(0, 6.3); d_ = r.uniform(.1, .95); p = A3(np.sin(a)*d_, -.05, np.cos(a)*d_); d = unit(A3(.50+r.uniform(-.26, .20), 1.0, .22+r.uniform(-.24, .24))); q = p+d*r.uniform(.56, .74); rotta = k == 4; g0 = r.uniform(0, 2)
+        if rotta: q = p+d*.30; m.trave(q-d*.01, q+unit(A3(.55, -.75, .2))*.24, .011, .011, tinta=.56, smusso=0, testa=False)
+        m.trave(p, q, .012, .012, tinta=.50+r.uniform(-.08, .10), smusso=0, testa=False)
+        if rotta: continue
+        if not RB.L1: m.trave(q-d*.175, q-d*.160, .017, .017, tinta=.22, smusso=0, testa=False); m.trave(q-d*.012, q+d*.012, .017, .017, tinta=.22, smusso=0)
+        for g in range(3):
+            s = unit(np.cross(d, A3(np.sin(g*2.094+g0), .1, np.cos(g*2.094+g0)))); o = [q-d*.160, q-d*.125+s*.021, q-d*.055+s*.036, q-d*.022+s*.033, q-d*.030]; ti = .34 if g == 0 else .74
+            m.grezzo(o, uv(5), [[0, 1, 2], [0, 2, 3], [0, 3, 4]], 'stoffe', ti); m.grezzo(o, uv(5), [[2, 1, 0], [3, 2, 0], [4, 3, 0]], 'stoffe', ti*.78)
+    return [in_blender(m, 'frecce'+('_l1' if RB.L1 else ''), ao_dist=.3, campioni=8, minimo=.5)]
 def carro_rotto():
     """Carro rovesciato su un fianco: una ruota per aria, una staccata, il carico sparso."""
     m = nuova(228); r = np.random.default_rng(228)
