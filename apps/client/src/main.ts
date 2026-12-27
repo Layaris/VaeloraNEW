@@ -294,7 +294,26 @@ async function avvia() {
     const e = m.entita.get(chiCapo); if (e && !e.morto) { const tardi = t - 0.6 > (k + 1) * ogni - 1.6 || quale < k; if (tardi) e.vita = Math.min(e.vita, 1); else { e.vita = e.vitaMax; const ia = e.m as unknown as { prossimaSpeciale: number }; ia.prossimaSpeciale = Math.min(ia.prossimaSpeciale, m.ora + 1.6); } }
     if (quale < k && (!e || e.morto)) { quale = k; chiCapo = m.s.mostri.crea(lista[k], mio.x + Math.sin(v.giro) * 6, mio.z + Math.cos(v.giro) * 6, { livello: numero('livello', 16), bersaglio: io! }).id; } caccia(t, a, v);
   };
+  // ?gruppo=5 (fino a 7), con qualunque copione: compagni veri nella stessa simulazione, ognuno con la sua classe, la sua arma e le sue abilità. Seguono, circondano il nemico più vicino, chi tira resta lontano
+  const COMPAGNI = [['Mirea', 'sciamana', 'f', 'via_fenice', 'ventaglio_10', 7], ['Kaelin', 'guerriero', 'm', 'via_scudo', 'spada_10', 1.9], ['Selin', 'ninja', 'f', 'via_arco', 'arco_10', 9], ['Dorian', 'eclissario', 'm', 'via_lama_oscura', 'spada_10', 1.9], ['Brannor', 'guerriero', 'm', 'via_lama', 'spadone_10', 2.1], ['Ivena', 'eclissario', 'f', 'via_eclissi', 'spada_10', 8], ['Teo', 'ninja', 'm', 'via_pugnale', 'pugnali_10', 1.7]] as const;
+  const amici: { id: number; n: number; ab: number }[] = []; let passoA = 0; const conAmici = (t: number) => {
+    const sim = aPassi?.sim, io = partita?.io; if (!sim || !partita?.stato || t < 0.2) return; const m = sim.mondo, mio = m.giocatori.get(io), quanti = Math.min(COMPAGNI.length, numero('gruppo', 0));
+    if (amici.length < quanti) for (let i = 0; i < quanti; i++) {
+      const [nome, classe, corpo, via, arma] = COMPAGNI[i], id = sim.entra({ t: 'entra', nome, classe, corpo, regno }), e = m.giocatori.get(id), g = m.s.giocatore; while (e.g.stato.livello < partita.stato.livello) g.esperienza(e, e.g.stato.espPerSalire); sim.comando(id, { t: 'via', id: via }); if (!e.g.stato.via) e.g.stato.via = via;
+      for (const q of e.g.stato.abilita) q.livello = Math.min(10, partita.stato.livello >> 1); const w = e.g.stato.indossato.arma; if (w) { w.id = arma; e.aspetto = { ...e.aspetto, arma }; } g.ricalcola(e); e.vita = e.vitaMax; e.g.stato.mana = e.g.stato.manaMax;
+      const b = vista.giro + 1.9 + (i / Math.max(1, quanti - 1)) * 2.5, d = 2.2 + (i % 2) * 1.1; e.x = mio.x + Math.sin(b) * d; e.z = mio.z + Math.cos(b) * d; e.dir = vista.giro; sim.rientra(id); amici.push({ id, n: 0, ab: 1.5 + i * 0.45 }); sim.comando(io, { t: 'gruppo', azione: 'invita', chi: id }); sim.comando(id, { t: 'gruppo', azione: 'accetta', chi: io });
+    }
+    for (const q of amici) sim.ritira(q.id); if (t - passoA < 0.1) return; const dt = Math.min(0.15, t - passoA); passoA = t;
+    amici.forEach((q, i) => {
+      const e = m.giocatori.get(q.id), vicino = COMPAGNI[i][5]; if (!e || e.morto) return; e.vita = e.vitaMax; e.g.stato.mana = e.g.stato.manaMax; let b: any = null, d0 = 16; for (const o of m.entita.values()) { if ((o.tipo !== 'mostro' && (o.tipo !== 'pietra' || t < 6.3)) || o.morto || Math.hypot(o.x - mio.x, o.z - mio.z) > 15) continue; const d = Math.hypot(o.x - e.x, o.z - e.z) + ((o.id * 7 + i * 3) % 5) * 0.6; if (d < d0) { d0 = d; b = o; } }
+      const giro = b ? Math.atan2(e.x - b.x, e.z - b.z) + Math.sin(i * 2.1) * 0.25 : 0, largo = b?.tipo === 'pietra' ? 1.1 : 0, qx = b ? b.x + Math.sin(giro) * (vicino + largo) : mio.x + Math.sin(vista.giro + 2.2 + i) * 3, qz = b ? b.z + Math.cos(giro) * (vicino + largo) : mio.z + Math.cos(vista.giro + 2.2 + i) * 3, dx = qx - e.x, dz = qz - e.z, d = Math.hypot(dx, dz) || 1, lontano = b ? Math.hypot(b.x - e.x, b.z - e.z) > vicino + largo + 0.5 : d > 1.2;
+      if (lontano) { const s = Math.min(d, 5 * dt); sim.comando(q.id, { t: 'muovi', n: ++q.n, dx: dx / d, dz: dz / d, x: e.x + (dx / d) * s, z: e.z + (dz / d) * s }); return; }
+      sim.comando(q.id, { t: 'muovi', n: ++q.n, dx: 0, dz: 0, x: e.x, z: e.z }); if (!b) return; const dir = Math.atan2(b.x - e.x, b.z - e.z), k = t > q.ab && e.g.stato.abilita.find((w: { livello: number; prontaA: number }) => w.livello > 0 && w.prontaA <= m.ora);
+      if (k) { q.ab = t + 2.6 + (i % 3) * 0.5; sim.comando(q.id, { t: 'abilita', n: ++q.n, id: k.id, dir, bersaglio: b.id, punto: { x: b.x, z: b.z } }); } else sim.comando(q.id, { t: 'attacca', n: ++q.n, dir, bersaglio: b.id });
+    });
+  };
   let copione: Copione | null = parametri.get('copione') === 'capi' ? capi : parametri.get('copione') === 'cade' ? cade : parametri.get('copione') === 'caccia' ? caccia : parametri.get('copione') === 'duello' ? duello : parametri.get('copione') === 'passeggio' ? passeggio : parametri.get('copione') === 'veste' ? veste : parametri.get('copione') === 'canti' ? canti : null; const scelto = righe[parametri.get('copione') ?? '']; if (scelto) { let i = 0; const gira = numero('ruota', 0); let t0 = 0; copione = (t, a, v) => { v.giro += gira * (t - t0); t0 = t; while (i < scelto.length && scelto[i][0] <= t) a(scelto[i++][1]); }; }
+  if (parametri.has('gruppo') && copione) { const suo = copione; copione = (t, a, v) => { conAmici(t); suo(t, a, v); }; }
 
   // ------------------------------------------------ preparazione: ogni materiale si compila adesso, non in battaglia
   const manuale = parametri.has('manuale') || parametri.has('ferma'); motore.adattiva = !manuale && !parametri.has('qualita');
