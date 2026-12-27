@@ -76,3 +76,17 @@ export class Fermo {
   private resta = 0; private debito = 0; ferma(sec: number) { this.resta = Math.max(this.resta, sec); }
   tempo(dt: number) { const q = Math.min(dt, this.resta); this.resta -= q; let d = dt - q * 0.7; this.debito += q * 0.7; if (!q && this.debito > 0) { const r = Math.min(this.debito, dt * 0.3); this.debito -= r; d += r; } return d; }
 }
+
+/** Dov'era il proprio eroe poco fa. La correzione del server racconta un posto vecchio di un viaggio di andata e ritorno: si confronta con dov'era l'eroe ALLORA e si applica solo la differenza.
+ * Senza, chi corre e viene spinto (o corretto di poco) era anche tirato indietro di tutta la strada fatta nel frattempo: con 120 ms sono 75 cm che si vedevano. */
+export class Passato {
+  private f: { t: number; x: number; z: number }[] = [];
+  segna(t: number, x: number, z: number) { this.f.push({ t, x, z }); while (this.f.length > 2 && this.f[1]!.t < t - 0.4) this.f.shift(); }
+  /** il server dice (x, z): dove si va adesso (ax, az). Un viaggio lontano (Ritorno, segnalibro) porta esattamente lì */
+  corretto(t: number, viaggio: number, x: number, z: number, ax: number, az: number): [number, number] {
+    const f = this.f; let i = f.length - 1; while (i > 0 && f[i]!.t > t - viaggio) i--; const a = f[i], b = f[i + 1]; let px = ax, pz = az;
+    if (a) { const k = b ? Math.max(0, Math.min(1, (t - viaggio - a.t) / Math.max(1e-6, b.t - a.t))) : 0; px = a.x + ((b?.x ?? a.x) - a.x) * k; pz = a.z + ((b?.z ?? a.z) - a.z) * k; }
+    const dx = x - px, dz = z - pz; if (Math.hypot(dx, dz) > 12) { this.f.length = 0; return [x, z]; }
+    for (const q of f) { q.x += dx; q.z += dz; } return [ax + dx, az + dz]; } // chi dice due volte la stessa cosa non sposta due volte
+  azzera() { this.f.length = 0; }
+}
