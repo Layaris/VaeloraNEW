@@ -17,6 +17,7 @@ TESTA = dict(incl=.50, scala=1.36, occhio=(.0470, .0330, .0860), r_occhio=.0122,
              bocca_fine=.300, largo_bocca=.036, naso_z=.33, muso=(.110, .300), canino=.62, orecchio=(.058, .066, -.052))
 LARGO = .25; ALTO = .33; MUSO = .49; LENTE = 1.75
 ANDATURE = dict(passo=1.57, corsa=5.2, Tp=.50, Tc=.42); COLPI = dict(attacca1=.50, attacca2=.80, attacca3=.42)
+AVANZA = dict(attacca2=(.865, 1.33, 12.8))   # la carica galoppa mentre il server la porta avanti: da quando a quando, a che velocita' (m/s)
 CER = V(0, TESTA['bocca'][1], TESTA['perno'])
 def J(x, a, g=0.):
     """Punto della mandibola scolpita aperta: x di lato, a in avanti dalla cerniera, g sotto il filo della bocca."""
