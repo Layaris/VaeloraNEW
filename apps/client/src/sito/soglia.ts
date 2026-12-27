@@ -31,7 +31,7 @@ const foto = (nome: string, dritta?: string) => { const q = immagini as Record<s
 
 export function apri(chi: 'continua' | 'ingresso') {
   if (!document.getElementById('stile-soglia')) { const s = el('style'); s.id = 'stile-soglia'; s.textContent = foglio; document.head.append(s); }
-  const radice = el('div', 'soglia'), servizio = creaServizio(RETE), titoloVero = document.title; document.body.append(radice);
+  const radice = el('div', 'soglia'), servizio = creaServizio(RETE), titoloVero = document.title; document.body.append(radice); document.getElementById('sfondo')?.classList.add('resta');
   let palco: Palco | null = null, nasce: Promise<Palco | null> | null = null, resta: ResizeObserver | null = null;
   const accendi = () => (nasce ??= pronto.then((a) => a.palco()).then((p) => (palco = p)).catch((e) => { console.error('palco', e); radice.classList.add('senza'); return null; }));
   const dentro = (p: Personaggio) => { ricorda(p); resta?.disconnect(); palco?.libera(p); palco = null; void nasce?.then((q) => q?.libera(p)); nasce = null; attesa(); scelto({ servizio, gettone: servizio.gettone!, personaggio: p }); };
@@ -97,11 +97,12 @@ export function apri(chi: 'continua' | 'ingresso') {
   const scelta = (titolo: string, nome: string, voci: { v: string; dice: string; colore?: string; sotto?: string }[], vale: string, f: (v: string) => void, classe = '') => { const g = el('fieldset', 'scelta-s ' + classe, el('legend', '', titolo)); for (const q of voci) { const i = el('input'); i.type = 'radio'; i.name = nome; i.value = q.v; i.checked = q.v === vale; i.addEventListener('change', () => f(q.v)); const l = el('label', q.colore ? 'tinta-s' : '', i, q.colore ? el('i') : el('span', '', q.dice), q.sotto ? el('small', '', q.sotto) : null); if (q.colore) { l.style.setProperty('--c', q.colore); i.setAttribute('aria-label', q.dice); l.title = q.dice; } g.append(l); } return g; };
   const passi = (n: number) => { const p = el('p', 'passi-s'); p.append(el('span', '', t('soglia.passo', { n, di: 3 }))); for (let i = 1; i <= 3; i++) p.append(el('i', i <= n ? 'si' : '')); return p; };
 
+  /** finché non si sceglie il corpo, ogni classe si presenta come nelle foto della pagina */ let corpoMio = false;
   /** 2. la classe e il corpo, con la figura vera davanti */
   function chiSei() {
     palco?.riposa(false); palco?.vicino(false); const titolo = el('h1', '', t('soglia.chi.titolo')), dice = el('div', 'dice-s'); dice.setAttribute('aria-live', 'polite');
     const racconta = () => { const c = T.classi.find((q) => q.id === io.classe)!; dice.replaceChildren(el('p', '', t('accesso.cose.' + io.classe)), el('h2', '', t('soglia.chi.vie')), el('ul', '', ...c.vie.map((v) => el('li', '', el('b', '', v.nome), el('span', '', v.stile)))), el('p', 'piccolo-s', t('soglia.chi.quando', { n: testi.livelloVia }))); };
-    const classi = scelta(t('soglia.chi.titolo'), 'classe', T.classi.map((c) => ({ v: c.id, dice: t('classe.' + c.id) })), io.classe, (v) => { io.classe = v as Classe; io.fattezze = { ...io.fattezze, capelli: 0, tinta: 0 }; racconta(); figura(true); }, 'classi-s'), corpi = scelta(t('soglia.chi.corpo'), 'corpo', (['m', 'f'] as const).map((v) => ({ v, dice: t('soglia.chi.' + v) })), io.corpo, (v) => { io.corpo = v as 'm' | 'f'; io.fattezze = { ...io.fattezze, capelli: 0 }; figura(); }, 'due-s'); racconta();
+    const classi = scelta(t('soglia.chi.titolo'), 'classe', T.classi.map((c) => ({ v: c.id, dice: t('classe.' + c.id) })), io.classe, (v) => { io.classe = v as Classe; if (!corpoMio) { io.corpo = v === 'sciamana' ? 'f' : 'm'; const q = corpi.querySelector<HTMLInputElement>(`input[value=${io.corpo}]`); if (q) q.checked = true; } io.fattezze = { ...io.fattezze, capelli: 0, tinta: 0 }; racconta(); figura(true); }, 'classi-s'), corpi = scelta(t('soglia.chi.corpo'), 'corpo', (['m', 'f'] as const).map((v) => ({ v, dice: t('soglia.chi.' + v) })), io.corpo, (v) => { corpoMio = true; io.corpo = v as 'm' | 'f'; io.fattezze = { ...io.fattezze, capelli: 0 }; figura(); }, 'due-s'); racconta();
     const sx = el('div', 'pannello-s sx', passi(1), titolo, classi), dx = el('div', 'pannello-s dx', dice, corpi, el('div', 'gesti-s', tasto(t('soglia.avanti'), 'gioca', volto), tasto(t('soglia.chi.mossa'), 'filo', () => void palco?.mossa()))); sx.dataset.pannello = 'sx'; dx.dataset.pannello = 'dx';
     const s = mostra('chi-s', titolo, gira, testata(null, indietro(nascono && regnoPreso ? rinuncia : regno)), sx, dx); figura(true); quadro(s);
   }
@@ -123,7 +124,7 @@ export function apri(chi: 'continua' | 'ingresso') {
       const r = await aspetta(entra, t('soglia.nome.controllo'), () => (servizio.gettone && nascono ? servizio.nome(v, io.classe) : servizio.ospite({ nome: v, classe: io.classe }))); if (!r.ok) { n.textContent = spiega(r); return c.select(); }
       const p: Personaggio = { nome: v, classe: io.classe, corpo: io.corpo, regno: io.regno, fattezze: { ...io.fattezze } }; if (nascono) nascono.fatto(p); else dentro(p);
     });
-    const dx = el('div', 'pannello-s sotto', passi(3), titolo, el('p', 'chi-e-s', t('soglia.nome.riassunto', { classe: t('classe.' + io.classe), regno: t('regno.' + io.regno) })), f, nascono ? null : el('p', 'piccolo-s', t('soglia.porta.nuovo_spiega'))); dx.dataset.pannello = 'dx'; const s = mostra('nome-scena-s', titolo, gira, testata(null, indietro(volto)), dx); figura(true); quadro(s); if (largo()) c.focus();
+    const dx = el('div', 'pannello-s dx', passi(3), titolo, el('p', 'chi-e-s', t('soglia.nome.riassunto', { classe: t('classe.' + io.classe), regno: CHIAMA[io.regno as 'solenne'] })), f, nascono ? null : el('p', 'piccolo-s', t('soglia.porta.nuovo_spiega'))); dx.dataset.pannello = 'dx'; const s = mostra('nome-scena-s', titolo, gira, testata(null, indietro(volto)), dx); figura(true); quadro(s); if (largo()) c.focus();
   }
 
   // ------------------------------------------------ si aspetta il mondo, senza che sembri fermo
