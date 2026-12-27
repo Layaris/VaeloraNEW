@@ -332,3 +332,6 @@ Formato da usare:
 - 2026-12-26. [ME] Spezzando il profilo delle colline con un rumore fitto l'erba sembrava stoffa stropicciata → **il prato resta morbido e largo; a rompere il profilo sono rocce vere piantate nei tratti ripidi.**
 - 2026-12-26. [ME] Con lo spadone la spalla nuda bucava la mantella dell'armatura → **sotto l'armatura la pelle coperta si ritira di tre centimetri (`pesante/sotto.mjs`); ogni armatura nuova si guarda anche da dietro nella guardia di ogni arma.**
 - 2026-12-26. [ME] Alzandosi dal fuoco l'arma saltava in mano da sola e cambiava colore → **un oggetto passa di mano solo se la mano lo raggiunge, e lo stesso oggetto ha lo stesso aspetto posato, in volo e in mano.**
+- 2026-12-27. [ME] I lampi delle abilità coprivano il nemico proprio nel momento del colpo → **la luce grande sta dietro al corpo colpito, davanti resta solo una scintilla: chi incassa si vede sempre.**
+- 2026-12-27. [ME] I segnali a terra coprivano piedi e gonne → **un segno a terra segue le gobbe con la sua maglia, non tirandolo verso la camera.**
+- 2026-12-27. [ME] Foto con una telecamera spostata a mano mostravano figure povere → **chi fotografa la folla sposta la telecamera del gioco e aspetta due secondi, se no giudica il dettaglio sbagliato. Una fila di cambi non deve mai fermarsi sul primo che non è pronto.**
