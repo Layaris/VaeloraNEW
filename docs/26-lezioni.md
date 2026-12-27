@@ -394,3 +394,4 @@ Formato da usare:
 - 2026-12-27. [EF] Il fuoco steso a terra sotto i potenziamenti sembrava vernice versata → **a terra solo quando il colpo è un'esplosione; per i potenziamenti sbuffi bassi che si allargano.**
 - 2026-12-27. [EF] Le nuvole tagliavano il terreno con una riga dritta → **ogni nuvola sa quanto è lontana da terra e sfuma prima di toccarla** (`vSuolo` in `effetti/magia.ts`).
 - 2026-12-27. [MO] Da dietro la spada dell'Eclissario spariva dietro la giacca → **ogni arma si guarda anche dalle spalle, da fermo e al passo: è la vista di chi gioca.**
+- 2026-12-27. [ME] Spostata la camera attorno al fuoco per mostrare la spada di Teodora, sono comparsi mezza persona tagliata dal pannello e il palo della tenda dietro la sua testa → **dopo ogni cambio di camera si guardano anche i vicini, i bordi del pannello e che cosa c'è dietro la testa, su computer, telefono dritto e telefono sdraiato.**
