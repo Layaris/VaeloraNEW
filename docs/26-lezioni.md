@@ -440,3 +440,5 @@ Formato da usare:
 - Le classi di stile di una finestra devono avere un nome solo suo: `via` era già usata altrove e rompeva il riquadro della guerra. (parte B, 28/12)
 - Un muro nero nella scena è quasi sempre una faccia girata al contrario, non una luce che manca. (parte B, 28/12)
 - Chi vende da più pile va provato con più vendite di fila: la seconda può riprendere una pila già data. (parte B, 28/12)
+- Ogni archivio nuovo che ha per chiave il nome del personaggio va provato con cambio nome e cancellazione prima di dirlo finito: aste, ordini, casse e poste restavano al nome vecchio. (parte B, 28/12)
+- Dati di prova uguali per ogni oggetto mostrano prezzi assurdi: ogni foto usa dati credibili e coerenti tra avviso, riga e finestra. (parte B, 28/12)

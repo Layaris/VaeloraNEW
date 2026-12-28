@@ -139,13 +139,15 @@ export class Compagnie extends DurableObject<Ambiente> implements PortaCompagnie
     const k = chiave(vecchio), n = chiave(nuovo); if (this.sql('SELECT 1 FROM fatta WHERE id = ?', id).length) return; if (n !== k) this.dimenticato(nuovo, regno);
     this.cambia(regno, (g) => {
       const m = this.membro(k), carte = [k, ...this.sql<{ carta: string }>('SELECT carta FROM firma WHERE chiave = ? OR carta = ?', k, k).map((f) => f.carta)]; this.sql('UPDATE membro SET chiave = ?, nome = ? WHERE chiave = ?', n, nuovo, k); this.sql('UPDATE carta SET chiave = ?, nome = ? WHERE chiave = ?', n, nuovo, k); this.sql('UPDATE firma SET carta = ? WHERE carta = ?', n, k); this.sql('UPDATE firma SET chiave = ?, nome = ? WHERE chiave = ?', n, nuovo, k);
-      this.sql("UPDATE invito SET da = ? WHERE lower(da) = ?", nuovo, k); this.sql("UPDATE invito SET di = ? WHERE genere = 'firma' AND di = ?", n, k); this.sql('UPDATE invito SET chi = ? WHERE chi = ?', n, k); this.sql('UPDATE richiesta SET chi = ?, nome = ? WHERE chi = ?', n, nuovo, k);
+      this.sql("UPDATE invito SET da = ? WHERE lower(da) = ?", nuovo, k); this.sql("UPDATE invito SET di = ? WHERE genere = 'firma' AND di = ?", n, k); this.sql('UPDATE invito SET chi = ? WHERE chi = ?', n, k); this.sql('UPDATE richiesta SET chi = ?, nome = ? WHERE chi = ?', n, nuovo, k); this.due.rinominato(k, n, nuovo, m?.id);
       if (m) { const c = this.compagnia(m.id), scritto = c?.messaggio ? (JSON.parse(c.messaggio) as { da?: string }) : null; if (scritto?.da && chiave(scritto.da) === k) this.sql('UPDATE compagnia SET messaggio = ? WHERE id = ?', JSON.stringify({ ...scritto, da: nuovo }), m.id); for (const x of this.nomi(m.id)) g.viste.add(x); }
       for (const x of carte) if (x !== k) g.viste.add(x); this.sql('INSERT OR REPLACE INTO fatta VALUES (?, ?, ?)', id, JSON.stringify({ ok: true }), Date.now()); return { ok: true };
     });
   }
   /** docs/35.19: chi comanda una Compagnia con altri dentro passa prima il comando */
   async comanda(nome: string) { const m = this.membro(nome); return !!m && m.grado === CAPO && this.quanti(m.id) > 1; }
+  /** anche chi è rimasto solo: prima svuota la Compagnia o finisce la guerra, perché tesoreria, deposito e posta sparirebbero con lui */
+  async trattiene(nome: string) { const m = this.membro(nome); return !m ? null : (await this.comanda(nome)) ? 'capitano' as const : this.quanti(m.id) === 1 && this.due.vincolo(m.id) ? 'compagnia_piena' as const : null; }
 
   async parla(nome: string, regno: string, testo: string, mostra?: CosaMostrata): Promise<EsitoCompagnia> {
     const m = this.membro(nome); if (!m) return no('compagnia.nessuna'); await this.spedisci(regno, { viste: new Set(), nuovi: new Map(), detti: [] }, { a: this.nomi(m.id), da: m.nome, testo, ...(mostra && { mostra }) }); return { ok: true };

@@ -2,9 +2,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Comando, DepositoCompagnia, Evento, Oggetto, RegistroCompagnia, StatoCompagnia } from '@vaelora/protocol';
 import { curvaDi, DATI, livelloCompagnia, membriMassimi, missioniDellaSettimana, puntiDaAurei, puntiDaEsperienza, puntiPerLivello, STANZE, type PezzoCompagnie } from '@vaelora/shared';
+import { CHIUSURA } from '@vaelora/sim/src/codifica/index.ts';
 import { privato } from '@vaelora/sim/src/oggetti/privato.ts';
 import type { Passaggio, Scheda } from './ambiente.ts';
 import { accese, cosa, dentro, eroe, linea, regno, respira, tra } from './banco-prova.ts';
+import { impronta } from './impronte.ts';
 
 const V1 = 'valle_lumeria/1', V2 = 'valle_lumeria/2', F = DATI.compagnie.fondazione, RICCO = 5_000_000, D2 = DATI.compagnie.seconda, S1 = [0, 1, 0, 3, 1, 0], SOCI = ['Bruna', 'Cleto', 'Dalia', 'Ennio'];
 type C = Extract<Comando, { t: 'compagnia' }>; type Linea = Awaited<ReturnType<typeof dentro>> & { gettone: string }; type R = ReturnType<typeof regno>;
@@ -196,4 +198,35 @@ describe('sala: starci', () => {
     expect(await fa(a, { azione: 'espelli', nome: 'Bruna' })).toMatchObject({ ok: true }); await respira(500); expect(b.chiuso!.motivo).toBe('cripta:' + V1); const t = await dentro(r.zone.get(V1)!, 'Bruna', bruna.gettone); expect(t.chiuso).toBeNull(); expect([di('Bruna').x, di('Bruna').z]).toEqual(qui); await respira(300); expect(await fa(Object.assign(t, { gettone: bruna.gettone }) as Linea, { azione: 'sala' })).toMatchObject({ motivo: 'compagnia.nessuna' });
   }, 60_000);
   test('cacciato mentre era scollegato dalla sala: rientra e viene portato fuori', async () => { const { r, alba, socio, lupi } = await dueCompagnie(), bruna = socio.Bruna!; sql(r, 'UPDATE seconda SET stanze = ? WHERE id = ?', JSON.stringify(['salone']), lupi); await fa(bruna, { azione: 'sala' }); await respira(400); const nome = 'sala_compagnia/' + lupi, z = r.zona(nome), b = await dentro(z, 'Bruna', bruna.gettone); await respira(300); b.cade(4001); tra(120_000); await respira(500); await fa(alba, { azione: 'espelli', nome: 'Bruna' }); const c = await dentro(r.zona(nome), 'Bruna', bruna.gettone); await respira(700); expect(c.chiuso!.motivo).toBe('cripta:' + V1); }, 30_000);
+});
+
+describe('incroci: nome, cancellazione, cadute', () => {
+  const T = async () => JSON.parse((await import('node:fs')).readFileSync('content/testi/it.json', 'utf8')) as Record<string, unknown>, testo = (t: Record<string, unknown>, k: string) => k.split('.').reduce<unknown>((o, x) => (o as Record<string, unknown> | undefined)?.[x], t);
+  test('missione finita e stanza costruita: il nome che si legge nell’avviso esiste davvero', async () => {
+    accendi('livelli', 'sala'); const { r, alba, id } = await fondata(), t = await T(); await fa(alba, { azione: 'stato' }); await archivio(r).conta([[id, { mostri: 1e5, pietre: 1e4, elite: 1e4, chi: [] }]]); await respira(300); sql(r, 'UPDATE seconda SET tesoro = 9000000, punti = 100000 WHERE id = ?', id); expect(await fa(alba, { azione: 'costruisci', stanza: 'salone' })).toMatchObject({ ok: true });
+    const l = alba.eventi.flatMap((e) => (e.t === 'annuncio' && /detto\.(missione|costruita)$/.test(e.chiave) ? [String(e.valori!.nome)] : [])); expect(l.length).toBeGreaterThan(1); for (const k of l) expect(testo(t, k), k).toBeTypeOf('string');
+  }, 30_000);
+  test('cambiare nome non ridà le prese di oggi né gli Aurei con punti, e in guerra non occupa due posti', async () => {
+    const d = await accettata(), { r, alba, socio, lupi } = d; accendi('deposito'); sql(r, 'UPDATE seconda SET punti = ?, stanze = ? WHERE id = ?', puntiPerLivello(8), '["salone","magazzino"]', lupi); alBorgo('Alba', 'Bruna'); const c = cosa('spada_10'); expect(await fa(alba, { azione: 'metti', casella: roba('Alba', c) })).toMatchObject({ ok: true });
+    expect(await fa(socio.Bruna!, { azione: 'prendi', uid: c.uid, quanti: 1 })).toMatchObject({ ok: true }); expect(await fa(socio.Bruna!, { azione: 'dona_aurei', quanti: 5000 })).toMatchObject({ ok: true }); const prima = due(socio.Bruna!); await fa(alba, { azione: 'campo' }); await fa(socio.Bruna!, { azione: 'campo' }); await archivio(r).conta([[lupi, { mostri: 0, pietre: 0, elite: 0, chi: ['bruna'] }]]);
+    for (const [v, n] of [['Bruna', 'Zoe'], ['Alba', 'Alma']] as const) await archivio(r).rinominato('n/' + v, v, n, 'solenne'); const x = (await archivio(r).comando(chi('Zoe'), { t: 'compagnia', op: 'x', azione: 'stato' })).vista!.mia!.seconda!; expect(x.deposito!.prese).toBe(prima.deposito!.prese); expect(x.dono!.aurei).toBe(prima.dono!.aurei);
+    const [s] = sql<{ chi: string; dentro: string }>(r, 'SELECT chi, dentro FROM sfida'); expect(s!.chi).toBe('Alma'); expect(JSON.parse(s!.dentro)[0]).toEqual(['alma', 'zoe']); expect(JSON.parse(sql<{ missioni: string }>(r, 'SELECT missioni FROM seconda WHERE id = ?', lupi)[0]!.missioni).oggi.chi).toEqual(['zoe']);
+  }, 30_000);
+  test('l’ultimo rimasto non si cancella finché nella Compagnia ci sono Aurei o roba', async () => {
+DATI.regole.cancellazione.approvato = true; try { accendi('livelli', 'deposito'); const { r, alba, id } = await fondata(); for (const n of SOCI) await fa(alba, { azione: 'espelli', nome: n }); await fa(alba, { azione: 'stato' }); alba.cade(CHIUSURA.esco); await respira(400); const segno = await impronta(alba.gettone.slice(22)), perche = () => r.conto(alba.gettone).ostacolo(segno, 'Alba'); expect(await perche()).toBeNull();
+      sql(r, 'UPDATE seconda SET tesoro = 5 WHERE id = ?', id); expect(await perche()).toBe('compagnia_piena'); expect(testo(await T(), 'accesso.no.compagnia_piena')).toBeTypeOf('string'); sql(r, 'UPDATE seconda SET tesoro = 0 WHERE id = ?', id); sql(r, 'INSERT INTO deposito VALUES (?, 0, ?)', id, JSON.stringify([cosa()])); expect(await perche()).toBe('compagnia_piena'); } finally { DATI.regole.cancellazione.approvato = false; }
+  }, 30_000);
+  test('un Rinnovo da scegliere se ne va con il pezzo messo nel deposito', async () => {
+    accendi('livelli', 'deposito'); const { r, alba, id } = await fondata(); await fa(alba, { azione: 'stato' }); cresce(r, id, 4); alBorgo('Alba'); const c = cosa('spada_10'), i = roba('Alba', c); privato(di('Alba')).rinnovo = { uid: c.uid, nuove: [] }; expect(await fa(alba, { azione: 'metti', casella: i })).toMatchObject({ ok: true }); expect(privato(di('Alba')).rinnovo).toBeUndefined();
+  }, 30_000);
+  test('tolto il permesso mentre la sfida sta partendo o mentre la accetta: non vale più', async () => {
+    const { r, lupi, orsiId } = await dueCompagnie(), a = archivio(r), S = { t: 'compagnia', op: 'x', azione: 'sfida', nome: 'Orsi di Pietra', modo: 'campo', misura: 10, posta: 40_000 } as C, grado = (n: string, g: number) => sql(r, 'UPDATE membro SET grado = ? WHERE nome = ?', g, n);
+    grado('Bruna', 1); let q = a.comando(chi('Bruna'), S); grado('Bruna', 6); expect(await q).toMatchObject({ ok: false, motivo: 'compagnia.non_puoi' }); expect(await a.comando(chi('Alba'), S)).toMatchObject({ ok: true }); const id = sql<{ id: number }>(r, 'SELECT id FROM sfida')[0]!.id;
+    grado('Gilda', 1); q = a.comando(chi('Gilda'), { t: 'compagnia', op: 'x', azione: 'sfida_si', id } as C); grado('Gilda', 6); expect(await q).toMatchObject({ ok: false, motivo: 'compagnia.non_puoi' }); expect([tesoro(r, lupi), tesoro(r, orsiId)]).toEqual([100_000, 100_000]);
+  }, 30_000);
+  for (const cade of [false, true]) test(`la guerra finisce con l’archivio giù e il campo ${cade ? 'cade' : 'si svuota'}: la posta arriva lo stesso a chi ha vinto`, async () => {
+    let giu = false; const d = await accettata({ rete: (che) => { if (giu && che.startsWith('compagnie.guerraFinita')) throw new Error('archivio giù'); } }), { r, alba, fosca, lupi, orsiId } = d; await fa(alba, { azione: 'campo' }); await fa(fosca, { azione: 'campo' }); await respira(400); const nome = alba.chiuso!.motivo.slice(7), c = r.zona(nome), a = await dentro(c, 'Alba', alba.gettone), f = await dentro(c, 'Fosca', fosca.gettone), s = accese.at(-1)!; giu = true; const avanti = (sec: number) => { s.mondo.adesso = ((v) => () => v() + sec)(s.mondo.adesso); };
+    avanti(GUERRE.attesaSecondi + 1); await respira(400); const A = eroe('Alba', s), F = eroe('Fosca', s); A.x = F.x = 0; A.z = 20; F.z = 22; for (let k = 0; k < 60 && !F.morto; k++) s.mondo.s.combattimento.infliggi(A, F, { coeff: 0, tipo: 'normale', fisso: 1e7 }); avanti(601); await respira(600); expect(r.fogli.get(nome)!.has('guerra/fine')).toBe(true);
+    if (cade) r.cade(nome); else { avanti(GUERRE.fineSecondi + 1); await respira(900); expect(a.chiuso).not.toBeNull(); expect(f.chiuso).not.toBeNull(); } await respira(500); giu = false; await respira(70_000); expect([tesoro(r, lupi), tesoro(r, orsiId)]).toEqual([140_000, 60_000]); expect(r.fogli.get(nome)!.size).toBe(0);
+  }, 60_000);
 });

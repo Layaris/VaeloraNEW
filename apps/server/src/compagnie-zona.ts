@@ -33,8 +33,8 @@ export function creaCompagnieZona<P extends Socio>(o: OpzioniCompagnie<P>) {
     const sala = o.sim()!.mondo.s.guerra?.sala; if (sala) { if (m?.id === qui) sala.stanze(m.seconda?.sala?.stanze ?? []); else sala.caccia(e); }   // cacciato, uscito o sciolta: la sala non è più sua
   }
   /** la sala in cui siamo, o NaN */ const qui = o.nome.startsWith(MAPPA_SALA + '/') ? +o.nome.split('/')[1]! : NaN; let dicendo = false;
-  /** Il campo racconta all'archivio com'è finita, finché non risponde. */
-  async function esito() { const f = o.fine(); if (!f || dicendo || !o.archivio) return; dicendo = true; try { await o.archivio().guerraFinita(o.nome, JSON.parse(f) as EsitoCampo); o.finita(); } catch (x) { errore(x); } finally { dicendo = false; } }
+  /** Il campo racconta all'archivio com'è finita, finché non risponde: anche da spento, quando sono usciti tutti e nessuno lo fa più battere. */
+  let attesa = 1000; async function esito() { const f = o.fine(); if (!f || dicendo || !o.archivio) return; dicendo = true; try { await o.archivio().guerraFinita(o.nome, JSON.parse(f) as EsitoCampo); o.finita(); } catch (x) { errore(x); if (!o.sim()) setTimeout(() => void esito(), (attesa = Math.min(attesa * 2, 60_000))); } finally { dicendo = false; } }
   /** Campo e sala: l'archivio ha detto di sì, si scrive il biglietto e si parte. */
   function parte(p: P, d: Verso, sala: boolean): string | null {
     const e = entita(p), M = o.sim()?.mondo; if (!e || !M) return 'riprova'; const v = puoPartire(e); if (v) return v; const canale = +(o.nome.split('/')[1] ?? 1), da = { x: e.x, z: e.z, canale }, s = 'zona' in d ? d : null, io = privato(e);
@@ -81,6 +81,7 @@ export function creaCompagnieZona<P extends Socio>(o: OpzioniCompagnie<P>) {
       if (dopo || (r.ok && x.che === 'prendi') || (!r.ok && x.che === 'metti')) { x.oggetto = dati?.oggetto ?? x.oggetto; if (!consegna(x.oggetto!)) { if (!dopo) { x.arrivato = true; scrivi(p, 'compagnia, in arrivo'); void o.archivio().chiuso([x.id]).catch(errore); o.esito(p, { t: 'esito', op: x.op, ok: r.ok, ...(!r.ok && { motivo: r.motivo }), dati: { attende: true } }); } return; } }
       else if (r.ok && x.che === 'tesoro') G.aurei(e, x.quanti); else if (!r.ok && x.che === 'dona_aurei') G.aurei(e, x.quanti);
       else if (!r.ok && x.che === 'dona_esp') { giornata(e).donata = Math.max(0, giornata(e).donata - x.quanti); ridando = true; try { G.esperienza(e, x.quanti); } finally { ridando = false; } }
+      if (r.ok && x.che === 'metti') { const io = privato(e); if (io.rinnovo && io.rinnovo.uid === x.oggetto?.uid) delete io.rinnovo; }   // come lo scambio e la bancarella: ripreso dopo, le scelte vecchie cancellerebbero quelle nuove
       via(p, x); scrivi(p, 'compagnia:' + x.che + (r.ok ? '' : ', indietro')); if (dopo) M.manda({ t: 'annuncio', chiave: 'compagnia.arrivata' }, { solo: p.id }); else { void o.archivio().chiuso([x.id]).catch(errore); o.esito(p, { t: 'esito', op: x.op, ok: r.ok, ...(r.motivo && { motivo: r.motivo }), ...(r.ok && x.che !== 'metti' && r.dati !== undefined && { dati: r.dati }) }); if (r.vista) prendi(p, r.vista); }
     } catch (y) { errore(y); } finally { passando.delete(x.id); }
   }
