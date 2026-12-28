@@ -435,3 +435,8 @@ Formato da usare:
 - **27/12/2026, animazioni delle bestie**: un'animazione non può servire a due tempi diversi: se il gioco la stira, scatta. Una mossa, un tempo. Le zampe toccano terra almeno 0,1 s prima della fine del colpo. Se è il server a spostare la bestia, l'animazione non deve avanzare da sola.
 - **27/12/2026, capi e premi**: ogni guarigione di un capo si annuncia. Un premio deve sembrare migliore di quello che si ha. Più avvisi insieme si coprono: uno solo, con tutto dentro.
 - **28/12/2026, server con tanta gente**: se sembra cadere, prima si prova una richiesta che non tocca il gioco: può essere lo strumento e non il server.
+- Le prove sul movimento visto si fanno al ritmo vero del server (10 righe al secondo, e anche più rade): a 20 righe un difetto passava inosservato. (parte B, 28/12)
+- La fluidità della lotta si misura su almeno 90 secondi e più semi: 20 secondi nascondevano i salti della visuale. (parte B, 28/12)
+- Le classi di stile di una finestra devono avere un nome solo suo: `via` era già usata altrove e rompeva il riquadro della guerra. (parte B, 28/12)
+- Un muro nero nella scena è quasi sempre una faccia girata al contrario, non una luce che manca. (parte B, 28/12)
+- Chi vende da più pile va provato con più vendite di fila: la seconda può riprendere una pila già data. (parte B, 28/12)
