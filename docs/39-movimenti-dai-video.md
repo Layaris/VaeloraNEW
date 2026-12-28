@@ -136,6 +136,7 @@ Nessuna mossa è registrata da una persona vera: vengono da un animatore (raccol
 | Guerriero, spada | `vero.py` | raccolta SoulsLike, spada a una mano; `~` in fondo al nome = la stessa mossa allo specchio |
 | Guerriero, spadone | `vero_due.py` | la stessa raccolta, arma a due mani: fendenti larghi, il corpo gira prima della lama |
 | Ninja, pugnali | `vero_paio.py` | la stessa raccolta, due armi |
+| Ninja, spada | `vero_lampo.py` | i colpi di mano sinistra della raccolta, allo specchio: nessun'altra classe li usa |
 | Eclissario | `vero_luna.py` | spada a una mano con le chiusure lunghe (`_Rec`) |
 | Sciamana | `vero_vento.py` | gesti di magia e di lancio; le quattro benedizioni restano nostre |
 
