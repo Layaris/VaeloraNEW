@@ -614,3 +614,6 @@ La cura che ha funzionato sui mostri è in `gioco/posa.ts` (`PosaContinua`): qua
 - Servono più branchi per specie nella Valle (docs/29, riga 110): la caccia del 10 chiede 11 orsi e lì ce ne sono 3.
 - Lingua della prima volta presa dal telefono o dal computer (riga 93): riguarda la vostra pagina d'ingresso.
 - In `content/testi/en.json` è cambiata una parola di un vostro testo: `accesso.no.regno_chiuso`, "kingdom" ora è "realm", come nel resto del gioco.
+
+### Server in locale (parte B, 28/12/2026)
+`wrangler dev` si avvia con `X_LOCAL_OBSERVABILITY=false` (già nelle prove e in `npm run avvio`): altrimenti con 160 collegamenti le richieste nuove restano appese per minuti. Il messaggio `eco` parte ogni 2 secondi in lotta; 5 secondi solo se un giorno pesa (docs/31).

@@ -151,3 +151,6 @@ Serie completa 1.308 su 1.308 alle 16:47 UTC; ripetuta alle 17:10 con gli ultimi
 - **Aggiunta sul combattimento**: fatta per la parte B; misure prima e dopo in fondo a CONTRATTI. Resta alla parte A: mani, piedi e testa dell'eroe che saltano negli attacchi.
 - **Punto 6, livelli 1-26**: le otto Vie arrivano al 26 in simulazione in 16,6-19,0 ore (docs/35 dice 14,7). Nel browser solo tratti di 7-12 minuti ai livelli 1-4, 10, 15, 18, 20, 25, senza blocchi, su una scena semplificata: la grafica 3D no.
 - **Punti 23 e 24**: prima ora provata per circa 12 minuti, si arriva al livello 3-4 e lo schermo dice sempre che cosa fare; italiano e inglese completi. La proposta più importante è la riga 110 di docs/29: quasi ogni specie ha un branco solo.
+- **Punto 7, Tre Torri con 160 collegamenti veri**: 25 minuti interi nel motore di Cloudflare in locale, 36 controlli su 36.
+- **Punto 8, server per ore**: 3 ore più 70 minuti con 100 giocatori finti e 6 crolli: bilancio di Aurei e oggetti esatto, memoria ferma.
+- **Punto 9, consumi**: righe scritte circa un terzo in meno (100 giocatori: da 566 a 378 all'ora a testa). Stime in docs/31, mai provate su un conto vero.
