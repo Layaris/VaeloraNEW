@@ -1,5 +1,5 @@
 // I numeri del danno: grandi, sopra chi li riceve, uno per ogni colpo. Regola (Daniele, 28/12/2026): un colpo dato o preso si legge SEMPRE.
-// Non cercano posto e non si nascondono mai: stanno davanti ai nomi, il più nuovo nasce sulla testa e spinge in su i vecchi.
+// Nascono sopra il nome di chi li riceve e salgono tutti alla stessa velocità, così due numeri vicini restano separati finché durano. Se il posto è preso si spostano poco più in là: mai via.
 import type { Evento, IdEntita } from '@vaelora/protocol';
 import type { VistaMondo } from '../contratti.ts';
 import { aTerra, sopraTesta } from './altezze.ts';
@@ -7,7 +7,10 @@ import type { Contesto } from './contesto.ts';
 import { num, t } from './dom.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
 
-const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", MASSIMO = 48, MEMORIA = 300;
+const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", MASSIMO = 48, MEMORIA = 300, /** s tra due numeri sulla stessa testa: chi colpisce tre volte insieme si legge tre volte, a cascata */ CASCATA = 0.07, /** pixel al secondo verso l'alto, uguale per tutti: chi nasce staccato resta staccato */ SALITA = 46;
+/** sinistra, alto, largo, alto */ export type Riquadro = readonly number[];
+export interface Attorno { /** nomi e barre già a schermo: x, y, largo, alto, chi */ nomi: readonly Riquadro[]; /** il viso del mio personaggio */ viso: Riquadro | null; suo(id: IdEntita): Riquadro | undefined }
+const NESSUNO: Attorno = { nomi: [], viso: null, suo: () => undefined }, /** quanta parte di a sta sopra b, da 0 a 1 */ sopra = (a: number, b: number, w: number, h: number, r: Riquadro) => { const o = Math.min(a + w, r[0] + r[2]) - Math.max(a, r[0]), v = Math.min(b + h, r[1] + r[3]) - Math.max(b, r[1]); return o > 0 && v > 0 ? 0.25 + (o * v) / (w * h) : 0; };
 type Stile = 'normale' | 'critico' | 'altrui' | 'dot' | 'cura' | 'subito' | 'subitoCritico' | 'mancato' | 'parato';
 /** corpo in pixel, colori dall'alto in basso, bordo, quanto dura in secondi */
 const STILI: Record<Stile, [number, string[], string, number]> = {
@@ -22,11 +25,11 @@ const STILI: Record<Stile, [number, string[], string, number]> = {
   parato: [27, ['#f2fbff', '#a6dcff', '#5aa2d8'], '#061625', 0.85],
 };
 interface Scritta { q: Tela; w: number; h: number }
-interface Numero { s: Scritta | null; stile: Stile; chi: IdEntita; /** pixel dalla testa di chi lo riceve */ dx: number; su: number; /** quanto lo hanno spinto in su i numeri nati dopo */ spinta: number; meta: number; t: number; verso: number; alto: number; /** ultimo posto a schermo: se il corpo sparisce il numero finisce lì */ px: number; py: number }
+interface Numero { s: Scritta | null; stile: Stile; chi: IdEntita; /** pixel dalla testa di chi lo riceve al centro del numero */ dx: number; su: number; /** quanto sale al secondo */ passo: number; /** quanto lo ha spinto in su un numero nato dopo, se la visuale li ha avvicinati */ spinta: number; meta: number; t: number; alto: number; /** di quanto deve scostarsi di lato, e a che punto è */ di: number; fianco: number; /** scostamento dal mio viso */ lato: number; /** misure delle sole cifre, senza l'aria attorno */ bw: number; bh: number; /** ultimo posto a schermo: se il corpo sparisce il numero finisce lì */ px: number; py: number }
 
 export function creaNumeri(cx: Contesto) {
   const pronte = new Map<string, Scritta>(), vivi: Numero[] = [], serie = new Map<IdEntita, number>();
-  const inArrivo: { a: IdEntita; testo: string; stile: Stile }[] = [];
+  const inArrivo: { a: IdEntita; testo: string; stile: Stile }[] = [], libera = new Map<IdEntita, number>(); let ora = 0;
   let lampo: Tela | null = null;
 
   /** cifre piegate in avanti, grasse, con il bordo scuro: si leggono su erba, neve e fuoco */
@@ -57,29 +60,53 @@ export function creaNumeri(cx: Contesto) {
       if (inArrivo.length < MASSIMO) inArrivo.push({ a: e.a, stile, testo: stile === 'mancato' || stile === 'parato' ? t(`danno.${stile}`) : (stile === 'cura' ? '+' : '') + num(e.pieno ?? e.danno) }); // sul colpo che uccide si mostra quanto valeva intero
       if (e.critico && e.da === io && cx.tocco && cx.imp.vibra) navigator.vibrate?.(18);
     },
-    disegna(x: CanvasRenderingContext2D, d: number, W: number, H: number, dt: number, vista: VistaMondo, nascosti: boolean, /** pulsanti e finestre: lì sotto un numero non si legge */ vietati: readonly DOMRect[], sporca: (x: number, y: number, w: number, h: number) => void) {
+    disegna(x: CanvasRenderingContext2D, d: number, W: number, H: number, dt: number, vista: VistaMondo, nascosti: boolean, /** pulsanti e finestre: lì sotto un numero non si legge */ vietati: readonly DOMRect[], sporca: (x: number, y: number, w: number, h: number) => void, attorno: Attorno = NESSUNO) {
       if (nascosti) { inArrivo.length = 0; vivi.length = 0; return; }
-      const u = Math.max(0.78, Math.min(1.3, cx.u)) * (1 + ((cx.imp.testi ?? 1) - 1) * 0.6); // chi vuole i testi grandi li ha grandi anche qui
-      for (const a of inArrivo.splice(0)) {
-        const e = cx.arch.enti.get(a.a), alto = e ? sopraTesta(e.e) : 2, p = dove(vista, a.a, alto); if (!p || p.x < -60 || p.x > W + 60) continue;
-        const crit = a.stile === 'critico' || a.stile === 'subitoCritico', s = dipinta(x, a.testo, Math.round(STILI[a.stile][0] * u), a.stile, d, crit ? t('danno.critico') : '');
-        const n = (serie.get(a.a) ?? 0) + 1; serie.set(a.a, n); if (serie.size > 80) serie.clear(); const verso = n % 2 ? 1 : -1;
-        // chi ne prende tanti: il nuovo nasce sulla testa, quelli di prima salgono quel tanto che basta per restare leggibili
-        for (const v of vivi) if (v.chi === a.a && v.s) { const suV = v.su + v.meta, manca = s.h * 0.62 + v.s.h * 0.1 - suV; if (manca > 0 && Math.abs(v.dx) < (v.s.w + s.w) * 0.45) v.meta += manca; }
-        if (vivi.length >= MASSIMO) vivi.shift();
-        const mio = a.a === cx.arch.io; vivi.push({ s, stile: a.stile, chi: a.a, dx: mio ? verso * 34 * u : verso * (crit ? 6 : 16) * u, su: mio ? -30 * u : 0, spinta: 0, meta: 0, t: 0, verso, alto, px: p.x, py: p.y });
-      }
-      for (let i = vivi.length - 1; i >= 0; i--) if (vivi[i].t >= STILI[vivi[i].stile][3]) vivi.splice(i, 1);
-      for (const n of vivi) { // dal più vecchio al più nuovo: quello appena nato sta davanti
-        const s = n.s!, durata = STILI[n.stile][3], crit = n.stile === 'critico' || n.stile === 'subitoCritico', p = n.t / durata;
+      const u = Math.max(0.68, Math.min(1.3, cx.u * (cx.tocco ? 0.8 : 1))) * (1 + ((cx.imp.testi ?? 1) - 1) * 0.6); // chi vuole i testi grandi li ha grandi anche qui
+      ora += dt; if (libera.size > 80) libera.clear();
+      for (const n of vivi) { // dove sta adesso chi lo ha ricevuto
         const e = cx.arch.enti.get(n.chi); if (e?.azione === 'morto') n.alto += (Math.max(1.3, aTerra(sopraTesta(e.e))) - n.alto) * Math.min(1, dt * 3);
         const q = e && dove(vista, n.chi, n.alto); if (q) { n.px = q.x; n.py = q.y; }
-        n.spinta += (n.meta - n.spinta) * Math.min(1, dt * 16);
+      }
+      const zone: Riquadro[] = vietati.map((r) => [r.x, r.y, r.width, r.height]);
+      const y = (n: Numero, spinta: number) => n.py - n.su - n.passo * n.t - spinta;
+      for (const a of inArrivo.splice(0)) {
+        const crit = a.stile === 'critico' || a.stile === 'subitoCritico', quando = libera.get(a.a) ?? 0; if (!crit && quando > ora + 1e-4) { inArrivo.push(a); continue; } // un critico non fa la fila
+        const e = cx.arch.enti.get(a.a), alto = e ? sopraTesta(e.e) : 2, p = dove(vista, a.a, alto); if (!p || p.x < -60 || p.x > W + 60) continue;
+        const px = Math.round(STILI[a.stile][0] * u), s = dipinta(x, a.testo, px, a.stile, d, crit ? t('danno.critico') : ''), bw = s.w - px * 0.45, bh = crit ? px * 1.3 : px * 0.76;
+        const n = (serie.get(a.a) ?? 0) + 1; serie.set(a.a, n); if (serie.size > 80) serie.clear(); const verso = n % 2 ? 1 : -1; libera.set(a.a, ora + CASCATA);
+        const mio = a.a === cx.arch.io, piedi = mio ? vista.sulloSchermo(a.a, 0) : null, corpo = piedi ? Math.max(40, piedi.y - p.y) : 0, durata = STILI[a.stile][3], passo = mio ? Math.min(SALITA * u, (corpo * 0.3) / durata) : SALITA * u;
+        // i miei colpi presi escono dalle spalle; quelli dei nemici appena sopra il loro nome, se c'è
+        const nome = attorno.suo(a.a), cima = !mio && nome && nome[1] < p.y + 4 && nome[1] > p.y - 130 && Math.abs(nome[0] + nome[2] / 2 - p.x) < 60 ? nome[1] - 2 : p.y - 6;
+        const x0 = mio ? verso * Math.min(58 * u, 26 * u + bw / 2) : 0, y0 = mio ? p.y + corpo * 0.5 : cima - bh / 2, sale = passo * durata * 0.8; let meglio = Infinity, dx = x0, su = p.y - y0;
+        for (let i = mio ? -3 : crit ? -1 : -5; i <= (mio ? 0 : 7); i++) for (let j = -4; j <= 4; j++) {
+          const lato = j * verso * bw * 0.27, cxn = p.x + x0 + lato, cyn = y0 - i * bh * 0.5, l = cxn - bw / 2, b = cyn - bh / 2; let costo = Math.abs(lato) * (crit ? 1.6 : 0.7) + Math.abs(cyn - y0) * (i < 0 ? 1.3 : 1) + (Math.abs(x0 + lato) > (mio ? 66 : 56) ? 90 : 0);
+          if (l < 4 || l + bw > W - 4 || b - sale * 0.5 < 4 || b + bh > H - 4) costo += 900; if (costo >= meglio) continue;
+          for (const v of vivi) if (!crit || v.stile === 'critico' || v.stile === 'subitoCritico') costo += (crit ? 160 : 420) * /* un critico si mette al centro: sono gli altri a fargli posto */ sopra(l, b, bw, bh, [v.px + v.dx + v.di - v.bw / 2 - 2, y(v, v.meta) - v.bh / 2 - 1, v.bw + 4, v.bh + 2]);
+          for (const r of zone) costo += 600 * sopra(l, b - sale, bw, bh + sale, r);
+          if (attorno.viso) costo += 300 * sopra(l, b - sale, bw, bh + sale, attorno.viso);
+          if (costo < meglio) for (const r of attorno.nomi) costo += 130 * sopra(l, b - sale * 0.6, bw, bh + sale * 0.6, r);
+          if (costo < meglio) { meglio = costo; dx = x0 + lato; su = p.y - cyn; }
+        }
+        if (vivi.length >= MASSIMO) vivi.shift(); vivi.push({ s, stile: a.stile, chi: a.a, dx, su, passo, spinta: 0, meta: 0, t: 0, alto, di: 0, fianco: 0, lato: 0, bw, bh, px: p.x, py: p.y });
+      }
+      for (let i = vivi.length - 1; i >= 0; i--) if (vivi[i].t >= STILI[vivi[i].stile][3]) vivi.splice(i, 1);
+      // la visuale gira e i nemici si muovono: se due numeri si avvicinano, il più vecchio sale quel tanto che basta
+      for (let i = vivi.length - 2; i >= 0; i--) {
+        const v = vivi[i]!, cv = y(v, 0), cx0 = v.px + v.dx; let su = 0, via = 0; const urta = (n: Numero, a: number, b: number) => Math.abs(n.px + n.dx + n.di - cx0 - a) < (n.bw + v.bw) / 2 && Math.abs(y(n, n.meta) - cv + b) < (n.bh + v.bh) / 2;
+        for (let giro = 0; giro < 2; giro++) for (let j = i + 1; j < vivi.length; j++) { const n = vivi[j]!; if (!urta(n, via, su)) continue; const sopra = cv - y(n, n.meta) + (n.bh + v.bh) / 2, destra = n.px + n.dx + n.di + (n.bw + v.bw) / 2 - cx0, sinistra = destra - n.bw - v.bw, fianco = Math.abs(destra) < Math.abs(sinistra) ? destra : sinistra; if (cv - sopra - v.bh / 2 < 6 || Math.abs(fianco - via) < (sopra - su) * 0.7) via = fianco; else su = Math.max(su, sopra); }
+        v.meta = Math.min(su, (v.chi === cx.arch.io ? 16 : 90) * u); v.di = Math.max(-80 * u, Math.min(80 * u, via));
+      }
+      for (const n of vivi) { // dal più vecchio al più nuovo: quello appena nato sta davanti
+        const s = n.s!, durata = STILI[n.stile][3], crit = n.stile === 'critico' || n.stile === 'subitoCritico', p = n.t / durata;
+        n.spinta += (n.meta - n.spinta) * Math.min(1, dt * 22); n.fianco += (n.di - n.fianco) * Math.min(1, dt * 22);
         // salta fuori grande, si ferma, sale piano e alla fine rimpicciolisce: il critico scatta di più e trema appena
-        const entra = Math.min(1, n.t / (crit ? 0.13 : 0.09)), k = (crit ? 1.9 - 0.9 * entra : 1.55 - 0.55 * entra) * (p > 0.72 ? 1 - ((p - 0.72) / 0.28) * 0.45 : 1), sale = (crit ? 34 : 52) * u * (1 - (1 - p) ** 2), trema = crit && n.t < 0.32 ? Math.sin(n.t * 95) * 3.2 * u * (1 - n.t / 0.32) : 0;
-        const w = s.w * k, h = s.h * k, a = Math.min(1, n.t / 0.03 + 0.35) * (p > 0.78 ? (1 - p) / 0.22 : 1); let cxn = Math.max(s.w / 2 + 6, Math.min(W - s.w / 2 - 6, n.px + n.dx + n.verso * p * (crit ? 4 : 20) * u + trema)), cyn = Math.max(s.h / 2 + 8, Math.min(H - s.h / 2 - 8, n.py - s.h / 2 - n.su - n.spinta - sale));
-        for (const r of vietati) if (cxn + s.w / 2 > r.x && cxn - s.w / 2 < r.right && cyn + s.h / 2 > r.y && cyn - s.h / 2 < r.bottom) { // si sposta fuori dal bordo più vicino, non sparisce mai
-          const vie: [number, number][] = [[r.x - s.w / 2 - 3 - cxn, 0], [r.right + s.w / 2 + 3 - cxn, 0], [0, r.y - s.h / 2 - 3 - cyn], [0, r.bottom + s.h / 2 + 3 - cyn]]; const via = vie.filter(([a, b]) => cxn + a - s.w / 2 > 0 && cxn + a + s.w / 2 < W && cyn + b - s.h / 2 > 0 && cyn + b + s.h / 2 < H).sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]))[0]; if (via) { cxn += via[0]; cyn += via[1]; }
+        const entra = Math.min(1, n.t / (crit ? 0.13 : 0.09)), k = (crit ? 1.9 - 0.9 * entra : 1.55 - 0.55 * entra) * (p > 0.72 ? 1 - ((p - 0.72) / 0.28) * 0.45 : 1), trema = crit && n.t < 0.32 ? Math.sin(n.t * 95) * 3.2 * u * (1 - n.t / 0.32) : 0;
+        const w = s.w * k, h = s.h * k, a = Math.min(1, n.t / 0.03 + 0.35) * (p > 0.78 ? (1 - p) / 0.22 : 1); let cxn = Math.max(s.w / 2 + 6, Math.min(W - s.w / 2 - 6, n.px + n.dx + n.fianco + trema)), cyn = Math.max(s.h / 2 + 8, Math.min(H - s.h / 2 - 8, y(n, n.spinta)));
+        const tocca = (r: Riquadro, a = cxn, b = cyn) => a + n.bw / 2 > r[0] && a - n.bw / 2 < r[0] + r[2] && b + n.bh / 2 > r[1] && b - n.bh / 2 < r[1] + r[3];
+        { const v = attorno.viso, meta = v && tocca(v, cxn, cyn) ? (n.dx + n.lato >= 0 ? v[0] + v[2] + n.bw / 2 + 2 : v[0] - n.bw / 2 - 2) - cxn : null; n.lato += ((meta ?? n.lato) - n.lato) * Math.min(1, dt * 40); cxn += n.lato; } // il mio viso resta libero: il numero scivola di lato
+        for (let giro = 0; giro < 2; giro++) for (const r of zone) if (tocca(r)) { // si sposta fuori dal bordo più vicino, non sparisce mai
+          const vie: [number, number][] = [[r[0] - n.bw / 2 - 3, cyn], [r[0] + r[2] + n.bw / 2 + 3, cyn], [cxn, r[1] - n.bh / 2 - 3], [cxn, r[1] + r[3] + n.bh / 2 + 3]]; const via = vie.filter(([a, b]) => a - n.bw / 2 > 0 && a + n.bw / 2 < W && b - n.bh / 2 > 0 && b + n.bh / 2 < H && !zone.some((q) => tocca(q, a, b))).sort((a, b) => Math.hypot(a[0] - cxn, a[1] - cyn) - Math.hypot(b[0] - cxn, b[1] - cyn))[0]; if (via) { cxn = via[0]; cyn = via[1]; }
         }
         n.t += dt;
         if (n.stile === 'critico' && n.t < 0.42) { lampo ??= faiLampo(); const f = n.t / 0.42, lw = s.w * (1.25 + f * 0.75), lh = s.h * (1.5 + f * 0.6); x.globalAlpha = (1 - f) ** 1.4; x.globalCompositeOperation = 'lighter'; x.drawImage(lampo, cxn - lw / 2, cyn - lh / 2, lw, lh); x.globalCompositeOperation = 'source-over'; sporca(cxn - lw / 2, cyn - lh / 2, lw, lh); }

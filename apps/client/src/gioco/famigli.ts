@@ -5,6 +5,7 @@ import type { AspettoFamiglio, Evento, IdEntita, SchedaEntita } from '@vaelora/p
 import { type Attorno, Indole, QUIETE } from './indole.ts';
 import { DATI, CATALOGO } from '@vaelora/shared';
 import type { Cibo } from '../personaggi/cibo-famiglio.ts';
+import { BUIO } from '../personaggi/luce-famiglio.ts';
 import { creaFamiglio, FAMIGLI_PRONTI, type Famiglio } from '../personaggi/famiglio.ts';
 
 /** metri dalla camera: oltre non si vede; chi è già in scena resta qualche metro in più, così non va e viene */
@@ -16,6 +17,7 @@ export interface Mondo {
   io(): { id: IdEntita; x: number; z: number; dir: number }; altezza(x: number, z: number): number;
   /** oro che sale (nasce, cresce, si fonde) o fumo (fusione fallita) */ luce?(x: number, y: number, z: number, riuscito: boolean, quanto: number): void;
   /** che cosa succede attorno: lampi, notte, fuochi. Si chiede solo se qualcuno ha un carattere */ qui?(): Attorno;
+  /** quanto è buio dove si è, 0..1: decide quanta luce fanno i rari */ buio?(): number;
   /** lo schermo è più alto che largo: le bestiole stanno vicine, dentro la visuale */ stretto?(): boolean;
   prepara?(o: THREE.Object3D): Promise<unknown>; crea?: typeof creaFamiglio;
 }
@@ -70,7 +72,7 @@ export class Famigli {
   /** dopo che ognuno è al suo posto; t: secondi di gioco */
   aggiorna(dt: number, t: number, camera: { x: number; z: number }) {
     this.t = t; if (t >= this.poi || this.poi - t > CONTROLLO) { this.poi = t + CONTROLLO; this.controlla(camera); }
-    let qui: Attorno | undefined; const stretto = this.mondo.stretto?.() ?? false;
+    BUIO.value = this.mondo.buio?.() ?? 0; let qui: Attorno | undefined; const stretto = this.mondo.stretto?.() ?? false;
     for (const [id, v] of this.voci) {
       if (!v.corpo) continue; const p = this.dove(id); if (!p) { this.togli(id); continue; } v.corpo.occhio = camera; v.corpo.stretto = stretto;
       const passo = Math.hypot(p.x - v.x, p.z - v.z), va = dt > 0 ? Math.min(20, passo / dt) : 0; v.x = p.x; v.z = p.z; v.v += (va - v.v) * (1 - Math.exp(-dt * 12)); // la velocità vera di chi è disegnato, senza scatti

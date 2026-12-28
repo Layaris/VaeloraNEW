@@ -159,7 +159,7 @@ export function creaScritte(cx: Contesto) {
       }
       // il mio nome, sempre sopra di me: gli altri nomi gli girano attorno, i numeri non lo coprono
       // i numeri vengono per ultimi e stanno davanti a tutto: un colpo si legge sempre (numeri.ts)
-      numeri.disegna(x, d, W, H, dt, vista, false, vietati, (a, b, w, h) => { sporchi.push([a, b, w, h]); });
+      numeri.disegna(x, d, W, H, dt, vista, false, vietati, (a, b, w, h) => { sporchi.push([a, b, w, h]); }, { nomi: nomiQui, viso, suo: (id) => cime.get(id) });
       x.globalAlpha = 1;
     },
   };

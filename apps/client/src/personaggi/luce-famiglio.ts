@@ -11,8 +11,9 @@ export const LUCI: Readonly<Record<string, Luce>> = {
   lucertola: { colore: '#ff6a1a', cuore: '#ffe08a', ossa: ['fiamma1', 'fiamma2', 'fiamma3', 'fiamma4'], accese: ['fiamma1', 'fiamma2', 'fiamma3', 'fiamma4'], forza: 1.3, granelli: 7 },
   lince: { colore: '#9a5cff', cuore: '#e6d4ff', ossa: ['punta_s', 'punta_d', 'coda4', 'torace'], accese: ['punta_s', 'punta_d', 'coda4', 'coda3'], forza: 1.35, granelli: 7 },
   leoncino: { colore: '#ff9a2e', cuore: '#fff0b8', ossa: ['cosa', 'coda4', 'testa'], accese: ['coda4', 'cosa'], forza: 1.6, granelli: 9 },
-  draghetto: { colore: '#ff4d3a', cuore: '#ffe2a0', ossa: ['ala2_s', 'ala2_d', 'coda4', 'testa'], accese: ['ala2_s', 'ala2_d', 'coda4', 'orecchio_s'], forza: 1.6, granelli: 9 },
+  draghetto: { colore: '#ff4d3a', cuore: '#ffe2a0', ossa: ['ala2_s', 'ala2_d', 'coda4', 'testa'], accese: ['ala2_s', 'ala2_d', 'coda4', 'orecchio_s'], forza: 1.1, granelli: 9 },
 };
+/** 0 a mezzogiorno, 1 di notte o sottoterra: col sole una luce così si vede appena, e un alone pieno sembra una macchia di colore davanti alla bestiola */ export const BUIO = { value: 0 };
 /**
  * I segni accesi (rombo della volpe, brace del lupo, lanternina del gufo) sono scritti nel quadro con metallo 0,5: qui diventano luce, senza un disegno in più.
  * Dai rari in su si accendono anche i pezzi del corpo scelti sopra: la quantità viene dai pesi delle ossa, così sfuma da sola lungo la coda.
@@ -21,12 +22,12 @@ export function vestiLuce(m: THREE.SkinnedMesh, specie: string) {
   const q = m.material as THREE.MeshStandardMaterial, l = LUCI[specie], segni = !!q.metalnessMap; if (q.userData.acceso || (!segni && !l)) return; q.userData.acceso = true;
   const nomi = m.skeleton.bones.map((b) => b.name), quali = new THREE.Vector4(-1, -1, -1, -1); l?.accese.slice(0, 4).forEach((n, i) => quali.setComponent(i, nomi.indexOf(n)));
   q.onBeforeCompile = (s) => {
-    if (l) { Object.assign(s.uniforms, { uAccese: { value: quali }, uLuce: { value: new THREE.Color(l.colore) }, uForza: { value: l.forza } });
+    if (l) { Object.assign(s.uniforms, { uAccese: { value: quali }, uLuce: { value: new THREE.Color(l.colore) }, uForza: { value: l.forza }, uBuio: BUIO });
       s.vertexShader = s.vertexShader.replace('void main() {', 'uniform vec4 uAccese; varying float vAcceso;\nvoid main() {\n vAcceso = 0.; for (int i = 0; i < 4; i++) { vec4 q = 1. - step(.5, abs(vec4(skinIndex[i]) - uAccese)); vAcceso += skinWeight[i] * max(max(q.x, q.y), max(q.z, q.w)); }');
-      s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uLuce; uniform float uForza; varying float vAcceso;\nvoid main() {'); }
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uLuce; uniform float uForza; uniform float uBuio; varying float vAcceso;\nvoid main() {'); }
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 { ${segni ? `float acceso = smoothstep(.25, .42, metalnessFactor) * (1. - smoothstep(.6, .75, metalnessFactor)); totalEmissiveRadiance += diffuseColor.rgb * acceso * ${l ? (1.5 + l.forza * 1.4).toFixed(2) : '1.5'}; metalnessFactor *= 1. - acceso;` : ''}
-${l ? 'float chiaro = dot(diffuseColor.rgb, vec3(.3, .55, .15)); totalEmissiveRadiance += uLuce * uForza * smoothstep(.15, .95, vAcceso) * (.16 + 1.5 * chiaro);' : ''} }`);
+${l ? 'float chiaro = dot(diffuseColor.rgb, vec3(.3, .55, .15)); totalEmissiveRadiance += uLuce * uForza * (.38 + .62 * uBuio) * smoothstep(.15, .95, vAcceso) * (.16 + 1.5 * chiaro);' : ''} }`);
   }; q.customProgramCacheKey = () => 'famiglio-' + (l ? 'luce' + l.forza : '') + (segni ? '-segni' : '');
 }
 
@@ -46,8 +47,8 @@ export class Lume {
   /** t: secondi; radice: il famiglio, perché le ossa sono nel mondo e i punti nel suo spazio */
   passo(t: number, radice: THREE.Object3D) {
     radice.updateWorldMatrix(true, true); const { pos, tin, l, alto } = this, k = this.ossa.length, resp = 0.82 + 0.18 * Math.sin(t * 2.1);
-    this.ossa.forEach((o, i) => { v.setFromMatrixPosition(o.matrixWorld); radice.worldToLocal(v); v.toArray(pos, i * 3); this.a.toArray(tin, i * 4); tin[i * 4 + 3] = 0.34 * l.forza * resp * (i ? 0.8 : 1); });
-    for (let i = 0; i < l.granelli; i++) { const s = this.semi[i]!, u = (t * (0.22 + 0.1 * s) + s) % 1, g = s * 40 + Math.floor(t * (0.22 + 0.1 * s) + s) * 2.4, da = this.ossa.length ? (i % this.ossa.length) * 3 : 0, r = alto * (0.12 + 0.3 * u), j = k + i; pos[j * 3] = pos[da]! + Math.sin(g + u * 3) * r; pos[j * 3 + 1] = pos[da + 1]! + alto * (0.05 + 0.75 * u); pos[j * 3 + 2] = pos[da + 2]! + Math.cos(g + u * 3) * r; this.b.toArray(tin, j * 4); tin[j * 4 + 3] = 1.5 * Math.sin(Math.PI * u) * l.forza; }
+    this.ossa.forEach((o, i) => { v.setFromMatrixPosition(o.matrixWorld); radice.worldToLocal(v); v.toArray(pos, i * 3); this.a.toArray(tin, i * 4); tin[i * 4 + 3] = (0.09 + 0.25 * BUIO.value) * l.forza * resp * (i ? 0.8 : 1); });
+    for (let i = 0; i < l.granelli; i++) { const s = this.semi[i]!, u = (t * (0.22 + 0.1 * s) + s) % 1, g = s * 40 + Math.floor(t * (0.22 + 0.1 * s) + s) * 2.4, da = this.ossa.length ? (i % this.ossa.length) * 3 : 0, r = alto * (0.12 + 0.3 * u), j = k + i; pos[j * 3] = pos[da]! + Math.sin(g + u * 3) * r; pos[j * 3 + 1] = pos[da + 1]! + alto * (0.05 + 0.75 * u); pos[j * 3 + 2] = pos[da + 2]! + Math.cos(g + u * 3) * r; this.b.toArray(tin, j * 4); tin[j * 4 + 3] = (0.7 + 0.8 * BUIO.value) * Math.sin(Math.PI * u) * l.forza; }
     const g = this.punti.geometry; g.getAttribute('position').needsUpdate = true; g.getAttribute('tinta').needsUpdate = true;
   }
   libera() { this.punti.geometry.dispose(); (this.punti.material as THREE.Material).dispose(); }
