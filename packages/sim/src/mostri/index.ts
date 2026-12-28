@@ -114,7 +114,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
   }
 
   m.quando('danno', ({ da, a, danno, dot }) => {
-    if (!a.m || !da.g || a.tipo !== 'mostro') return;
+    if (!a.m || !da.g || a.tipo !== 'mostro' || a.finto !== undefined) return;
     a.m.danni.set(da.id, (a.m.danni.get(da.id) ?? 0) + danno);
     if (a.vita <= 0) return;
     const ia = mente(a), i = indole(a);
@@ -151,7 +151,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
   function incoraggia(e: Entita, quota: number): void {
     const base = MOSTRI.get(e.m!.dato)!.modelloBase;
     for (const a of m.vicine(e.x, e.z, AURA.raggio, 'mostro')) {
-      if (a === e || a.morto || MOSTRI.get(a.m!.dato)!.modelloBase !== base) continue; const f = a.effetti.find((x) => x.id === 'coraggio');
+      if (a === e || a.morto || a.finto !== undefined || MOSTRI.get(a.m!.dato)!.modelloBase !== base) continue; const f = a.effetti.find((x) => x.id === 'coraggio');
       if (!f || (f.da === e.id && f.finoA < m.ora + 1.2)) s.combattimento.effetto(a, { id: 'coraggio', durata: AURA.sec, stat: { attacco: quota }, da: e });
     }
   }
@@ -390,7 +390,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     crea,
     raduna(e, raggio) {
       if (!valido(e)) return 0; let n = 0;
-      for (const x of m.entita.values()) { if (x.tipo !== 'mostro' || !x.m || x.morto || dist(x, e) > raggio) continue; const ia = mente(x); if (ia.sorpresa || !['dorme', 'riposo', 'giro', 'sospetto'].includes(ia.stato)) continue; sfida(x, e, 1, false); n++; }
+      for (const x of m.entita.values()) { if (x.tipo !== 'mostro' || !x.m || x.morto || x.finto !== undefined || dist(x, e) > raggio) continue; const ia = mente(x); if (ia.sorpresa || !['dorme', 'riposo', 'giro', 'sospetto'].includes(ia.stato)) continue; sfida(x, e, 1, false); n++; }
       return n;
     },
     passo(dt) {

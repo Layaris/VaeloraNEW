@@ -661,3 +661,11 @@ Cibo, carattere e nido sono pronti e spenti in `dati/famigli.json` (docs/29, 180
 2. Tre mosse per famiglio: mangia, si gode la carezza, dorme acciambellato. Oggi si usano quelle che ci sono.
 3. Un suono breve per il morso e per la carezza (eventi `famiglio` con `fa: 'mangia'` e `'carezza'`), e uno per l'uovo che si crepa.
 Per guardarlo senza averlo: `?famiglio=volpe,3,pigro,farfalle,fuoco` (specie, stadio, indole, due abitudini) con `carattere` acceso.
+### Incarichi nuovi e sala d'allenamento: che cosa servirebbe dalla parte A (parte B, 28/12/2026)
+Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hanno un sostituto. Nomi dei file attesi in `modelli/cose/` (si trovano per suffisso, `modelloDi`):
+- `traccia_cinghiale.glb`: impronte di zoccolo (oggi le impronte generiche); `posto_lanterna.glb`: una lanterna spenta su un sasso, e la stessa accesa (oggi gemma e anello, poi `indizio.glb`); `posto_lastra.glb`: una lastra di pietra con un incavo (oggi gemma e anello, poi un biglietto).
+- Un mantello di paglia sul `manichino.glb` per lo spaventapasseri vestito (oggi il manichino resta uguale).
+- Un corpo per il messaggero delle Braci (oggi il soldato del Borgo).
+- Il manichino di prova (`manichino_prova`, corpo in `personaggi/manichino.ts`) usa `manichino.glb` intero e lo piega dal piede: con un osso alla base e uno a mezza altezza reagirebbe meglio.
+- Luoghi: i punti stanno in `dati/cose-missioni.json` (`luoghi.valle_lumeria`), non nella mappa. Se la mappa cambia attorno a orti, Cerchio degli Antichi, tumuli, Gola delle Braci o cortile dei manichini, la prova `missioni/nuovi.test.ts` lo dice.
+- In `gioco/regista.ts` è stata aggiunta una sola voce alla tabella `VIVI` (`manichino_prova`).

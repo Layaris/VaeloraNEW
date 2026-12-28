@@ -142,6 +142,8 @@ export type Comando =
    *  Solo se accesi in dati/famigli.json (cibo, carattere, nido; altrimenti famiglio.spento). nutri: uid di chi segue, altro = uid del cibo in borsa. accarezza: uid di chi segue. cova: uid dell'uovo in borsa. scalda, schiudi, riprendi: l'uovo nel nido, vicino all'Allevatrice */
   | { t: 'famiglio'; op: string; azione: 'chiama' | 'congeda' | 'nome' | 'blocca' | 'riccio' | 'prepara' | 'fondi' | 'nutri' | 'accarezza' | 'cova' | 'scalda' | 'schiudi' | 'riprendi'; uid?: string; altro?: string; aspetto?: string; nome?: string; si?: boolean }
   /** la Cripta di Lumeria (docs/09). guarda: chi può entrare (davanti alla porta). apri: il capo spende un Sigillo ed entrano i suoi. rientra: chi era caduto dalla linea o era uscito. esci: si torna alla porta. premio: `scelta` = quale dei tre rari del forziere */
+  /** la sala d'allenamento (docs/03.2): entra dal Maestro delle Vie; via = la Via da provare al livello 10, assente = con le proprie abilità */
+  | { t: 'allenamento'; op: string; azione: 'entra' | 'esci'; via?: string }
   | { t: 'cripta'; op: string; azione: 'guarda' | 'apri' | 'rientra' | 'esci' | 'premio'; scelta?: number }
   /** la guerra delle Tre Torri tra due squadre (docs/11.4). guarda: com'è l'iscrizione. partecipa / ritira: mi iscrivo, ci ripenso. entra: è già cominciata, o ero uscito. esci: torno dov'ero. fiaccola: la prendo dal braciere del mio campo */
   | { t: 'guerra'; op: string; azione: 'guarda' | 'partecipa' | 'ritira' | 'entra' | 'esci' | 'fiaccola' }
@@ -297,6 +299,8 @@ export type Evento =
   /** quello che il Gufetto sente attorno, tutto ogni volta che cambia; vuoto = niente, o non c'è più */
   | { t: 'segnalati'; cose: { cosa: 'pietra' | 'vena' | 'pesci' | 'nome'; x: number; z: number; /** di mostri e Pietre */ nome?: string }[] }
   /** la Cripta: ogni volta che cambia qualcosa. porta: risposta a 'guarda', davanti all'ingresso. stato: a chi è dentro. premio: il forziere che aspetta una scelta, null = presa */
+  /** l'allenamento comincia, cambia o finisce. finoA: ora del mondo; prima di arrivare nel cortile, entro quando bisogna esserci. manichini: i miei. I colpi arrivano come tutti gli altri */
+  | { t: 'allenamento'; attivo: true; finoA: number; arrivato: boolean; manichini: IdEntita[]; centro: { x: number; z: number; raggio: number }; via?: string } | { t: 'allenamento'; attivo: false; perche: 'fine' | 'tempo' | 'uscito' }
   | { t: 'cripta'; porta?: PortaCripta; stato?: StatoCripta; premio?: PremioCripta | null }
   /** la guerra delle Tre Torri. invito: nella valle, quando cambia l'iscrizione. stato: nel campo, una volta al secondo se è cambiato qualcosa. tua: la mia squadra. fatto: è appena successo. classifica: alla fine */
   | /** nella sala della Compagnia: che cosa è stato costruito */ { t: 'sala'; stanze: string[] }

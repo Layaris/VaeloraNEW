@@ -5,6 +5,7 @@ import { APPUNTI, POSTO, VISTA, type Destinatari, type Entita, type FattiInterni
 import { creaGriglia } from './griglia.ts';
 import { creaCombattimento } from './combattimento/index.ts';
 import { creaGiocatore } from './giocatore/index.ts';
+import { creaAllenamento } from './allenamento/index.ts';
 import { creaCanti } from './giocatore/canto.ts';
 import { creaRialza } from './giocatore/rialza.ts';
 import { creaSegnalibri } from './giocatore/segnalibri.ts';
@@ -53,7 +54,7 @@ export interface Simulazione {
     Per lo stesso motivo un campo facoltativo si svuota con `= undefined`, mai con `delete`. */
 const FORMA: { [K in keyof Required<Entita>]: Entita[K] | undefined } = {
   id: 0, tipo: undefined, modello: '', nome: '', livello: 0, x: 0, z: 0, dir: 0, raggio: 0.45, vita: 1, vitaMax: 1, attacco: 0, difesa: 0, critico: 0, velocita: 0, azione: 'fermo', azioneFinoA: 0, effetti: undefined, ultimoScontro: -999, morto: false,
-  regno: undefined, corpo: undefined, fattezze: undefined, rarita: undefined, ostile: undefined, fama: undefined, libera: undefined, coperto: undefined, sella: undefined, seduto: undefined, famiglio: undefined, aspetto: undefined, visibileA: undefined, alleato: undefined, titolo: undefined, compagnia: undefined, g: undefined, m: undefined, p: undefined, b: undefined, sfida: undefined, difende: undefined, squadra: undefined,
+  regno: undefined, corpo: undefined, fattezze: undefined, rarita: undefined, ostile: undefined, fama: undefined, libera: undefined, coperto: undefined, sella: undefined, seduto: undefined, famiglio: undefined, aspetto: undefined, visibileA: undefined, alleato: undefined, titolo: undefined, compagnia: undefined, g: undefined, m: undefined, p: undefined, b: undefined, sfida: undefined, difende: undefined, squadra: undefined, finto: undefined, prova: undefined,
   [VISTA]: undefined, [POSTO]: undefined, [APPUNTI]: undefined,
 };
 
@@ -95,13 +96,13 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
   const vista = creaVista(mondo, DATI.regole.gioco.raggioVisibilita);
   const s = mondo.s;
   s.canti = creaCanti(mondo); s.combattimento = creaCombattimento(mondo); s.oggetti = creaOggetti(mondo); s.gruppo = creaGruppo(mondo);
-  s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo); s.missioni = creaMissioni(mondo); s.mestieri = creaMestieri(mondo); s.cavalcatura = creaCavalcatura(mondo); s.ricerche = creaRicerche(mondo); s.sociale = creaSociale(mondo); s.bancarelle = creaBancarelle(mondo, opz.canale); s.famigli = creaFamigli(mondo); s.cripta = creaCripta(mondo, opz.canale); s.guerra = creaGuerra(mondo, opz.canale);
+  s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo); s.missioni = creaMissioni(mondo); s.mestieri = creaMestieri(mondo); s.cavalcatura = creaCavalcatura(mondo); s.ricerche = creaRicerche(mondo); s.sociale = creaSociale(mondo); s.bancarelle = creaBancarelle(mondo, opz.canale); s.famigli = creaFamigli(mondo); s.cripta = creaCripta(mondo, opz.canale); s.guerra = creaGuerra(mondo, opz.canale); s.allenamento = creaAllenamento(mondo);
   // Le persone del villaggio: ferme, il nome è una chiave dei testi (png.fabbro...).
   for (const p of opz.mappa.png) mondo.aggiungi({ tipo: 'png', modello: p.id, nome: 'png.' + p.id, livello: 0, x: p.x, z: p.z, dir: p.dir });
-  const fila = [s.cripta, s.guerra, s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni, s.mestieri, s.cavalcatura, s.ricerche, s.sociale, s.bancarelle, s.famigli, s.canti, creaRialza(mondo), creaGesti(mondo), creaCompagnia(mondo), creaSegnalibri(mondo)];
+  const fila = [s.allenamento, s.cripta, s.guerra, s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni, s.mestieri, s.cavalcatura, s.ricerche, s.sociale, s.bancarelle, s.famigli, s.canti, creaRialza(mondo), creaGesti(mondo), creaCompagnia(mondo), creaSegnalibri(mondo)];
 
   /** la chiave per rientrare nel gruppo dopo una caduta di linea viaggia nel salvataggio */
-  const salva = (e: Entita) => { const r = s.giocatore.salva(e), k = e.g!.gruppo.rientro; if (k) { r.extra.rientro = k; const q = s.gruppo.ricordo(e); if (q) { const { da, ...compagni } = q; r.extra.compagni = compagni; r.extra.compagniDa = da; } } if (e.compagnia) r.extra.compagnia = e.compagnia; return r; };
+  const salva = (e: Entita) => { const r = s.allenamento!.comePrima(e, () => s.giocatore.salva(e)), k = e.g!.gruppo.rientro; if (k) { r.extra.rientro = k; const q = s.gruppo.ricordo(e); if (q) { const { da, ...compagni } = q; r.extra.compagni = compagni; r.extra.compagniDa = da; } } if (e.compagnia) r.extra.compagnia = e.compagnia; return r; };
 
   return {
     mondo,
@@ -144,7 +145,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
     },
     salta(secondi) { inizio += Math.max(0, secondi); },
     ritira: (id) => vista.ritira(id), affanno: (volte) => vista.affanno(volte),
-    rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); const gruppo = s.gruppo.stato(e); if (gruppo) vista.manda({ t: 'gruppo', gruppo }, { solo: id }); s.oggetti.rientra?.(e); s.combattimento.rientra(e); s.mestieri?.rientra(e); s.sociale?.rientra(e); s.bancarelle?.rientra(e); s.famigli?.rientra(e); s.cripta?.rientra(e); s.guerra?.rientra(e); } return !!e; },   // il client che torna riparte a contare da 1
+    rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); const gruppo = s.gruppo.stato(e); if (gruppo) vista.manda({ t: 'gruppo', gruppo }, { solo: id }); s.oggetti.rientra?.(e); s.combattimento.rientra(e); s.mestieri?.rientra(e); s.sociale?.rientra(e); s.bancarelle?.rientra(e); s.famigli?.rientra(e); s.cripta?.rientra(e); s.guerra?.rientra(e); s.allenamento?.rientra(e); } return !!e; },   // il client che torna riparte a contare da 1
     compagnia(id, segno) { const e = mondo.giocatori.get(id); if (e && JSON.stringify(e.compagnia ?? null) !== JSON.stringify(segno)) e.compagnia = segno ?? undefined; },
     ignora: (id, nomi) => s.sociale!.ignora(id, nomi), bancarella: (nome, stato) => s.bancarelle!.metti(nome, stato),
     salva(id) { const e = mondo.giocatori.get(id); return e ? salva(e) : null; },

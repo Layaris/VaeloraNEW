@@ -6,7 +6,7 @@
   "traccia_cinghiale": {}, "biglietto_misure": {}, "manichino_orto": { "poi": "manichino_vestito" }, "manichino_vestito": { "guarda": true }, "posto_lanterna": { "poi": "indizio_lanterna" }, "indizio_lanterna": { "guarda": true }, "biglietto_registro": {}, "posto_lastra": { "poi": "biglietto_paga" }, "biglietto_paga": { "guarda": true }, "messaggero": { "corpo": "soldato_borgo", "guarda": true }
  },
  "luoghi": { "valle_lumeria": { "lato": 1024, "punti": [
-  {"id": "impronte", "x": 44, "z": 38, "raggio": 2}, {"id": "impronte", "x": 66, "z": 30, "raggio": 2}, {"id": "impronte", "x": 90, "z": 22, "raggio": 2}, {"id": "impronte_fine", "x": 104, "z": 14, "raggio": 6}, {"id": "misure", "x": 108, "z": 12, "raggio": 2},
+  {"id": "impronte", "x": 44, "z": 38, "raggio": 2}, {"id": "impronte", "x": 66, "z": 30, "raggio": 2}, {"id": "impronte", "x": 90, "z": 22, "raggio": 2}, {"id": "impronte_fine", "x": 95.2, "z": 10.4, "raggio": 4}, {"id": "misure", "x": 103, "z": 13.5, "raggio": 2},
   {"id": "orti", "x": 54, "z": 54, "raggio": 2}, {"id": "orti", "x": 71, "z": 57, "raggio": 2}, {"id": "orti", "x": 60, "z": 67, "raggio": 2}, {"id": "orto_veglia", "x": 62, "z": 60, "raggio": 14},
   {"id": "nota_1", "x": 35, "z": -110, "raggio": 7}, {"id": "nota_2", "x": 90, "z": -160, "raggio": 7}, {"id": "nota_3", "x": 28, "z": -205, "raggio": 7},
   {"id": "lanterne", "x": 352, "z": -378, "raggio": 2}, {"id": "lanterne", "x": 326, "z": -398, "raggio": 2}, {"id": "lanterne", "x": 347, "z": -411, "raggio": 2}, {"id": "fra_le_lanterne", "x": 342, "z": -395, "raggio": 13},

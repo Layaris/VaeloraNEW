@@ -27,6 +27,7 @@ export interface Entita {
   /** nel campo delle Tre Torri: 0 o 1. Conta solo questa per dire chi è nemico (guerra/index.ts) */ squadra?: 0 | 1;
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
   /** la prova della Via può stare dentro il Borgo: in questo cerchio il giocatore e la sua Ombra combattono tra loro, e con nessun altro */ sfida?: { con: IdEntita; x: number; z: number; raggio: number };
+  /** un manichino d'allenamento: di chi è. Solo lui lo colpisce, non cade e non vale niente */ finto?: IdEntita; /** si sta allenando: quello che fa non tocca nessun altro */ prova?: boolean;
   /** se c'è, infliggi moltiplica il danno subito per questo valore (scudo alzato, guscio, luna piena...) */ difende?: (da: Entita, /** com'è il colpo: chi conta i colpi non conta veleni e bruciature */ tipo?: Colpo['tipo']) => number;
   /** posto privato della vista: qui sta quello che ha già preparato di questa entità (un simbolo: non si copia e non si salva) */ [VISTA]?: unknown;
   /** dove sta nella griglia (griglia.ts) */ [POSTO]?: unknown;
@@ -153,7 +154,9 @@ export interface SistemaGiocatore extends Sistema {
   esperienza(e: Entita, quanta: number, dettaglio?: { base: number; bonusGruppo: number; affiatamento: number; catena: number }): void;
   aurei(e: Entita, quanti: number): boolean;
   salva(e: Entita): Salvataggio;
+  /** l'abilità di base al livello giusto, se intanto si è saliti */ imparaBase?(e: Entita): void;
 }
+export interface SistemaAllenamento extends Sistema { /** esegue f con le abilità vere al loro posto: per salvare */ comePrima<T>(e: Entita, f: () => T): T; rientra(e: Entita): void }
 /** 'ladro' esce dalla Pietra d'Oro, le altre si incontrano tra i branchi */
 export type Sorpresa = 'dorato' | 'antico' | 'portatore' | 'smarrito' | 'ladro';
 export interface SistemaMostri extends Sistema {
@@ -243,7 +246,7 @@ export interface SistemaGuerra extends Sistema {
   /** solo nella sala di una Compagnia. stanze: quelle costruite; caccia: non è più dei loro, esce */ sala?: { stanze(l: readonly string[]): void; caccia(e: Entita): void };
   /** SOLO per provarla da soli: apre l'iscrizione adesso, comincia tra tanti secondi, basta un giocatore. Il server non la chiama mai */ prova?(o: { iscrizione: number; attesa: number }): void;
 }
-export interface Sistemi { canti: SistemaCanti; combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle; famigli?: SistemaFamigli; cripta?: SistemaCripta; guerra?: SistemaGuerra }
+export interface Sistemi { allenamento?: SistemaAllenamento; canti: SistemaCanti; combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle; famigli?: SistemaFamigli; cripta?: SistemaCripta; guerra?: SistemaGuerra }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };

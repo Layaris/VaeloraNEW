@@ -23,10 +23,10 @@ export const GIORNO = 86_400_000, tra = (ms: number) => vi.setSystemTime(Date.no
 
 /** un oggetto SQLite come quello di Cloudflare: o tutto o niente dentro a transactionSync */
 function contesto(nome: string, sveglia: () => Promise<void> | void) {
-  const db = new DatabaseSync(':memory:'); let dentro = 0, sveglia: number | null = null;
+  const db = new DatabaseSync(':memory:'); let dentro = 0, quando: number | null = null;
   const sql = { exec: (t: string, ...v: (string | number | null)[]) => { const l = db.prepare(t).all(...v); return { toArray: () => l }; } };
-  let orologio: ReturnType<typeof setTimeout> | undefined; const setAlarm = async (t: number) => { clearTimeout(orologio); orologio = setTimeout(() => void sveglia(), Math.max(0, t - Date.now())); };
-  return { id: { name: nome }, waitUntil: (p: Promise<unknown>) => { void p; }, storage: { setAlarm, sql, transactionSync: <R>(f: () => R): R => { const s = 'p' + dentro++; db.exec('SAVEPOINT ' + s); try { const r = f(); db.exec('RELEASE ' + s); return r; } catch (e) { db.exec(`ROLLBACK TO ${s}; RELEASE ${s}`); throw e; } finally { dentro--; } }, setAlarm: async (t: number) => { sveglia = t; }, getAlarm: async () => sveglia, deleteAlarm: async () => { sveglia = null; } } };
+  let orologio: ReturnType<typeof setTimeout> | undefined; const setAlarm = async (t: number) => { clearTimeout(orologio); quando = t; orologio = setTimeout(() => { quando = null; void Promise.resolve(sveglia()).catch(() => {}); }, Math.min(2 ** 31 - 1, Math.max(0, t - Date.now()))); };
+  return { id: { name: nome }, waitUntil: (p: Promise<unknown>) => { void p; }, storage: { setAlarm, sql, transactionSync: <R>(f: () => R): R => { const s = 'p' + dentro++; db.exec('SAVEPOINT ' + s); try { const r = f(); db.exec('RELEASE ' + s); return r; } catch (e) { db.exec(`ROLLBACK TO ${s}; RELEASE ${s}`); throw e; } finally { dentro--; } }, getAlarm: async () => quando, deleteAlarm: async () => { clearTimeout(orologio); quando = null; } } };
 }
 /** tutto il server, senza il Worker davanti. `guasta` si mette in mezzo ai salvataggi */
 export function regno(o: { prova?: boolean; guasta?: (chiave: string, lascia: boolean) => Promise<void> | void; /** si mette in mezzo alle chiamate tra zone e verso il mercato */ rete?: (che: string, zona: string) => Promise<void> | void; /** la valle si chiama come vogliono i dati del commercio: Porto Franco non c'è ancora */ mappe?: boolean; /** una piazza vuota al posto della valle: per le prove con migliaia di operazioni */ vuota?: boolean } = {}) {
