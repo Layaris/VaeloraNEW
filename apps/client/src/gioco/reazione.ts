@@ -73,7 +73,7 @@ export class Reazione {
   }
   /** i piedi: fermi finché il corpo è vicino, poi un passo alla volta, mai due della stessa coppia insieme */
   private passi(dt: number, fermi: boolean) {
-    if (!fermi) { if (this.piantato) { this.stacca = 1; for (const g of this.gambe) g.da.copy(g.p).sub(g.casa); } this.piantato = false; this.stacca = Math.max(0, this.stacca - dt / 0.18); const k = this.stacca ** 2 * (3 - 2 * this.stacca); for (const g of this.gambe) { g.p.copy(g.casa).addScaledVector(g.da, k); g.t = 1; } return; } this.stacca = 0; // i piedi piantati tornano all'animazione, non ci saltano
+    if (!fermi) { if (this.piantato) { this.stacca = 1; for (const g of this.gambe) g.da.copy(g.p).sub(g.casa); } this.piantato = false; this.stacca = Math.max(0, this.stacca - dt / 0.18); const k = this.stacca ** 2 * (3 - 2 * this.stacca); for (const g of this.gambe) { g.p.copy(g.casa).addScaledVector(g.da, k); g.t = 1; } return; } // i piedi piantati tornano all'animazione, non ci saltano
     if (!this.piantato) { for (const g of this.gambe) { if (!this.stacca) g.p.copy(g.casa); g.t = 1; } this.stacca = 0; this.piantato = true; }
     const soglia = 0.13 * this.alto; let inPasso = -1; for (const g of this.gambe) if (g.t < 1) inPasso = g.gruppo;
     let peggio = 0, chi = -1; for (const g of this.gambe) if (g.t >= 1) { const d = Math.hypot(g.casa.x - g.p.x, g.casa.z - g.p.z); if (d > peggio) { peggio = d; chi = g.gruppo; } }

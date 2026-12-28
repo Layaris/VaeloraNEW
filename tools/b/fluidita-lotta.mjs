@@ -128,7 +128,7 @@ export function leggi({ righe, fatti }, sec) {
   return { tutto, correzioni: fatti.filter((f) => f.che === 'CORREGGE' && f.t > righe[0].t).length, ...Object.fromEntries(Object.entries(tutto).filter(([, a]) => a.scatti.length).map(([k, a]) => [k, riassunto(a, sec)])) };
 }
 async function main() {
-  const radice = resolve(opz('radice', fileURLToPath(new URL('../..', import.meta.url)))), cache = `/tmp/vite-lotta-${process.pid}`, server = await createServer({ root: join(radice, 'apps/client'), plugins: [gancio], server: { port: 6200 + (process.pid % 700), hmr: false, watch: null, fs: { strict: false } }, logLevel: 'error', cacheDir: cache }); await server.listen(); const base = `http://localhost:${server.config.server.port}`;
+  const radice = resolve(opz('radice', fileURLToPath(new URL('../..', import.meta.url)))), cache = `${process.env.TMPDIR ?? '/tmp'}/vite-lotta-${process.pid}`, server = await createServer({ root: join(radice, 'apps/client'), plugins: [gancio], server: { port: 6200 + (process.pid % 700), hmr: false, watch: null, fs: { strict: false } }, logLevel: 'error', cacheDir: cache }); await server.listen(); const base = `http://localhost:${server.config.server.port}`;
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), risultati = []; let guasti = 0;
   const livello = +opz('livello', 20), sec = +opz('sec', 20), classe = opz('classe', 'guerriero'), via = opz('via', 'via_lama'), arma = opz('arma', ''), nemici = opz('nemici', 'lupo_grigio,scrofa,lupo_nero').split(','), qualita = opz('qualita', 'bassa');
   try {
