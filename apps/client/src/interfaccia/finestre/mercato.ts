@@ -8,6 +8,7 @@ import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeIncisione, schedaOggetto } from '../oggetti-ui.ts';
 import { conQuanti } from './bancarella.ts';
 import type { Corpo, Costruttore, Finestre } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 type Ricerca = Omit<Extract<Comando, { t: 'mercato' }>, 't' | 'op' | 'azione'>;
 const M = DATI.commercio.mercato, TIPI: Categoria[] = ['arma', 'mano2', 'armatura', 'gioiello', 'libro', 'frammento', 'materiale', 'pergamena', 'consumabile', 'aiuto', 'uovo'];
@@ -27,7 +28,7 @@ const FOGLIO = `
 .tocco:not(.verticale) .mc{gap:5u}.tocco:not(.verticale) .mc>.filtri-m{max-height:112px}.tocco:not(.verticale) .mc .inc-m{grid-column:span 2;grid-template-columns:minmax(0,1fr) 84u auto;font-size:15u}.tocco:not(.verticale) .mc .filtri-m{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.4fr) minmax(0,.35fr) minmax(0,1.95fr);gap:5u;padding:5u}.tocco:not(.verticale) .mc .filtri-m label>span{display:none}.tocco:not(.verticale) .mc .filtri-m .larga-m{display:contents}.tocco:not(.verticale) .mc .inc-m{order:1}.tocco:not(.verticale) .mc .larga-m>select{grid-column:auto;order:0}.tocco:not(.verticale) .mc .filtri-m :is(input,select){padding:0 6u}.tocco:not(.verticale) .mc .filtri-m .prezzo-m{grid-column:span 2}.tocco:not(.verticale) .mc .riga-m{padding:4u 8u}
 .verticale .mc .filtri-m{grid-template-columns:1fr 1fr}.verticale .mc .filtri-m .larga-m{grid-template-columns:minmax(0,1fr)}.verticale .mc .cerca{grid-template-columns:minmax(0,1fr) auto}.verticale .mc .fondo-m{flex-wrap:wrap}.verticale .mc .fondo-m .dice-m{order:-1;width:100%}
 .verticale .mc .riga-m{grid-template-columns:44px minmax(0,1fr) 128u;padding:7u 8u}.verticale .mc .nome-m,.verticale .mc .chi-m{grid-column:2/4}.verticale .mc .costo-m{grid-area:3/1/4/3;justify-content:flex-start;margin-top:3u}.verticale .mc .medio-m{grid-area:4/1/5/3;text-align:left}.verticale .mc .fai-m{grid-area:3/3/5/4;margin-top:3u}`;
-export const stile = () => { if (document.getElementById('stile-mercato')) return; const s = document.createElement('style'); s.id = 'stile-mercato'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+export const stile = () => { if (document.getElementById('stile-mercato')) return; const s = document.createElement('style'); s.id = 'stile-mercato'; s.textContent = misure(FOGLIO); document.head.append(s); };
 /** solo in rete, e solo nelle città di dati/commercio.json */ export const ceMercato = (cx: Contesto) => !!cx.rete && DATI.commercio.bancarella.dove.some((d) => d.mappa === cx.arch.mappa);
 const liscio = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 /** tutte le parole scritte devono esserci; prima i nomi che cominciano così */

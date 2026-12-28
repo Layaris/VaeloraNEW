@@ -9,6 +9,7 @@ import { el } from './dom.ts';
 import { prossima } from './finestre/missioni.ts';
 import { oggi, qui } from './finestre/storia.ts';
 import { iconaSegno, type Pergamena } from './segni.ts';
+import { misure } from './misure.ts';
 
 const URGE: Record<Pergamena, number> = { alta: 0, nuova: 1, pronta: 2 };
 /** persona della mappa -> che pergamena ha per chi gioca; manca se non ha niente, o se la missione è già in corso */
@@ -26,7 +27,7 @@ const FOGLIO = `
 .segno-m.nuova canvas{filter:drop-shadow(0 0 5u #ffcf4a) drop-shadow(0 0 13u #ffb020)}.segno-m.pronta canvas{filter:drop-shadow(0 0 5u #8fe2ff) drop-shadow(0 0 13u #3ab4ff)}.segno-m.alta canvas{animation:none;opacity:.86;filter:drop-shadow(0 1u 3u #000)}
 @keyframes segno-m{50%{transform:translateY(-4u)}}@media(prefers-reduced-motion:reduce){.segno-m canvas{animation:none}}.con-finestra .segni-missione{display:none}`;
 export function creaSegnoMissione(cx: Contesto) {
-  if (!document.getElementById('stile-segno-m')) { const s = document.createElement('style'); s.id = 'stile-segno-m'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  if (!document.getElementById('stile-segno-m')) { const s = document.createElement('style'); s.id = 'stile-segno-m'; s.textContent = misure(FOGLIO); document.head.append(s); }
   const suolo = el('div', 'segni-missione'), segni = new Map<string, { n: HTMLElement; tipo: string }>(); cx.radice.prepend(suolo); /** chi ha che cosa si rilegge cinque volte al secondo, o subito se cambia la scheda: a ogni fotogramma creava memoria per niente */ let chi = new Map<string, Pergamena>(), stato: Archivio['stato'] | undefined, fatto = -9;
   return {
     /** cima: dove è finito il nome di qualcuno, se si legge */ aggiorna(v: VistaMondo, pieni: DOMRect[], cima: (id: number) => readonly number[] | undefined, copreNomi: (id: number, x: number, y: number, g: number) => boolean) {

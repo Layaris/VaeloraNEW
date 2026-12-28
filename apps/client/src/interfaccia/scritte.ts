@@ -71,7 +71,7 @@ export function creaScritte(cx: Contesto) {
   const delGruppo = (e: Ente['e']) => !!cx.arch.gruppo?.membri.some((g) => g.id === e.id);
   let targhe = new WeakMap<Ente, Pick<Ente['e'], 'nome' | 'livello' | 'regno' | 'titolo' | 'coperto' | 'compagnia'> & { mia: boolean; corta: boolean } & { grado: Ente['e']['fama']; libera: boolean; colore: string; base: number; d: number; s: Scritta }>();
   function nomeDi(n: Ente, scelto: boolean, intero = true, inPiazza = false): Scritta {
-    const { e } = n, mio = cx.arch.stato?.livello ?? 1, base = (cx.tocco ? 14 : 16.5) * Math.max(0.9, Math.min(1.25, cx.u));
+    const { e } = n, mio = cx.arch.stato?.livello ?? 1, base = (cx.tocco ? 14 : 16.5) * Math.max(0.9, Math.min(1.25, cx.u)) * cx.imp.testi;
     if (e.tipo === 'bottino') return dipinta(e.nome, base * (e.rarita === 'raro' || e.rarita === 'leggendario' ? 1.12 : 0.92), [e.rarita === 'raro' ? /* a terra il viola degli oggetti rari si perde sul marrone: qui è più chiaro */ '#dcbcff' : RARITA.get(e.rarita ?? 'comune')?.colore ?? '#e6e6e6'], '#000');
     if (e.tipo === 'png') return dipinta(e.nome, base * 1.05, ['#ffe9a0', '#ffd866', '#f0b83a'], '#1c1204');
     if (e.tipo === 'giocatore' && e.squadra !== undefined) { const v = targhe.get(n), colore = COLORE_SQUADRA[e.squadra], fiamma = haFiaccola(e.id); if (v && v.libera === fiamma && v.colore === colore && v.livello === e.livello && v.base === base && v.d === d) return v.s; const s = targhetta({ ...e, compagnia: undefined, libera: false }, base, colore, '', '', false, false, fiamma); targhe.set(n, { nome: e.nome, livello: e.livello, regno: e.regno, titolo: e.titolo, grado: undefined, coperto: undefined, mia: false, corta: false, compagnia: undefined, /* qui vuol dire: con la fiamma accanto */ libera: fiamma, colore, base, d, s }); return s; }
@@ -191,7 +191,7 @@ export function creaScritte(cx: Contesto) {
       for (const a of inArrivo.splice(0).sort((a, b) => +(b.stile === 'critico') - +(a.stile === 'critico'))) {
         const n = cx.arch.enti.get(a.a), alto = n ? (n.azione === 'morto' && a.stile !== 'critico' ? aTerra(sopraTesta(n.e)) : sopraTesta(n.e)) : 2, testa = vista.sulloSchermo(a.a, alto); if (!testa || testa.x < 0 || testa.x > W) continue; /* chi è fuori dallo schermo non ha un posto dove mostrare i suoi numeri */ const { x: cx0, y: cy0 } = testa, piedi = vista.sulloSchermo(a.a, 0)?.y ?? cy0 + 60, corpo = Math.max(24, piedi - cy0);
         const r = raffiche.get(a.a) ?? { n: 0, t: -9 }; r.n = cx.arch.ora - r.t < 0.5 ? r.n + 1 : 0; r.t = cx.arch.ora; raffiche.set(a.a, r); if (raffiche.size > 60) raffiche.clear();
-        const libera = numeri.find((k) => !k.s) ?? numeri.reduce((u, v) => (v.t > u.t ? v : u)), [px, colori, bordo] = STILI[a.stile], s = dipinta(a.testo, Math.round(px * Math.max(0.85, Math.min(1.3, cx.u))), colori, bordo), crit = a.stile === 'critico', conta = crit || a.stile === 'subito', w = s.w * 0.84, h = s.h * 0.72;
+        const libera = numeri.find((k) => !k.s) ?? numeri.reduce((u, v) => (v.t > u.t ? v : u)), [px, colori, bordo] = STILI[a.stile], s = dipinta(a.testo, Math.round(px * Math.max(0.85, Math.min(1.3, cx.u)) * (1 + (cx.imp.testi - 1) * 0.6)), colori, bordo), crit = a.stile === 'critico', conta = crit || a.stile === 'subito', w = s.w * 0.84, h = s.h * 0.72;
         // chi riceve il colpo: la colonna dai piedi alla cima del nome. Un numero sta al massimo a VICINO pixel da lì, altrimenti si salta: meglio uno in meno che uno di cui non si capisce il padrone
         const cima = cime.get(a.a), su0 = Math.min(cy0, cima ? cima[1] : cy0), cxN = cima ? cima[0] + cima[2] / 2 : cx0, mezzo = cima ? Math.max(cima[2] / 2, 20) : 22, prima = r.n % 2 ? 1 : -1, vicino = VICINO * Math.max(1, cx.u);
         const lontano = (u: number, v: number) => Math.min(Math.hypot(Math.max(0, Math.abs(u - cx0) - w / 2), Math.max(0, su0 - v - h / 2, v - h / 2 - piedi)), cima && !crit ? Math.hypot(Math.max(0, Math.abs(u - cxN) - w / 2 - cima[2] / 2), Math.max(0, cima[1] - v - h / 2, v - h / 2 - cima[1] - cima[3])) : Infinity);
@@ -225,6 +225,14 @@ export function creaScritte(cx: Contesto) {
         const w = n.s.w * n.k * 0.86, h = n.s.h * n.k * 0.66, tocca = (r: readonly number[], u: number, v: number) => !fuori(u - w / 2, v - h / 2, w, h, r); const sotto = nomiQui.find((r) => tocca(r, n.x, n.y)); if (!sotto) continue;
         const [a, b, l, m] = sotto, vie = [[n.x, b - h / 2 - 1], [a + l + w / 2 + 1, n.y], [a - w / 2 - 1, n.y], [n.x, b + m + h / 2 + 1]].map(([u, v]) => [u, v, Math.hypot(u - n.x, v - n.y)]).filter(([u, v, quanto]) => quanto < 46 && !nomiQui.some((r) => tocca(r, u, v)) && !numeri.some((q) => q !== n && q.s && Math.abs(q.x - u) < (q.s.w * 0.84 + w) / 2 && Math.abs(q.y - v) < (q.s.h * 0.72 + h) / 2)).sort((p, q) => p[2] - q[2]);
         if (vie.length) { n.x = vie[0][0]; n.fine += vie[0][1] - n.y; n.y = vie[0][1]; } else if (!n.subito || n.t > 0.35) n.s = null;
+      }
+      // e mai dietro a un pulsante: chi ci finisce (sale, o segue un nemico che si muove) si sposta al bordo più vicino; se lì attorno è tutto occupato un numero normale se ne va, uno importante cerca più lontano
+      for (const n of numeri) if (n.s && n.t < n.durata) {
+        const w = n.s.w * n.k * 0.86, h = n.s.h * n.k * 0.7, libero = (u: number, v: number) => u - w / 2 > 2 && u + w / 2 < W - 2 && v - h / 2 > 2 && v + h / 2 < H - 2 && vietati.every((r) => fuori(u - w / 2, v - h / 2, w, h, [r.x, r.y, r.width, r.height]));
+        const sopra = vietati.filter((r) => !fuori(n.x - w / 2, n.y - h / 2, w, h, [r.x, r.y, r.width, r.height])); if (!sopra.length) continue;
+        const l = Math.min(...sopra.map((r) => r.x)), d = Math.max(...sopra.map((r) => r.right)), su = Math.min(...sopra.map((r) => r.y)), giu = Math.max(...sopra.map((r) => r.bottom)), orli = [[l - w / 2 - 2, n.y], [d + w / 2 + 2, n.y], [n.x, giu + h / 2 + 2], [n.x, su - h / 2 - 2]], largo = n.conta || n.subito ? 170 : 60;
+        const via = orli.map(([u, v]) => [u, v, Math.hypot(u - n.x, v - n.y)]).filter(([u, v, q]) => q < largo && libero(u, v)).sort((p, q) => p[2] - q[2])[0];
+        if (via) { n.x = via[0]; n.fine += via[1] - n.y; n.y = via[1]; } else n.s = null;
       }
       for (const n of numeri) if (n.s) {
         if (n.t < 0) { n.t = 0; continue; } n.t += dt; const p = n.t / n.durata; if (p >= 1) { n.s = null; continue; } n.x += n.vx * dt; n.y += n.vy * dt * (1 - p); const k = n.k * (p < 0.12 ? 1.45 - (p / 0.12) * 0.45 : 1);

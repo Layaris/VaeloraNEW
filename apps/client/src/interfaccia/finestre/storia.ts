@@ -10,6 +10,7 @@ import { simbolo } from '../icone-oggetti.ts';
 import { incarichi } from './incarichi.ts';
 import { branco, daPrendere, portami, prossima, VERDE } from './missioni.ts';
 import type { Corpo, Costruttore, Finestre } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const FOGLIO = `
 .dal-capitano>.linguette{margin-bottom:9u}.storia .trama{margin:2u 0 4u!important;font-size:16u;line-height:1.3;color:#d8caa8}.storia .capo b{white-space:nowrap}
@@ -18,7 +19,7 @@ const FOGLIO = `
 .storia .manca{margin:6u 0 0!important;font-size:14.5u;color:#cdbf9f}.storia .caccia .grande{margin-top:10u}.storia .fine-atto{display:flex;align-items:center;gap:8u;margin:9u 6u 0!important;font-size:15.5u;color:#ffd98a}.storia .fine-atto .ic{width:20u;height:20u;flex:none}
 .tocco:not(.verticale) .storia{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0 18u;align-content:start}.storia .atto-finito{margin-top:14u}.storia .atto-finito .capo .ic{width:20u;height:20u}.tocco:not(.verticale) .storia>:is(.capo,.trama,.atto-finito){grid-column:1/3}.tocco:not(.verticale) .storia .caccia{grid-column:1;grid-row:3/span 8;display:flex;flex-direction:column;margin:2u 0 0;padding:5u 10u 8u}.tocco:not(.verticale) .storia .caccia .grande{margin:auto 0 0}.tocco:not(.verticale) .storia :is(.tappa,.fine-atto){grid-column:2}.tocco:not(.verticale) .storia .tappa{min-height:32u}.tocco:not(.verticale) .storia .fine-atto{margin:5u 6u 0!important}.tocco:not(.verticale) .storia:not(:has(.caccia)) :is(.tappa,.fine-atto){grid-column:auto}
 .tocco:not(.verticale) .dal-capitano>.linguette{margin-bottom:2u}`;
-const stile = () => { if (document.getElementById('stile-storia')) return; const s = document.createElement('style'); s.id = 'stile-storia'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => { if (document.getElementById('stile-storia')) return; const s = document.createElement('style'); s.id = 'stile-storia'; s.textContent = misure(FOGLIO); document.head.append(s); };
 
 export const titoloStoria = (q: Pick<MissioneStoria, 'id'>) => t(testiMissione(q.id) + '.titolo');
 /** la mappa in cui si è, com'è nei dati */ export const qui = (a: Pick<Archivio, 'mappa'>): MappaSim | null => carta(a.mappa || 'valle_lumeria').mappa;

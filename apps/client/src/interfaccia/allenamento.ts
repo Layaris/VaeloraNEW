@@ -1,5 +1,6 @@
 // LA SALA D'ALLENAMENTO (docs/03.2, docs/29 riga 25): il riquadro mentre si prova. Quanto danno si fa al secondo, da dove viene, che cosa è pronto, che cosa conviene migliorare.
 // I numeri sono la somma dei colpi arrivati dal server (packages/shared/src/allenamento.ts). Alla fine resta la lettura, finché la si chiude.
+import { misure } from './misure.ts';
 import { creaMisura, cortileDi, daMigliorare, DATI, type Lettura } from '@vaelora/shared';
 import type { Evento } from '@vaelora/protocol';
 import type { Contesto } from './contesto.ts';
@@ -34,7 +35,7 @@ export function allenati(cx: Contesto, via?: string) {
 }
 
 export function creaAllenamento(cx: Contesto) {
-  const s0 = document.createElement('style'); s0.id = 'stile-prova'; s0.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); if (!document.getElementById(s0.id)) document.head.append(s0);
+  const s0 = document.createElement('style'); s0.id = 'stile-prova'; s0.textContent = misure(FOGLIO); if (!document.getElementById(s0.id)) document.head.append(s0);
   const nome = el('b'), resta = el('span', 'resta'), forza = el('b'), media = el('small'), riga = el('div', 'forza', forza, el('span', '', t('allenamento.al_secondo')), media), invito = el('p', 'fai-cosi'), consiglio = el('p', 'migliora'), fonti = el('div', 'fonti');
   const righe = Array.from({ length: RIGHE }, () => { const arte = el('div', 'ic'), velo = el('i'), n = el('span', 'n'), sec = el('em'), quanto = el('b'), barra = el('i'), nodo = el('div', 'fonte', arte, n, el('span', 'q', sec, quanto), el('div', 'va', barra)); fonti.append(nodo); return { nodo, arte, velo, n, sec, quanto, barra, id: '' }; });
   const apre = bottone(t('allenamento.dettagli'), () => { classe(riq, 'aperto', !riq.classList.contains('aperto')); scritta(); }, 'piccolo apre'), azzera = bottone(t('allenamento.azzera'), () => { misura.azzera(); disegna(); }, 'piccolo'), esci = bottone(t('allenamento.esci'), () => { if (!stato) return via(); cx.operazione((op) => ({ t: 'allenamento', op, azione: 'esci' })); }, 'piccolo esce'), riq = el('section', 'riq-prova', el('header', '', nome, resta), riga, invito, fonti, consiglio, el('div', 'tasti-p', apre, azzera, esci));

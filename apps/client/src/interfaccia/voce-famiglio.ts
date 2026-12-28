@@ -1,5 +1,6 @@
 // I pensieri del proprio famiglio, in un fumetto sopra la sua testa (docs/14.2, "carattere" in dati/famigli.json): cambiano con l'indole e con quello che succede. Li legge solo il padrone.
 // Pochi e brevi: mai in battaglia, mai sopra una finestra, mai due di fila uguali. Spento nei dati = niente.
+import { misure } from './misure.ts';
 import type { Evento } from '@vaelora/protocol';
 import { carattereDi, conCarattere, conCibo, DATI } from '@vaelora/shared';
 import type { VistaMondo } from '../contratti.ts';
@@ -10,7 +11,7 @@ import { el, haTesto, scrivi, t } from './dom.ts';
 /** queste passano sempre avanti: le ha chieste il giocatore o sono momenti che contano */ const SUBITO = new Set(['mangia', 'preferito', 'carezza', 'cresce', 'ritorno', 'caduto']);
 /** dove provare, in larghezze e altezze del fumetto: prima il posto giusto, poi i più vicini */ const POSTI = [[0, 0], [0.32, 0], [-0.32, 0], [0, 1], [0.32, 1], [-0.32, 1], [0, 2], [0.32, 2], [-0.32, 2], [0, 3]] as const;
 export function creaVoceFamiglio(cx: Contesto, caso: () => number = Math.random) {
-  if (!document.getElementById('stile-voce-f')) { const s = document.createElement('style'); s.id = 'stile-voce-f'; s.textContent = `.voce-f{position:absolute;left:0;top:0;max-width:190u;padding:4u 10u;font-size:max(15u,13px);line-height:1.18;font-style:italic;color:#3a2410;background:#fff4dcf2;border:1.5u solid #b98a4a;border-radius:12u;box-shadow:0 2u 7u #0008;pointer-events:none;visibility:hidden;will-change:transform;text-align:center}.voce-f i{position:absolute;left:50%;bottom:-5u;width:8u;height:8u;margin-left:-4u;background:#fff4dc;border:solid #b98a4a;border-width:0 1.5u 1.5u 0;transform:rotate(45deg)}.verticale .voce-f{max-width:150u}.con-finestra .voce-f{display:none}`.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  if (!document.getElementById('stile-voce-f')) { const s = document.createElement('style'); s.id = 'stile-voce-f'; s.textContent = misure(`.voce-f{position:absolute;left:0;top:0;max-width:190u;padding:4u 10u;font-size:max(15u,13px);line-height:1.18;font-style:italic;color:#3a2410;background:#fff4dcf2;border:1.5u solid #b98a4a;border-radius:12u;box-shadow:0 2u 7u #0008;pointer-events:none;visibility:hidden;will-change:transform;text-align:center}.voce-f i{position:absolute;left:50%;bottom:-5u;width:8u;height:8u;margin-left:-4u;background:#fff4dc;border:solid #b98a4a;border-width:0 1.5u 1.5u 0;transform:rotate(45deg)}.verticale .voce-f{max-width:150u}.con-finestra .voce-f{display:none}`); document.head.append(s); }
   const n = el('div', 'voce-f'); let largo = 0, alto = 0, fino = 0, ultimo = 0, ultimaFame = -FAME, poi = 20, detta = '', saluta = false; const testo = el('span'), coda = el('i'); n.append(testo, coda); /* sopra i nomi, che altrimenti si scrivono addosso alla frase, e sotto pulsanti e finestre */ const nomi = cx.radice.querySelector('.scritte'); if (nomi) nomi.after(n); else cx.radice.prepend(n);
   const mio = () => { const s = cx.arch.stato; return s?.famigli?.lista.find((f) => f.uid === s.famiglio?.uid); };
   function di(chiave: string, subito = false): boolean {

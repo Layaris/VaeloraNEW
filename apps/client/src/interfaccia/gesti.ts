@@ -4,6 +4,7 @@ import { DATI } from '@vaelora/shared';
 import type { Contesto } from './contesto.ts';
 import { bottone, classe, el, t } from './dom.ts';
 import type { Finestre } from './finestre/telaio.ts';
+import { misure } from './misure.ts';
 
 const GESTI: readonly { id: string; coppia?: boolean }[] = DATI.sociale.gesti.elenco;
 /** come nella simulazione: metri a cui si sta per un gesto in due, secondi che vale una richiesta */ const PORTATA = 3, INVITO = 60;
@@ -20,7 +21,7 @@ export function scegliGesto(cx: Contesto, f: Finestre, con = compagnoVicino(cx),
 /** la riga in chat: chi fa che cosa */ export const rigaGesto = (cx: Contesto, e: Extract<Evento, { t: 'gesto' }>): string | null => { const a = cx.arch.enti.get(e.chi)?.e.nome, b = e.con === undefined ? '' : cx.arch.enti.get(e.con)?.e.nome; return a && b !== undefined ? t('gesto.fa_' + e.id, { nome: a, con: b }) : null; };
 
 export function creaGesti(cx: Contesto) {
-  if (!document.getElementById('stile-gesti')) { const s = document.createElement('style'); s.id = 'stile-gesti'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  if (!document.getElementById('stile-gesti')) { const s = document.createElement('style'); s.id = 'stile-gesti'; s.textContent = misure(FOGLIO); document.head.append(s); }
   const n = el('div', 'invito targa amicizia'); cx.radice.append(n); let fino = 0; const via = () => { fino = 0; classe(n, 'si', false); };
   return {
     evento(e: Evento) { if (e.t === 'benvenuto') return via(); if (e.t !== 'gesto_invito') return; fino = cx.arch.ora + INVITO; n.replaceChildren(el('p', '', t('gesto.vuole_' + e.id, { nome: e.nome })), bottone(t('gesto.va_bene'), () => { via(); cx.invia({ t: 'gesto', id: e.id, con: e.da }); }, 'forte'), bottone(t('no'), via)); classe(n, 'si', true); },

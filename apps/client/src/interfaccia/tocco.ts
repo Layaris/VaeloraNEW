@@ -11,7 +11,7 @@ export function creaTocco(cx: Contesto, hud: HTMLElement) {
   let dito = -1, x0 = 0, y0 = 0; const camera = new Map<number, [number, number]>(); let lungo = 0, lx = 0, ly = 0, di = -1; const lascia = () => { clearTimeout(lungo); di = -1; };
   const ferma = () => { dito = -1; pomo.style.transform = ''; base.style.left = base.style.top = ''; classe(base, 'viva', false); cx.azione({ a: 'muovi', x: 0, y: 0 }); };
   zona.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); zona.setPointerCapture(e.pointerId); const b = zona.getBoundingClientRect(), x = e.clientX - b.x, y = e.clientY - b.y, lato = cx.imp.mancino ? x > b.width * 0.55 : x < b.width * 0.45;
+    e.preventDefault(); zona.setPointerCapture(e.pointerId); const b = zona.getBoundingClientRect(), x = e.clientX - b.x, y = e.clientY - b.y, lato = cx.imp.unaMano || (cx.imp.mancino ? x > b.width * 0.55 : x < b.width * 0.45);
     if (dito < 0 && lato && y > b.height * 0.3) { dito = e.pointerId; x0 = e.clientX; y0 = e.clientY; base.style.left = x + 'px'; base.style.top = y + 'px'; classe(base, 'viva', true); } else camera.set(e.pointerId, [e.clientX, e.clientY]);
     // un dito solo, fermo su un giocatore: il suo menu. Vale anche dalla parte della levetta, che finché non si muove non fa niente
     lascia(); if (camera.size + +(dito >= 0) === 1) { di = e.pointerId; lx = e.clientX; ly = e.clientY; lungo = window.setTimeout(() => { di = -1; const p = cx.giocatoreSotto(lx, ly); if (!p) return; if (dito >= 0) ferma(); camera.clear(); if (cx.imp.vibra) navigator.vibrate?.(12); cx.menu(p, lx, ly); }, LUNGO); }

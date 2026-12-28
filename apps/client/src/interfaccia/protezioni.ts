@@ -7,6 +7,7 @@ import type { Corpo, Finestre } from './finestre/telaio.ts';
 import { titoloFama } from './modo.ts';
 import { iconaOggetto } from './icone-oggetti.ts';
 import { effettoOggetto, iconaDi, nomeOggetto } from './oggetti-ui.ts';
+import { misure } from './misure.ts';
 
 const PVP = DATI.regole.pvp, C = PVP.oggettoPerso;
 const FOGLIO = `
@@ -24,7 +25,7 @@ const FOGLIO = `
 .lacrime{display:grid;justify-items:center;gap:8u;text-align:center;font-size:16.5u}.lacrime .grande-i{width:84u;height:84u}.lacrime .grande-i canvas{width:100%;height:100%}.lacrime h4{font-size:19u;color:#ffe2a0}.lacrime p{margin:0!important}.lacrime .paga{display:flex;gap:7u;align-items:center;font-weight:700;color:#ffd977;font-size:18u}.lacrime .paga canvas{width:26u;height:26u}.lacrime .paga.poco{color:#ff9a8a}.tocco .lacrime .bt{min-height:44px}
 /* la finestra della caduta sta al centro: gli avvisi non la toccano, il titolo resta */.vi.tocco .f-morte>header h3{opacity:1!important}.vi.tocco .f-morte>header{background-image:var(--t-fregio)!important}
 .morte .perso{display:flex;gap:10u;align-items:center;text-align:left;padding:8u;border:1.5u solid #8a4030;background:#2a100a88}.morte .perso canvas{width:46u;height:46u;flex:none}.morte .perso.salvo{border-color:#8a7a3c;background:#241f0c88}.morte .perso small{display:block;margin-top:3u;font-size:15u;color:#d8ccb0}.morte .perso:empty{display:none}`;
-export const stileProtezioni = () => { if (document.getElementById('stile-protezioni')) return; const s = document.createElement('style'); s.id = 'stile-protezioni'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+export const stileProtezioni = () => { if (document.getElementById('stile-protezioni')) return; const s = document.createElement('style'); s.id = 'stile-protezioni'; s.textContent = misure(FOGLIO); document.head.append(s); };
 
 export const cattivo = (s: StatoGiocatore) => gradoFama(s.fama ?? 0) < 0;
 /** la probabilità di adesso: cambia con il titolo (stessa regola del server, `fama.ts`) */

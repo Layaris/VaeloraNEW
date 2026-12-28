@@ -7,6 +7,7 @@ import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { iconaDi, nomeOggetto, schedaBreve, schedaOggetto } from '../oggetti-ui.ts';
 import { cartaMissione, inCorso, parolePasso, passoAdesso, qui, titoloStoria } from './storia.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const FOGLIO = `
 .incarichi .caccia,.vi .incarichi .riga-i{margin:7u 0 0!important}.incarichi .caccia{scroll-margin:6u 0 52u}.incarichi .caccia h4{cursor:pointer;gap:8u}.incarichi .caccia h4 .apri-i{transform:none}.incarichi .caccia h4 small{margin-left:auto}
@@ -19,7 +20,7 @@ const FOGLIO = `
 .incarichi .lascia-i{display:flex;justify-content:flex-end;margin-top:6u}.incarichi .lascia-i .bt{min-height:34u;font-size:15u!important}.tocco .incarichi .lascia-i .bt{min-height:44px}.incarichi .prossimo{margin:10u 0 4u!important;font-size:16u;color:#cdbf9f}
 .incarichi .titoli-i{display:flex;flex-wrap:wrap;gap:7u;margin:6u 0 4u}.incarichi .titoli-i .bt{min-height:36u;font-size:15.5u!important}.tocco .incarichi .titoli-i .bt{min-height:44px}
 .tocco:not(.verticale) .missioni.incarichi{display:grid;grid-template-columns:1fr 1fr;gap:10u 14u;align-items:start}.tocco:not(.verticale) .missioni.incarichi>*{grid-column:1/3!important;grid-row:auto!important}.tocco:not(.verticale) .missioni.incarichi>.riga-i{grid-column:auto!important;margin:0!important;height:100%}.tocco:not(.verticale) .missioni.incarichi>.caccia{margin:0!important;display:grid;grid-template-columns:1fr 1fr;gap:4u 18u;padding:6u 12u 8u}.tocco:not(.verticale) .missioni.incarichi>.caccia>*{grid-column:2}.tocco:not(.verticale) .missioni.incarichi>.caccia>h4{grid-column:1/3}.tocco:not(.verticale) .missioni.incarichi>.caccia>.passi{grid-column:1;grid-row:2/span 4}`;
-const stile = () => { if (document.getElementById('stile-incarichi')) return; const s = document.createElement('style'); s.id = 'stile-incarichi'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => { if (document.getElementById('stile-incarichi')) return; const s = document.createElement('style'); s.id = 'stile-incarichi'; s.textContent = misure(FOGLIO); document.head.append(s); };
 
 /** i pezzi che dà, com'è fatto quello della propria classe */
 export const pezziDi = (cx: Contesto, q: MissioneStoria): Oggetto[] => (q.premio.pezzi ?? []).map((p) => { const s = cx.arch.stato!, id = pezzoPer(s.classe, s.indossato.arma?.id, p); return { uid: '-', id, quanti: 1, piu: p.piu, rarita: p.rarita ?? 'comune', livello: voceCatalogo(id).serie ?? voceCatalogo(id).livello } as Oggetto; });

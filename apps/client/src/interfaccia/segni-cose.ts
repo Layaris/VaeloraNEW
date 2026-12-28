@@ -7,6 +7,7 @@ import type { Contesto } from './contesto.ts';
 import { copia, el } from './dom.ts';
 import { alone, sfuma, tela, volume, type C2, type Tela } from './pennello.ts';
 import { BRONZO, CHIARO, CUPO, incidi, M } from './ritratti.ts';
+import { misure } from './misure.ts';
 
 const P = (d: string) => new Path2D(d), NERO = M('#c4bcd8', '#5c5474', '#1c1828'), ROSSO = M('#ff9a78', '#c8341e', '#480a06'), OSSO = M('#fffaf0', '#c8bca4', '#5a4e3c'), PIETRA = M('#d8d4cc', '#7c7870', '#2c2824'), LUCE = M('#fff6c0', '#ffb43a', '#a84a0c'), VIOLA = M('#f0dcff', '#9a5af0', '#2a0c5a'), PAGLIA = M('#ffe9a8', '#c89a48', '#5e3c12');
 type Riq = [number, number, number, number]; const v = (x: C2, d: string, m: Parameters<typeof volume>[2], r: Riq, bordo = 2, lucido = 0.35) => volume(x, P(d), m, r, { bordo, lucido });
@@ -51,7 +52,7 @@ const FOGLIO = `
 .segni-cose{position:absolute;inset:0;overflow:hidden;pointer-events:none}.segno-c{position:absolute;left:0;top:0;width:${LATO}u;height:${LATO}u;transform-origin:50% 100%;visibility:hidden}.segno-c .ic{width:100%;height:100%;display:block;filter:drop-shadow(0 2u 5u #000c)}
 .segno-c.tocca .ic{animation:segno-c 1.8s ease-in-out infinite}.segno-c.presso .ic{filter:drop-shadow(0 0 6u #ffd35a) drop-shadow(0 0 14u #ffb020)}@keyframes segno-c{50%{transform:translateY(-5u)}}@media(prefers-reduced-motion:reduce){.segno-c .ic{animation:none!important}}.con-finestra .segni-cose{display:none}`;
 export function creaSegniCose(cx: Contesto) {
-  if (!document.getElementById('stile-segni-cose')) { const s = document.createElement('style'); s.id = 'stile-segni-cose'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  if (!document.getElementById('stile-segni-cose')) { const s = document.createElement('style'); s.id = 'stile-segni-cose'; s.textContent = misure(FOGLIO); document.head.append(s); }
   const suolo = el('div', 'segni-cose'), segni = new Map<number, HTMLElement>(); cx.radice.prepend(suolo);
   return { /** cima: dove è finito il nome, se si legge */ aggiorna(w: VistaMondo, pieni: DOMRect[], cima: (id: number) => readonly number[] | undefined, copreNomi: (id: number, x: number, y: number, g: number, margine?: number) => boolean) {
     /* chi gioca, dai piedi alla testa: un segno senza nome che gli cade addosso aspetta */ const giu = w.sulloSchermo(cx.arch.io, 0), su = w.sulloSchermo(cx.arch.io, 2), alto = giu && su ? giu.y - su.y : 0;

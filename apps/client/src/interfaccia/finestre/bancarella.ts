@@ -8,6 +8,7 @@ import { iconaOggetto } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { pezzo } from './borsa.ts';
 import type { Corpo, Costruttore, Finestre } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const B = DATI.commercio.bancarella, AMPLIA = DATI.commercio.ampliamento, QUOTA = DATI.commercio.tassa.quota, LETTERE = 32;
 /** millisecondi: tanto basta premere un pezzo per leggere la sua scheda con il dito */ const TIENI = 350;
@@ -26,7 +27,7 @@ const FOGLIO = `
 .tocco .f-bancarella .corpo{overflow:hidden}.tocco .bn.mia{height:100%;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch}.verticale .meta-bn{overflow-y:auto;touch-action:pan-y;scrollbar-width:none}.tocco:not(.verticale) .meta-bn{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-content:stretch;gap:8u 16u;min-height:0}.tocco:not(.verticale) .meta-bn>div{overflow-y:auto;touch-action:pan-y;scrollbar-width:none;min-height:0}.tocco:not(.verticale) .tenda-bn{grid-template-columns:auto auto;align-items:center;gap:10u}.tocco:not(.verticale) .bn.mia{gap:6u}
 .tocco .bn .lista,.tocco .bn .mie,.tocco .bn .prepara .mie{max-height:none}.tocco .bn .mie{grid-auto-rows:max-content}.tocco .bn .mie .pezzo{height:auto;aspect-ratio:3/4}.tocco .bn .mie{grid-template-columns:repeat(auto-fill,minmax(max(44px,48u),1fr))}.tocco .bn input,.tocco .bn-chiede input{height:max(44px,40u)!important;font-size:max(16px,17u)!important}.tocco .bn .colori button{width:max(44px,40u)!important;height:max(44px,40u)!important}.tocco .bn .bt,.tocco .riga-v .mini-v{min-height:44px;min-width:44px}
 .verticale .bn .capo-bn{grid-template-columns:minmax(0,1fr)}.verticale .bn .colori{justify-content:space-between}.tocco .bn .riga-v{grid-template-columns:44px minmax(0,1fr) auto}.tocco .bn .riga-v .costo{grid-area:2/2}.tocco .bn .riga-v .mini-v,.tocco .bn .riga-v .fai-v{grid-row:1/3}.tocco .bn .riga-v .fai-v{grid-column:3}`;
-const stile = () => { if (document.getElementById('stile-bancarella')) return; const s = document.createElement('style'); s.id = 'stile-bancarella'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => { if (document.getElementById('stile-bancarella')) return; const s = document.createElement('style'); s.id = 'stile-bancarella'; s.textContent = misure(FOGLIO); document.head.append(s); };
 const adesso = () => Date.now() / 1000, soldi = () => copia(iconaOggetto('aurei', 1, 0, 40));
 /** Zanna di Lupo x20, Spada +4: il numero non va mai a capo da solo */ export const conQuanti = (o: Pick<Oggetto, 'id' | 'piu' | 'quanti'>) => (nomeOggetto(o) + (o.quanti > 1 ? ' x' + num(o.quanti) : '')).replace(/ (\+\d+|x[\d.,]+)$/, '\u00a0$1');
 const netto = (prezzo: number) => prezzo - Math.ceil(prezzo * QUOTA), cifra = (s: string) => Number(s.replace(/\D/g, '')) || 0;

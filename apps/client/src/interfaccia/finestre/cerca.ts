@@ -5,13 +5,14 @@ import type { Contesto } from '../contesto.ts';
 import { bottone, classe, el, num, t } from '../dom.ts';
 import { linguette } from './persone.ts';
 import type { Costruttore } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const FOGLIO = `
 .cerca-f{display:grid;gap:8u}.cerca-f>.linguette{padding:0;margin:0}.cerca-f .annuncio-r{display:flex;align-items:center;gap:10u;padding:7u 2u;border-bottom:1u solid #3a2f20}.annuncio-r .chi{flex:1;min-width:0;display:grid;gap:1u}.annuncio-r .chi span{font-weight:700;font-size:16.5u;overflow-wrap:anywhere}.annuncio-r .chi b{font:600 15.5u Cinzel,serif;color:#f2d79a}.annuncio-r small{font-size:14.5u;color:#cdbf9f}.annuncio-r.mio{background:linear-gradient(90deg,#6a4e2844,#2c201400)}
 .annuncio-m{display:grid;gap:9u}.annuncio-m .riga-m{display:flex;align-items:center;gap:9u;flex-wrap:wrap;font-size:16u}.vi .annuncio-m .scelta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.vi .annuncio-m input{height:36u;padding:0 10u;font:500 16u 'Alegreya Sans',sans-serif;color:#f1e7d3;background:#17110c;border:1.5u solid #6e5a38;pointer-events:auto;user-select:text;-webkit-user-select:text;box-sizing:border-box;width:100%}.vi .annuncio-m .riga-m input{width:62u;text-align:center}
 .vi.verticale .annuncio-m .scelta{grid-template-columns:repeat(2,minmax(0,1fr))}.tocco .annuncio-m .bt,.tocco .cerca-f .bt{min-height:44px}.vi.tocco .annuncio-m input{height:44px;font-size:max(16px,16u)}.cerca-f .attesa{display:grid;gap:8u;justify-items:center;text-align:center;font-size:17u;padding:8u}.cerca-f .attesa b{color:#ffe2a0}
 .tocco:not(.verticale) .cerca-f .linguette-g{grid-column:1}.chiamata{z-index:19;pointer-events:auto}`;
-const stile = () => { if (document.getElementById('stile-cerca')) return; const s = document.createElement('style'); s.id = 'stile-cerca'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => { if (document.getElementById('stile-cerca')) return; const s = document.createElement('style'); s.id = 'stile-cerca'; s.textContent = misure(FOGLIO); document.head.append(s); };
 /** secondi: ogni quanto l'elenco aperto si chiede di nuovo */ const RILEGGI = 5;
 /** secondi: quanto vale una richiesta di entrare, come nella simulazione */ const VALE = 60;
 const R = DATI.gruppo.ricerca, RUOLI = ['resiste', 'cura', 'colpisce'] as const;

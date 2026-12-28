@@ -8,6 +8,7 @@ import { simbolo } from '../icone-oggetti.ts';
 import { iconaDi } from '../oggetti-ui.ts';
 import { quadroNido, ritrattoFamiglio } from '../ritratti-famigli.ts';
 import type { Costruttore } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const adesso = () => Date.now() / 1000;
 const D = DATI.famigli, F = D.fusione, TIENI = F.tieniSecondi * 1000;
@@ -31,7 +32,7 @@ const FOGLIO = `
 .fam .nido-f{position:relative;width:min(230u,100%);aspect-ratio:6/5;margin:0 auto}.fam .nido-f .ic{position:absolute;inset:0;width:100%;height:100%}.fam .nido-f .ic:nth-child(2){transform-origin:50% 76%}.fam .nido-f.fase1 .ic:nth-child(2){animation:f-dondola 5s ease-in-out infinite}.fam .nido-f.fase2 .ic:nth-child(2){animation:f-dondola 2.6s ease-in-out infinite}.fam .nido-f.fase3 .ic:nth-child(2){animation:f-dondola 1.1s ease-in-out infinite}@keyframes f-dondola{0%,58%,100%{transform:rotate(0)}66%{transform:rotate(-5deg)}74%{transform:rotate(4.5deg)}82%{transform:rotate(-3deg)}90%{transform:rotate(1.5deg)}}
 .fam .cova-f{display:grid;gap:4u;text-align:center;font-size:17u;color:#eadfc4}.fam .cova-f b{font:700 23u/1.15 Cinzel,serif;color:#ffd977}.fam .cova-f .avanza i{background:linear-gradient(#ffe2a0,#d8902c)}.tocco:not(.verticale) .fam .nido-f{width:150u}
 .mc-si .fam .nido-f .ic,.mc-si .fam .esito-f .ic{animation:none!important}@media (prefers-reduced-motion:reduce){.fam .esito-f .ic,.fam .nido-f .ic{animation:none!important}}`;
-const stile = () => { if (document.getElementById('stile-famigli')) return; const s = document.createElement('style'); s.id = 'stile-famigli'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => { if (document.getElementById('stile-famigli')) return; const s = document.createElement('style'); s.id = 'stile-famigli'; s.textContent = misure(FOGLIO); document.head.append(s); };
 
 type C = Omit<Extract<Comando, { t: 'famiglio' }>, 't' | 'op'>;
 const nomeSpecie = (f: Pick<Famiglio, 'specie'>) => tr(SPECIE.get(f.specie)?.nome ?? f.specie), nomeDi = (f: Pick<Famiglio, 'specie' | 'nome'>) => f.nome ?? nomeSpecie(f), nomeIntero = (f: Pick<Famiglio, 'specie' | 'nome'>) => (f.nome ? `${f.nome}, ${nomeSpecie(f)}` : nomeSpecie(f)), faccia = (specie: string) => copia(ritrattoFamiglio(specie));

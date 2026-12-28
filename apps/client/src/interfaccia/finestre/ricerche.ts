@@ -6,6 +6,7 @@ import { bottone, el, t, tr } from '../dom.ts';
 import { iconaDi } from '../oggetti-ui.ts';
 import { lacrime } from '../protezioni.ts';
 import type { Corpo, Costruttore, Finestre } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const FOGLIO = `
 .dal-saggio>.linguette{margin-bottom:8u;padding:0}.dal-saggio .saggio{height:auto}.tocco:not(.verticale) .dal-saggio{display:grid;grid-template-columns:104u minmax(0,1fr);gap:0 16u;height:100%}.tocco:not(.verticale) .dal-saggio .saggio{height:100%;min-height:0}.tocco .dal-saggio>.linguette{width:100%}.tocco:not(.verticale) .dal-saggio>.linguette{flex-direction:column;gap:6u;margin:0;position:sticky;top:0;align-self:start}.tocco:not(.verticale) .dal-saggio>.linguette button{flex:none;border:1.5u solid #57482f;border-radius:5u}.tocco:not(.verticale) .dal-saggio>.linguette .si{border-color:#b08f55}
@@ -15,7 +16,7 @@ const FOGLIO = `
 .ricerche .conti{display:flex;justify-content:space-between;gap:12u;font-size:16u;color:#e8dcc0}.ricerche .bt{width:100%}
 .ricerche .altre{display:grid;grid-template-columns:repeat(5,1fr);gap:7u}.ricerche .altra{display:grid;justify-items:center;gap:2u;padding:5u 2u 4u;border:1.5u solid #4a3d28;background:#0e0a07;text-align:center;font-size:14u;line-height:1.1;color:#cdbf9f}.altra canvas{width:40u;height:40u}.altra.poi canvas{filter:grayscale(1) brightness(.55)}.altra.si{border-color:#6f9a4e;color:#b8e89a}.altra.ora{border-color:#ffc85a;color:#ffe2a0}
 .tocco:not(.verticale) .ricerche{grid-template-columns:minmax(0,6fr) minmax(0,5fr);align-content:start;gap:7u 18u}.tocco:not(.verticale) .ricerche .altre{grid-column:2;grid-row:1/9;align-content:start;grid-template-columns:repeat(4,1fr);gap:5u}.tocco:not(.verticale) .altra canvas{width:32u;height:32u}.tocco:not(.verticale) .altra{font-size:13u}.tocco:not(.verticale) .ricerche>.spiega:first-child:not(:nth-last-child(2)){display:none}.tocco:not(.verticale) .cerca{padding:8u;grid-template-columns:64u minmax(0,1fr)}.tocco:not(.verticale) .cerca .che{width:64u;height:64u}.tocco:not(.verticale) .cerca .che canvas{width:54u;height:54u}.tocco:not(.verticale) .ricerche>:not(.altre){grid-column:1}`;
-const stile = () => { if (document.getElementById('stile-ricerche')) return; const s = document.createElement('style'); s.id = 'stile-ricerche'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => { if (document.getElementById('stile-ricerche')) return; const s = document.createElement('style'); s.id = 'stile-ricerche'; s.textContent = misure(FOGLIO); document.head.append(s); };
 const C = DATI.ricerche.consegne;
 const inBorsa = (cx: Contesto, id: string) => cx.arch.stato!.borsa.reduce((n, o) => n + (o?.id === id && !o.bloccato ? o.quanti : 0), 0);
 /** si può consegnare qualcosa adesso: la linguetta lo segnala */
