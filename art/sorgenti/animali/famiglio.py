@@ -23,7 +23,9 @@ def rima(t, T_, verso_):
     q = (T_['su'], 2.3, .80) if verso_ > 0 else (T_['giu'], 2.6, .85); picco = np.abs(np.clip(t - .10 * T_.get('punta', 1.), -1, 1)); return T_['incl'] * t + verso_ * q[0] * np.clip(1 - picco ** q[1], 0, 1) ** q[2]
 def palpebre(c, r, sg, T_, tinta_, osso='testa'):
     """Le due palpebre vere, con lo spessore del margine: quella di sopra ha il suo osso e scende fino a quella di sotto, che resta ferma. T_: il taglio della specie (su, giu: apertura; incl: quanto l'angolo di fuori è più alto; largo: mezza larghezza), in radianti."""
-    s, l, su = assi_occhio(sg); m = 11; t = np.linspace(-1, 1, m); az = t * T_['largo']; c = np.asarray(c); d = lambda el, R: c + R * r * (np.cos(az)[:, None] * (np.outer(np.cos(el), s) + np.outer(np.sin(el), su)) + np.outer(np.sin(az), l))      # meridiani attorno alla riga dell'occhio: è il perno su cui la palpebra gira
+    s, l, su = assi_occhio(sg); m = 11; t = np.linspace(-1, 1, m); az = t * T_['largo']
+    if T_.get('oltre'): t, az, m = np.append(t, 1.), np.append(az, T_['largo'] + T_['oltre']), m + 1      # oltre l'angolo di fuori le palpebre restano chiuse una sull'altra: di lato non spunta la palla dell'occhio
+    c = np.asarray(c); d = lambda el, R: c + R * r * (np.cos(az)[:, None] * (np.outer(np.cos(el), s) + np.outer(np.sin(el), su)) + np.outer(np.sin(az), l))      # meridiani attorno alla riga dell'occhio: è il perno su cui la palpebra gira
     a, b = rima(t, T_, 1), rima(t, T_, -1); out = []
     for righe, o in (([d(a - .02, .97), d(a, 1.09)] + [d(a + e, 1.10) for e in (.6, 1.2, 1.8, 2.4)], 'palpebra_s'), ([d(b + .02, .97), d(b, 1.13)] + [d(b - e, 1.12) for e in (.55, 1.10)], osso)):
         P = np.concatenate(righe); F = [z for i in range(len(righe) - 1) for j in range(m - 1) for q in [i * m + j] for z in ((q, q + 1, q + m + 1), (q, q + m + 1, q + m))]; out.append((*fuori(P, F, c), o, 2, tinta_))

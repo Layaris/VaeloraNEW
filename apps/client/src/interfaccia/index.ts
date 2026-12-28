@@ -165,7 +165,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       hud.aggiorna(dt, vista); passi.ogni(vista); dado.aggiorna(); scambi.ogni(); duelli.ogni(); tomba.ogni(); torri.ogni(); palestra.ogni(); persone.ogni(); compagni.ogni(); gesti.ogni(); suoni.ogni(vista); velo.ogni(dt, vista); mani.ogni(); sella.ogni(); pulsanteF.ogni(); canto.ogni(); veloce.ogni(); finestre.ogni();
       const quanti = accesi.length + aperti.length * 1000; if (quanti !== quantiPrima) { quantiPrima = quanti; ingombriVecchi = 0; } // si è aperto o chiuso qualcosa: si misura subito
       if (arch.ora - ingombriVecchi > 0.35 || !ingombriVecchi) { ingombriVecchi = arch.ora || 1; scritte.vieta(pieni = hud.ingombri()); } // tre misure al secondo, non a ogni fotogramma
-      scritte.disegna(dt, vista, finestre.aperta()); scritte.fumetti(fumetti.aggiorna(vista, pieni, scritte.cima)); voceF.aggiorna(vista, pieni); segnoM.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi); segniC.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi);
+      scritte.disegna(dt, vista, finestre.aperta()); scritte.fumetti(fumetti.aggiorna(vista, pieni, scritte.cima)); voceF.aggiorna(vista, pieni, arch.io === undefined ? undefined : scritte.cima(arch.io)); segnoM.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi); segniC.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi);
     },
     get finestraAperta() { return finestre.aperta(); }, /** le finestre si stanno usando dalla tastiera */ get daTastiera() { return fuoco.attivo; }, get stato() { return arch.stato; }, get gruppo() { return arch.gruppo; },
     apri: (id, dati) => cx.apri(id, dati), interagisci: (id) => hud.interagisci(id), nomeDi: scritte.cima,

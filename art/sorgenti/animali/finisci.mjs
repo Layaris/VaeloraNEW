@@ -21,7 +21,7 @@ function attornoAgliOcchi(r, p, pos, chi = '') {
   const W = p.getAttribute('WEIGHTS_0'), J = p.getAttribute('JOINTS_0'), sk = r.listSkins()[0]; if (!W || !sk) return null; const ossa = sk.listJoints().map((j) => j.getName()), n = pos.length / 3, F = new Uint8Array(n), C = {}, w = [], j = [];
   for (let i = 0; i < n; i++) { W.getElement(i, w); J.getElement(i, j); for (let k = 0; k < 4; k++) if (w[k] > .6 && ossa[j[k]]?.startsWith('palpebra')) (C[ossa[j[k]]] ??= []).push(i); }
   for (const v of Object.values(C)) { const c = [0, 1, 2].map((a) => { const q = v.map((i) => pos[i * 3 + a]); return (Math.min(...q) + Math.max(...q)) / 2; }); let R = 0; for (const i of v) R = Math.max(R, Math.hypot(pos[i * 3] - c[0], pos[i * 3 + 1] - c[1], pos[i * 3 + 2] - c[2])); for (let i = 0; i < n; i++) if (Math.hypot(pos[i * 3] - c[0], pos[i * 3 + 1] - c[1], pos[i * 3 + 2] - c[2]) < R * 1.05) F[i] = 1; }
-  if (/^gazza/.test(chi)) for (let i = 0; i < n; i++) { W.getElement(i, w); J.getElement(i, j); for (let k = 0; k < 4; k++) if (w[k] > .9 && ossa[j[k]] === 'cosa') F[i] = 1; }      // la moneta della Gazza resta tonda
+  if (/^gazza|^leoncino_[23]/.test(chi)) for (let i = 0; i < n; i++) { W.getElement(i, w); J.getElement(i, j); for (let k = 0; k < 4; k++) if (w[k] > .9 && ossa[j[k]] === 'cosa') F[i] = 1; }      // la moneta della Gazza e la lanterna del Leoncino restano tonde
   return Object.keys(C).length ? F : null;
 }
 /** Riscrive l'indice del file senza le voci che valgono già così e senza campionatori doppi: sono 40 mila lettere in meno. */
@@ -33,7 +33,7 @@ function asciuga(f) {
 }
 for (const q of chi) {
   const [n, conti = ''] = q.split(':'), T = conti.split(',').map(Number), d = await io.read(`${lav}/${n}.glb`), r = d.getRoot(), dati = r.listNodes().map((x) => x.getExtras()).find((e) => e.livelli) ?? {};
-  if (!conti && dove === 'famigli') [3000, 1200, 500].forEach((x, i) => { T[i] = x - (dati.livelli?.punte?.[i] ?? 0); });      // i limiti contano anche le ciocche
+  if (!conti && dove === 'famigli') [/^leoncino_[23]/.test(n) ? 3400 : 3000, 1200, 500].forEach((x, i) => { T[i] = x - (dati.livelli?.punte?.[i] ?? 0); });      // i limiti contano anche le ciocche; la criniera ne ha tante, e da vicino il muso e la lanterna non devono pagarle
   if (existsSync(`${lav}/${n}_bc.png`) && !r.listTextures().length) for (const m of r.listMaterials()) { // bardature: i quadri sono a parte
     const f = async (k, l) => { const i = sharp(readFileSync(`${lav}/${n}_${k}.png`)).removeAlpha(), w = (await i.metadata()).width; return d.createTexture(`${n}_${k}`).setMimeType('image/png').setImage(await i.resize(Math.round(w * l)).png().toBuffer()); }; const orm = await f('orm', 0.5);
     m.setName(m.getName().replace(/\.\d+$/, '')).setBaseColorFactor([1, 1, 1, 1]).setBaseColorTexture(await f('bc', 1)).setNormalTexture(await f('n', 0.5)).setMetallicRoughnessTexture(orm).setOcclusionTexture(orm).setRoughnessFactor(1).setMetallicFactor(1).setDoubleSided(true);

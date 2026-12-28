@@ -24,7 +24,7 @@ export function creaVoceFamiglio(cx: Contesto, caso: () => number = Math.random)
       if (!conCarattere()) return; if (e.t === 'benvenuto') { fino = 0; saluta = true; return; }
       if (e.t === 'famiglio' && e.chi === cx.arch.io) { if (e.fa === 'mangia') voce(e.gusto ? 'preferito' : 'mangia'); else if (e.fa === 'carezza' || e.fa === 'cresce') voce(e.fa); } else if (e.t === 'caduto' && e.chi === cx.arch.io) voce('caduto');
     },
-    /** pieni: i rettangoli dell'interfaccia, dove non si scrive */ aggiorna(v: VistaMondo, pieni: DOMRect[]) {
+    /** pieni: i rettangoli dell'interfaccia, dove non si scrive */ aggiorna(v: VistaMondo, pieni: DOMRect[], /** dov'è scritto il nome di chi gioca: la frase del famiglio non lo copre */ nome?: readonly number[]) {
       if (!conCarattere()) return; const ora = cx.arch.ora, q = v.famiglio?.(), f = mio();
       if (q && f && !v.lotta) {
         if (saluta) { saluta = false; if (f.visto !== undefined || f.nato !== undefined) voce('ritorno'); poi = ora + DATI.famigli.carattere.frasi; }
@@ -34,7 +34,7 @@ export function creaVoceFamiglio(cx: Contesto, caso: () => number = Math.random)
       }
       // sopra la testa; se lì c'è un pulsante o la chat ci si scosta quel poco che basta, altrimenti sul telefono dritto non si leggerebbe quasi mai
       let si = false; if (q && ora < fino && q.x > -40 && q.x < cx.radice.clientWidth + 40 && q.y > 0 && q.y < cx.radice.clientHeight) for (const [dx, dy] of POSTI) {
-        const x = Math.round(Math.max(4, Math.min(cx.radice.clientWidth - largo - 4, q.x - largo / 2 + dx * largo))), y = Math.round(q.y - alto - 8 * cx.u - dy * alto); if (!(x > 2 && y > 2 && x + largo < cx.radice.clientWidth - 2 && pieni.every((r) => x > r.right || x + largo < r.x || y > r.bottom || y + alto < r.y))) continue; si = true; n.style.transform = `translate(${x}px,${y}px)`; coda.style.left = Math.max(12, Math.min(largo - 12, q.x - x)) + 'px'; break; }
+        const x = Math.round(Math.max(4, Math.min(cx.radice.clientWidth - largo - 4, q.x - largo / 2 + dx * largo))), y = Math.round(q.y - alto - 8 * cx.u - dy * alto); if (!(x > 2 && y > 2 && x + largo < cx.radice.clientWidth - 2 && pieni.every((r) => x > r.right || x + largo < r.x || y > r.bottom || y + alto < r.y) && (!nome || x > nome[0]! + nome[2]! || x + largo < nome[0]! || y > nome[1]! + nome[3]! || y + alto + 6 * cx.u < nome[1]!))) continue; si = true; n.style.transform = `translate(${x}px,${y}px)`; coda.style.left = Math.max(12, Math.min(largo - 12, q.x - x)) + 'px'; break; }
       n.style.visibility = si ? 'visible' : 'hidden';
     },
   };
