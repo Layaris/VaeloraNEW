@@ -36,7 +36,7 @@ export const MOSSE: Record<string, DatiMossa> = {
   salto: {"durata":0.9,"ciclo":false,"eventi":[[0.02,"passo"],[0.73,"passo"]],"coda":0.32,"appoggi":{"l":[[0.65,1.217]],"r":[[0,0.033],[0.667,1.217]]}},
   ruota_tempesta: {"durata":1.15,"ciclo":false,"eventi":[[0.18,"scia_inizio"],[0.27,"colpo"],[0.54,"colpo"],[0.81,"colpo"],[0.96,"scia_fine"]],"coda":0.46,"appoggi":{"l":[[0.217,0.967],[1.117,1.3]],"r":[[1.133,1.217]]}},
   carica_leone: {"durata":0.75,"ciclo":false,"eventi":[[0.6,"scia_inizio"],[0.72,"colpo"],[0.98,"scia_fine"]],"vera":true,"coda":0.6,"appoggi":{"l":[[1.1,1.35]],"r":[[0.833,1.017],[1.033,1.35]]}},
-  fendente_sole: {"durata":1.15,"ciclo":false,"eventi":[[0.4,"scia_inizio"],[0.522,"colpo"],[0.62,"scia_fine"]],"vera":true,"coda":0.55,"appoggi":{"l":[[0.617,1.017],[1.317,1.7]],"r":[[0,0.033],[1.083,1.7]]}},
+  fendente_sole: {"durata":1.15,"ciclo":false,"eventi":[[0.4,"scia_inizio"],[0.522,"colpo"],[0.62,"scia_fine"]],"vera":true,"coda":0.55,"appoggi":{"l":[[0.617,1.017],[1.317,1.7]],"r":[[0,0.033],[1.083,1.617],[1.633,1.7]]}},
   furia: {"durata":1.4,"ciclo":false,"eventi":[[0.585,"passo"],[0.585,"colpo"]],"coda":0.36,"appoggi":{"l":[[0,0.1],[0.283,0.7],[0.817,1.233],[1.55,1.767]],"r":[[0.2,0.717],[0.833,1.033],[1.35,1.767]]}},
   colpo_spaccaguardia: {"durata":0.95,"ciclo":false,"eventi":[[0.22,"scia_inizio"],[0.316,"colpo"],[0.46,"scia_fine"]],"vera":true,"coda":0.45,"appoggi":{"l":[[0.417,0.583],[1.1,1.4]],"r":[[0.433,0.667],[0.867,1.1],[1.117,1.4]]}},
   urlo_guerra: {"durata":1,"ciclo":false,"eventi":[[0.3,"passo"],[0.305,"colpo"]],"coda":0.42,"appoggi":{"l":[[0,0.2],[0.3,0.85],[1.217,1.417]],"r":[[0.15,0.2],[0.3,0.617],[0.933,1.417]]}},
@@ -46,4 +46,6 @@ export const MOSSE: Record<string, DatiMossa> = {
   spirito_indomito: {"durata":1.4,"ciclo":false,"eventi":[[0.17,"passo"],[0.665,"passo"],[0.67,"colpo"]],"coda":0.4,"appoggi":{"l":[[0,0.033],[0.233,1.8]],"r":[[0,0.033],[0.233,0.783],[0.933,1.267],[1.583,1.8]]}},
   affondo_ruggente: {"durata":1,"ciclo":false,"eventi":[[0.24,"scia_inizio"],[0.35,"colpo"],[0.46,"scia_fine"],[0.6,"scia_inizio"],[0.7,"colpo"],[0.8,"scia_fine"]],"vera":true,"coda":0.45,"appoggi":{"l":[[0.383,0.467],[0.917,1],[1.317,1.4]],"r":[[0.383,0.467],[1.333,1.45]]}},
   saluto: {"durata":1.6,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,1.6]],"r":[[0,1.6]]}},
+  attacco3f: {"durata":0.6,"ciclo":false,"eventi":[[0.25,"scia_inizio"],[0.4,"colpo"],[0.6,"scia_fine"]],"vera":true,"coda":0.42,"appoggi":{"l":[[0,0.083],[0.85,1.017]],"r":[[0.367,0.467],[0.483,0.75],[0.967,1.017]]}},
+  attacco1c: {"durata":0.5,"ciclo":false,"eventi":[[0.25,"scia_inizio"],[0.4,"colpo"],[0.6,"scia_fine"]],"vera":true,"coda":0.42,"appoggi":{"l":[[0.283,0.333],[0.75,0.917]],"r":[[0.25,0.567],[0.617,0.65]]}},
 };

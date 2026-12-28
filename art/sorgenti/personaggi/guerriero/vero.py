@@ -11,6 +11,9 @@ TRAVERSO = math.radians(15)          # il manico attraversa il palmo un poco di 
 def media(Rs, w=None):
     """media di rotazioni vicine"""
     U, _, Vt = np.linalg.svd(np.tensordot(np.ones(len(Rs)) if w is None else w, np.asarray(Rs), 1)); return U @ np.diag([1, 1, np.linalg.det(U @ Vt)]) @ Vt
+def torce(R, v):
+    """di quanto R gira attorno a v, il resto del giro tolto. Proiettare l'asse del giro su v non basta: vicino al mezzo giro cambia segno e l'avambraccio si ribalta"""
+    ax, an = angolo_asse(R); return 2 * math.atan2(float(ax @ v) * math.sin(an / 2), math.cos(an / 2))
 def gira_y(R): return math.atan2(R[1, 0] - R[0, 1], R[0, 0] + R[1, 1])
 class Fonte:
     """Un file di movimenti e il suo scheletro a riposo, già nel nostro spazio (metri, fronte -Y, z in alto)."""
@@ -60,14 +63,32 @@ def osso(q, k):
     if k in q.D: return q.D[k]
     if k == 'neck_01': return mescola(q.D['spine_03'], q.D['head'], .5)
     return mescola(q.D['pelvis'], q.D['spine_03'], {'spine_01': .33, 'spine_02': .66}[k])
-def fondi(a, b, w):
+def continuo(A, B, w, mem, k, guida=None):
+    """come mescola, ma quando le due pose si allontanano oltre il mezzo giro non cambia strada: da un fotogramma all'altro il polso si rovesciava (trovato il 28/12, sei armi). guida: da che parte sta già girando il corpo"""
+    ax, an = angolo_asse(A.T @ B); v = ax * an; r = mem.get(k, guida)
+    if r is not None and an > .5:
+        o = ax * (an - 2 * math.pi)
+        if np.linalg.norm(o - r) < np.linalg.norm(v - r): v = o
+    mem[k] = v; an = np.linalg.norm(v); return A if an < 1e-9 else A @ asse(v, an * w)
+def fondi(a, b, w, mem=None):
+    """Da una posa all'altra come fa un corpo: il bacino gira, il petto gira rispetto al bacino, testa braccia e ferro rispetto al petto. Mescolando ogni osso per conto suo, quando il corpo si voltava la testa andava da una parte e il petto dall'altra.
+    mem: dove si ricorda da che parte girava ogni osso nel fotogramma prima"""
+    if mem is None: mem = {}
     if w <= 0: return a
     if w >= 1: return b
-    q = Posa(); q.D = {k: mescola(osso(a, k), osso(b, k), w) for k in {**a.D, **b.D}}; m = lambda x, y: x + (y - x) * w; q.bac = m(a.bac, b.bac)
+    q = Posa(); m = lambda x, y: x + (y - x) * w; q.bac = m(a.bac, b.bac); ks = {**a.D, **b.D}; Pa, Pb = a.D['pelvis'], b.D['pelvis']; P = continuo(Pa, Pb, w, mem, 'pelvis'); Sa, Sb = osso(a, 'spine_03'), osso(b, 'spine_03'); S3 = P @ continuo(Pa.T @ Sa, Pb.T @ Sb, w, mem, 'spine_03'); q.D = {}
+    for k in ks:
+        n = k.split('_')[0]; A_, B_ = osso(a, k), osso(b, k)
+        if k == 'pelvis': q.D[k] = P
+        elif k == 'spine_03': q.D[k] = S3
+        elif n == 'spine': q.D[k] = P @ continuo(Pa.T @ A_, Pb.T @ B_, w, mem, k)
+        elif n in ('thigh', 'calf', 'foot', 'ball'): q.D[k] = continuo(A_, B_, w, mem, k, mem['pelvis'])
+        else: q.D[k] = S3 @ continuo(Sa.T @ A_, Sb.T @ B_, w, mem, k)
     for l in 'lr':
         setattr(q, 'piede_'+l, m(getattr(a, 'piede_'+l), getattr(b, 'piede_'+l)))
-        for n in ('braccio_', 'gamba_'): x, y = getattr(a, n+l), getattr(b, n+l); setattr(q, n+l, (norm(m(x[0], y[0])), norm(m(x[1], y[1])), m(x[2], y[2])))
-        (a0, a1), (b0, b1) = getattr(a, 'lama_'+l), getattr(b, 'lama_'+l); R = mescola(terna(a0, a1), terna(b0, b1), w); setattr(q, 'lama_'+l, (R[:, 0], R[:, 1]))
+        for n in ('braccio_', 'gamba_'):
+            x, y = getattr(a, n+l), getattr(b, n+l); X, Y, Z = (Sa.T, Sb.T, S3) if n == 'braccio_' else (Pa.T, Pb.T, P); setattr(q, n+l, (Z @ norm(m(X @ x[0], Y @ y[0])), Z @ norm(m(X @ x[1], Y @ y[1])), Z @ m(X @ x[2], Y @ y[2])))
+        (a0, a1), (b0, b1) = getattr(a, 'lama_'+l), getattr(b, 'lama_'+l); R = S3 @ continuo(Sa.T @ terna(a0, a1), Sb.T @ terna(b0, b1), w, mem, 'lama_'+l); setattr(q, 'lama_'+l, (R[:, 0], R[:, 1]))
     return q
 def rilassa(sk, k, g=.5):
     from scheletro import DITA
@@ -111,11 +132,20 @@ class Vero:
     """Una mossa nostra. pezzi: [(istante nostro in secondi, fonte, clip, istante originale)…]; un cambio di clip si sfuma in `sfuma_s` secondi.
     strada: metri che il gioco fa fare, uno ogni 1/240 s; via: quanta strada in più o in meno si dà ai piedi mentre sono in aria. mano: 'spada' = la destra stringe il ferro."""
     ciclo = False; due = False; giri = None; continua = False; corto = {}; quali = 'lr'; regge = ()
-    def __init__(s, nome, durata, pezzi, coda=0., eventi=(), fps=60, ciclo=False, tagli=None, giu=0., piega=(0, 0, 0), sfuma_s=.12, gira=0., fine=None, extra=None, strada=None, largo=0., inizio=None, colpo=None, tiene=None, centro=None, alto=1., salto=None, posto=None, passo=1., polso=10):
+    def __init__(s, nome, durata, pezzi, coda=0., eventi=(), fps=60, ciclo=False, tagli=None, giu=0., piega=(0, 0, 0), sfuma_s=.12, gira=0., fine=None, extra=None, strada=None, largo=0., inizio=None, colpo=None, tiene=None, centro=None, alto=1., salto=None, posto=None, passo=1., polso=10, sfumi=None):
         s.nome, s.durata, s.coda, s.eventi, s.fps, s.ciclo, s.tagli, s.giu, s.piega, s.sf, s.gira0, s.fine, s.extra, s.largo, s.inizio = nome, durata, coda, list(eventi), fps, ciclo, tagli, giu, piega, sfuma_s, gira, fine, extra, largo, inizio; s.salto, s.posto, s.passo, s.polso = salto, posto, passo, polso; s.colpo, s.tiene, s.centro, s.alto = colpo, tiene, centro, alto   # alto: quanta parte della discesa del bacino resta
+        s.sfumi = sfumi or {}      # {gruppo: secondi}: quel cambio di movimento si stende su più tempo
         s.pezzi, s.salti = pezzi, {}; s.tot = durata + coda; s.n = int(round(s.tot * fps)) + 1; s.viene = None
         s.strada = strada if strada is not None else mv.passo_moto(*mv.SPOSTA.get(nome, (0, 0, 0)), durata, coda); s.arrivo = float(s.strada[-1])
     def metri(s, t): return np.interp(t, np.arange(len(s.strada)) / 240, s.strada)
+    def ricorda(s, che, t, meta=None):
+        """La memoria di una sfumatura: vale solo se i fotogrammi si calcolano uno dopo l'altro. meta(): le due pose a metà strada, dicono da che parte conviene girare prima ancora di cominciare"""
+        if not hasattr(s, 'mem'): s.mem = {}
+        o = s.mem.get(che)
+        if o is None or not 0 <= t - o[0] < .03:
+            o = s.mem[che] = [t, {}]
+            if meta: fondi(*meta(), .5, o[1])
+        o[0] = t; return o[1]
     def originale(s, sk, t):
         """La posa originale all'istante nostro t."""
         gruppi = []
@@ -136,8 +166,9 @@ class Vero:
         q = None
         for j, (_, T) in enumerate(gruppi):
             a = T[0][0]
-            if q is not None and t < a - s.sf / 2: break
-            p = posa(j, t); q = p if q is None else fondi(q, p, float(liscio(a - s.sf / 2, a + s.sf / 2, t)))
+            sf = s.sfumi.get(j, s.sf)
+            if q is not None and t < a - sf / 2: break
+            p = posa(j, t); q = p if q is None else fondi(q, p, float(liscio(a - sf / 2, a + sf / 2, t)), s.ricorda(j, t, lambda: (posa(j - 1, a), posa(j, a))))
         return q
     def campiona(s, sk):
         t = np.arange(s.n) / s.fps; Q = [s.originale(sk, x) for x in t]; st = s.metri(t)
@@ -235,10 +266,10 @@ class Vero:
             D[n1], D[n2] = sk.due(H(n1), H(n2), H(n3), a, polso, polo, V(seg * .2, 1, -.15)); P[n2] = a + D[n1] @ (H(n2) - H(n1)); P[n3] = P[n2] + D[n2] @ (H(n3) - H(n2)); lat, dm = sk.mano[l]; av = norm(P[n3] - P[n2])
             ferro = l == 'r' or s.due
             if ferro:
-                b, f = getattr(q, 'lama_'+l); b, f = X @ b, X @ f; ms = norm(perp(X @ q.D['hand_'+l] @ dm, b)); f = f if f @ ms > 0 else -f; f = norm(perp(f + ms * .001, b)); asse_p = norm(np.cross(b, f)); Dm = terna(b, f) @ terna(math.cos(TRAVERSO) * lat + math.sin(TRAVERSO) * dm, math.cos(TRAVERSO) * dm - math.sin(TRAVERSO) * lat).T
+                b, f = getattr(q, 'lama_'+l); b, f = X @ b, X @ f; f = norm(perp(f, b)); asse_p = norm(np.cross(b, f)); Dm = terna(b, f) @ terna(math.cos(TRAVERSO) * lat + math.sin(TRAVERSO) * dm, math.cos(TRAVERSO) * dm - math.sin(TRAVERSO) * lat).T
                 Dp = terna(b, f) @ terna(lat, dm).T
             else: Dm = X @ q.D['hand_'+l]; Dp = Dm; b = Dm @ lat; f = Dm @ dm
-            ax, an = angolo_asse(Dm @ D[n2].T); tw = float(ax @ av) * an; pg_ = math.degrees(math.acos(np.clip((Dm @ dm) @ av, -1, 1))); D[n2] = asse(av, np.clip(tw, -2.4, 2.4) * .55) @ D[n2]
+            tw = torce(Dm @ D[n2].T, av); pg_ = math.degrees(math.acos(np.clip((Dm @ dm) @ av, -1, 1))); D[n2] = asse(av, sk.avvita(tw)) @ D[n2]
             D[n3] = Dm; D['presa_'+l] = Dp; testa('presa_'+l); info['polso_'+l] = (pg_, math.degrees(tw)); info['tira_'+l] = 0.
             if ferro: s._dita(sk, l, Dm, b)
             else:
@@ -321,11 +352,14 @@ def serie(sk, D):
     colpo('attacco2', .50, .42, [(0, A, L2, .26), (.20, A, L2, .37), (.40, A, L2, .475), (.58, A, L2, .59), (.75, A, L3, .070), (1., A, L3, .29), (1.20, A, L2, .88), (1.84, A, L2, 1.066)], 'attacco1', passo=.26, sfuma_s=.17, continua=True, regge=[(0, .20, 'r'), (.62, 1.05, 'l')])
     colpo('attacco3', .60, .42, [(0, A, L3, .29), (.20, A, L3, .39), (.40, A, L3, .515), (.56, A, L3, .605), (.73, A, L2, .070), (1., A, L2, .26), (1.20, A, L3, .92), (1.70, A, L3, 1.116)], 'attacco2', passo=.30, sfuma_s=.18, polso=20, continua=True, regge=[(0, .20, 'l'), (.60, .78, 'r')])
     colpo('attacco4', .55, .46, [(0, A, L2, .26), (.20, A, L2, .37), (.40, A, L2, .475), (.58, A, L2, .59), (.66, A, L2, .72), (1., A, L2, .86), (1.84, A, L2, 1.066)], 'attacco3', tiene=.75, passo=.5, sfuma_s=.05, piega=(-10, 0, 0), regge=[(0, .20, 'r')])
+    # a chi ha solo tre colpi in sequenza il terzo non prepara il quarto: riporta la spada dove il primo la carica, e il primo riparte da lì. Prima le mani tornavano indietro in due fotogrammi, a novanta all'ora (Daniele, 27/12: "a scatti")
+    colpo('attacco3f', .60, .42, [(0, A, L3, .29), (.20, A, L3, .39), (.40, A, L3, .515), (.56, A, L3, .605), (.62, A, L1, .12), (1., A, L1, .27), (1.20, A, L3, .92), (1.70, A, L3, 1.116)], 'attacco2', passo=.30, sfuma_s=.18, sfumi={1: .26}, polso=20, continua=True, regge=[(0, .20, 'l'), (.60, .78, 'r')])
+    colpo('attacco1c', .50, .42, [(0, A, L1, .27), (.20, A, L1, .365), (.40, A, L1, .465), (.58, A, L1, .575), (.75, A, L2, .070), (1., A, L2, .26), (1.20, A, L1, .88), (1.84, A, L1, 1.066)], 'attacco3f', passo=.18, sfuma_s=.17, continua=True, regge=[(.62, 1.05, 'r')])
     colpo('attacco5', .80, .70, [(0, U2, CO, 1.06), (.14, U2, CO, 1.17), (.32, U2, CO, 1.40), (.45, U2, CO, 1.60), (.53, U2, CO, 1.72), (.68, U2, CO, 1.99), (1.02, U2, CO, 2.24), (1.40, U2, CO, 2.50), (1.875, U2, CO, 2.95)], 'attacco4', c=.45, scia=(.34, .56), sfuma_s=.36, polso=16)
     # le abilità: stessi animatori, tempi nostri. Dopo il colpo il corpo non si ferma mai in posa: la spada finisce la corsa e torna in guardia (Daniele, 27/12: "non è morbido")
     R, C1, C2, RC, DA = 'SS_Main_Run_Attack', 'SS_Main_Charge01_Heavy', 'SS_Main_Charge02_Heavy', 'Sword_Regular_C', 'Sword_Dash_RM'
     colpo('colpo_spaccaguardia', .95, .45, [(0, A, 'SS_Main_Charge01_Start', .06), (.17, A, 'SS_Main_Charge01_Start', .34), (.20, A, C1, .40), (.316, A, C1, .53), (.45, A, C1, .63), (.75, A, C1, .84), (1.05, A, C1, 1.0), (1.47, A, C1, 1.08)], c=.316, scia=(.22, .46), sfuma_s=.08, tiene=.70, alto=.9)
     colpo('affondo_ruggente', 1.0, .45, [(0, U2, DA, .02), (.08, U2, DA, .11), (.20, U2, DA, .24), (.35, U2, DA, .385), (.47, U2, DA, .50), (.52, A, C2, .30), (.62, A, C2, .44), (.70, A, C2, .53), (.82, A, C2, .66), (1.05, A, C2, .90), (1.45, A, C2, 1.33)], c=.35, scia=(.24, .46), poi=[(.60, 'scia_inizio'), (.70, 'colpo'), (.80, 'scia_fine')], tiene=.92, alto=.9, posto=.62, centro=(0, -.25))
     colpo('carica_leone', .75, .60, [(0, A, 'Idle', 0), (.08, A, 'Sprint', .0), (.50, A, 'Sprint', .42), (.55, A, R, .33), (.64, A, R, .42), (.72, A, R, .50), (.84, A, R, .60), (1.10, A, R, .76), (1.77, A, R, .98)], c=.72, scia=(.60, .98), sfuma_s=.10, tiene=.98, alto=.9)
-    colpo('fendente_sole', 1.15, .55, [(0, A, 'Idle', 0), (.09, U2, RC, .16), (.22, U2, RC, .30), (.38, U2, RC, .48), (.46, U2, RC, .59), (.522, U2, RC, .70), (.60, U2, RC, .82), (.70, U2, RC, 1.08), (.86, U2, RC, 1.26), (1.08, U2, RC, 1.48), (1.478, U2, RC, 1.95)], c=.522, scia=(.40, .62), sfuma_s=.16, tiene=.80, alto=1., salto=(.18 * 1.15, .515 * 1.15, .85), posto=.53 * 1.15, centro=(0, -.12))
+    colpo('fendente_sole', 1.15, .55, [(0, A, 'Idle', 0), (.09, U2, RC, .16), (.22, U2, RC, .30), (.38, U2, RC, .50), (.455, U2, RC, .60), (.522, U2, RC, .688), (.62, U2, RC, .82), (.70, U2, RC, 1.08), (.86, U2, RC, 1.26), (1.08, U2, RC, 1.48), (1.478, U2, RC, 1.95)], c=.522, scia=(.40, .62), sfuma_s=.16, tiene=.80, alto=1., salto=(.18 * 1.15, .515 * 1.15, .85), posto=.53 * 1.15, centro=(0, -.12))
     return M

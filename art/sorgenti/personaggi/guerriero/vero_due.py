@@ -19,8 +19,8 @@ class Due(Vero):
     due = True; continua = True; scelte = None
     def __init__(s, *a, capi=(None, None), guardia=None, entra=.0, esce=.42, terra=.05, pianta=None, filo=1., **k): s.filo = filo; super().__init__(*a, **k); s.capi, s.guardia, s.entra, s.esce, s.terra, s.pianta = capi, guardia, entra, esce, terra, pianta
     def originale(s, sk, t):
-        q = super().originale(sk, t); q = fondi(s._da(sk, lambda t: s.guardia, 0, 0), q, float(liscio(0, s.entra, t))) if s.entra and t < s.entra else q
-        return fondi(q, s._da(sk, lambda t: s.guardia, s.tot - s.esce / 2, t), float(liscio(s.tot - s.esce, s.tot - .02, t))) if t > s.tot - s.esce else q
+        q = super().originale(sk, t); q = fondi(s._da(sk, lambda t: s.guardia, 0, 0), q, float(liscio(0, s.entra, t)), s.ricorda('entra', t)) if s.entra and t < s.entra else q
+        return fondi(q, s._da(sk, lambda t: s.guardia, s.tot - s.esce / 2, t), float(liscio(s.tot - s.esce, s.tot - .02, t)), s.ricorda('esce', t, lambda: (Vero.originale(s, sk, s.tot - s.esce / 2), s.guardia))) if t > s.tot - s.esce else q
     def _da(s, sk, altra, quando, t):
         """l'altra posa, messa dove il corpo si trova già in quell'istante: sfumare fra due posti diversi lo faceva saltare anche di mezzo metro"""
         k = ('da', quando)
@@ -56,14 +56,16 @@ def serie(sk, D, G):
     M = {}; f = D + A; W, _ = G.campiona(sk); P = {n: v for n, v in G.info[0]['P'].items()}; pg = {k: np.array(G.pose[0][k], float) for k in ('pl', 'pr')}; g = da_mossa(sk, W[0], P, pg); fine = dict(b=g.bac.copy(), **{k: v.copy() for k, v in pg.items()}); mia = {l: (np.asarray(G.pose[0]['e_' + l], float), 0.) for l in 'rl'}
     def colpo(n, pezzi, prima=None, scia=(.30, .54), **k):
         from spadone import RITMI, CODA
-        re = k.pop('regge', ()); d, c = k.pop('ritmo', None) or RITMI[n]; coda = k.pop('coda', CODA); x = M[n] = Due(n, d, [(t * d, f, b, o) for t, b, o in pezzi], coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine'), *k.pop('poi', ())], inizio=prima and M[prima].dove(M[prima].durata), fine=fine, colpo=c * d, tiene=k.pop('tiene', .82) * d, guardia=g, capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), entra=0. if prima else .12, alto=k.pop('alto', .60), passo=k.pop('passo', .8), polso=k.pop('polso', 5), **k); x.regge = re; x.campiona(sk); return x
+        re = k.pop('regge', ()); d, c = k.pop('ritmo', None) or RITMI[n.rstrip('cf')]; coda = k.pop('coda', CODA); x = M[n] = Due(n, d, [(t * d, f, b, o) for t, b, o in pezzi], coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine'), *k.pop('poi', ())], inizio=prima and M[prima].dove(M[prima].durata), fine=fine, colpo=c * d, tiene=k.pop('tiene', .82) * d, guardia=g, capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), entra=0. if prima else .12, alto=k.pop('alto', .60), passo=k.pop('passo', .8), polso=k.pop('polso', 5), **k); x.regge = re; x.campiona(sk); return x
     L1, L2, C1, C2, R = 'SS_TH_Light_Attack_01', 'SS_TH_Light_Attack_02', 'SS_TH_Charge01_Heavy', 'SS_TH_Charge02_Heavy', 'SS_TH_Roll_Attack'
     # finito il taglio il ferro continua nel caricamento del colpo dopo, che nell'originale parte dalla stessa posa: niente attese (Daniele, 27/12: "a scatti")
     colpo('attacco1', [(0, L1, .10), (.18, L1, .24), (.27, L1, .37), (.40, L1, .485), (.52, L1, .56), (.62, L1, .63), (.75, L2, .050), (1., L2, .235), (1.20, L1, .92), (2., L1, 1.10)], sfuma_s=.14, regge=[(.64, 1.05, 'l')])
     colpo('attacco2', [(0, L2, .235), (.16, L2, .31), (.27, L2, .375), (.40, L2, .46), (.52, L2, .545), (.62, L2, .64), (.70, C1, .13), (1., C1, .27), (1.24, L2, .92), (2., L2, 1.08)], 'attacco1', sfuma_s=.09, regge=[(0, .22, 'l'), (.66, 1.05, 'r')])
-    colpo('attacco3', [(0, C1, .27), (.16, C1, .37), (.27, C1, .43), (.40, C1, .50), (.50, C1, .57), (.62, C1, .68), (.72, R, .10), (1., R, .29), (1.20, C1, 1.00), (1.73, C1, 1.22)], 'attacco2', sfuma_s=.14, centro=(0, -.42), regge=[(0, .20, 'r')])
-    colpo('attacco4', [(0, R, .29), (.16, R, .36), (.27, R, .41), (.40, R, .47), (.52, R, .535), (.62, R, .61), (.80, R, .78), (.86, C2, .02), (1., C2, .10), (1.26, R, .80), (1.84, R, .92)], 'attacco3', sfuma_s=.20, centro=(0, -.38))
+    colpo('attacco3', [(0, C1, .27), (.16, C1, .37), (.27, C1, .43), (.40, C1, .50), (.50, C1, .57), (.62, C1, .68), (.74, R, .15), (1., R, .29), (1.20, C1, 1.00), (1.73, C1, 1.22)], 'attacco2', sfuma_s=.14, sfumi={1: .32}, centro=(0, -.42), regge=[(0, .20, 'r')])
+    colpo('attacco4', [(0, R, .29), (.16, R, .36), (.27, R, .41), (.40, R, .47), (.52, R, .535), (.62, R, .61), (.78, C2, .04), (1., C2, .10), (1.26, R, .80), (1.84, R, .92)], 'attacco3', sfuma_s=.20, sfumi={1: .30}, centro=(0, -.38))
     colpo('attacco5', [(0, C2, .10), (.20, C2, .29), (.32, C2, .365), (.45, C2, .455), (.54, C2, .53), (.66, C2, .655), (1., C2, .765), (1.58, C2, .91)], 'attacco4', sfuma_s=.20, centro=(0, -.42), scia=(.36, .56), pianta=(.38, .50, .70, .90, -.12))
+    colpo('attacco3f', [(0, C1, .27), (.16, C1, .37), (.27, C1, .43), (.40, C1, .50), (.50, C1, .57), (.62, C1, .68), (.70, L1, .06), (1., L1, .17), (1.20, C1, 1.00), (1.73, C1, 1.22)], 'attacco2', sfuma_s=.14, sfumi={1: .30}, centro=(0, -.42), regge=[(0, .20, 'r')])
+    colpo('attacco1c', [(0, L1, .17), (.18, L1, .29), (.27, L1, .38), (.40, L1, .485), (.52, L1, .56), (.62, L1, .63), (.75, L2, .050), (1., L2, .235), (1.20, L1, .92), (2., L1, 1.10)], 'attacco3f', sfuma_s=.14, regge=[(.64, 1.05, 'l')])
     # le abilità: tempi e istanti dei colpi sono quelli della spada (vero.py)
     S1, S2, RA, SP, ID = 'SS_TH_Charge01_Start', 'SS_TH_Charge02_Start', 'SS_TH_Run_Attack', 'Sprint_SS_TH', 'Idle_SS_TH'
     colpo('colpo_spaccaguardia', [(0, S1, .06), (.16, S1, .34), (.20, C1, .39), (.316, C1, .50), (.44, C1, .62), (.51, C1, .71), (.57, C1, .84), (.80, C1, .97), (1.05, C1, 1.09), (1.47, C1, 1.25)], ritmo=(.95, .316), coda=.45, scia=(.22, .46), sfuma_s=.08, tiene=.70, alto=.9)

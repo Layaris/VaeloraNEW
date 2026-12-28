@@ -160,3 +160,15 @@ Come si fa, in ogni `vero*.py`: l'ultimo terzo di un colpo non è più il ritorn
 
 Alito di Fuoco della Sciamana: due ventate larghe con tutto il corpo, prima restava tre quarti di secondo con il braccio teso. Tempi e istanti dei colpi non sono cambiati.
 
+## Settimo giro (28/12/2026): misurato in partita
+`tools/fermo.mjs` guarda un combattimento vero e segna ogni fotogramma in cui bacino, testa o mani cambiano velocità di colpo. Da lì sono uscite quattro cause che nei file delle mosse non si vedevano: il corpo che si gira, il ritorno dal terzo colpo al primo, il bacino che scende quando si colpisce correndo, il polso che si rovescia.
+
+| Pezzo | Dove |
+|---|---|
+| `attacco3f`, `attacco1c`: chiudere e ripartire con tre colpi | `vero*.py`, scelti da `sequenza` in `personaggi/index.ts` |
+| mescolare due pose senza ribaltare braccia e lama | `fondi`, `continuo`, `ricorda` in `vero.py` |
+| cambio di movimento più lungo solo dove serve | `sfumi={numero del cambio: secondi}` |
+| avambraccio che segue la mano, ma mai oltre mezzo giro | `Scheletro.avvita` |
+| gomito e mano dell'arciere | `_gomito` in `movimenti.py`, `lascia` e `APERTA` in `arco.py` |
+
+Restano sopra i 60 gradi in un sessantesimo, tutti dentro il taglio (la lama è continua, gira solo il polso): quinto colpo della spada, Carica del Leone, Affondo Ruggente, quarto colpo del ventaglio.

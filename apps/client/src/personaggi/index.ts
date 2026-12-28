@@ -73,6 +73,8 @@ const ARRESTO = /^(arresto|ferma)_/, SCARTO = 0.36;
 const PIATTO = 0.52;
 /** mosse in cui la lama tocca terra apposta */
 const BASSA = 0.34;
+/** In quanto tempo il corpo passa da dov'è alla mossa nuova: tutto quello che c'è prima del colpo, non i primi tre fotogrammi. Se il colpo è lontano ha più tempo, se è vicino si sbriga (Daniele, 27/12: "a scatti") */
+export const passaggio = (eventi: readonly (readonly [number, string])[], durata: number, forza = 3.3): Ritmi => { const u = eventi.find(([, n]) => n === 'colpo')?.[0] ?? 0.4, l = Math.min(30, Math.max(15, forza / Math.max(0.05, Math.min(u, 0.5) * durata))); return [34, l * 1.15, l, l]; };
 /** giro massimo della mano fuori dal taglio, radianti al secondo: trenta gradi per fotogramma */
 const GIRO_MANO = 31.4;
 /** dopo un colpo pesante l'attacco ripreso può arrivare in ritardo di tanto, secondi (fino a 0,3 se così riparte dall'inizio): meglio un gesto intero che uno scatto */
@@ -264,6 +266,8 @@ export class Personaggio {
     if (azione === 'colpito') this.mossa('colpito', this.corredo.mosse.colpito.durata); else if (azione === 'schiva') this.mossa('schivata', this.corredo.mosse.schivata.durata);
   }
 
+  /** quanti colpi ha la sequenza di questo personaggio: si impara guardandolo. L'ultimo riporta l'arma dove il primo la carica (attacco3f), e il primo riparte da lì (attacco1c) invece che dalla guardia */
+  private sequenza = 3;
   /**
    * Suona un attacco o un'abilità nella durata voluta, a partire da questo fotogramma. Oltre la durata continua la coda (il rientro in guardia), che ogni comando
    * o il movimento interrompono. k: quanta della strada disegnata il gioco percorre davvero (0..1); i piedi si correggono da soli.
@@ -271,6 +275,9 @@ export class Personaggio {
   mossa(id: string, durata: number, k = 1) {
     if (id === 'sale' || id === 'scende') { this.deciso = performance.now() + 1500; if (id === 'sale') this.sali(this.stadio, true); else this.scendi(true); return; }
     if (this.lavori?.inSella) { if (id === 'impennata') return this.lavori.impenna(); id = inSella(id, this.lato); }
+    const c0 = this.corso, prima = c0 && !c0.soloSopra && c0.t > c0.durata * 0.5 && c0.t < c0.durata * 1.3 ? +(/^attacco(\d)/.exec(c0.nome)?.[1] ?? 0) : 0;      // il colpo che sta finendo adesso
+    if (prima > 2 && id === 'attacco1') this.sequenza = prima; else if (prima === 3 && id === 'attacco4') this.sequenza = Math.max(4, this.sequenza);
+    const v = id === 'attacco1' && prima > 2 ? id + 'c' : id === 'attacco3' && this.sequenza === 3 ? id + 'f' : id; if (this.voci.has(v)) id = v;
     const nome = this.voci.has(id) ? id : id === 'schiva' ? 'schivata' : 'attacco1', dati = this.corredo.mosse[nome], d = durata > 0 ? durata : dati.durata, c = this.corso;
     if (c && c.nome === nome && c.t < 0.06 && !c.lavoro) return;      // stesso ordine arrivato due volte
     if (c?.nome === 'colpito_forte' && c.t < BASSA && /^(attacco|colpito)/.test(nome)) {      // dopo un colpo pesante la spada resta giù per tre decimi: l'attacco ordinato intanto parte dopo, già in pari col suo tempo
@@ -279,7 +286,7 @@ export class Personaggio {
     if (nome !== 'colpito_forte' || !this.attesa) this.attesa = null;
     const scala = d / dati.durata; this.chiudiScia(); let libera = 0.66; for (const [u, n] of dati.eventi) if (n === 'colpo') libera = Math.max(libera, u + 0.1); if (nome === 'carica_leone' || nome === 'schivata') libera = 1;
     this.spinge = 0; this.corso = { nome, t: 0, durata: d, scala, fine: d + (dati.coda ?? 0) * scala, soloSopra: this.vel > 2.6 && /^attacco|^colpito/.test(nome), k, libera }; this.corso.frenato = !this.corso.soloSopra && this.vista > 1 && /^attacco|^colpito/.test(nome); this.reggi = -1; if (this.corso.frenato || (!dati.vera && /^attacco[12]$/.test(nome) && !this.corso.soloSopra)) this.posaPiedi(this.corso.frenato ? 0.13 : 0.15);
-    this.taglio = nome === 'morte' ? 18 : nome === 'saluto' ? 10 : 34; this.ritmi = this.taglio === 34 ? (/^colpito/.test(nome) ? [34, 30, 24, 16] : dati.vera && /^attacco[2-4]$/.test(nome) && !(c && /^attacco/.test(c.nome)) ? [34, 28, 18, 15] /* un colpo di mezzo cominciato dalla guardia: la spada parte da più lontano, la mano ci arriva più morbida */ : [34, 30, 28, 28]) : null; if (nome !== 'morte' && nome !== 'saluto' && nome !== 'salto') this.guardia = 5;
+    this.taglio = nome === 'morte' ? 18 : nome === 'saluto' ? 10 : 34; this.ritmi = this.taglio === 34 ? (/^colpito/.test(nome) ? [34, 30, 24, 16] : /^attacco/.test(nome) && !prima ? passaggio(dati.eventi, d, 2.7) /* un colpo che parte dalla guardia o da un'abilità, non dal colpo prima: l'arma arriva da più lontano, ci mette tutto il tempo che c'è */ : passaggio(dati.eventi, d)) : null; if (nome !== 'morte' && nome !== 'saluto' && nome !== 'salto') this.guardia = 5;
   }
   /** Colpito: la reazione dipende da dove arriva il colpo (da: chi ha colpito, nel mondo) e da quanto è forte. */
   colpitoDa(da: { x: number; z: number } | null, forte = false, pesante = false) { // pesante: un'abilità in pieno interrompe anche l'attacco base
@@ -294,7 +301,7 @@ export class Personaggio {
   private attesa: { id: string; durata: number; k: number; t: number } | null = null;
   private riprendi(dt: number) {
     const a = this.attesa, c = this.corso; if (!a) return; a.t += dt; if (c?.nome === 'colpito_forte' && c.t < BASSA) return; this.attesa = null;
-    if (!c || c.nome !== 'colpito_forte' || a.t > a.durata * 0.62) return; this.mossa(a.id, a.durata, a.k); if (this.corso?.nome === a.id) { let da = Math.max(0, a.t - RITARDO); if (da < 0.1) da = 0; this.corso.t = da; this.ritmi = [18, 12, 11, 11]; let scia = false; for (const [u, n] of this.corredo.mosse[a.id].eventi) if (u <= da / a.durata && n !== 'colpo') scia = n === 'scia_inizio' ? true : n === 'scia_fine' ? false : scia; if (scia) { this.scia = true; this.evento?.('scia_inizio'); } }
+    if (!c || c.nome !== 'colpito_forte' || a.t > a.durata * 0.62) return; this.mossa(a.id, a.durata, a.k); if (this.corso?.nome.startsWith(a.id)) { let da = Math.max(0, a.t - RITARDO); if (da < 0.1) da = 0; this.corso.t = da; this.ritmi = [18, 12, 11, 11]; let scia = false; for (const [u, n] of this.corredo.mosse[a.id].eventi) if (u <= da / a.durata && n !== 'colpo') scia = n === 'scia_inizio' ? true : n === 'scia_fine' ? false : scia; if (scia) { this.scia = true; this.evento?.('scia_inizio'); } }
   }
   private spinge = 0; private velVista = 0; private scia = false;
   private chiudiScia() { if (this.scia) { this.scia = false; this.evento?.('scia_fine'); } }
@@ -437,7 +444,7 @@ export class Personaggio {
   }
   /** Colpo cominciato in corsa e tasti lasciati: la mossa non si perde, prosegue a corpo intero dallo stesso istante e i piedi si piantano uno dopo l'altro. */
   private piantaColpo() {
-    const c = this.corso, i = this.intento; if (!c?.soloSopra || (i ? i.vel > 0.05 : this.vel > 0.25)) return; c.soloSopra = false; c.frenato = true; this.taglio = 20; this.avvio = 0; this.velMorbida = this.muove = 0; this.posaPiedi();
+    const c = this.corso, i = this.intento; if (!c?.soloSopra || (i ? i.vel > 0.05 : this.vel > 0.25)) return; c.soloSopra = false; c.frenato = true; this.taglio = 20; this.avvio = 0; this.velMorbida = this.muove = 0; this.posaPiedi(.10);
   }
   /** Apertura di un colpo: un piede regge e spinge, l'altro fa il passo e arriva prima del fendente; poi il primo lo raggiunge. Mai tutti e due staccati. */
   private posaPiedi(dura = 0.13) {
@@ -669,7 +676,7 @@ export class Personaggio {
   }
 
   /** Piedi a terra: quando il disegno dice che un piede è fermo, resta fermo nel mondo anche se il personaggio fa più o meno strada, gira sul posto o sta su un pendio. */
-  private quota = 0; private giuOra = 0; /** arresto in discesa: quanto il corpo è seduto indietro */ private siede = 0;
+  private quota = 0; private giuOra = 0; private giuV = 0; /** arresto in discesa: quanto il corpo è seduto indietro */ private siede = 0;
   /** in discesa chi frena apre le braccia per l'equilibrio, il sinistro di più */
   private apriBraccia() {
     if (this.siede < 0.02 || this.corredo.elsa || this.tiro) return; const a = this.radice.rotation.y, k = this.siede, g = Math.PI / 180, fx = Math.sin(a), fz = Math.cos(a), braccio = this.ossa.get('upperarm_l')!, avambraccio = this.ossa.get('lowerarm_l')!, mano = this.ossa.get('hand_l')!;
@@ -713,7 +720,9 @@ export class Personaggio {
       }
     });
     const siede = piantato && !!su && tempo > piantato.pianta - 0.05 ? THREE.MathUtils.smoothstep(-this.salita, 0.15, 0.65) * (tipo![1] === 'arresto' ? 1 : 0.6) * (1 - 0.5 * THREE.MathUtils.smoothstep(tempo, 0.42, 0.85)) : 0; this.siede += (siede - this.siede) * (1 - Math.exp(-(siede > this.siede ? 16 : 6) * dt)); const dx = -Math.sin(this.radice.rotation.y) * 0.07 * this.siede, dz = -Math.cos(this.radice.rotation.y) * 0.07 * this.siede;      // in discesa il peso si siede indietro e le ginocchia si piegano
-    this.giuOra = giu < this.giuOra ? giu : this.giuOra + (giu - this.giuOra) * (1 - Math.exp(-20 * dt)); giu = this.giuOra - Math.max(0, this.cala) - 0.145 * this.siede;
+    if (c?.frenato && !c.lavoro) {      // un colpo cominciato in corsa pianta i piedi mentre l'originale li ha ancora in aria: il corpo si abbassa per arrivarci, ma in qualche fotogramma e non di trenta centimetri in un fotogramma (misurato in partita, 28/12)
+      if (giu < this.giuOra) { this.giuV = Math.min(5, this.giuV + 150 * dt, (this.giuOra - giu) / Math.max(dt, 1e-4)); this.giuOra -= this.giuV * dt; } else { this.giuV = 0; this.giuOra += (giu - this.giuOra) * (1 - Math.exp(-20 * dt)); }
+    } else { this.giuV = 0; this.giuOra = giu < this.giuOra ? giu : this.giuOra + (giu - this.giuOra) * (1 - Math.exp(-20 * dt)); } giu = this.giuOra - Math.max(0, this.cala) - 0.145 * this.siede;
     if (giu < -0.004) { const b = this.ossa.get('pelvis')!; b.parent!.getWorldQuaternion(qa); b.position.add(v0.set(dx, giu, dz).applyQuaternion(qa.invert())); b.updateMatrixWorld(true); }
     for (const p of this.piedi) {
       const salto = (this.avvio > 0 && p === this.piedi[1 - this.perno] ? Math.sin(Math.PI * (1 - this.avvio / this.avvioDura)) * 0.02 : 0) + (p.passo > 0 ? Math.max(0, Math.sin(Math.PI * (1 - p.passo / p.dura)) ** 0.7 * (0.05 + 0.10 * Math.min(0.5, p.scarto.length())) - (apre ? Math.max(0, v0.setFromMatrixPosition(p.pianta.matrixWorld).y - y0 - SUOLA) : 0)) : !p.fermo && p.via > 0 ? Math.sin(Math.PI * (1 - p.via / RILASCIO)) ** 0.6 * Math.min(0.05, Math.max(pieno && tempo < 0.2 ? 0.03 : 0, p.resto.length() * 0.3)) : 0) + Math.max(0, aTerra && c?.nome !== 'morte' ? SUOLA + y0 + giu - p.dritto - v0.setFromMatrixPosition(p.pianta.matrixWorld).y : 0); if (p.scarto.lengthSq() < 1e-6 && Math.abs(p.alto) < 0.004 && Math.abs(p.dritto) < 0.002 && giu > -0.004 && salto === 0 && Math.abs(p.pende.w) > 0.99996) continue;

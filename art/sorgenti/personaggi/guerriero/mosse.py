@@ -49,6 +49,16 @@ def fermata(m, dopo=0.):
         q = q + 1 if v[i] < S0 else 0
         if q > r: r, a = q, i - q + 1
     return r / m.fps, a / m.fps / m.durata
+RITMO = {'': .5, 'spadone': .571, 'pugnali': .4, 'spada_ninja': .556, 'eclissario': .5, 'ventaglio': .526, 'arco': .588}
+def corre(m):
+    """Il colpo base visto da chi gioca: quanto corrono mani e testa fuori dal taglio (prima di 0,2 e dopo 0,62), al ritmo vero dell'arma. Oltre gli 8 metri al secondo è uno scatto (Daniele, 27/12)."""
+    if not m.nome.startswith('attacco') or 'P' not in m.info[0]: return ''
+    d = RITMO.get(os.environ.get('ARMA', ''), .5); r = []
+    for o, che in (('hand_r', 'mano'), ('hand_l', 'sinistra'), ('head', 'testa')):
+        try: X = np.array([i['P'][o] for i in m.info])
+        except KeyError: continue
+        v = np.linalg.norm(np.gradient(X, 1 / m.fps, axis=0), axis=1) * m.durata / d; u = np.arange(len(v)) / m.fps / m.durata; ok = (u < .2) | ((u > .62) & (u <= 1.02)); v = np.where(ok, v, 0); i = int(v.argmax()); r.append(f'{che} {v[i]:.0f} a {u[i]:.2f}')
+    return '  corre ' + ', '.join(r)
 def fermo(m): r, a = fermata(m); return f'  fermo {r:.2f} s da {a:.2f}' if r else ''
 ATTIVE = 'attacco|alito|furia|fenice|saetta|tempesta|lancia|scintilla|scudo|ardore|fonte|ali_'
 def faccia(m):
@@ -61,11 +71,11 @@ if __name__ == '__main__':
     if arma: import importlib; q = importlib.import_module({'pugnali': 'pugnali_avanti'}.get(arma, arma)); sk.elsa, sk.lama, sk.coppia = q.ELSA, q.LAMA, getattr(q, 'COPPIA', None); sk.coppia_r = getattr(q, 'COPPIA_R', 1); sk.arriva, sk.molla = getattr(q, 'ARRIVA', (.040, .86)); sk.vuota = getattr(q, 'VUOTA', False); sk.tira = getattr(q, 'TIRA', False)
     mosse = (q if arma else mv).tutte()
     if not arma: import vero; nuove = vero.serie(sk, mv.DATI); vero.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
-    if arma == 'spadone': import vero_due; nuove = vero_due.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.get(m.nome, m) for m in mosse]
-    if arma == 'pugnali': import vero_paio; nuove = vero_paio.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.get(m.nome, m) for m in mosse]
-    if arma == 'spada_ninja': import vero_lampo; nuove = vero_lampo.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.get(m.nome, m) for m in mosse]
-    if arma == 'eclissario': import vero_luna; nuove = vero_luna.serie(sk, mv.DATI); vero_luna.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.get(m.nome, m) for m in mosse]
-    if arma == 'ventaglio': import vero_vento; nuove = vero_vento.serie(sk, mv.DATI); vero_vento.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.get(m.nome, m) for m in mosse]
+    if arma == 'spadone': import vero_due; nuove = vero_due.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if arma == 'pugnali': import vero_paio; nuove = vero_paio.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if arma == 'spada_ninja': import vero_lampo; nuove = vero_lampo.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if arma == 'eclissario': import vero_luna; nuove = vero_luna.serie(sk, mv.DATI); vero_luna.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if arma == 'ventaglio': import vero_vento; nuove = vero_vento.serie(sk, mv.DATI); vero_vento.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
     for m in mosse:
         if len(sys.argv) > 3 and m.nome not in sys.argv[3:]: continue
         sk.arriva, sk.molla = getattr(m, 'arriva', q.ARRIVA if arma and hasattr(q, 'ARRIVA') else (.040, .86))      # una mossa può averne una sua
@@ -76,5 +86,5 @@ if __name__ == '__main__':
             import vero; u = r / m.durata; vero.scorre(m, [(x, x + u, x + .06 / m.durata)]); nomi, Q, pz = locali(sk, m)
         st = np.interp(np.arange(m.n) / m.fps, np.arange(len(m.strada)) / 240, m.strada)
         out[m.nome] = dict(**({'vera': True} if type(m).__name__ in ('Vero', 'Due', 'Paio', 'Luna', 'Vento', 'Attesa') else {}), **({'gira': faccia(m)} if arma == 'ventaglio' and re.match(ATTIVE, m.nome) else {'gira': gira(m) if type(m).__name__ != 'Luna' else [round(float(1.1 * np.tanh(x / 1.1)), 3) for x in gira(m)]} if (sk.vuota or getattr(m, 'sola', False)) and getattr(m, 'tagli', None) else {'lame': m.tagli} if getattr(m, 'tagli', None) else {}), **({'corda': m.corda} if getattr(m, 'corda', None) else {}), n=m.n, fps=m.fps, durata=m.durata, coda=m.coda, ciclo=m.ciclo, eventi=m.eventi, ossa=nomi, q=np.round(Q, 5).ravel().tolist(), p=np.round(pz, 5).ravel().tolist(), radice=np.round(st, 4).tolist(), strada60=np.round(m.metri(np.arange(int(round(m.tot * 60)) + 1) / 60), 3).tolist(), appoggi=appoggi(m), da=m.viene, _torce={k: [round(i['polso_' + k][1], 1) for i in m.info] for k in 'lr'}, vel={'corre': mv.V_CORSA, 'cammina': mv.V_PASSO}.get(m.nome.split('_')[0]) if m.ciclo else None, terra=getattr(m, 'app', None), due=[round(float(np.ravel(p['due'])[0]), 3) for p in m.pose] if arma and not sk.coppia else None)
-        mx = lambda k: max(i.get(k, 0) for i in m.info); print(f'{m.nome:16s} n{m.n:4d}  tira r {mx("tira_r"):.3f} l {mx("tira_l"):.3f}  gamba l {mx("manca_l"):.3f} r {mx("manca_r"):.3f}  polso {max(i["polso_r"][0] for i in m.info):.0f} torce {max(abs(i["polso_r"][1]) for i in m.info):.0f}{fermo(m)}' + ''.join(f'  piede {l} non arriva a {max(range(m.n), key=lambda i: m.info[i].get("manca_" + l, 0)) / m.fps / m.durata:.2f}' for l in 'lr' if mx('manca_' + l) > .06))
+        mx = lambda k: max(i.get(k, 0) for i in m.info); print(f'{m.nome:16s} n{m.n:4d}  tira r {mx("tira_r"):.3f} l {mx("tira_l"):.3f}  gamba l {mx("manca_l"):.3f} r {mx("manca_r"):.3f}  polso {max(i["polso_r"][0] for i in m.info):.0f} torce {max(abs(i["polso_r"][1]) for i in m.info):.0f}{fermo(m)}{corre(m)}' + ''.join(f'  piede {l} non arriva a {max(range(m.n), key=lambda i: m.info[i].get("manca_" + l, 0)) / m.fps / m.durata:.2f}' for l in 'lr' if mx('manca_' + l) > .06))
     json.dump(out, open(sys.argv[2], 'w')) if len(out) else 0; print(round(time.time() - t0, 1), 's')

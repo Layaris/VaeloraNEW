@@ -148,12 +148,20 @@ class Mossa:
             v = v - b * (v * b).sum(1, keepdims=True); sp = np.linalg.norm(v, axis=1); filo[k] = (v / np.maximum(sp, 1e-6)[:, None], w * liscio(2.5, 7, sp) * (.12 if sk.vuota else 1.))      # con una mano sola il manico rotola nel pugno (gira, in mosse.py): il polso resta comodo
         if sk.tira:      # arco: il dorso guarda sempre il bersaglio; la destra, quando tiene la corda, ha le nocche dalla stessa parte
             m = np.array([norm(np.ravel(p['taglio']).astype(float)) for p in P]); q = np.zeros(len(P))
-            for a, z, *_ in getattr(s, 'corda', None) or (): q = np.maximum(q, liscio(a - .05 / s.durata, a, tu) * (1 - liscio(z, z + .012 / s.durata, tu)))
+            for a, z, *_ in getattr(s, 'corda', None) or (): q = np.maximum(q, liscio(a - .05 / s.durata, a, tu) * (1 - liscio(z + .02 / s.durata, z + .30 / s.durata, tu)))      # lasciata la corda la mano resta voltata come prima e si gira piano mentre va alla faretra: in un fotogramma il polso si rovesciava
             stretto = np.array([float(np.clip(np.ravel(p['terra'])[0], 0, 1)) for p in P])
             for k, w in (('l', stretto), ('r', q * stretto)): b = np.array([r['b_' + k] for r in righe]); v = m - b * (m * b).sum(1, keepdims=True); filo[k] = (v / np.maximum(np.linalg.norm(v, axis=1), 1e-6)[:, None], w)
+            if not s.ciclo: s._gomito(righe)
         o = dm.scegli(sk, righe, s.fps, s.ciclo, filo)
         for i, p in enumerate(P):
             for k in 'lr': p['e_' + k], p['s_' + k + '_'] = o['e_' + k][i], o['s_' + k][i]; p['q_' + k] = righe[i]['p_' + k]
+    def _gomito(s, righe):
+        """La mano dell'arciere passa vicino alla spalla: lì il gomito, legato a un punto fisso, si rovesciava in un fotogramma. Qui la sua direzione accompagna la linea spalla-mano e raggiunge quella voluta girando piano."""
+        A = [norm(r['g_r'] - r['a_r']) for r in righe]; X = [norm(np.cross(A[0], V(.3, .2, 1)))]
+        for d in A[1:]: X.append(norm(X[-1] - d * (X[-1] @ d)))
+        q = [r['p_r'] - d * (r['p_r'] @ d) for r, d in zip(righe, A)]; w = np.array([np.linalg.norm(v) ** 2 for v in q]) + 1e-3; g = np.unwrap([math.atan2(v @ np.cross(d, x), v @ x) for v, d, x in zip(q, A, X)])
+        g = sfuma((g * w)[:, None], 4.5 * s.fps / 60)[:, 0] / sfuma(w[:, None], 4.5 * s.fps / 60)[:, 0]
+        for r, d, x, a in zip(righe, A, X, g): r['p_r'] = x * math.cos(a) + np.cross(d, x) * math.sin(a)
 def eul_n(A): return [eul(a) for a in A]
 class Registrata(Mossa):
     """Una mossa che parte da un movimento registrato (base.py). ritmo: (frazione della mossa, istante originale) decide dove correre e dove tenere;
