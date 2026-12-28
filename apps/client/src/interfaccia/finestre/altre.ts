@@ -27,7 +27,7 @@ function inOrdine(merce: { voce: string; prezzo: number }[], livello: number) {
 }
 const vetrina = (id: string): Oggetto => { const v = voceCatalogo(id); return { uid: '-', id, quanti: 1, piu: 0, rarita: 'comune', livello: v.serie ?? v.livello }; };
 export const negozio: Costruttore = (cx, f, chi = 'mercante_generale') => {
-  const nodo = el('div', 'negozio'), png = [...cx.arch.enti.values()].find((n) => n.e.modello === chi), lista = el('div', 'merce'); let soloMie = true, dietro = false; /** telefono: la borsa sta qui dentro, dietro la terza linguetta */ let mia: Corpo | null = null;
+  const nodo = el('div', 'negozio'), png = [...cx.arch.enti.values()].find((n) => n.e.modello === chi), lista = el('div', 'merce scorre'); let soloMie = true, dietro = false; /** telefono: la borsa sta qui dentro, dietro la terza linguetta */ let mia: Corpo | null = null;
   function disegna() {
     const s = cx.arch.stato; if (!s) return; const lingua = (k: string, si: boolean, vai: () => void) => { const b = el('button', si ? 'si' : '', t(k)); b.addEventListener('click', () => { f.nascondiScheda(); vai(); lista.scrollTop = 0; disegna(); }); return b; }, linguette = () => el('div', 'linguette', lingua('negozio.merce', !mia && !dietro, () => { mia = null; dietro = false; }), lingua('negozio.riacquista', !mia && dietro, () => { mia = null; dietro = true; }), cx.tocco && lingua('negozio.mia_borsa', !!mia, () => { mia ??= borsa(cx, f); }));
     if (mia) return nodo.replaceChildren(linguette(), el('div', 'f-borsa', mia.nodo)); const alto = lista.scrollTop, riga = (o: Oggetto, prezzo: number, nome: string, compra: (q: number) => void, dieci: boolean, scritta: string) => {

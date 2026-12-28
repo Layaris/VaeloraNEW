@@ -48,7 +48,7 @@ export const abilita: Costruttore = (cx, f, chi) => {
     const segni = (k: Dato) => { const v: HTMLElement[] = []; for (const [si, c, testo] of [[sale(k), 'sale', 'abilita.puo_salire'], [legge(k), 'legge', 'abilita.puo_leggere']] as const) if (si) { const i = el('i', 'segno-' + c); i.title = t(testo); v.push(i); } return v; };
     const carta = (k: Dato) => { const m = sue.get(k.id), n = el('button', 'ab' + (m || sale(k) || !s.via ? '' : ' chiusa') + (k.id === a.id ? ' si' : ''), el('div', 'casella ferma', copia(iconaAbilita(k.id)), el('div', 'bordo'), el('b', 'grado', m?.grado ?? ''), el('b', 'liv', m ? String(m.livello) : ''), ...segni(k)), el('span', '', tr(k.nome))); n.addEventListener('click', () => { scelta = k.id; disegna(); }); if (m) prendi(n, k.id); return n; };
     /** la sala d'allenamento (docs/03.2), solo parlando con lui e solo se è aperta */ const prova = chi === MAESTRO && s.livello >= LIVELLO_ALLENAMENTO && !!cortileDi({ id: cx.arch.mappa || 'valle_lumeria' });
-    const rami = el('div', 'vie'), aperta = guardo ?? s.via ?? vie[0].id;
+    const rami = el('div', 'vie scorre'), aperta = guardo ?? s.via ?? vie[0].id;
     for (const d of vie) {
       const testa = el('button', 'capo', el('span', '', tr(d.nome)), el('small', '', tr(d.stile))), q = el('div', 'via' + (s.via === d.id ? ' mia' : '') + (aperta === d.id ? ' aperta' : ''), testa, el('div', 'elenco', ...d.abilita.map(carta))); testa.addEventListener('click', () => { guardo = d.id; disegna(); }); rami.append(q);
       if (prova && !cx.tocco) q.append(bottone(t('allenamento.prova_via', { n: ALLENAMENTO.secondi / 60 }), () => allenati(cx, d.id), 'prova-via'));

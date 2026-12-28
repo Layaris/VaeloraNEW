@@ -44,8 +44,8 @@ await banco('accessibile', +(process.env.PORTA ?? 5296), async ({ p, dita, dritt
   va('la scritta del suono non copre l\'annuncio, e l\'annuncio non copre la chat', incrocio.quanti[0] > 0 && incrocio.quanti[1] > 0 && !incrocio.sottotitolo && !incrocio.chat, JSON.stringify(incrocio));
   await passo(90); va('poi se ne vanno', !(await p.locator('.sottotitoli p,.frecce-suoni i').count()));
   // ---- silenzio
-  if (!dita) { await p.keyboard.press('KeyU'); await passo(); va('U: silenzio', await p.evaluate(() => Object.values(window.VOLUMI).every((x) => x === 0))); await p.keyboard.press('KeyU'); await passo(); va('U: tornano i volumi di prima', await p.evaluate(() => window.VOLUMI.generale > 0.5)); }
-  else { await apri('impostazioni'); await clic(spunta(T('Silenzio', 'Mute'))); va('silenzio dalle Impostazioni', await p.evaluate(() => Object.values(window.VOLUMI).every((x) => x === 0))); await clic(spunta(T('Silenzio', 'Mute'))); await chiudi(); }
+  if (!dita) { await p.keyboard.press('KeyU'); await passo(); va('U: silenzio', await p.evaluate(() => ['generale', 'musica', 'effetti', 'ambiente'].every((k) => window.VOLUMI[k] === 0))); await p.keyboard.press('KeyU'); await passo(); va('U: tornano i volumi di prima', await p.evaluate(() => window.VOLUMI.generale > 0.5)); }
+  else { await apri('impostazioni'); await clic(spunta(T('Silenzio', 'Mute'))); va('silenzio dalle Impostazioni', await p.evaluate(() => ['generale', 'musica', 'effetti', 'ambiente'].every((k) => window.VOLUMI[k] === 0))); await clic(spunta(T('Silenzio', 'Mute'))); await chiudi(); }
   // ---- una mano sola
   if (dita) {
     const mosso = async (x, y) => { await p.evaluate(() => { window.DETTI.length = 0; }); await trascina(p, x, y, 40, 0); return p.evaluate(() => window.DETTI.some((k) => k.a === 'muovi' && k.x > 0.3)); }, X = v.width * 0.62, Y = v.height * 0.42;
