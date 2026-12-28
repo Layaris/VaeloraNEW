@@ -46,3 +46,5 @@
 /* le linguette passano al carattere più stretto e più leggibile */.vi.testi-grandi .linguette button{font-family:'Alegreya Sans',sans-serif;font-weight:700;letter-spacing:-.01em;padding-inline:3px}
 .testi-grandi.tocco .abilita .alto{flex-wrap:wrap}.testi-grandi .amico-r .chi span{white-space:normal;overflow-wrap:anywhere}
 .testi-grandi .mc .pezzi-m span{white-space:normal}
+.testi-grandi.tocco .f-guerra_fine{--testo:1}.testi-grandi.pc .hud :is(.barra,.can,.luogo,.piu-chat,.zona-sicura){--testo:1}.testi-grandi .amico-r small{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.1}
+.vi.testi-grandi.corto:not(.verticale) :is(.f-morte,.f-cripta_premio,.legenda){--testo:1}
