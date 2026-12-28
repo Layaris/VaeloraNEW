@@ -15,9 +15,9 @@ SCHEDE = dict(
     lince=dict(g=.96, gambe=1.24, zampa=1.50, ossa=1.02, petto=.94, taglio=dict(su=.76, giu=.60, incl=.06, largo=1.12), cranio=(.047, .043, .045), L=.018, r0=(.0260, .0215), r1=(.0180, .0145), guancia=((.034, -.016, .004), (.023, .027, .024)), occhio=(.0220, .0080), ro=.0100, sg=(.36, .06, .93),
         ore=((.029, .032, -.010), (.042, .078, -.012)), orl=((.0165, .0080), (.0105, .0052), .0028), naso=(.0074, .0050, .0050), coda=[(0, .214, -.146), (0, .212, -.168), (0, .206, -.188), (0, .198, -.206)], cf=(0, .190, -.226), cr=(.017, .018, .018, .017, .012),
         tinte=dict(manto='#625e61', fondo='#3a373c', chiaro='#b2aca7', scuro='#111014', rosa='#6a4a52', iride='#a89a3a', iride2='#3a3410', luce='#9a62ff', luce2='#e0ccff')),
-    leoncino=dict(g=1.30, gambe=.90, zampa=1.60, ossa=1.10, petto=1.16, taglio=dict(su=.72, giu=.54, incl=.02, largo=1.10), cranio=(.050, .044, .046), L=.025, r0=(.0285, .0240), r1=(.0245, .0195), guancia=((.034, -.014, .006), (.024, .025, .026)), occhio=(.0232, .0070), ro=.0094, sg=(.36, .06, .93),
-        ore=((.036, .028, -.012), (.050, .050, -.014)), orl=((.0165, .0085), (.0150, .0072), .0110), naso=(.0102, .0064, .0056), coda=[(0, .200, -.150), (0, .170, -.200), (0, .138, -.250), (0, .126, -.306)], cf=(0, .148, -.364), cr=(.0150, .0105, .0085, .0085, .0170),
-        tinte=dict(manto='#94683a', fondo='#6a4526', chiaro='#c0a47e', scuro='#22150e', rosa='#7e5246', iride='#8f6220', iride2='#2e1a08', luce='#ff9a2e', luce2='#fff0b0')))
+    leoncino=dict(g=1.30, gambe=.90, zampa=1.60, ossa=1.10, petto=1.16, taglio=dict(su=.72, giu=.54, incl=.02, largo=1.10), cranio=(.048, .044, .046), L=.029, r0=(.0265, .0245), r1=(.0225, .0205), guancia=((.031, -.013, .004), (.023, .025, .026)), occhio=(.0232, .0070), ro=.0094, sg=(.36, .06, .93),
+        ore=((.036, .028, -.012), (.050, .050, -.014)), orl=((.0165, .0085), (.0150, .0072), .0110), naso=(.0132, .0080, .0062), coda=[(0, .200, -.150), (0, .170, -.200), (0, .138, -.250), (0, .126, -.306)], cf=(0, .148, -.364), cr=(.0150, .0105, .0085, .0085, .0170),
+        tinte=dict(manto='#94683a', fondo='#6a4526', chiaro='#c0a47e', scuro='#22150e', rosa='#7e5246', iride='#d08a24', iride2='#5a300c', luce='#ff9a2e', luce2='#fff0b0')))
 Q = SCHEDE[SPECIE]; VO, LU_, LI, LE = (SPECIE == x for x in ('volpe', 'lupacchiotto', 'lince', 'leoncino')); GATTO = LI or LE; CRI = LE and ST > 1; MC = (.86, 1.)[ST - 2] if CRI else 0; g_ = Q['g']; zp = Q['zampa']
 k_ = (.66, .83, 1.)[ST - 1]; TE = (1.52, 1.27, 1.13)[ST - 1]; GA = Q['gambe'] * (.62, .84, 1.)[ST - 1]; MU = (.62, .84, 1.)[ST - 1]; OR_ = (.70, .88, 1.)[ST - 1]; LZ = (.84, .94, 1.)[ST - 1]; B_ = .118; TG = {k: v * ((1.16, 1.07, 1.)[ST - 1] if k in ('su', 'giu') else (.3, .7, 1.)[ST - 1] if k == 'incl' else 1.) for k, v in Q['taglio'].items()}      # taglia, testa, zampe, muso, orecchie: i piccoli hanno testa grande, zampe e muso corti
 def su(y): return y * GA if y < B_ else y + B_ * (GA - 1)
@@ -59,7 +59,7 @@ OC = posa_occhio(FORMA, H(Q['occhio'][0], Q['occhio'][1], .030), SG, RO, k_, .64
 def volume(): return FORMA
 FI = K(0, .196, .122)
 G = [('corpo', None, K(0, .182, -.020)), ('bacino', 'corpo', K(0, .184, -.066)), ('torace', 'corpo', K(0, .184, .020)), ('collo', 'torace', K(0, .205, .074)), ('testa', 'collo', K(0, .246, .106)), ('muso', 'testa', H(0, -.012, .036)), ('naso', 'muso', H(0, -.014, ZM)), ('mascella', 'testa', H(0, -.024, .020)), ('guancia_s', 'testa', H(*Q['guancia'][0])), ('orecchio_s', 'testa', OR[0]), ('punta_s', 'orecchio_s', PT), ('palpebra_s', 'testa', OC),
-     ('braccio_s', 'torace', K(.036 * g_, .156, .056)), ('avambraccio_s', 'braccio_s', K(.038 * g_, .112, .040)), ('mano_s', 'avambraccio_s', K(.037 * g_, .034, .051)), ('coscia_s', 'bacino', K(.036 * g_, .168, -.092)), ('stinco_s', 'coscia_s', K(.042 * g_, .110, -.066)), ('piede_s', 'stinco_s', K(.041 * g_, .050, -.121)), ('coda1', 'bacino', CO[0]), ('coda2', 'coda1', CO[1]), ('coda3', 'coda2', CO[2]), ('coda4', 'coda3', CO[3]), ('cosa', 'testa' if VO and ST == 1 else 'torace', H(-.030, .040, -.004) if VO and ST == 1 else FI)]
+     ('braccio_s', 'torace', K(.036 * g_, .156, .056)), ('avambraccio_s', 'braccio_s', K(.038 * g_, .112, .040)), ('mano_s', 'avambraccio_s', K(.037 * g_, .034, .051)), ('coscia_s', 'bacino', K(.036 * g_, .168, -.092)), ('stinco_s', 'coscia_s', K(.042 * g_, .110, -.066)), ('piede_s', 'stinco_s', K(.041 * g_, .050, -.121)), ('coda1', 'bacino', CO[0]), ('coda2', 'coda1', CO[1]), ('coda3', 'coda2', CO[2]), ('coda4', 'coda3', CO[3]), ('cosa', 'testa' if VO and ST == 1 else 'collo' if LE else 'torace', H(-.030, .040, -.004) if VO and ST == 1 else FI)]
 SK = Ossa(G); T_ = {k: tinta(v) for k, v in Q['tinte'].items()}; MANTO, FONDO, CHIARO, SCURO, ROSA, ACCESO, ACCESO2 = (T_[k] for k in ('manto', 'fondo', 'chiaro', 'scuro', 'rosa', 'luce', 'luce2'))
 p_ = .0033 * k_; ASSI = (asse([(0, .115 * k_ * g_ * TE ** .5, p_)]), asse([(-.010, (TC[1] + OB[1] * TE + .02) * k_, p_)]), asse([(min(CF[2], CO[3][2]) - .045 * k_, (TC[2] + (ZM + .03) * TE) * k_, p_)]))
 
@@ -113,12 +113,12 @@ def collare(R, cam):
         if ST > 1: ciondolo(c, (.0120, .0140)[ST - 2], 0., True, '#a4a8b4')
     elif ST == 1: P, F = sfera(f + n * .004 * k_ - AX * .006 * k_, .0085 * k_, 9, 6); R.append((P, F, 'cosa', 6, tinta('#b8923c'), False))      # sonaglio
     else:                                                                              # lanternina di carta con i due cerchi d'ottone
-        L = f + n * .008 * k_ + V(0, -.026, .004) * k_; a = np.arange(10) * np.pi / 5; q = lambda h, r: L + (V(0, h, 0) + np.outer(np.cos(a), V(1, 0, 0)) * r + np.outer(np.sin(a), V(0, 0, 1)) * r) * k_ * (1.05 if ST == 3 else .85); P, F = anelli([q(-.0125, .0062), q(-.0080, .0110), q(0, .0128), q(.0080, .0110), q(.0125, .0062)]); R.append((P, F, 'cosa', 13, ACCESO, False))
+        L = f + n * .009 * k_ + V(0, -.021, .003) * k_; a = np.arange(10) * np.pi / 5; q = lambda h, r: L + (V(0, h, 0) + np.outer(np.cos(a), V(1, 0, 0)) * r + np.outer(np.sin(a), V(0, 0, 1)) * r) * k_ * (1.05 if ST == 3 else .85); P, F = anelli([q(-.0125, .0062), q(-.0080, .0110), q(0, .0128), q(.0080, .0110), q(.0125, .0062)]); R.append((P, F, 'cosa', 13, ACCESO, False))
         for h in (-1, 1): P, F = anelli([q(h * .0120, .0072), q(h * .0150, .0066), q(h * .0155, .0010)]); R.append((P, F, 'cosa', 6, tinta('#b8923c'), False))
-        P, F = tubo([L + V(0, .015, 0) * k_, L + V(0, .028, -.004) * k_], .0014 * k_, 4); R.append((P, F, 'cosa', 8, tinta('#3a2016'), False)); P, F = tubo([L - V(0, .015, 0) * k_, L - V(0, .022, 0) * k_, L - V(0, .034, 0) * k_], V(.0016, .0030, .0036) * k_, 5); R.append((P, F, 'cosa', 4, tinta('#7c1f14'), False))
+        P, F = tubo([L + V(0, .014, 0) * k_, L + V(0, .022, -.003) * k_, f + n * .002 * k_ + V(0, .004, 0) * k_], .0021 * k_, 5); R.append((P, F, 'cosa', 8, tinta('#3a2016'), False)); P, F = tubo([L - V(0, .015, 0) * k_, L - V(0, .022, 0) * k_, L - V(0, .034, 0) * k_], V(.0016, .0030, .0036) * k_, 5); R.append((P, F, 'cosa', 4, tinta('#7c1f14'), False))
 
 # ------------------------------------------------------------------ manto
-CR = [tinta(c) for c in ('#4a2612', '#8f4a1c', '#ca782e')]                            # criniera: radice, mezzo, punta
+CR = [tinta(c) for c in ('#5a2e14', '#94501f', '#c47a34')]                            # criniera: radice, mezzo, punta
 def bb(w, *a): return sum(w[:, SK.ix[x + l]] for x in a for l in (('_s', '_d') if x + '_s' in SK.ix else ('',)))
 TESTA = ('testa', 'muso', 'naso', 'mascella', 'guancia', 'palpebra'); CODA = ('coda1', 'coda2', 'coda3', 'coda4')
 def chiazze(p, passo, r, seme=1):
@@ -162,7 +162,7 @@ def crepa(f, p, e=.0016):
     """Distanza vera dalla linea dove f cambia segno: le crepe restano sottili ovunque."""
     v = f(p); g = np.sqrt(sum(((f(p + np.eye(3)[i] * e * k_) - v) / e) ** 2 for i in range(3))); return np.abs(v) / np.maximum(g, 2.)
 def segni(p, w, n):
-    """Dove il pelo è acceso (0..1): poco e sottile, come una luce sotto il pelo. Volpe: fiamma in fronte, da grande due virgole sulla spalla. Lupo: crepe di brace sul dorso. Lince: l'orlo delle macchie. Leoncino: niente, la luce è nella lanterna."""
+    """Dove il pelo è acceso (0..1): poco e sottile, come una luce sotto il pelo. Volpe: fiamma in fronte, da grande due virgole sulla spalla. Lupo: crepe di brace sul dorso. Lince: niente, si accendono i pennelli e la coda (gli orli delle macchie erano puntini viola senza senso). Leoncino: niente, la luce è nella lanterna."""
     q = h_(p); x = np.abs(q[:, 0]); te = np.clip(bb(w, *TESTA), 0, 1); y, z = alt(p), p[:, 2] / k_ / LZ
     if VO:
         r = gradino(1.10, .80, x / .0042 + np.abs(q[:, 1] - .0255) / .0110) * te * (q[:, 2] > .0)
@@ -170,7 +170,6 @@ def segni(p, w, n):
         return r
     if LU_:
         so = RUM.nuvole(p * 9 / k_ + 7, 2); d1, d2 = crepa(lambda q: RUM.nuvole(q * 13 / k_ + 2.7, 2) - .5, p), crepa(lambda q: RUM2.nuvole(q * 27 / k_, 2) - .5, p); dove = gradino(.128, .165, y) * (1 - np.clip(te + bb(w, 'orecchio', 'punta', 'coda2', 'coda3', 'coda4', 'collo'), 0, 1)) * gradino((.54, .47, .40)[ST - 1], (.60, .53, .46)[ST - 1], so); return np.maximum(gradino(.0021, .0008, d1), gradino(.0013, .0005, d2) * gradino(.010, .005, d1)) * np.clip(dove, 0, 1)
-    if LI and ST > 1: m = chiazze(p, .026, .0078); return gradino(.10, .03, np.abs(m - .98)) * gradino(.50, .58, RUM2.nuvole(p * 60 / k_, 2)) * gradino((.60, .50)[ST - 2], (.66, .56)[ST - 2], RUM.nuvole(p * 10 / k_ + 3, 2)) * gradino(.150, .185, y) * (1 - np.clip(te + bb(w, 'orecchio', 'punta', 'collo'), 0, 1)) * .9
     return 0 * x
 def verso(p, n, w):
     te = np.clip(bb(w, *TESTA), 0, 1)[:, None]; co = bb(w, *CODA)[:, None]; za = np.clip(bb(w, 'mano', 'avambraccio', 'piede', 'stinco'), 0, 1)[:, None]; oc = np.clip(bb(w, 'orecchio', 'punta'), 0, 1)[:, None]
@@ -211,16 +210,16 @@ TRIANGOLI = 1560; LENTI = [(H(0, -.004, .030), 1.9, .085 * k_ * TE)]; SIGMA = {x
 def chiome(cam, P, T, W, livello):
     """Ciocche corte dove il pelo si stacca dalla sagoma: guance, collo, petto, gomiti, calzoni, coda. Seguono la pelle, col colore del manto in quel punto."""
     gr = (1., 1.45, 2.2)[livello]; R = []; ph = lambda a: np.abs(h_(a) * [1, 1, 1]); Y, Z = alt, lambda a: a[:, 2] / k_ / LZ
-    def metti(dove, quanti, verso_, lungo, largo, sch=.30, curva=.10, seme=3, aff=.5, caos=.08, morb=.90, stacco=(.88, .97, 1.08), tinte=None, vario=.12):
+    def metti(dove, quanti, verso_, lungo, largo, sch=.30, curva=.10, seme=3, aff=.5, caos=.08, morb=.90, stacco=(.88, .97, 1.08), tinte=None, vario=.12, luce=None):
         m = quanti[livello]
         if not m: return
         p, n, w = semina(cam, P, T, W, dove, quanti[0], seme); p, n, w = p[:m], n[:m], w[:m]
         if not len(p): return
-        base = manto(p, w, n) if tinte is None else tinte(p); r = np.random.default_rng(seme).uniform(1 - vario, 1 + vario, (len(p), 1)); L = np.broadcast_to(lungo(p) if callable(lungo) else lungo, len(p)); R.append(punte(p, n, w, verso_(p, n), L * k_, largo * k_ * gr, lambda a, k: np.clip((base[k] if isinstance(base, list) else base) * stacco[k] * r, 0, 1) ** 2.2, sch, curva, morb, seme + 1, aff, caos))
+        base = manto(p, w, n) if tinte is None else tinte(p); base = base if luce is None else base * luce(p)[:, None]; r = np.random.default_rng(seme).uniform(1 - vario, 1 + vario, (len(p), 1)); L = np.broadcast_to(lungo(p) if callable(lungo) else lungo, len(p)); R.append(punte(p, n, w, verso_(p, n), L * k_, largo * k_ * gr, lambda a, k: np.clip((base[k] if isinstance(base, list) else base) * stacco[k] * r, 0, 1) ** 2.2, sch, curva, morb, seme + 1, aff, caos))
     te = lambda p: bb(p, 0)
     gc = np.array(Q['guancia'][0]); ge = dict(volpe=.024, lupacchiotto=.036, lince=.040, leoncino=.020)[SPECIE] * (.8, .92, 1.)[ST - 1]; vg = V(.35, -.95, -.35) if LI else V(.40, -.45, -.80)
-    metti(lambda a, b: gradino(.030, .012, np.linalg.norm((h_(a) - (gc + V(.012, -.006, -.010))) * [.7, .9, 1], axis=1)), (30, 14, 5), lambda p, n: vg + n * .10, ge, .0095, seme=3, curva=.12)
-    metti(lambda a, b: (Z(a) > .045) * (Z(a) < .125) * (Y(a) > .195) * gradino(.012, .024, np.abs((a - CC) @ AX) / k_) * (h_(a)[:, 1] < .020), (30, 14, 5), lambda p, n: V(0, -.62, -.70) + n * .16, .024 * (1.45 if LU_ else 1.), .0105, seme=11, curva=.14)
+    metti(lambda a, b: gradino(.030, .012, np.linalg.norm((h_(a) - (gc + V(.012, -.006, -.010))) * [.7, .9, 1], axis=1)), (30, 14, 5), lambda p, n: vg + n * .10, ge, .0072 if LE else .0095, seme=3, curva=.12)
+    metti(lambda a, b: (Z(a) > .045) * (Z(a) < .125) * (Y(a) > .195) * gradino(.012, .024, ((a - CC) @ AX if CRI else np.abs((a - CC) @ AX)) / k_) * (h_(a)[:, 1] < .020), (30, 14, 5), lambda p, n: V(0, -.62, -.70) + n * .16, .024 * (1.45 if LU_ else 1.), .0105, seme=11, curva=.14, tinte=(lambda p: [np.tile(np.clip(CR[k] * (.9, 1., .92)[k], 0, 1), (len(p), 1)) for k in (0, 1, 2)]) if CRI else None)
     metti(lambda a, b: gradino(.030, .016, np.abs(a[:, 0]) / k_) * gradino(.075, .088, Z(a)) * gradino(.130, .145, Y(a)) * gradino(.200, .185, Y(a)), (20, 9, 3), lambda p, n: V(0, -.95, .06) + n * .16, .023 * (1.2 if LU_ else 1.), .0110, seme=8, curva=.18)
     metti(lambda a, b: gradino(-.105, -.120, Z(a)) * gradino(.105, .120, Y(a)) * gradino(.175, .160, Y(a)), (16, 7, 0), lambda p, n: V(.05, -.85, -.50) + n * .14, .021, .0100, curva=.15, seme=17)
     metti(lambda a, b: gradino(.118, .126, Y(a)) * gradino(.142, .134, Y(a)) * (np.abs(a[:, 0]) < .030 * k_) * (Z(a) < .05) * (Z(a) > -.07), (12, 5, 0), lambda p, n: V(0, -.55, -.80) + n * .28, .019, .0095, seme=20)
@@ -228,20 +227,20 @@ def chiome(cam, P, T, W, livello):
     if ST < 3: metti(lambda a, b: gradino(.110, .125, Y(a)) * gradino(-.14, -.12, Z(a)) * gradino(.075, .055, Z(a)) * gradino(.75, .5, b[:, 1]) * gradino(-.6, -.3, b[:, 1]), ((46, 20)[ST - 1], (20, 8)[ST - 1], 0), lambda p, n: V(0, -.48, -.80) + n * .07, (.030, .025)[ST - 1], .0150, seme=41, curva=.05, sch=.20, aff=.7, morb=1., stacco=(1., 1.0, 1.03), vario=.05)
     if VO or LU_:
         CA, CB = CO[1], CF; asc = lambda a: np.clip((a - CA) @ unita(CB - CA) / np.linalg.norm(CB - CA), 0, 1); z1 = CO[1][2] / k_ / LZ + (.004 if LU_ else .025)
-        metti(lambda a, b: gradino(z1, z1 - .02, Z(a)) * 1., (66, 32, 14), lambda p, n: unita(CF - CO[2]) * (.55 + .5 * asc(p))[:, None] + unita(CO[2] - CO[1]) * (.55 * (1 - asc(p)))[:, None] + n * .045, lambda p: (.038 + .018 * np.sin(np.pi * np.minimum(asc(p) * 1.05, 1))) * (1.15 if VO else 1.0) * (.85, .95, 1.)[ST - 1], .0150, sch=.22, curva=.10, seme=14, caos=.045, morb=.95, stacco=(.97, 1.0, 1.04))
+        metti(lambda a, b: gradino(z1, z1 - .02, Z(a)) * 1., (66, 32, 14), lambda p, n: unita(CF - CO[2]) * (.55 + .5 * asc(p))[:, None] + unita(CO[2] - CO[1]) * (.55 * (1 - asc(p)))[:, None] + n * .045, lambda p: (.038 + .018 * np.sin(np.pi * np.minimum(asc(p) * 1.05, 1))) * (1.15 if VO else 1.0) * (.85, .95, 1.)[ST - 1], .0150, sch=.22, curva=.10, seme=14, caos=.045, morb=.95, stacco=(.97, 1.0, 1.04), luce=lambda p: .76 + .24 * gradino(.05, .5, asc(p)))      # alla radice la coda ha il colore della groppa, poi schiarisce
     elif LI: metti(lambda a, b: gradino(CO[2][2], CO[3][2], a[:, 2]), (12, 6, 3), lambda p, n: unita(CF - CO[2]) + n * .12, .018, .0100, seme=14)
     else: metti(lambda a, b: gradino(CO[3][2] / k_ / LZ - .022, CO[3][2] / k_ / LZ - .035, Z(a)), (20, 9, 4), lambda p, n: unita(CF - CO[3]) + n * .20, .026, .0095, seme=14, curva=.05)
     if CRI:                                                                            # criniera pettinata: file ordinate di ciocche larghe, come petali, dal bordo del viso all'indietro; punte color fiamma
         pp, nn, ww = semina(cam, P, T, W, lambda a, b: (criniera(a)[0] > .4) * 1., 500, 31); q = h_(pp); an = np.arctan2(q[:, 0], q[:, 1] + .008); r = np.random.default_rng(9); sc = (.80, 1.)[ST - 2]; file = []
-        for z0, m, L, la, ra_, di in ((-.0060, (13, 7, 0), .036, .0105, .66, -.60), (-.0190, (12, 7, 4), .046, .0125, .50, -.80), (-.0360, (10, 5, 4), .052, .0135, .34, -.92), (-.0560, (8, 4, 2), .052, .0135, .20, -.96)):
+        for z0, m, L, la, ra_, di in ((-.0030, (19, 9, 0), .034, .0082, 1.05, -.30), (-.0110, (18, 8, 5), .044, .0090, .80, -.52), (-.0220, (16, 7, 4), .050, .0098, .56, -.76), (-.0360, (14, 6, 4), .054, .0104, .36, -.92), (-.0530, (11, 5, 3), .052, .0110, .22, -.96)):
             M_ = m[livello]
             for i in range(M_):
                 a = np.pi * (i + (.5 if len(file) % 2 else .28)) / M_; j = np.argmin(np.abs(an - a) * .055 + np.abs(q[:, 2] - z0) * 1.6)
                 if z0 > -.03 and np.hypot(q[j, 0] - (OA[0] + OB[0]) / 2, q[j, 1] - (OA[1] + OB[1]) / 2 - .004) < .017: continue
-                e = unita(q[j] * [1, 1, 0] + V(1e-4, .008, 0)); file.append((pp[j], nn[j], ww[j], e * ra_ + V(0, -.16 - .20 * np.sin(a), di), L * sc * (1 + .12 * (i % 2)) * (1 + .18 * (a > 2.2)), la, r.uniform(.9, 1.12)))
+                e = unita(q[j] * [1, 1, 0] + V(1e-4, .008, 0)); file.append((pp[j], nn[j], ww[j], e * ra_ + V(0, -.16 - .20 * np.sin(a), di), L * sc * r.uniform(.86, 1.16) * (1 + .18 * (a > 2.2)), la, r.uniform(.9, 1.12)))
         for la in sorted({f[5] for f in file}):
             f = [x for x in file if x[5] == la]; p_1, n_1, w_1, d_1, L_1 = (np.array([x[i] for x in f]) for i in range(5)); t_1 = np.array([x[6] for x in f])[:, None]
-            R.append(punte(p_1, n_1, w_1, d_1, L_1 * k_, la * k_ * gr, lambda a, k: np.clip(np.tile(CR[k], (len(a), 1)) * t_1, 0, 1) ** 2.2, .34, .16, .80, 33, .55, .035, livello == 0 and la < .013))
+            R.append(punte(p_1, n_1, w_1, d_1, L_1 * k_, la * k_ * gr, lambda a, k: np.clip(np.tile(CR[k], (len(a), 1)) * t_1, 0, 1) ** 2.2, .42, .20, .78, 33, .55, .075))
     X = []; m = (4 - 2 * LE, 2, 0)[livello]; l = unita(np.cross(ON, unita(OR[1] - OR[0])))      # pelo chiaro dentro l'orecchio; pennelli della lince
     def sing(o, q, n, d, L): w = np.zeros(len(SK.ossa)); w[SK.ix[o]] = 1; X.append((q, n, w, unita(d), L))
     for i in range(m): sing('orecchio_s', OR[0] + (l * (i - (m - 1) / 2) * .0075 + ON * .002 + V(0, .003, 0)) * TE * k_, ON, unita(OR[1] - OR[0]) + ON * .16 + l * (i - (m - 1) / 2) * .10, .020 + .006 * (i % 2)); 

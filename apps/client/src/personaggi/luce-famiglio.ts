@@ -19,7 +19,7 @@ export const LUCI: Readonly<Record<string, Luce>> = {
  * Dai rari in su si accendono anche i pezzi del corpo scelti sopra: la quantità viene dai pesi delle ossa, così sfuma da sola lungo la coda.
  */
 export function vestiLuce(m: THREE.SkinnedMesh, specie: string) {
-  const q = m.material as THREE.MeshStandardMaterial, l = LUCI[specie], segni = !!q.metalnessMap; if (q.userData.acceso || (!segni && !l)) return; q.userData.acceso = true;
+  const q = m.material as THREE.MeshStandardMaterial, l = LUCI[specie], segni = !!q.metalnessMap; if (q.userData.acceso) return; q.userData.acceso = true;
   const nomi = m.skeleton.bones.map((b) => b.name), quali = new THREE.Vector4(-1, -1, -1, -1); l?.accese.slice(0, 4).forEach((n, i) => quali.setComponent(i, nomi.indexOf(n)));
   q.onBeforeCompile = (s) => {
     if (l) { Object.assign(s.uniforms, { uAccese: { value: quali }, uLuce: { value: new THREE.Color(l.colore) }, uForza: { value: l.forza }, uBuio: BUIO });
@@ -28,5 +28,7 @@ export function vestiLuce(m: THREE.SkinnedMesh, specie: string) {
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 { ${segni ? `float acceso = smoothstep(.25, .42, metalnessFactor) * (1. - smoothstep(.6, .75, metalnessFactor)); totalEmissiveRadiance += diffuseColor.rgb * acceso * ${l ? (1.5 + l.forza * 1.4).toFixed(2) : '1.5'}; metalnessFactor *= 1. - acceso;` : ''}
 ${l ? 'float chiaro = dot(diffuseColor.rgb, vec3(.3, .55, .15)); totalEmissiveRadiance += uLuce * uForza * (.38 + .62 * uBuio) * smoothstep(.15, .95, vAcceso) * (.16 + 1.5 * chiaro);' : ''} }`);
+    // il pelo e le piume non sono uno specchio: di taglio riflettevano il cielo e ogni punta sembrava una scheggia bianca
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularF90 = mix(mix(1., .1, smoothstep(.1, .45, roughnessFactor)), 1., smoothstep(.55, .8, metalnessFactor));');
   }; q.customProgramCacheKey = () => 'famiglio-' + (l ? 'luce' + l.forza : '') + (segni ? '-segni' : '');
 }
