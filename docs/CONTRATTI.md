@@ -554,3 +554,44 @@ Pagina principale, accesso, scelta del regno, creazione e wiki ora sono della **
 | Corsa degli scheletri / del Re Sepolto | 39 / 27 cm/s | 21 / 14 cm/s |
 
 Le mosse si rifanno con `art/sorgenti/mostri/mosse_umane.sh`; dopo, ripristinare `tinte.json`, che cambia solo ordine. Nel gioco vero le pose che scattano restano 78-84 al minuto (limite 50), quasi tutte di lupi arrivati da fuori mentre corrono.
+## Combattimento continuo: misure prima e dopo, e che cosa serve dalla parte A (B, 27/12/2026)
+Strumento: `node tools/b/fluidita-lotta.mjs` (posizioni e giri **disegnati**, simulazione a 20 passi al secondo per conto suo, byte veri, rete finta di 60 e 120 ms che balla). "Prima" è il commit 08d87a5. Nessun danno, ricarica, velocità o durata è cambiato.
+
+**Scatti al minuto a 60 fotogrammi (da soli / 60 ms / 120 ms).** Scatto: il corpo salta di oltre 6 cm fuori dalla sua strada.
+
+| | Prima | Dopo |
+|---|---|---|
+| Rissa, il proprio eroe | 64 / 41 / 49 | **0 / 4 / 4** |
+| Rissa, i mostri | 311 / 431 / 540 | **11 / 4 / 4** |
+| Rissa, la camera | 71 / 98 / 79 | **15 / 11 / 19** |
+| Colpire camminando, l'eroe | 124 / 146 / 101 | **30 / 53 / 34** (è il passo avanti di 1,4 m) |
+| Colpire camminando, i mostri | 345 / 454 / 499 | **0 / 0 / 0** |
+| Altri giocatori attorno | 458 / 499 / 544 | **0 / 15 / 15** |
+| Rissa col telefono, dita sullo schermo (60 ms): eroe / mostri / camera | 83 / 668 / 109 | **0 / 4 / 11** |
+| Scatto peggiore di un mostro nella rissa | 52 / 52 / 80 cm | **11 / 13 / 12 cm** |
+
+A 30 fotogrammi ogni movimento veloce sembra un salto anche se è continuo. Con la stessa distanza di 6 cm: eroe 120 / 64 / 90 → **23 / 38 / 30**, mostri 379 / 439 / 566 → **64 / 143 / 105**. A pari movimento, cioè con la stessa accelerazione che conta a 60: eroe 26 / 26 / 15 → **0 / 0 / 0**, mostri 60 / 79 / 79 → **0 / 0 / 0**.
+
+**Ritardi (millisecondi)**
+
+| | Prima | Dopo |
+|---|---|---|
+| Dal tasto alla mossa, a 60 e a 30 fotogrammi | 17 / 33 | 17 / 33 (un fotogramma: meno non si può) |
+| Pausa tra un colpo e il seguente premuto in anticipo, di solito e al peggio | 50 e 83 | **0 e 17** |
+| Pausa tra colpo e abilità, di solito e al peggio | 50 e 80 | **17 e 17** |
+| Le stesse due a 30 fotogrammi, al peggio | 100 e 147 | **33 e 33** |
+| Dalla lama alla reazione del nemico, da soli | 17, al peggio 33 | **0** |
+| Dalla lama al numero del danno con 60 e 120 ms di rete | 67 / 133 | 67 / 117-133 (è il viaggio della rete: lo decide il server) |
+
+Lavoro del processore per fotogramma nel duello, qualità bassa (metà dei fotogrammi / 95 su 100): 2,47 / 4,27 → 2,51 / 4,34 ms; memoria creata 381 → 387 KB a fotogramma. La ricerca di strade a vuoto (`interfaccia/strada.ts`), arrivata oggi, toglieva 20 ms a un fotogramma e raddoppiava le pause della memoria anche in piena lotta: ora mentre si combatte aspetta. Restano due fotogrammi lunghi, uguali prima e dopo: il primo colpo della partita (19 ms) e l'ingresso.
+
+**Che cosa era**: il fermo immagine fermava tutto il mondo; l'orologio con cui si guarda il server saltava; gli altri si muovevano a tratti dritti; il passo avanti di qui e quello del server erano diversi; chi veniva spinto lo sapeva tardi ed era anche tirato indietro della strada fatta nel frattempo (con 120 ms fino a 75 cm); le dissolvenze dei mostri si interrompevano a metà; tra un colpo e l'altro si perdeva il resto del fotogramma.
+
+**Richieste alla parte A (animazioni dell'eroe: noi non le abbiamo toccate, e sono uguali prima e dopo)**. "Schiocco": in un solo fotogramma un osso si sposta rispetto al corpo molto più che in quello prima e in quello dopo. Oggi l'eroe ne ha circa 30-50 al minuto nella rissa e 80-100 colpendo mentre cammina, contro i 4-20 dei mostri.
+1. **Mani in `attacco1` e `attacco2` mentre si corre**: `hand_l` e `hand_r` fino a 33-54 cm in un fotogramma.
+2. **Piede sinistro all'inizio di `attacco1` e `attacco2`** (si arriva dalle gambe in corsa): `foot_l` 22 cm; da `attacco3` ad `attacco1` 11-13 cm.
+3. **Testa sulle sole gambe** (`gambe`, senza mossa): `head` 10-25 cm quando il corpo si gira in corsa.
+4. **Testa e schiena in `attacco3` e `colpito`**: 14-33 cm.
+La cura che ha funzionato sui mostri è in `gioco/posa.ts` (`PosaContinua`): quando cambia la mossa si ricorda la posa **vista** e la differenza si scioglie in due decimi, invece di dissolvere due animazioni. Si può riusare così com'è. Per controllare: `node tools/b/fluidita-lotta.mjs --scene=rissa,cammina --fps=60 --elenco=10` (righe `schiocco eroe`).
+
+**Per chi usa questi pezzi**: `Partita.viaggio` ora è il ritardo vero della rete (messaggio `eco`, all'ingresso e ogni 2 secondi solo durante la lotta).
