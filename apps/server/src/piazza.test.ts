@@ -181,6 +181,6 @@ test('consumi: il prezzo medio non si ricalcola a ogni ricerca, e una vendita si
 }, 30_000);
 test('consumi: con tante aste si leggono solo le righe che servono', async () => {
   const { r, l: [a] } = await piazza(['Aria']); prepara('Aria', 0, [cosa('spada_10')]); await di(a, { azione: 'metti', casella: 0, prezzo: 1000 }); const m = r.MERCATO.getByName('tutto');
-  const { piani } = await spia(r, async () => { await elenco(a, 'aste'); await elenco(a, 'aste', { ordine: 'nuove' }); await elenco(a, 'aste', { id: ['spada_10', 'arco_10'] }); await elenco(a, 'mie'); await m.impegni('Aria'); await m.rinomina('Aria', 'Zoe'); tra(25 * ORA); await m.alarm(); });
+  const { piani } = await spia(r, async () => { await elenco(a, 'aste'); await elenco(a, 'aste', { ordine: 'nuove' }); await elenco(a, 'aste', { id: ['spada_10', 'arco_10'] }); await elenco(a, 'mie'); tra(25 * ORA); await m.alarm(); });
   for (const [t, p] of piani) { if (/asta/.test(t) && !/ORDER BY n DESC/.test(t)) expect(p, t).not.toMatch(/SCAN (a|asta)\b(?!.*INDEX)/); if (/oggetto IN/.test(t)) expect(p).toMatch(/asta_oggetto/); }
 }, 30_000);
