@@ -147,6 +147,7 @@ export class Personaggio {
   intento: { vel: number; dir: number } | null = null;
   /** nemici vicini: chi sta fermo resta in guardia da combattimento, altrimenti si rilassa */
   allerta = false;
+  /** metri in più di ritardo permessi mentre parte un colpo: si richiudono piano, mai in un fotogramma */ private agio = 0;
   /** scarto solo visivo dalla posizione del gioco: il corpo ha peso, parte e si ferma più piano della simulazione. Metri nel mondo, mai oltre SCARTO. */
   private massa = { x: 0, z: 0, vx: 0, vz: 0, px: 0, pz: 0, qx: 0, qz: 0, pronta: false }; private frena: { t: number; x: number; z: number; dx: number; dz: number; strada: number; spegni: number } | null = null; private vista = 0; private largo = false; private perno = 0; private corsaSu = 0; private corsaSuV = 0; private giroResto = 0; private giroV = 0; private testaGiro = 0; private bustoGiro = 0; private testaV = 0; private bustoV = 0; private base = new THREE.Vector3(); private traverso = 0; private cicli = 1; private corri = 1; private ritmi: Ritmi | null = null; private manca = 0;
   private misto: THREE.AnimationMixer; private voci = new Voci<Voce>(); private corso: Corso | null = null; private inerzia: Inerzia; private taglio = 0; private livelli: THREE.SkinnedMesh[][] = [[], [], []]; private ombra: THREE.SkinnedMesh[] = []; private molle: Molle; private ginocchia: Ginocchia; private piedi: Piede[] = [];
@@ -437,11 +438,11 @@ export class Personaggio {
     if (f && c && ARRESTO.test(c.nome)) { f.t += dt; const [a, b] = this.piedi; if (a.fermo && b.fermo) { const s = ((a.scarto.x + b.scarto.x) * f.dx + (a.scarto.z + b.scarto.z) * f.dz) * 0.5 * (1 - Math.exp(-7 * dt)); f.x += f.dx * s; f.z += f.dz * s; }      // il peso si sistema a metà fra i due piedi
       const e = Math.exp(-f.spegni * f.t), s = f.strada * (1 - e); m.x = f.x + f.dx * s - p.x; m.z = f.z + f.dz * s - p.z; m.vx = f.dx * f.strada * f.spegni * e - vx; m.vz = f.dz * f.strada * f.spegni * e - vz; }
     else {
-      this.frena = null; const ax = vx - m.qx, az = vz - m.qz; if (this.intento && libero && Math.hypot(ax, az) > 30 * dt && v < 9 && prima < 9) { m.vx -= ax; m.vz -= az; }
+      this.frena = null; const ax = vx - m.qx, az = vz - m.qz; if (this.intento && libero && Math.hypot(ax, az) > 30 * dt && v < 16 && prima < 16) { m.vx -= ax; m.vz -= az; }
       if (libero && v < 0.05 && !(this.intento && this.intento.vel > 0.05)) { const e = Math.exp(-(c ? 17 : 14) * dt); m.vx *= e; m.vz *= e; m.x += m.vx * dt; m.z += m.vz * dt; }      // da fermo resta dov'è: rientra al prossimo passo
-      else { const l = libero ? 7.5 : 16, e = Math.exp(-l * dt); for (const [a, b] of [['x', 'vx'], ['z', 'vz']] as const) { const q = (m[b] + m[a] * l) * dt; m[b] = (m[b] - q * l) * e; m[a] = (m[a] + q) * e; } }
+      else { const colpo = libero && !!c, d = Math.hypot(m.x, m.z) / SCARTO, l = libero ? 7.5 * (colpo ? 1 + 0.8 * d * d : 1) : 16, e = Math.exp(-l * dt); /* più il corpo resta indietro dallo slancio di un colpo, più forte lo raggiunge: arrivando al limite di netto passava da fermo a dieci metri al secondo in un fotogramma */ for (const [a, b] of [['x', 'vx'], ['z', 'vz']] as const) { const q = (m[b] + m[a] * l) * dt; m[b] = (m[b] - q * l) * e; m[a] = (m[a] + q) * e; } }
     }
-    const l = Math.hypot(m.x, m.z); if (l > SCARTO) { m.x *= SCARTO / l; m.z *= SCARTO / l; } m.qx = vx; m.qz = vz; this.vista = Math.min(Math.hypot(vx + m.vx, vz + m.vz), Math.max(v, prima, this.vista, v > 1 ? v * 1.25 : 0));
+    const l = Math.hypot(m.x, m.z), limite = SCARTO + (this.agio += ((libero && c ? 0.12 : 0) - this.agio) * Math.min(1, dt * (libero && c ? 30 : 4))); if (l > limite) { m.x *= limite / l; m.z *= limite / l; } m.qx = vx; m.qz = vz; this.vista = Math.min(Math.hypot(vx + m.vx, vz + m.vz), Math.max(v, prima, this.vista, v > 1 ? v * 1.25 : 0));
   }
   /** Colpo cominciato in corsa e tasti lasciati: la mossa non si perde, prosegue a corpo intero dallo stesso istante e i piedi si piantano uno dopo l'altro. */
   private piantaColpo() {
