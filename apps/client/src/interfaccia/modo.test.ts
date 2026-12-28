@@ -28,5 +28,6 @@ describe('chi si può colpire', () => {
       if (puo) expect(rosso, `${posto} ${mia} ${sua} ${regno} ${mioLv} ${suoLv} ${mf} ${sf}`).toBe(true); else if (rosso) expect([regno, posto], `${posto} ${mia} ${sua} ${regno} ${mioLv} ${suoLv} ${mf} ${sf}`).toEqual(['umbrar', 'fuori']); // della sua modalità non sappiamo niente: meglio un rosso in più
     } expect(n).toBe(1728);
   });
+  it('la mia Compagnia non è mai rossa, nemmeno in Libera; quella di un altro sì', () => { const cx = finto('libera'), segno = (id: number) => ({ compagnia: { id, sigla: 'BRMA', stendardo: [0, 0, 0, 0, 0, 1] } }); (cx.arch as { compagnia: unknown }).compagnia = { mia: { id: 7 } }; expect(siPuoColpire(cx, chi('solenne', { fama: -3, libera: true, ...segno(7) }))).toBe(false); expect(siPuoColpire(cx, chi('solenne', segno(8)))).toBe(true); expect(siPuoColpire(finto('libera'), chi('solenne', segno(7)))).toBe(true); });
   it('in zona sicura e nei prati nessuno è rosso', () => { for (const p of ['sicura', 'prato'] as const) expect(siPuoColpire(finto('libera', p), chi('umbrar', { fama: -4 }))).toBe(false); });
 });

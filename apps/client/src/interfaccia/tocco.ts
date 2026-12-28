@@ -24,5 +24,7 @@ export function creaTocco(cx: Contesto, hud: HTMLElement) {
     camera.set(e.pointerId, [e.clientX, e.clientY]);
   });
   const su = (e: PointerEvent) => { if (e.pointerId === dito) ferma(); if (e.pointerId === di) lascia(); camera.delete(e.pointerId); }; for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) zona.addEventListener(k, su);
+  // se sullo schermo non c'è più nessun dito la levetta torna al centro, anche quando il telefono si è mangiato il suo "dito alzato": altrimenti l'eroe corre da solo e non lo si riprende più
+  for (const k of ['touchend', 'touchcancel'] as const) window.addEventListener(k, (e) => { if (!e.touches.length) { if (dito >= 0) ferma(); lascia(); camera.clear(); } }, { capture: true, passive: true });
   return { ferma() { if (dito >= 0) ferma(); lascia(); camera.clear(); } };
 }

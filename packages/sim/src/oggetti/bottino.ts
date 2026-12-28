@@ -1,6 +1,6 @@
 // Che cosa cade: probabilità di dati/oggetti.json (mostri) e dati/pietre-mistiche.json (Pietre). Nessun numero scritto qui.
 import type { Classe, Oggetto, Rarita } from '@vaelora/protocol';
-import { ANELLO, CATALOGO, LACRIMA, DATI, incisioniDi, MOSTRI, PEZZI, PIETRE, pozioneDi, RARITA, RICERCHE, slug, voceCatalogo, type Caso } from '@vaelora/shared';
+import { ANELLO, CATALOGO, LACRIMA, DATI, incisioniDi, MOSTRI, PEZZI, PIETRE, pozioneDi, RARITA, RICERCHE, SIGILLO_CRIPTA, slug, voceCatalogo, type Caso } from '@vaelora/shared';
 import type { Entita, SistemaOggetti } from '../nucleo.ts';
 
 const C = DATI.oggetti.cadute, R = DATI.pietre.ricompense, I = DATI.incisioni;
@@ -9,6 +9,7 @@ const [, X_ELITE, PIENA, META] = /Élite x(\d+).*piena fino a (\d+), metà fino 
 const FORTI = new Set(['elite', 'capo', 'boss_dungeon']);
 /** bottino personale: ognuno tira e raccoglie solo il suo (docs/01.6) */
 const PERSONALI = new Set(['capo', 'boss_dungeon']);
+/** le zone i cui mostri lasciano il Sigillo della Cripta */ const DA_SIGILLO = new Set(C.sigilloCriptaZone);
 const DAL = { libro: 15, pergamena: 15, frammento: 25 };           // livelli scritti nei nomi dei campi: libroAbilitaDal15...
 /** "dopo 10 uccisioni senza raro la probabilità sale del 10% a uccisione" */
 const [, SFORTUNA_DOPO, SFORTUNA_PASSO] = /dopo (\d+) uccisioni.*sale del (\d+)%/.exec(C.protezioneSfortuna)!.map(Number);
@@ -103,6 +104,7 @@ export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, tro
     if (L >= DAL.pergamena) prova(chi, C.pergamenaIncisioneDal15 * x, () => crea('pergamena_dell_incisione'));
     if (tipo === 'elite') prova(chi, C.anelloElite, () => crea(ANELLO));
     const cerca = RICERCA_DI.get(caduto.m?.dato ?? caduto.modello); if (cerca) prova(chi, C.oggettoRicerca * x, () => crea(cerca));
+    if (DA_SIGILLO.has(MOSTRI.get(caduto.m?.dato ?? caduto.modello)?.zona ?? '')) prova(chi, C.sigilloCripta * x, () => crea(SIGILLO_CRIPTA));
     if (L >= DAL.frammento) prova(chi, C.frammentoEcoDal25 * x, () => crea(caso.scegli(frammenti[0]!)));
   }
   return fuori;

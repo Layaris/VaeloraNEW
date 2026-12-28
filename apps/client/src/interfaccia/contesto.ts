@@ -9,7 +9,8 @@ export interface Contesto {
   radice: HTMLElement; arch: Archivio; imp: Impostazioni; tocco: boolean;
   invia(c: Comando): void; azione(a: AzioneGioco): void;
   apri(id: string, dati?: string): void; chiudi(id?: string): void; aperta(id?: string): boolean;
-  avviso(testo: string, tipo?: 'buono' | 'cattivo' | 'normale' | /** dove si sta andando: se ne va appena si apre un dialogo */ 'strada'): void;
+  /** toglie gli avvisi di un tipo che non valgono più, con il conto alla rovescia acceso */ scorda(tipo: string): void;
+  avviso(testo: string, tipo?: 'buono' | 'cattivo' | 'normale' | /** della battaglia: quando finisce se ne va anche lui */ `${'buono' | 'cattivo' | 'normale'} di-guerra` | /** dove si sta andando: se ne va appena si apre un dialogo */ 'strada'): void;
   /** manda un comando con la sua op e chiama f quando torna l'esito */ operazione(crea: (op: string) => Comando, f?: (e: Esito) => void): void;
   /** applica e salva le preferenze */ applica(): void;
   /** modello 3D del personaggio dentro la sua finestra, se il mondo lo offre */ figura?(quadro: HTMLElement, stato: StatoGiocatore): (() => void) | void;
@@ -24,5 +25,6 @@ export interface Contesto {
   /** apre la chat già pronta a scrivere solo a lui */ sussurra(nome: string): void;
   /** c'è solo quando si gioca in rete: canali e conto */ rete?: ReteGioco;
   /** il tasto che mostra tutti i nomi è premuto (docs/17.8): vale finché lo si tiene, non cambia le preferenze */ nomiTutti: boolean;
+  /** che cosa si può fare in quel punto senza che ci sia nessuno: la porta della Cripta, il suo forziere, la sua uscita */ punto?(x: number, z: number): { testo: string; fai(): void } | null;
   /** pixel per unità */ u: number;
 }

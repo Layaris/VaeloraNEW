@@ -1,5 +1,6 @@
 // Le mosse dei mostri: quella base con impatto ritardato e quelle forti, sempre annunciate a terra con 'pericolo'.
 import type { Entita, Mondo } from '../nucleo.ts';
+import { NUMERI_CRIPTA } from '@vaelora/shared';
 import type { Mente } from './index.ts';
 import type { Indole } from './indole.ts';
 import { angolo, dist } from './comune.ts';
@@ -7,8 +8,8 @@ import { SCOPERTO as SBILANCIATO } from '../combattimento/index.ts';
 
 const MORSO = { durata: 0.9, impatto: 0.42 }, TIRO = { durata: 1.1, impatto: 0.6, volo: 22 }, ULULATO = 1.4;
 const PREAVVISO_CARICA = 0.8, VELOCITA_CARICA = 14, PREAVVISO_ZAMPATA = 1.1, RAGGIO_ZAMPATA = 2, PREAVVISO_BALZO = 1.2, RAGGIO_BALZO = 2.6, RAGGIO_ROGO = 2.2;
-const COEFF = { carica: 1.6, zampata: 1.8, balzo: 1.8, rogo: 1.5, schizzo: 0.9, affondo: 1.6, rintocco: 1.5, rete: 0.3, spalle: 1.7 }, VELENO = 0.25;
-const SCHIZZO = { avviso: 1, raggio: 2.2, lontano: 9, sec: 2.5, lento: 0.35 }, AFFONDO = { avviso: 0.8, lunga: 5, larga: 1.4 }, RINTOCCO = 1.4, RETE = { avviso: 0.9, raggio: 1.7, lontano: 10, sec: 1.2 }, FUMO = { raggio: 4, sec: 2, oltre: 4 }, SCOPERTO = 2, FRECCIA = 0.3, SPALLE = { avviso: 0.9, raggio: 1.8, oltre: 1.6 };
+const COEFF = { carica: 1.6, zampata: 1.8, balzo: 1.8, rogo: 1.5, schizzo: 0.9, affondo: 1.6, rintocco: 1.5, rete: 0.3, spalle: 1.7, frecce: 1.2 }, VELENO = 0.25;
+const SCHIZZO = { avviso: 1, raggio: 2.2, lontano: 9, sec: 2.5, lento: 0.35 }, AFFONDO = { avviso: 0.8, lunga: 5, larga: 1.4 }, RINTOCCO = 1.4, RETE = { avviso: 0.9, raggio: 1.7, lontano: 10, sec: 1.2 }, FUMO = { raggio: 4, sec: 2, oltre: 4 }, SCOPERTO = 2, FRECCIA = 0.3, FRECCE = { avviso: 1, lunga: 15, larga: 1, apre: 0.24 }, SPALLE = { avviso: 0.9, raggio: 1.8, oltre: 1.6 };
 
 export function creaMosse(m: Mondo, indole: (e: Entita) => Indole) {
   const s = m.s;
@@ -26,7 +27,7 @@ export function creaMosse(m: Mondo, indole: (e: Entita) => Indole) {
   const scotta = (e: Entita, b: Entita) => { const sec = indole(e).brucia; if (sec && !b.morto) s.combattimento.effetto(b, { id: 'bruciatura', durata: sec, valore: Math.max(1, Math.round(e.attacco * VELENO)), da: e }); };
   const avvelena = (e: Entita, b: Entita, sec: number) => { if (!b.morto) s.combattimento.effetto(b, { id: 'veleno', durata: sec, valore: Math.max(1, Math.round(e.attacco * VELENO)), da: e }); };
   function base(e: Entita, b: Entita, limite: number) {
-    const i = indole(e), nome = m.caso.prova(0.5) ? 'attacca1' : 'attacca2', t = i.distanza ? TIRO : MORSO, arrivo = t.impatto + (i.distanza ? dist(e, b) / TIRO.volo : 0);
+    const i = indole(e), nome = m.caso.prova(0.5) ? 'attacca1' : i.colpo?.altro ?? 'attacca2', t = i.distanza ? TIRO : i.colpo ?? MORSO, arrivo = t.impatto + (i.distanza ? dist(e, b) / TIRO.volo : 0);
     mossa(e, nome, t.durata, [arrivo], b);
     m.dopo(arrivo, () => {
       if (!libero(e) || !inPiedi(b) || dist(e, b) > limite) return;
@@ -93,6 +94,10 @@ export function creaMosse(m: Mondo, indole: (e: Entita) => Indole) {
           s.combattimento.pericolo(e, { tipo: 'linea', lunghezza: AFFONDO.lunga, larghezza: AFFONDO.larga }, e.x, e.z, e.dir, AFFONDO.avviso, (presi) => { for (const g of presi) if (colpisci(e, g, COEFF.affondo, 'attacca2', 1.5) > 0) scotta(e, g); }); break;
         case 'rintocco': { const r = i.rintocco!; if (d > r.raggio) return false; mossa(e, 'attacca2', RINTOCCO + 0.4, [RINTOCCO], b);
           s.combattimento.pericolo(e, { tipo: 'cerchio', raggio: r.raggio }, e.x, e.z, e.dir, RINTOCCO, (presi) => { for (const g of presi) if (colpisci(e, g, COEFF.rintocco, 'attacca2') > 0 && r.stordisce && !g.morto) s.combattimento.effetto(g, { id: 'stordimento', durata: r.stordisce, da: e }); }); break; }
+        case 'treFrecce': { if (d > FRECCE.lunga) return false; e.dir = Math.atan2(b.x - e.x, b.z - e.z); mossa(e, 'attacca2', FRECCE.avviso + 0.4, [FRECCE.avviso], b); const presi1 = new Set<number>();
+          for (const lato of [-1, 0, 1]) s.combattimento.pericolo(e, { tipo: 'linea', lunghezza: FRECCE.lunga, larghezza: FRECCE.larga }, e.x, e.z, e.dir + lato * FRECCE.apre, FRECCE.avviso, (presi) => { for (const g of presi) if (!presi1.has(g.id)) { presi1.add(g.id); colpisci(e, g, COEFF.frecce, 'attacca2'); } }); break; }
+        case 'colpoATerra': { const c = NUMERI_CRIPTA.re.colpo; if (d > c.raggio) return false; mossa(e, 'attacca2', c.preavviso + 0.4, [c.preavviso], b);
+          s.combattimento.pericolo(e, { tipo: 'cerchio', raggio: c.raggio }, e.x, e.z, e.dir, c.preavviso, { coeff: c.attacco, tipo: 'normale', mossa: 'attacca2', spinta: 2.5 }); break; }
         case 'rete': if (d < 2 || d > RETE.lontano) return false; mossa(e, 'attacca2', RETE.avviso + 0.4, [RETE.avviso], b, { x: b.x, z: b.z });
           s.combattimento.pericolo(e, { tipo: 'cerchio', raggio: RETE.raggio }, b.x, b.z, 0, RETE.avviso, (presi) => { for (const g of presi) if (colpisci(e, g, COEFF.rete, 'attacca2') > 0 && !g.morto) s.combattimento.effetto(g, { id: 'blocco', durata: RETE.sec, da: e }); }); break;
         case 'balzo': if (d < 3 || d > 14) return false; balzo(e, ia, b); break;
@@ -104,7 +109,7 @@ export function creaMosse(m: Mondo, indole: (e: Entita) => Indole) {
       ia.prossimoAttacco = e.azioneFinoA + i.cadenza;
       return true;
     },
-    ulula(e: Entita, f: () => void) { mossa(e, 'ululato', ULULATO, [ULULATO * 0.5]); m.dopo(ULULATO * 0.5, () => { if (inPiedi(e)) f(); }); },
+    ulula(e: Entita, f: () => void, nome = 'ululato') { mossa(e, nome, ULULATO, [ULULATO * 0.5]); m.dopo(ULULATO * 0.5, () => { if (inPiedi(e)) f(); }); },
     /** il ruggito del Vecchio Squarcio: chi è vicino resta rallentato dalla paura */
     spaventa(e: Entita, raggio = 8) { for (const g of m.vicine(e.x, e.z, raggio, 'giocatore')) s.combattimento.effetto(g, { id: 'rallentamento', durata: 2.5, valore: 0.4, da: e }); },
     /** Varro: fumo ai piedi, chi è vicino rallenta, e lui è già dall'altra parte */

@@ -72,14 +72,14 @@ export function creaAltrove(o: OpzioniAltrove, sim: () => Simulazione | null) {
       const m = sim()!.mondo, solo: { solo: IdEntita } = { solo: e.id }, no = (motivo: string) => m.manda({ t: 'esito', op: 'chat', ok: false, motivo }, solo); testo = testo.slice(0, 200);
       const m2 = cosa && cosa.cosa !== 'gruppo' ? m.s.sociale!.mostra(e, cosa).mostra : undefined, con = m2 && { mostra: m2 };   // un gruppo vale solo nel suo canale: di là il numero del capo sarebbe di un altro
       try {
-        const z = await o.presenze(e.g!.stato.regno).dove(a), r: EsitoSussurro = !z || z === o.nome ? { ok: false, motivo: 'sociale.non_qui' } : await o.zona(z).sussurro(e.nome, a, testo, m2);
+        const z = await o.presenze(e.g!.stato.regno).dove(a), r: EsitoSussurro = !z || z === o.nome ? { ok: false, motivo: 'sociale.non_qui' } : await o.zona(z).sussurro(e.nome, a, testo, m2, e.compagnia?.id);
         if (m.giocatori.get(e.id) !== e) return; if (!r.ok) return no(r.motivo);
         m.manda({ t: 'chat', canale: 'privato', da: e.nome, a: r.nome, testo, ora: m.ora, ...con }, solo); if (r.assente) m.manda({ t: 'annuncio', chiave: 'sociale.e_assente', valori: { nome: r.nome } }, solo);
       } catch (x) { errore(x); if (m.giocatori.get(e.id) === e) no('riprova'); }
     },
     /** un sussurro che arriva da un altro canale: decide chi lo riceve, con le stesse regole di chi è qui */
-    sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata): EsitoSussurro {
-      const b = qui.get(chiave(a)), s = sim(); if (!b || !s) return { ok: false, motivo: 'sociale.non_qui' }; if (!s.mondo.s.sociale!.accetta(b, { nome: da } as Entita, 'sussurri')) return { ok: false, motivo: 'sociale.non_accetta' };
+    sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata, compagnia?: number): EsitoSussurro {
+      const b = qui.get(chiave(a)), s = sim(); if (!b || !s) return { ok: false, motivo: 'sociale.non_qui' }; if (!s.mondo.s.sociale!.accetta(b, { nome: da, ...(compagnia !== undefined && { compagnia: { id: compagnia } }) } as Entita, 'sussurri')) return { ok: false, motivo: 'sociale.non_accetta' };
       s.mondo.manda({ t: 'chat', canale: 'privato', da, a: b.nome, testo, ora: s.mondo.ora, ...(mostra && { mostra }) }, { solo: b.id }); return { ok: true, nome: b.nome, assente: !!b.g!.stato.assente };
     },
   };

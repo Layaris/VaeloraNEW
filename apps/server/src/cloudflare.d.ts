@@ -5,10 +5,11 @@ declare module 'cloudflare:workers' {
   export interface FiloServer extends WebSocket { serializeAttachment(v: unknown): void; deserializeAttachment(): unknown }
   export interface StatoOggetto {
     id: { name?: string; toString(): string };
-    storage: { sql: { exec<R = Record<string, unknown>>(sql: string, ...valori: (string | number | null)[]): Cursore<R> }; transactionSync<R>(f: () => R): R };
+    storage: { sql: { exec<R = Record<string, unknown>>(sql: string, ...valori: (string | number | null)[]): Cursore<R> }; transactionSync<R>(f: () => R): R; deleteAll(): Promise<void> };
     acceptWebSocket(ws: WebSocket, etichette?: string[]): void;
     getWebSockets(etichetta?: string): FiloServer[];
     setWebSocketAutoResponse(coppia?: unknown): void;
+    getWebSocketAutoResponseTimestamp(ws: WebSocket): Date | null;
     waitUntil(p: Promise<unknown>): void;
   }
   export class DurableObject<E = unknown> { protected ctx: StatoOggetto; protected env: E; constructor(ctx: StatoOggetto, env: E); }

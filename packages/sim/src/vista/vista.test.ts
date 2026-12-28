@@ -49,4 +49,14 @@ describe('vista', () => {
     a.aspetto = { arma: 'spada_nuova', piuArma: 7, piuArmatura: 0 }; gira(); expect(oz.viste.get(a.id)!.aspetto!.piuArma).toBe(7);
     b.m.togli(cosa.id, 'raccolto'); gira(); expect(oz.viste.has(cosa.id)).toBe(false);
   });
+  it('chi arriva dopo sa subito quali potenziamenti ha addosso un giocatore, con i secondi che restano; non i veleni, e una volta sola', () => {
+    const b = banco(), a = b.giocatore(0, 0), z = b.giocatore(200, 0, 5, 'Lontano'), gira = () => { for (let k = 0; k < 6; k++) b.sim.passo(); return b.sim.ritira(z.id); };
+    b.m.s.combattimento.effetto(a, { id: 'scudo_giada', durata: 120, dati: { grado: 3 } }); b.m.s.combattimento.effetto(a, { id: 'veleno', durata: 60, valore: 0 });
+    expect(gira().some((e) => e.t === 'effetto')).toBe(false);
+    z.x = 10; const ev = gira(), quando = ev.findIndex((e) => e.t === 'appare' && e.e.id === a.id), eff = ev.filter((e) => e.t === 'effetto');
+    expect(quando).toBeGreaterThanOrEqual(0); expect(eff).toHaveLength(1); expect(eff[0]).toMatchObject({ su: a.id, id: 'scudo_giada', attivo: true, grado: 'A' }); expect(ev.indexOf(eff[0]!)).toBeGreaterThan(quando);
+    const d = (eff[0] as { durata: number }).durata; expect(d).toBeGreaterThan(119); expect(d).toBeLessThan(120);
+    expect(gira().some((e) => e.t === 'effetto')).toBe(false);
+    z.x = 200; gira(); z.x = 10; expect(gira().filter((e) => e.t === 'effetto')).toHaveLength(1);
+  });
 });

@@ -5,12 +5,13 @@ import { DATI } from '@vaelora/shared';
 import type { Comando, Entita, IdEntita, Mondo, SistemaSociale } from '../nucleo.ts';
 import { DOPO_RIFIUTO, INVITO_VALIDO } from '../gruppo/index.ts';
 import { type Esito, no } from '../oggetti/privato.ts';
+import { stessaCompagnia } from './compagnia.ts';
 
 const S = DATI.sociale, VISTA = DATI.regole.gioco.raggioVisibilita;
 /** misura tecnica, come le persone bloccate sul server: l'elenco viaggia intero */ export const AMICI_MASSIMI = 200;
 /** ogni quanti passi si guarda chi è fermo da troppo */ const CONTROLLO = 40;
 const chiave = (nome: string) => (typeof nome === 'string' ? nome.trim().toLowerCase() : '');
-const COSE: CosaChiesta[] = ['scambio', 'gruppo', 'duello', 'amicizia', 'sussurri', 'osserva'];
+const COSE: CosaChiesta[] = ['scambio', 'gruppo', 'duello', 'amicizia', 'sussurri', 'osserva', 'compagnia'];
 
 export function creaSociale(m: Mondo): SistemaSociale {
   const perNome = new Map<string, Entita>(), ignorati = new Map<IdEntita, Set<string>>(), inviti = new Map<IdEntita, { da: IdEntita; scade: number }[]>(), rifiuti = new Map<string, number>();
@@ -18,7 +19,7 @@ export function creaSociale(m: Mondo): SistemaSociale {
   const amici = (e: Entita) => (e.g!.stato.amici ??= []), eAmico = (e: Entita, nome: string) => !!e.g!.stato.amici?.some((a) => chiave(a.nome) === chiave(nome));
   const qui = (nome: string | undefined) => (nome === undefined ? undefined : perNome.get(chiave(nome)));
   const assente = (e: Entita) => !!e.g!.stato.assente || fermi.has(e.id);
-  const accetta = (e: Entita, da: Entita, cosa?: CosaChiesta) => { if (ignorati.get(e.id)?.has(chiave(da.nome))) return false; const r = cosa && e.g!.stato.richieste?.[cosa]; return !r || (r === 'amici' && eAmico(e, da.nome)); };
+  const accetta = (e: Entita, da: Entita, cosa?: CosaChiesta) => { if (ignorati.get(e.id)?.has(chiave(da.nome))) return false; const r = cosa && e.g!.stato.richieste?.[cosa]; return !r || (r === 'amici' && (eAmico(e, da.nome) || stessaCompagnia(e, da))); };
 
   // ---------------------------------------------------------------- amici
   function riga(a: { nome: string; nota?: string }): RigaAmico {

@@ -1,5 +1,5 @@
 // Prima di giocare in rete: accesso senza password (e-mail con codice, prova come ospite, codice di recupero), scelta del personaggio e personaggio nuovo.
-// La scena 3D dei personaggi attorno al fuoco (docs/01.1) è della parte A: questa è la schermata semplice che funziona da subito.
+// I personaggi stanno attorno al fuoco (docs/01.1, attorno.ts e gioco/al-fuoco.ts); se la grafica 3D non parte o è lenta resta l'elenco semplice.
 import type { Classe, Fattezze } from '@vaelora/protocol';
 import type { Specchio } from '../../gioco/specchio.ts';
 import { caricaMappa } from '@vaelora/mappe';
@@ -8,8 +8,10 @@ import mappe from '../../../../../dati/mappe.json';
 import { bottone, el, haTesto, LINGUA, t, tr } from '../dom.ts';
 import { stile } from '../index.ts';
 import { ritratto } from '../ritratti.ts';
-import { creaServizio, type Esito, type Servizio, type VistaConto } from './servizio.ts';
+import { creaServizio, type Esito, type PersonaggioConto, type Servizio, type VistaConto } from './servizio.ts';
 import { ASPETTI, PRIMA_TINTA, tagliDi } from './aspetti.ts';
+import { creaAttorno, type Attorno, type CreaScena, type Scena } from './attorno.ts';
+import { titoloFama } from '../modo.ts';
 import foglio from './accesso.css?raw';
 
 export interface Scelto { servizio: Servizio; gettone: string; personaggio: { nome: string; classe: Classe; corpo: 'm' | 'f'; regno: 'solenne' | 'umbrar'; fattezze?: Fattezze } }
@@ -29,18 +31,22 @@ export const quando = (ms: number) => new Date(ms).toLocaleDateString(LINGUA ===
 export function campo(etichetta: string, opz: Partial<HTMLInputElement>, invio: () => void) { const c = el('input', 'campo-testo'); Object.assign(c, { autocomplete: 'off', spellcheck: false, ...opz }); c.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') invio(); }); return { c, n: el('label', 'campo-riga', el('span', '', etichetta), c) }; }
 
 /** Mostra le schermate finché non c'è un personaggio con cui entrare. `motivo`: perché il server non ha fatto entrare la volta prima. */
-export function creaIngresso(radice: HTMLElement, opz: { rete: string; tocco: boolean; motivo?: string; /** la figura in 3D nel quadro; senza, si sceglie tutto in una pagina */ specchio?: (quadro: HTMLElement) => Promise<Specchio | null>; /** ha già il corpo suo? */ corpoPronto?: (classe: string, corpo: string) => boolean }): Promise<Scelto> {
+export function creaIngresso(radice: HTMLElement, opz: { rete: string; tocco: boolean; motivo?: string; /** la figura in 3D nel quadro; senza, si sceglie tutto in una pagina */ specchio?: (quadro: HTMLElement) => Promise<Specchio | null>; /** ha già il corpo suo? */ corpoPronto?: (classe: string, corpo: string) => boolean; /** l'accampamento in 3D; senza, i personaggi sono un elenco */ fuoco?: CreaScena }): Promise<Scelto> {
   stileAccesso(); const servizio = creaServizio(opz.rete), nodo = el('div', 'ingresso'), veduta = el('div', 'veduta'), vi = el('div', 'vi porta' + (opz.tocco ? ' tocco' : ' pc'), veduta, nodo); radice.append(vi); veduta.style.setProperty('--larga', `url(${VEDUTA}valle.webp)`); veduta.style.setProperty('--dritta', `url(${VEDUTA}valle-dritta.webp)`);
   const misura = () => vi.style.setProperty('--u', Math.max(0.82, Math.min(1.7, Math.min(innerWidth / (innerWidth < innerHeight ? 390 : 844), innerHeight / (innerWidth < innerHeight ? 700 : opz.tocco ? 430 : 640)))).toFixed(3) + 'px'); misura(); addEventListener('resize', misura);
   return new Promise((entra) => {
     let vista: VistaConto | null = null;
     const nota = el('p', 'nota'), dillo = (s: string, bene = false) => { nota.textContent = s; nota.className = 'nota' + (s ? bene ? ' bene' : ' male' : ''); };
     let specchio: Promise<Specchio | null> | null = null; const chiudiSpecchio = () => { void specchio?.then((s) => s?.via()); specchio = null; };
-    const pagina = (titolo: string, ...figli: (Node | null)[]) => { chiudiSpecchio(); dillo(''); nodo.className = 'ingresso'; nodo.scrollTop = 0; nodo.replaceChildren(el('h1', '', 'Vaelora'), el('section', 'foglio', el('h2', '', titolo), ...figli, nota)); };
+    // il fuoco: si accende la prima volta che si vedono i personaggi, riposa nelle altre pagine, si spegne entrando
+    let scena: Scena | null = null, nasce: Promise<Scena | null> | null = null, attorno: Attorno | null = null, senza = !opz.fuoco, disposti: unknown = null;
+    const lascia = () => { attorno?.via(); attorno = null; vi.classList.remove('acceso'); document.body.classList.remove('fuoco-acceso'); scena?.pausa(true); };
+    const spegni = (tieni?: { classe: string; corpo: string }) => { lascia(); senza = true; scena?.libera(tieni); scena = null; void nasce?.then((s) => s?.libera(tieni)); };
+    const pagina = (titolo: string, ...figli: (Node | null)[]) => { chiudiSpecchio(); lascia(); dillo(''); nodo.className = 'ingresso'; nodo.scrollTop = 0; nodo.replaceChildren(el('h1', '', 'Vaelora'), el('section', 'foglio', el('h2', '', titolo), ...figli, nota)); };
     /** due metà: una sotto l'altra, o affiancate sul telefono di lato */ const fianco = (a: Node[], b: Node[]) => el('div', 'fianco', el('div', '', ...a), el('div', '', ...b));
     /** mentre si aspetta il server i pulsanti stanno fermi: due tocchi non fanno due richieste */
     async function chiedi<T>(f: () => Promise<Esito<T>>): Promise<(T & { ok: true }) | null> { if (nodo.classList.contains('aspetta')) return null; nodo.classList.add('aspetta'); dillo(''); const r = await f().finally(() => nodo.classList.remove('aspetta')); if (r.ok) return r as T & { ok: true }; dillo(spiega(r)); return null; }
-    const dentro = (p: Scelto['personaggio']) => { chiudiSpecchio(); removeEventListener('resize', misura); vi.remove(); entra({ servizio, gettone: servizio.gettone!, personaggio: p }); };
+    const dentro = (p: Scelto['personaggio']) => { chiudiSpecchio(); spegni(p); removeEventListener('resize', misura); vi.remove(); entra({ servizio, gettone: servizio.gettone!, personaggio: p }); };
 
     function primo() {
       const f = async () => { const email = m.c.value.trim(); if (!email) return m.c.focus(); const r = await chiedi(() => servizio.codice(email)); if (r) codice(email, false, r.prova); }, m = campo(t('accesso.email'), { type: 'email', inputMode: 'email', maxLength: 254, autocomplete: 'email' }, f);
@@ -57,11 +63,26 @@ export function creaIngresso(radice: HTMLElement, opz: { rete: string; tocco: bo
     /** dal gettone al personaggio */
     async function avanti() { pagina(t('accesso.un_attimo')); const r = await servizio.conto(); if (!r.ok) { if (r.motivo === 'gettone') { primo(); return dillo(opz.motivo ? spiega({ ok: false, motivo: opz.motivo }) : ''); } pagina(t('accesso.titolo'), bottone(t('accesso.riprova'), () => void avanti(), 'forte grande')); return dillo(spiega(r)); } vista = r.conto; personaggi(); if (opz.motivo) { dillo(spiega({ ok: false, motivo: opz.motivo })); opz.motivo = undefined; } }
     function personaggi() {
-      const v = vista!, finita = !!v.scade && v.scade < Date.now(), carte = [...v.personaggi].sort((a, b) => +b.ultimo - +a.ultimo || b.livello - a.livello).map((p) => { const dove = luogo(p.mappa, p.x, p.z), b = el('button', 'eroe riga-eroe' + (p.ultimo ? ' ultimo' : ''), emblema(p.classe as Classe), el('div', 'chi-e', el('b', '', p.nome), el('span', '', t('accesso.livello', { n: p.livello, classe: t('classe.' + p.classe) }))), el('div', 'dov-e', el('span', '', dove), p.visto ? el('small', '', t('accesso.visto', { quando: giorno(p.visto) })) : null)); if (p.cancellato) return inAttesa(p, b); b.disabled = finita || v.sospeso; b.addEventListener('click', () => dentro({ nome: p.nome, classe: p.classe as Classe, corpo: p.corpo === 'f' ? 'f' : 'm', ...(p.fattezze && { fattezze: p.fattezze }), regno: p.regno === 'umbrar' ? 'umbrar' : 'solenne' })); return b; });
-      if (carte.length < PERSONAGGI_MASSIMI && !finita && !v.sospeso) { const b = el('button', 'eroe riga-eroe nuovo', el('i', '', '+'), el('b', '', t('accesso.nuovo'))); b.addEventListener('click', () => crea()); carte.push(b); }
+      const v = vista!, finita = !!v.scade && v.scade < Date.now(), ordine = [...v.personaggi].sort((a, b) => +b.ultimo - +a.ultimo || b.livello - a.livello), carte = ordine.map((p) => { const dove = luogo(p.mappa, p.x, p.z), b = el('button', 'eroe riga-eroe' + (p.ultimo ? ' ultimo' : ''), emblema(p.classe as Classe), el('div', 'chi-e', el('b', '', p.nome), el('span', '', t('accesso.livello', { n: p.livello, classe: t('classe.' + p.classe) }))), el('div', 'dov-e', el('span', '', dove), p.visto ? el('small', '', t('accesso.visto', { quando: giorno(p.visto) })) : null)); if (p.cancellato) return inAttesa(p, b); b.disabled = finita || v.sospeso; if (senza) b.addEventListener('click', () => entraCon(p)); return b; });
+      const righe = [...carte], posto = carte.length < PERSONAGGI_MASSIMI && !finita && !v.sospeso; if (posto) { const b = el('button', 'eroe riga-eroe nuovo', el('i', '', '+'), el('b', '', t('accesso.nuovo'))); b.addEventListener('click', () => crea()); carte.push(b); }
       const avvisi = v.avvisi.filter((a) => haTesto('accesso.avviso.' + a.tipo)).slice(0, 3).map((a) => el('p', '', t('accesso.avviso.' + a.tipo, { cosa: a.testo, quando: quando(a.quando) })));
       pagina(t('accesso.personaggi'), avvisi.length ? el('div', 'avvisi-conto', ...avvisi, bottone(t('accesso.capito'), async () => { await servizio.letti(); vista!.avvisi = []; personaggi(); }, 'piccolo')) : null, v.sospeso ? el('p', 'nota male', t('accesso.no.sospeso')) : null, el('div', 'eroi', ...carte),
-        v.ospite ? el('div', 'avvisi-conto', el('p', '', finita ? t('accesso.no.prova_finita') : t('accesso.ospite_fino', { quando: quando(v.scade!) })), bottone(t('accesso.collega'), collega, 'piccolo' + (finita ? ' forte' : ''))) : null, el('div', 'fondo-e', v.ospite ? null : el('p', 'spiega', t('accesso.sei', { email: v.email })), v.cancellazione && v.personaggi.some((p) => !p.cancellato) ? bottone(t('accesso.cancella.titolo'), quale, 'filo') : null, bottone(t('accesso.esci'), () => { const via = async () => { await chiedi(servizio.esci); servizio.dimentica(); primo(); }; if (v.ospite && !v.recupero && v.personaggi.length) return conferma(t('accesso.esci_ospite'), via); void via(); }, 'filo')));
+        v.ospite ? el('div', 'avvisi-conto', el('p', '', finita ? t('accesso.no.prova_finita') : t('accesso.ospite_fino', { quando: quando(v.scade!) })), bottone(t('accesso.collega'), collega, 'piccolo' + (finita ? ' forte' : ''))) : null, el('div', 'fondo-e', carte.length === PERSONAGGI_MASSIMI && !posto ? el('p', 'spiega pieno-e', t('accesso.fuoco.pieno', { n: carte.length, max: PERSONAGGI_MASSIMI })) : null, v.ospite ? null : el('p', 'spiega', t('accesso.sei', { email: v.email })), v.cancellazione && v.personaggi.some((p) => !p.cancellato) ? bottone(t('accesso.cancella.titolo'), quale, 'filo') : null, bottone(t('accesso.esci'), () => { const via = async () => { await chiedi(servizio.esci); servizio.dimentica(); primo(); }; if (v.ospite && !v.recupero && v.personaggi.length) return conferma(t('accesso.esci_ospite'), via); void via(); }, 'filo')));
+      if (!senza) alFuoco(ordine, righe, posto, finita || v.sospeso);
+    }
+    const entraCon = (p: PersonaggioConto) => dentro({ nome: p.nome, classe: p.classe as Classe, corpo: p.corpo === 'f' ? 'f' : 'm', ...(p.fattezze && { fattezze: p.fattezze }), regno: p.regno === 'umbrar' ? 'umbrar' : 'solenne' });
+    /** la stessa pagina con il fuoco accanto: l'elenco sceglie, il pulsante entra. Se la scena non arriva si rifà la pagina semplice */
+    function alFuoco(ordine: PersonaggioConto[], righe: HTMLElement[], posto: boolean, fermi: boolean) {
+      const semplice = () => { spegni(); if (nodo.classList.contains('attorno')) personaggi(); };
+      const via = (p: PersonaggioConto) => { const d = CLASSI.find((c) => c.id === p.classe)?.dottrine.find((q) => q.id === p.via); return d ? tr(d.nome) : t('accesso.fuoco.senza_via'); };
+      const voci = ordine.map((p, i) => { const dove = luogo(p.mappa, p.x, p.z), quandoV = p.visto ? giorno(p.visto) : ''; return { nome: p.nome, riga: righe[i]!, entra: fermi || p.cancellato ? null : () => entraCon(p), righe: [t('accesso.livello', { n: p.livello, classe: t('classe.' + p.classe) }), via(p), p.fama === undefined ? '' : t('accesso.fuoco.fama', { nome: titoloFama(p.regno === 'umbrar' ? 'umbrar' : 'solenne', p.fama) }), dove && quandoV ? t('accesso.fuoco.dove', { dove, quando: quandoV }) : dove] }; });
+      const a = (attorno = creaAttorno(voci, { primo: 0, crea: posto ? () => crea() : null, scena: () => scena })); nodo.classList.add('attorno'); nodo.append(a.nodo); const primo = ordine.findIndex((p) => !p.cancellato); if (primo >= 0) a.scegli(primo, false);
+      nasce ??= opz.fuoco!((teste, ceppi) => attorno?.segna(teste, ceppi), semplice).catch((e) => { console.error('fuoco', e); return null; });
+      void nasce.then(async (s) => {
+        if (attorno !== a) return; if (!s) return semplice(); scena = s; a.misura();
+        if (disposti !== vista) { const di = vista; await s.mostra(ordine.map((p) => ({ nome: p.nome, classe: p.classe, corpo: p.corpo === 'f' ? 'f' as const : 'm' as const, regno: p.regno === 'umbrar' ? 'umbrar' as const : 'solenne' as const, ...(p.fattezze && { fattezze: p.fattezze }), ...(p.aspetto && { aspetto: p.aspetto }), ...(p.coperto && { coperto: true }) })), posto ? PERSONAGGI_MASSIMI - ordine.length : 0); disposti = di; }
+        if (attorno !== a || senza) return; s.pausa(false); vi.classList.add('acceso'); document.body.classList.add('fuoco-acceso'); a.acceso();
+      }).catch((e) => { console.error('fuoco', e); semplice(); });
     }
     // cancellare un personaggio (docs/01.1): si sceglie, si conferma con un codice, e fino al giorno scritto sulla sua carta si può tenere
     /** la sua carta mentre aspetta: non ci si gioca, e un pulsante lo tiene */

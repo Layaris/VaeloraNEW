@@ -1,6 +1,6 @@
 // IL GRUPPO fino a 8 (docs/01): inviti, capo, modo di dividere, chi è vicino e attivo, Affiatamento, rientro dopo una caduta di linea.
 import { BONUS_GRUPPO, DATI } from '@vaelora/shared';
-import type { Entita, IdEntita, Mondo, SistemaGruppo, StatoGruppo } from '../nucleo.ts';
+import type { Entita, IdEntita, Mondo, Ricordo, SistemaGruppo, StatoGruppo } from '../nucleo.ts';
 import { creaPremi } from './premi.ts';
 import { creaRicerca } from './ricerca.ts';
 import { creaRuoli } from './ruoli.ts';
@@ -11,6 +11,9 @@ const RICHIAMO = G.richiamo;
 const MORTO_CONTA = 30, CAPO_ASSENTE = 120, RIENTRO = G.rientro.minuti * 60;
 
 interface Gruppo { id: number; capo: IdEntita; modo: 'equa' | 'livello'; membri: IdEntita[]; firma: string; /** ruolo di ogni membro */ ruoli: Map<IdEntita, string>; assenti: { rientro: string; da: number; insieme: number; capo: boolean }[] }
+
+/** un salvataggio può venire da una versione di prima: si prende solo se è fatto come deve */
+const leggiRicordo = (v: unknown, da: unknown): Ricordo | undefined => { const r = v as Ricordo | undefined; return r && Array.isArray(r.chiavi) && r.chiavi.length <= G.massimoGiocatori * 2 && r.chiavi.every((k) => typeof k === 'string') && typeof r.capo === 'string' && typeof da === 'number' ? { chiavi: r.chiavi, capo: r.capo, modo: r.modo === 'livello' ? 'livello' : 'equa', insieme: Number(r.insieme) || 0, da } : undefined; };
 
 export function creaGruppo(m: Mondo): SistemaGruppo {
   const gruppi = new Map<number, Gruppo>(), di = new Map<IdEntita, Gruppo>();
@@ -55,7 +58,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
   const pieno = (gr: Gruppo) => gr.membri.length + gr.assenti.length >= G.massimoGiocatori;
   /** il comando passa di mano: i ruoli restano se il nuovo capo può reggerli (docs/01.9) */
   function passa(gr: Gruppo, id: IdEntita) { gr.capo = id; ruoli.riduci(m.giocatori.get(id), gr.ruoli); }
-  function entra(gr: Gruppo, g: Entita, insieme = 0) { gr.membri.push(g.id); di.set(g.id, gr); g.g!.gruppo.insieme = insieme; g.g!.gruppo.rientro = nuovaChiave(); avvisa(gr); }
+  function entra(gr: Gruppo, g: Entita, insieme = 0) { gr.membri.push(g.id); di.set(g.id, gr); g.g!.gruppo.insieme = insieme; g.g!.gruppo.rientro = nuovaChiave(); delete g.g!.gruppo.attesa; avvisa(gr); }
 
   function invita(e: Entita, chi: IdEntita | undefined): boolean {
     const b = chi === undefined ? undefined : m.giocatori.get(chi), gr = di.get(e.id);
@@ -84,7 +87,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
     let gr = di.get(capo.id); if (di.has(e.id)) return 'gruppo.gia_in_gruppo';
     if (gr && gr.capo !== capo.id) return 'gruppo.invito_scaduto';      // intanto è entrato nel gruppo di un altro
     if (gr && pieno(gr)) return 'gruppo.pieno';
-    if (!gr) { gr = { id: ++ultimo, capo: capo.id, modo: 'equa', membri: [capo.id], firma: '', ruoli: new Map(), assenti: [] }; gruppi.set(gr.id, gr); di.set(capo.id, gr); capo.g!.gruppo.insieme = 0; capo.g!.gruppo.rientro = nuovaChiave(); }
+    if (!gr) { gr = { id: ++ultimo, capo: capo.id, modo: 'equa', membri: [capo.id], firma: '', ruoli: new Map(), assenti: [] }; gruppi.set(gr.id, gr); di.set(capo.id, gr); capo.g!.gruppo.insieme = 0; capo.g!.gruppo.rientro = nuovaChiave(); delete capo.g!.gruppo.attesa; }
     entra(gr, e); inviti.delete(e.id); return null;
   }
 
@@ -109,13 +112,27 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
   m.quando('morte', ({ chi }) => { if (chi.g) chi.g.gruppo.mortoA = m.ora; });
   m.quando('entrato', ({ chi }) => {
     if (!chi.g) return; chi.g.gruppo.entrato = m.ora;
-    const chiave = chi.g.gruppo.rientro as string | undefined; delete chi.g.gruppo.rientro; if (!chiave) return;
+    const chiave = chi.g.gruppo.rientro as string | undefined, ricordo = chi.g.gruppo.attesa as Ricordo | undefined; delete chi.g.gruppo.rientro; delete chi.g.gruppo.attesa; if (!chiave) return;
     for (const gr of gruppi.values()) {
       const k = gr.assenti.findIndex((a) => a.rientro === chiave && m.ora - a.da < RIENTRO); if (k < 0) continue;
       const [a] = gr.assenti.splice(k, 1); if (gr.membri.length >= G.massimoGiocatori) return;
-      entra(gr, chi, a!.insieme); if (a!.capo && m.ora - a!.da < CAPO_ASSENTE) { passa(gr, chi.id); avvisa(gr); } return;
+      entra(gr, chi, a!.insieme || (ricordo?.insieme ?? 0) * 60); if (a!.capo && m.ora - a!.da < CAPO_ASSENTE) { passa(gr, chi.id); avvisa(gr); } return;
     }
+    if (ricordo && ricordo.chiavi.includes(chiave) && m.adesso() - ricordo.da < RIENTRO) ritrova(chi, chiave, ricordo);
   });
+  /** Il suo gruppo qui non c'è: la zona è ripartita da capo, o sono usciti tutti. Aspetta senza che si veda; appena torna un altro dello stesso gruppo si rimettono insieme, e gli altri hanno il posto tenuto come chi cade dalla linea (docs/01.3). */
+  function ritrova(e: Entita, chiave: string, mio: Ricordo) {
+    for (const g of m.giocatori.values()) {
+      const suo = g.g!.gruppo.attesa as Ricordo | undefined, sua = g.g!.gruppo.rientro as string | undefined; if (g === e || !suo || !sua || di.has(g.id) || !suo.chiavi.includes(chiave) || !mio.chiavi.includes(sua)) continue;
+      const da = m.ora - (m.adesso() - Math.max(mio.da, suo.da)), capo = (k: string) => k === mio.capo && m.ora - da < CAPO_ASSENTE, c = capo(chiave) ? e : g, altro = c === e ? g : e, gr: Gruppo = { id: ++ultimo, capo: c.id, modo: mio.modo, membri: [], firma: '', ruoli: new Map(), assenti: mio.chiavi.filter((k) => k !== chiave && k !== sua).map((k) => ({ rientro: k, da, insieme: 0, capo: capo(k) })) };
+      gruppi.set(gr.id, gr); for (const x of [c, altro]) entra(gr, x, (x === e ? mio : suo).insieme * 60); return;
+    }
+    e.g!.gruppo.rientro = chiave; e.g!.gruppo.attesa = mio;
+  }
+  function ricordo(e: Entita): Ricordo | undefined {
+    const gr = di.get(e.id); if (!gr) return e.g!.gruppo.attesa as Ricordo | undefined; const chiavi = [...tutti(gr).map((g) => g.g!.gruppo.rientro as string), ...gr.assenti.map((a) => a.rientro)];
+    return { chiavi, capo: (m.giocatori.get(gr.capo)?.g!.gruppo.rientro as string | undefined) ?? '', modo: gr.modo, insieme: Math.floor((e.g!.gruppo.insieme ?? 0) / 60), da: Math.floor(m.adesso()) };
+  }
   m.quando('uscito', ({ chi }) => {
     inviti.delete(chi.id); chiamati.delete(chi.id); const gr = di.get(chi.id); if (!gr || !chi.g) return;
     gr.assenti.push({ rientro: chi.g.gruppo.rientro, da: m.ora, insieme: chi.g.gruppo.insieme ?? 0, capo: gr.capo === chi.id });
@@ -128,7 +145,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
     membri: (e) => { const gr = di.get(e.id); return gr ? tutti(gr) : [e]; },
     vicini: (e) => { const gr = di.get(e.id); return gr ? tutti(gr).filter((g) => g === e || conta(g, e)) : [e]; },
     stesso: (a, b) => a === b || (di.has(a.id) && di.get(a.id) === di.get(b.id)),
-    stato, premia, leggiTrattato: ruoli.leggi,
+    stato, premia, leggiTrattato: ruoli.leggi, ricordo, ricorda: (e, v, da) => { const r = leggiRicordo(v, da); if (r) e.g!.gruppo.attesa = r; },
     comando(e, c) {
       if (c.t === 'cerca') return ricerca.comando(e, c); if (c.t !== 'gruppo') return false;
       const gr = di.get(e.id);
@@ -164,7 +181,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
       for (const g of m.giocatori.values()) {
         const w = g.g!.gruppo, c = g.g!.stato.catena;
         if (w.x !== undefined && Math.hypot(g.x - w.x, g.z - w.z) > 0.5 && !g.morto) g.g!.ultimaAzione = m.ora;   // chi corre dritto non manda comandi nuovi
-        w.x = g.x; w.z = g.z;
+        w.x = g.x; w.z = g.z; if (w.attesa && m.adesso() - w.attesa.da >= RIENTRO) { delete w.attesa; delete w.rientro; }
         if (c && c.uccisioni > 0 && m.ora > c.scadeA) { c.uccisioni = 0; c.bonus = 0; m.sporca(g, 'catena'); }
       }
       for (const gr of [...gruppi.values()]) {

@@ -51,7 +51,7 @@ function cuoci(e: Exclude<Evento, { t: 'foto' }>): Pronto {
   const s = banco; s.lungo = 0; inCorso = e; usato = -1;
   switch (e.t) {
     case 'colpo': {
-      s.u8(T.colpo); s.var(e.da); s.var(e.a); s.u8(COLPI.indexOf(e.tipo) | (e.critico ? 8 : 0) | (e.mossa !== undefined ? 16 : 0) | (e.spinta !== undefined ? 32 : 0) | (e.pieno !== undefined ? 64 : 0));
+      s.u8(T.colpo); s.var(e.da); s.var(e.a); s.u8(COLPI.indexOf(e.tipo) | (e.critico ? 8 : 0) | (e.mossa !== undefined ? 16 : 0) | (e.spinta !== undefined ? 32 : 0) | (e.pieno !== undefined ? 64 : 0) | (e.parato ? 128 : 0));
       s.var(e.danno); s.var(Math.ceil(e.vita)); if (e.mossa !== undefined) nome(e.mossa); if (e.spinta !== undefined) s.sv(Math.round(e.spinta * 100)); if (e.pieno !== undefined) s.var(e.pieno); return fine();   // spinta negativa = attira
     }
     case 'mossa': s.u8(T.mossa); s.var(e.chi); nome(e.mossa); s.dir(e.dir); s.var(e.durata * 1000); s.var(e.impatti.length); for (const i of e.impatti) s.var(i * 1000); facolta(e.bersaglio); s.u8((e.punto ? 1 : 0) | (e.resta !== undefined ? 2 : 0) | (e.grado ? (GRADI.indexOf(e.grado) + 1) << 2 : 0)); if (e.punto) s.pos(e.punto.x, e.punto.z); if (e.resta !== undefined) s.var(e.resta * 1000); return fine();
@@ -115,7 +115,7 @@ export function creaDecodificatore() {
         }
         return { t: 'foto', ora, n, righe: r };
       }
-      case T.colpo: { const chi = l.var(), a = l.var(), f = l.u8(), danno = l.var(), vita = l.var(); return { t: 'colpo', da: chi, a, danno, critico: !!(f & 8), tipo: da(COLPI, f & 7), vita, ...(f & 16 && { mossa: nome() }), ...(f & 32 && { spinta: l.sv() / 100 }), ...(f & 64 && { pieno: l.var() }) }; }
+      case T.colpo: { const chi = l.var(), a = l.var(), f = l.u8(), danno = l.var(), vita = l.var(); return { t: 'colpo', da: chi, a, danno, critico: !!(f & 8), tipo: da(COLPI, f & 7), vita, ...(f & 16 && { mossa: nome() }), ...(f & 32 && { spinta: l.sv() / 100 }), ...(f & 64 && { pieno: l.var() }), ...(f & 128 && { parato: true as const }) }; }
       case T.mossa: { const chi = l.var(), mossa = nome(), dir = l.dir(), durata = l.var() / 1000, impatti: number[] = []; for (let i = l.var(); i > 0; i--) impatti.push(l.var() / 1000); const b = l.var(), f = l.u8(); return { t: 'mossa', chi, mossa, dir, durata, impatti, ...(b && { bersaglio: b - 1 }), ...(f & 1 && { punto: l.pos() }), ...(f & 2 && { resta: l.var() / 1000 }), ...(f >> 2 && { grado: da(GRADI, (f >> 2) - 1) }) }; }
       case T.pericolo: {
         const id = l.var(), chi = l.var(), p = l.pos(), dir = l.dir(), durata = l.var() / 1000, f = da(FORME, l.u8()), a = l.u16() / 100;

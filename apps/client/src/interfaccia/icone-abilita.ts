@@ -254,7 +254,7 @@ const RICETTE: Record<string, Ricetta> = {
 };
 export const TINTA_EFFETTO: Record<string, string> = { stordimento: 'sole', rallentamento: 'argento', caduta: 'bronzo', veleno: 'veleno', bruciatura: 'brace', provocazione: 'rosso' };
 const RIPIEGO: Record<string, string> = { stordimento: 'tempesta', rallentamento: 'respiro_vento', veleno: 'veleno_lunare', bruciatura: 'alito_fuoco', caduta: 'pestone_sismico', provocazione: 'urlo_guerra',
-  scudo: 'guscio_ombra', segno: 'occhio_falco', segno_branco: 'morso_ombra', silenzio: 'velo_notte', ruolo_lama: 'attacco', ruolo_roccia: 'pelle_bronzo', ruolo_scudo: 'scudo_giada', ruolo_vento: 'respiro_vento', ruolo_fonte: 'fonte_vita', ruolo_eco: 'saetta_errante', ruolo_passo: 'ali_seta' };
+  fiaccola: 'alito_fuoco', aiuto_squadra: 'scudo_giada', scudo: 'guscio_ombra', segno: 'occhio_falco', segno_branco: 'morso_ombra', silenzio: 'velo_notte', ruolo_lama: 'attacco', ruolo_roccia: 'pelle_bronzo', ruolo_scudo: 'scudo_giada', ruolo_vento: 'respiro_vento', ruolo_fonte: 'fonte_vita', ruolo_eco: 'saetta_errante', ruolo_passo: 'ali_seta' };
 
 /** Le luci vicine al bianco prendono il colore dell'abilità e i mezzi toni guadagnano contrasto: niente macchie bruciate. */
 function tempera(x: C2, n: number, t: Tinta) {
