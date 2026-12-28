@@ -35,5 +35,12 @@ def serie(sk, D):
     colpo('tempesta', [(0, U2, RC, .40), (.18, U2, RC, .50), (.34, U2, RC, .585), (.44, U2, RC, .64), (.50, U2, RC, .68), (.62, U2, RC, .77), (.74, U2, RC, 1.05), (1, U2, RC, 1.24), (1.7, U2, RC, 1.62)], ritmo=(.8, .5), coda=.62, posto=1.42, entra=.18, **K)
     colpo('lancia_luce', [(0, U2, OT, .04), (.24, U2, OT, .18), (.40, U2, OT, .29), (.50, U2, OT, .36), (.60, U2, OT, .43), (.74, U2, OT, .52), (.88, U2, OT, .74), (1.3, U2, OT, .92), (1.9, U2, OT, 1.15)], ritmo=(.6, .5), coda=.58, **K)
     colpo('scintilla_sacra', [(0, U1, IN[:-1], .02), (.24, U1, IN[:-1], .16), (.50, U1, IN[:-1], .36), (.75, U1, IN[:-1], .45), (1.2, U1, IN[:-1], .50), (2.2, U1, IN[:-1], .54)], ritmo=(.5, .5), coda=.62, centro=(0, 0), esce=.56, **K)
+    # le benedizioni: le due braccia salgono larghe verso il cielo, restano aperte respirando, poi scendono raccogliendo la luce sul petto (prima erano pose nostre)
+    D3, TS, D1 = 'SS_DW_Light_Attack_03', 'SS_TH_Charge02_Start', 'SS_DW_Charge01_Heavy'
+    B = dict(K, ritmo=(.5, .5), coda=.82, posto=1.2, entra=.16, sfuma_s=.14, alto=.85); aperte = lambda c: [(0, A, c, .08), (.22, A, c, .20), (.46, A, c, .31), (.72, A, c, .37), (1., A, c, .43), (1.2, A, c, .50), (1.44, A, c, .58), (1.8, A, c, .80), (2.6, A, c, 1.06)]
+    colpo('fonte_vita', aperte(D3), piega=(-20, 0, 0), **B)
+    colpo('ali_seta', aperte(D3 + '~'), piega=(-20, 0, 0), **B)
+    colpo('ardore_fenice', [(0, A, TS, .04), (.20, A, TS, .16), (.44, A, TS, .30), (.62, A, T2, .06), (.86, A, T2, .24), (1.06, A, T2, .36), (1.24, A, T2, .43), (1.46, A, T2, .52), (1.9, A, T2, .72), (2.6, A, T2, .90)], piega=(-10, 0, 0), **B)
+    colpo('scudo_giada', [(0, A, D3, .12), (.24, A, D3, .24), (.50, A, D3, .34), (.70, A, T2, .32), (.94, A, T2, .38), (1.16, A, T2, .45), (1.44, A, T2, .55), (1.9, A, T2, .74), (2.6, A, T2, .90)], piega=(-10, 0, 0), **B)
     return M
 def passi(sk, D, mosse): return passi_(sk, D, mosse)

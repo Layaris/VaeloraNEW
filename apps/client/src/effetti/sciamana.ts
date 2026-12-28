@@ -101,7 +101,7 @@ export class ArteSciamana extends Arte {
   /** la perla di giada scoppia sul petto; restano tavolette che girano attorno al corpo */
   private giada(a: Autore) { this.benedici(a, T.verde, T.profonda, TEMPI_SCIAMANA.potenziamento, () => this.resta(a, 'scudo_giada', 2.5)); }
   /** la perla di fuoco scoppia sul petto; resta una corona di fiammelle in piedi attorno ai piedi */
-  private ardore(a: Autore) { this.benedici(a, T.fuoco, T.cenere, TEMPI_SCIAMANA.potenziamento, () => { this.resta(a, 'ardore_fenice', 2.5); const { x, y, z } = a.pos, n = this.quanti(16); for (let i = 0; i < n; i++) { const b = (i / n) * 6.283, dx = Math.sin(b) * 0.95, dz = Math.cos(b) * 0.95; if (i % 2 || this.davanti(dx, dz)) continue; this.vampa(x + dx, y, z + dz, caso(2, 2.9), 1.1, i % 4 ? T.fuoco : T.vivo, 0.3, 0.3, 0.02 * i); } }); }
+  private ardore(a: Autore) { this.benedici(a, T.fuoco, T.cenere, TEMPI_SCIAMANA.potenziamento, () => { this.resta(a, 'ardore_fenice', 2.5); const { x, y, z } = a.pos, n = this.quanti(16); for (let i = 0; i < n; i++) { const b = (i / n) * 6.283, dx = Math.sin(b) * 0.95, dz = Math.cos(b) * 0.95; if (i % 2 || this.davanti(dx, dz)) continue; this.vampa(x + dx, y, z + dz, caso(1.2, 1.8), 0.85, i % 4 ? T.fuoco : T.vivo, 0.3, 0.3, 0.02 * i); } }); }
 
   // ---------------------------------------------------------------- Via del Fulmine
   /** una cometa azzurra grande come il corpo; dove arriva scoppia a raggi e il fulmine salta fino a cinque nemici */

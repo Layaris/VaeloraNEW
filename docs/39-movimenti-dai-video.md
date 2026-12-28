@@ -138,7 +138,7 @@ Nessuna mossa è registrata da una persona vera: vengono da un animatore (raccol
 | Ninja, pugnali | `vero_paio.py` | la stessa raccolta, due armi |
 | Ninja, spada | `vero_lampo.py` | i colpi di mano sinistra della raccolta, allo specchio: nessun'altra classe li usa |
 | Eclissario | `vero_luna.py` | spada a una mano con le chiusure lunghe (`_Rec`) |
-| Sciamana | `vero_vento.py` | gesti di magia e di lancio; le quattro benedizioni restano nostre |
+| Sciamana | `vero_vento.py` | gesti di magia e di lancio; le benedizioni: braccia larghe al cielo (due armi) e due mani sopra la testa (arma a due mani) |
 
 **Il difetto "a scatti" ha un numero.** `mosse.py` stampa per ogni mossa "fermo X s da Y": per quanto tempo, dopo il colpo, la lama va sotto 0,8 metri al secondo. Prima arrivava a 0,45 s sullo spadone e 0,32 sulla spada del Ninja; adesso sta entro 0,10, con qualche potenziamento a 0,17. L'istante del colpo non si sposta mai.
 
