@@ -16,7 +16,7 @@ export function difettiTocco(o) {
   for (const radice of radici) {
     if (radice.matches('.finestra')) {
       const r = radice.getBoundingClientRect(); if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) v.push(`finestra fuori dallo schermo: ${di(radice)} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
-      const c = radice.querySelector('.corpo'); if (c && c.scrollWidth > c.clientWidth + 1) v.push(`scorre di lato: ${di(radice)} +${c.scrollWidth - c.clientWidth}`);
+      const c = radice.querySelector('.corpo'); if (c && c.scrollWidth > c.clientWidth + 1) v.push(`scorre di lato: ${di(radice)} +${c.scrollWidth - c.clientWidth} per ${[...c.querySelectorAll('*')].filter((n) => n.checkVisibility() && n.getBoundingClientRect().right > c.getBoundingClientRect().right - 1).slice(-3).map(di).join(' ')}`);
     }
     // ---- cose da toccare
     for (const n of [radice, ...radice.querySelectorAll(TOCCA)]) {
