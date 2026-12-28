@@ -1,7 +1,7 @@
 /* La pagina principale e tutto quello che le sta davanti. Notte calda, osso, bronzo; il cremisi è solo per il gesto principale. */
-:root{--notte:#0d0b09;--osso:#e9dfcb;--cenere:#b3a893;--bronzo:#c39a66;--cremisi:#84201b;--riga:#e9dfcb29;--titoli:'Della Respira',Georgia,serif;--testo:'Alegreya Sans',system-ui,sans-serif;--lato:clamp(20px,5.2vw,96px);--calma:cubic-bezier(.22,.7,.2,1)}
+:root{--notte:#0d0b09;--osso:#e9dfcb;--cenere:#b3a893;--bronzo:#c39a66;--cremisi:#84201b;--riga:#e9dfcb29;--titoli:'Della Respira',Georgia,serif;--scritto:'Alegreya Sans',system-ui,sans-serif;--lato:clamp(20px,5.2vw,96px);--calma:cubic-bezier(.22,.7,.2,1)}
 html:not(.gioco){height:auto;overflow:auto;overflow-x:clip;touch-action:auto;overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto;background:var(--notte);scroll-behavior:smooth;-webkit-text-size-adjust:100%;color-scheme:dark}
-html:not(.gioco) body{height:auto;overflow:visible;touch-action:auto;overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto;background:none;font-family:var(--testo);color:var(--osso)}
+html:not(.gioco) body{height:auto;overflow:visible;touch-action:auto;overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto;background:none;font-family:var(--scritto);color:var(--osso)}
 html:not(.gioco) :is(#scena,#interfaccia,#caricamento){display:none}
 html.gioco :is(#casa,#sfondo):not(.resta){display:none}
 #sfondo{position:fixed;inset:0;height:100lvh;overflow:hidden;background:#3b4154;z-index:0}

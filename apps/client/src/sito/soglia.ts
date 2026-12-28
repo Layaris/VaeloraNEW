@@ -141,7 +141,7 @@ export function apri(chi: 'continua' | 'ingresso') {
     }; requestAnimationFrame(passo);
   }
   /** il mondo è acceso: la nebbia si apre e tutto questo se ne va */
-  function chiudi() { if (tela) tela.tabIndex = 0; radice.classList.add('apre-s'); const sf = document.getElementById('sfondo'); sf?.classList.add('apre-s'); setTimeout(() => { radice.remove(); sf?.remove(); document.documentElement.classList.remove('dal-sito'); }, 900); }
+  function chiudi() { if (tela) tela.tabIndex = 0; radice.classList.add('apre-s'); const sf = document.getElementById('sfondo'); sf?.classList.add('apre-s'); setTimeout(() => { radice.remove(); sf?.remove(); document.getElementById('stile-soglia')?.remove(); /* i suoi nomi non devono restare addosso al gioco */ document.documentElement.classList.remove('dal-sito'); }, 900); }
 
   const gia = ultimo(); if (chi === 'continua' && gia) return dentro(gia); if (servizio.gettone) void conto(); else regno();
 }

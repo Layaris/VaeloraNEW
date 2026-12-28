@@ -1,13 +1,13 @@
 // La facciata dentro alla costruzione del gioco: pagina principale nelle due lingue, guida, pagina che non c'è, memoria del browser. Tutto diventa file fermo: nessuna di queste cose sveglia il server.
 import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { dirname } from 'node:path';
-import { casa, LINGUE, nonTrovata, scappa, testata, VIE } from './casa.mjs'; import { caratteri, stringi } from './stile.mjs';
+import { casa, LINGUE, nonTrovata, scappa, testata, VIE } from './casa.mjs'; import { caratteri, recinta, stringi } from './stile.mjs';
 const RADICE = fileURLToPath(new URL('../../', import.meta.url)), leggi = (f) => JSON.parse(readFileSync(RADICE + f, 'utf8'));
 /** i rami che servono solo alle pagine ferme: chi gioca non li scarica */ const SOLO_SITO = ['sito', 'guida', 'soglia'];
 const immagini = () => { const f = RADICE + 'apps/client/src/sito/immagini.json'; return existsSync(f) ? leggi('apps/client/src/sito/immagini.json') : {}; };
 
 /** la testata della pagina principale in una lingua */
 function testa(lingua, collegate) {
-  const t = testata(lingua), c = caratteri(), im = immagini(), copertina = im.casa?.riserva, css = stringi(readFileSync(RADICE + 'apps/client/src/sito/casa.css', 'utf8'));
+  const t = testata(lingua), c = caratteri(), im = immagini(), copertina = im.casa?.riserva, css = stringi(recinta(readFileSync(RADICE + 'apps/client/src/sito/casa.css', 'utf8')));
   return `<title>${scappa(t.titolo)}</title><meta name="description" content="${scappa(t.descrizione)}"><meta property="og:title" content="${scappa(t.titolo)}"><meta property="og:description" content="${scappa(t.descrizione)}"><meta property="og:type" content="website">${copertina ? `<meta property="og:image" content="${copertina}">` : ''}
 ${collegate ? LINGUE.map((l) => `<link rel="alternate" hreflang="${l}" href="${VIE[l].casa}">`).join('') : ''}${c.precarica.map((u) => `<link rel="preload" href="${u}" as="font" type="font/woff2" crossorigin>`).join('')}
 <style>${c.css}${css}</style>`;
