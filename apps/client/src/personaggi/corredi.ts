@@ -90,19 +90,19 @@ export function caricaCorredo(nome: Exclude<NomeCorredo, 'sciabola'>, /** l'arma
 function copia(o: THREE.Object3D) { const c = o.clone(); c.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh) m.material = (m.material as THREE.Material).clone(); }); return c; }
 /** Mette insieme lo spadone, i pugnali o l'arco: una maglia sola che cambia forma con la distanza. */
 export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], mosse: Record<string, DatiMossa>, nome: Exclude<NomeCorredo, 'sciabola'> = 'spadone'): Corredo {
-  if (nome === 'spada_ninja') { rifinisci(scena); return { nome, arma: scena, clip: dividi(animazioni), mosse, piatto: [0.52, 0.52, 0, 1.4], tocca: /^(caduta|morte)$/ }; }
+  if (nome === 'spada_ninja') { rifinisci(scena); return { nome, arma: scena, clip: dividi(animazioni), mosse, piatto: [0.52, 0.52, 0, 0.5], tocca: /^(caduta|morte)$/ }; }
   if (nome === 'arco') { const tira = smonta(scena); rifinisci(tira.arco); return { nome, arma: tira.arco, clip: dividi(animazioni), mosse, forme: tira.formeArco, tira, piatto: [0, 0, 0, 0], tocca: /./ }; }
   const forme: THREE.BufferGeometry[] = [], via: THREE.Object3D[] = [];
   scena.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const l = /_l([12])$/.exec(m.name); forme[l ? +l[1] : 0] = m.geometry; if (l) via.push(m); }); for (const o of via) o.removeFromParent();
   rifinisci(scena); if (nome === 'pugnali') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, coppia: true, piatto: [0, 0, 0, 0], tocca: /^(caduta|morte)$/ };
   // il ventaglio aperto mostra sempre la faccia: gira nella presa a riposo e al passo quanto serve perché da dietro non si veda di taglio
   if (nome === 'ventaglio' || nome === 'campana') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, scorre: nome === 'campana' ? 0.1 : 0, piatto: nome === 'campana' ? [0, 0, 0, 0] : [0.4, 0.4, 0.8, 0.5], tocca: /^(caduta|morte)$/ };
-  if (nome === 'spada_luna') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, piatto: [0.52, 0.52, 0, 1.2], tocca: /^(balzo_infernale|attacco5|caduta|morte)$/ };
+  if (nome === 'spada_luna') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, piatto: [0.52, 0.52, 0, 0.5], tocca: /^(balzo_infernale|attacco5|caduta|morte)$/ };
   scena.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.roughness *= SATINATO; m.envMapIntensity = 0.8; } }); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.004, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(attacco5|fendente_sole|spirito_indomito|caduta|morte)$/ };
 }
 /** acciaio satinato: un piatto così largo a specchio, in pieno sole, diventava una striscia bianca */
 const SATINATO = 1.45;
-/** sulla spalla la lama sta quasi sdraiata, girata di un terzo: larga da dietro e da davanti, e mai di taglio dai fianchi */
-const SDRAIATO = -2.8;
-/** in guardia il ferro gira quanto basta perché si veda largo da davanti, da dietro e dai due fianchi: il taglio cade sulle diagonali */
-const IN_GUARDIA = -1.92;
+/** sulla spalla la lama è girata di venti gradi: larga da dietro e da davanti, col filo dalla parte delle nocche. Prima era -2,8: lo stesso piatto, ma con il filo verso chi la porta (Daniele, 28/12: "mantenute al contrario") */
+const SDRAIATO = 0.34;
+/** in guardia il filo guarda il nemico, girato quel tanto che fa vedere il piatto */
+const IN_GUARDIA = 0.5;

@@ -124,3 +124,7 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 16:23 e 16:24: lavorare almeno 8 ore, poi anche senza fine; finita la cosa in corso con 2 agenti, **uno solo**. Alla fine video ed elenco di quello che è stato sistemato. YouTube si può guardare per studiare la fluidità.
 - 16:25: i video vanno anche nella chat principale del progetto.
 - 16:30: pagina principale, accesso, scelta del regno, creazione del personaggio e wiki, tutto AAA: prima le idee, poi lo sviluppo. Deve consumare poco (piano gratuito di Cloudflare, due o tre amici; il server grande dopo). Non è un sì a pubblicare.
+
+## 28/12/2026
+- 06:58: la parte B si ferma, si continua da soli con un agente. Ordine: finire i pezzi a metà, rileggere incarichi, famigli e telefono, controllo completo, peso al livello 26, poi dirgli com'è andata e chiedere il sì per la richiesta 5. Dieci scelte, una alla volta, prima la modalità Vendetta.
+- 07:00: spade e pugnali «sembrano mantenute al contrario o in maniera non naturale», e **i numeri dei danni e i critici non si vedono come in Metin2**. Viene prima di tutto il resto.

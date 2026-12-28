@@ -35,11 +35,6 @@ def appoggi(m):
             i += 1
         out[k] = g
     return out
-def gira(m):
-    """Quanto il ferro deve girare nella presa perché il filo guardi dove va la lama, radianti: 41 valori lungo la durata. Fuori dal taglio torna dritto."""
-    X = np.array([x[0] for x in m.lame]); b = np.array([x[1] for x in m.lame]); e = np.array([x[2] for x in m.lame]); v = np.gradient(X, 1 / m.fps, axis=0); v -= b * (v * b).sum(1, keepdims=True); u = np.arange(len(X)) / m.fps / m.durata; q0, q1 = m.tagli['r'][0]
-    a = np.arctan2((b * np.cross(e, v)).sum(1), (e * v).sum(1)); d = (u >= q0 - .02) & (u <= q1 + .02); g = np.unwrap(a[d]); g -= 2 * np.pi * np.round(g.mean() / (2 * np.pi)); w = lambda x: np.interp(x, [q0 - .14, q0 - .02, q1 + .02, q1 + .22], [0, 1, 1, 0]); z = np.linspace(0, 1, 41); w_ = w(z); w_ = w_ * w_ * (3 - 2 * w_)
-    r = np.interp(z, u[d], g) * w_; k = np.array([1, 2, 3, 2, 1]) / 9.; r = np.convolve(np.pad(r, 2, 'edge'), k, 'valid'); return [round(float(x), 2) for x in r]
 MAGIE = 'attacco|urlo|pestone|lama_|pelle|spirito|furia|ruota|guscio|velo|patto|scudo|ardore|fonte|ali_|pioggia|veleno'
 def fermata(m, dopo=0.):
     """Il tratto più lungo, dopo l'istante `dopo` e prima della fine del colpo, in cui il ferro quasi non si muove (sotto 0,8 m/s): se passa il decimo di secondo la mossa sembra a scatti (Daniele, 27/12). Quanti secondi, e da che frazione."""
@@ -76,6 +71,7 @@ if __name__ == '__main__':
     if arma == 'spada_ninja': import vero_lampo; nuove = vero_lampo.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
     if arma == 'eclissario': import vero_luna; nuove = vero_luna.serie(sk, mv.DATI); vero_luna.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
     if arma == 'ventaglio': import vero_vento; nuove = vero_vento.serie(sk, mv.DATI); vero_vento.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    import filo_lama; OSSA = json.load(open(sys.argv[1]))
     for m in mosse:
         if len(sys.argv) > 3 and m.nome not in sys.argv[3:]: continue
         sk.arriva, sk.molla = getattr(m, 'arriva', q.ARRIVA if arma and hasattr(q, 'ARRIVA') else (.040, .86))      # una mossa può averne una sua
@@ -85,6 +81,7 @@ if __name__ == '__main__':
             if r <= .10: break
             import vero; u = r / m.durata; vero.scorre(m, [(x, x + u, x + .06 / m.durata)]); nomi, Q, pz = locali(sk, m)
         st = np.interp(np.arange(m.n) / m.fps, np.arange(len(m.strada)) / 240, m.strada)
-        out[m.nome] = dict(**({'vera': True} if type(m).__name__ in ('Vero', 'Due', 'Paio', 'Luna', 'Vento', 'Attesa') else {}), **({'gira': faccia(m)} if arma == 'ventaglio' and re.match(ATTIVE, m.nome) else {'gira': gira(m) if type(m).__name__ != 'Luna' else [round(float(1.1 * np.tanh(x / 1.1)), 3) for x in gira(m)]} if (sk.vuota or getattr(m, 'sola', False)) and getattr(m, 'tagli', None) else {'lame': m.tagli} if getattr(m, 'tagli', None) else {}), **({'corda': m.corda} if getattr(m, 'corda', None) else {}), n=m.n, fps=m.fps, durata=m.durata, coda=m.coda, ciclo=m.ciclo, eventi=m.eventi, ossa=nomi, q=np.round(Q, 5).ravel().tolist(), p=np.round(pz, 5).ravel().tolist(), radice=np.round(st, 4).tolist(), strada60=np.round(m.metri(np.arange(int(round(m.tot * 60)) + 1) / 60), 3).tolist(), appoggi=appoggi(m), da=m.viene, _torce={k: [round(i['polso_' + k][1], 1) for i in m.info] for k in 'lr'}, vel={'corre': mv.V_CORSA, 'cammina': mv.V_PASSO}.get(m.nome.split('_')[0]) if m.ciclo else None, terra=getattr(m, 'app', None), due=[round(float(np.ravel(p['due'])[0]), 3) for p in m.pose] if arma and not sk.coppia else None)
+        out[m.nome] = dict(**({'vera': True} if type(m).__name__ in ('Vero', 'Due', 'Paio', 'Luna', 'Vento', 'Attesa') else {}), **({'gira': faccia(m)} if arma == 'ventaglio' and re.match(ATTIVE, m.nome) else {}), **({'lame': m.tagli} if sk.coppia and not sk.vuota and getattr(m, 'tagli', None) else {}), _tagli=getattr(m, 'tagli', None) or {}, **({'corda': m.corda} if getattr(m, 'corda', None) else {}), n=m.n, fps=m.fps, durata=m.durata, coda=m.coda, ciclo=m.ciclo, eventi=m.eventi, ossa=nomi, q=np.round(Q, 5).ravel().tolist(), p=np.round(pz, 5).ravel().tolist(), radice=np.round(st, 4).tolist(), strada60=np.round(m.metri(np.arange(int(round(m.tot * 60)) + 1) / 60), 3).tolist(), appoggi=appoggi(m), da=m.viene, _torce={k: [round(i['polso_' + k][1], 1) for i in m.info] for k in 'lr'}, vel={'corre': mv.V_CORSA, 'cammina': mv.V_PASSO}.get(m.nome.split('_')[0]) if m.ciclo else None, terra=getattr(m, 'app', None), due=[round(float(np.ravel(p['due'])[0]), 3) for p in m.pose] if arma and not sk.coppia else None)
+        if arma not in ('ventaglio', 'campana', 'arco', 'mestieri'): filo_lama.metti(out[m.nome], OSSA, bool(sk.coppia and not sk.vuota), m.nome)      # il ferro gira nel pugno quanto manca perché ogni colpo tagli con il filo
         mx = lambda k: max(i.get(k, 0) for i in m.info); print(f'{m.nome:16s} n{m.n:4d}  tira r {mx("tira_r"):.3f} l {mx("tira_l"):.3f}  gamba l {mx("manca_l"):.3f} r {mx("manca_r"):.3f}  polso {max(i["polso_r"][0] for i in m.info):.0f} torce {max(abs(i["polso_r"][1]) for i in m.info):.0f}{fermo(m)}{corre(m)}' + ''.join(f'  piede {l} non arriva a {max(range(m.n), key=lambda i: m.info[i].get("manca_" + l, 0)) / m.fps / m.durata:.2f}' for l in 'lr' if mx('manca_' + l) > .06))
     json.dump(out, open(sys.argv[2], 'w')) if len(out) else 0; print(round(time.time() - t0, 1), 's')

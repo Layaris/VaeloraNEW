@@ -374,13 +374,14 @@ export class Personaggio {
   /** Una mossa interrompe l'arco: si riparte dalla mano com'era disegnata. */
   private lasciaArco() { if (this.arco <= 0 || this.arco >= this.arcoDura) return; const m = this.ossa.get('hand_r'); if (m) this.inerzia.ricorda(m); this.arco = 0; }
   /** Solo l'acciaio, non i punti da cui nascono scie e colpi: a riposo e al passo gira nella presa, così da dietro si vede il piatto della lama e non il filo. In ogni mossa torna dritto. */
-  private ferro = new THREE.Group(); private presa = PIATTO;
+  private ferro = new THREE.Group(); private presa = PIATTO; /** lo stesso per il pugnale della sinistra */ private presaS = 0;
 /** in sella anche i colpi: il polso da solo non porta il filo dove va la lama, il manico gira nel pugno quanto manca (misurato sulle mosse) */
   private piattoInSella() { if (this.corredo.coppia || this.tiro) return 0; const c = this.corso, u = c ? c.t / c.durata : 0, t = c && TAGLI_SELLA[c.nome]; return t && u > t[0] && u < t[1] ? t[2] : c?.nome === 'sella_sale' || c?.nome === 'sella_scende' ? 0 : 0.7; }
   private giraFerro(dt: number) {
     const w = this.pesi, c = this.corso, sella = !!this.lavori?.inSella, mossa = sella || (!!c && !ARRESTO.test(c.nome)), p = this.corredo.piatto, g = c && !sella && c.t < c.durata ? this.corredo.mosse[c.nome]?.gira : undefined;
     let meta = 0, svelto = mossa ? (this.corredo.elsa ? 17 : 32) : 6; if (g) { const x = (c!.t / c!.durata) * (g.length - 1), i = Math.min(g.length - 2, Math.floor(x)); meta = g[i] + (g[i + 1] - g[i]) * (x - i); svelto = 60; } else if (sella) meta = this.piattoInSella(); else if (!mossa) meta = p[0] * w.fermo + p[1] * w.cammina + p[2] * w.corre + p[3] * w.guardia;
     this.presa += (meta - this.presa) * (1 - Math.exp(-dt * svelto)); this.ferro.rotation.y = this.presa;
+    if (this.ferroS) { const l = c && !sella && c.t < c.durata ? this.corredo.mosse[c.nome]?.gira_l : undefined, x = l ? (c!.t / c!.durata) * (l.length - 1) : 0, i = l ? Math.min(l.length - 2, Math.floor(x)) : 0; this.presaS += ((l ? l[i] + (l[i + 1] - l[i]) * (x - i) : 0) - this.presaS) * (1 - Math.exp(-dt * (l ? 60 : 6))); this.ferroS.rotation.y = this.presaS; }
   }
   /** Direzione della lama vista dal corpo: giro (0 davanti, 90 fuori dal fianco della spada, 180 dietro) e alzo. */
   private versoLama(l: THREE.Vector3, a: number): [number, number] { const f = l.x * Math.sin(a) + l.z * Math.cos(a), o = -l.x * Math.cos(a) + l.z * Math.sin(a), g = Math.atan2(o, f); return [g < -Math.PI / 2 ? g + 2 * Math.PI : g, Math.asin(THREE.MathUtils.clamp(l.y, -1, 1))]; }
