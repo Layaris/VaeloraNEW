@@ -5,13 +5,13 @@ const R = fileURLToPath(new URL('../../../', import.meta.url)), { chromium } = c
 const ACCESI = { name: 'accese-per-la-prova', enforce: 'pre', transform(s, id) { if (/dati\/(allenamento|missioni-borgo)\.json/.test(id)) return { code: s.replace(/"acces([ai])": false/, '"acces$1": true'), map: null }; } };
 export const FORMATI = [['computer', 1280, 720, false, ''], ['telefono-di-lato', 844, 390, true, '&tocco=1'], ['telefono-dritto', 390, 844, true, '&tocco=1']];
 export async function mondoVero(sigla, porta, f, domanda) {
-  const solo = process.argv.find((a) => a.startsWith('--solo='))?.slice(7), foto = process.argv[2]?.startsWith('--') ? undefined : process.argv[2], server = await createServer({ root: R + 'apps/client', plugins: [ACCESI], server: { port: porta, strictPort: true, hmr: false, watch: null }, logLevel: 'error', cacheDir: '/tmp/vite-b' + porta }); await server.listen();
+  const solo = process.argv.find((a) => a.startsWith('--solo='))?.slice(7), foto = process.argv[2]?.startsWith('--') ? undefined : process.argv[2], server = await createServer({ root: R + 'apps/client', plugins: [ACCESI], server: { port: porta, strictPort: false, hmr: false, watch: null }, logLevel: 'error', cacheDir: '/tmp/vite-b' + porta + (solo ?? '') }); await server.listen();
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let male = 0, fatte = 0;
   try {
     for (const [nome, w, h, dita, extra] of FORMATI) {
       if (solo && solo !== nome) continue; const va = (che, si, altro = '') => { fatte++; if (!si) male++; console.log(si ? 'ok  ' : 'NO  ', nome + ': ' + che, si ? '' : altro); };
       const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: dita, isMobile: dita, deviceScaleFactor: dita ? 2 : 1 }), p = await c.newPage(); p.setDefaultTimeout(120000); p.on('pageerror', (e) => va('nessun errore di pagina', false, e.message));
-      await p.goto(`http://localhost:${porta}/?manuale=1&qualita=media&${domanda}${extra}`, { timeout: 600000 }); await p.waitForFunction('window.PRONTO', null, { timeout: 600000 });
+      await p.goto(`http://localhost:${server.httpServer.address().port}/?manuale=1&qualita=media&${domanda}${extra}`, { timeout: 600000 }); await p.waitForFunction('window.PRONTO', null, { timeout: 600000 });
       await p.evaluate(() => { const V = window.VAELORA; window.S = () => V.partita.filo.sim; window.IO = () => S().mondo.giocatori.get(V.partita.io); window.PORTA = (x, z, giro) => { const e = IO(); e.x = V.moto.x = x; e.z = V.moto.z = z; if (giro !== undefined) V.vista.giro = giro; V.vista.taglia?.(); }; });
       const passo = (s = 0.1, n = 1) => p.evaluate(([s, n]) => { for (let i = 0; i < n; i++) window.PASSO(s); }, [s, n]);
       const a = { p, nome, dita, dritto: h > w, va, passo, porta: async (x, z, giro) => { await p.evaluate(([x, z, g]) => PORTA(x, z, g ?? undefined), [x, z, giro ?? null]); await passo(0.2, 3); },

@@ -48,7 +48,7 @@ export class Archivio {
       case 'foto': this.sincronizza(e.ora); for (const r of e.righe) { const n = this.enti.get(r.id); if (n) { n.x = r.x; n.z = r.z; n.dir = r.dir; n.vita = r.vita; n.azione = r.azione; } } break;
       // un secondo 'appare' per la stessa entità è un aggiornamento dell'aspetto
       // le persone del villaggio arrivano con una chiave dei testi al posto del nome
-      case 'appare': { if (e.e.tipo === 'png' && haTesto(e.e.nome)) e = { ...e, e: { ...e.e, nome: t(e.e.nome) } }; else if (e.e.tipo !== 'giocatore') { const nome = nomeCaduto(e.e.nome); if (nome !== e.e.nome) e = { ...e, e: { ...e.e, nome } }; } const v = this.enti.get(e.e.id); this.enti.set(e.e.id, { e: e.e, x: e.e.x, z: e.e.z, dir: e.e.dir, vita: e.e.vita / (e.e.vitaMax || 1), azione: v?.azione ?? 'fermo', effetti: v?.effetti ?? new Map(), colpitoA: v?.colpitoA ?? -99 }); break; }
+      case 'appare': { if ((e.e.tipo === 'png' || e.e.modello === 'manichino_prova') && haTesto(e.e.nome)) e = { ...e, e: { ...e.e, nome: t(e.e.nome) } }; else if (e.e.tipo !== 'giocatore') { const nome = nomeCaduto(e.e.nome); if (nome !== e.e.nome) e = { ...e, e: { ...e.e, nome } }; } const v = this.enti.get(e.e.id); this.enti.set(e.e.id, { e: e.e, x: e.e.x, z: e.e.z, dir: e.e.dir, vita: e.e.vita / (e.e.vitaMax || 1), azione: v?.azione ?? 'fermo', effetti: v?.effetti ?? new Map(), colpitoA: v?.colpitoA ?? -99 }); break; }
       case 'sparisce': this.enti.delete(e.id); break;
       case 'pietra': if (e.fase === 'rotta') this.cadute.delete(e.id); else if (e.fase !== 'ondata') this.cadute.set(e.id, { x: e.x, z: e.z, livello: e.livello, a: this.ora + (e.tra ?? 0) }); break;
       case 'segnalati': this.sentite = e.cose; break;
