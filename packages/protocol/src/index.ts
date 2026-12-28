@@ -158,7 +158,7 @@ export type AzioneCompagnia = 'stato' | 'prepara' | 'firma' | 'strappa' | 'fonda
 /** La seconda parte (docs/12). Finché è spenta nei dati il server risponde di no e StatoCompagnia.seconda non c'è.
  * dona_esp, dona_aurei: quanti. deposito: esito.dati = DepositoCompagnia. metti: casella della borsa e quanti (assente = tutti). prendi: uid e quanti. tesoro: quanti Aurei prendo dalla tesoreria. registro: pagina, esito.dati = RegistroCompagnia.
  * gradi2: grado, puo2, limite. costruisci: stanza. sala: ci vado. sfida: nome (della Compagnia), modo, misura, posta. sfida_si, sfida_no, sfida_ritira: id. campo: entro in guerra. torna: esco dal campo o dalla sala. diario: esito.dati = DiarioGuerre */
-export type AzioneCompagnia2 = 'dona_esp' | 'dona_aurei' | 'deposito' | 'metti' | 'prendi' | 'tesoro' | 'registro' | 'gradi2' | 'costruisci' | 'sala' | 'sfida' | 'sfida_si' | 'sfida_no' | 'sfida_ritira' | 'campo' | 'torna' | 'diario';
+export type AzioneCompagnia2 = 'dona_esp' | 'dona_aurei' | 'deposito' | 'metti' | 'prendi' | 'tesoro' | 'registro' | 'gradi2' | 'costruisci' | 'sala' | 'sfida' | 'sfida_si' | 'sfida_no' | 'sfida_ritira' | 'campo' | 'diario';
 export type PermessoCompagnia2 = 'vedere' | 'prendere' | 'tesoro' | 'guerre' | 'costruire';
 export type ModoGuerraCompagnie = 'campo' | 'arena' | 'stendardo' | 'assedio';
 export interface MissioneSettimana { id: string; fatti: number; su: number; punti: number }
