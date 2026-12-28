@@ -118,6 +118,7 @@ export function creaBancarelle(m: Mondo, canale?: number): SistemaBancarelle {
       venduto(b, r.netto, r.oggetto); cambiata(b, { nome: a, cosa: pezzo(r.oggetto), prezzo: r.prezzo, tassa: r.tassa }); return r;
     },
     rientra(e) { for (const b of banchi.values()) b.guarda.delete(e.id); },
+    stacca(e, casella, quanti) { const r = prepara(e, [{ casella, ...(quanti !== undefined && { quanti }), prezzo: 1 }]); return Array.isArray(r) ? r[0]!.oggetto : { motivo: r.motivo ?? 'vuota' }; },
     comando(e, c) {
       if (c.t === 'interagisci') { const b = perId.get(c.id); if (!b) return false; if (e.morto || !vicino(e, b)) return true; b.guarda.add(e.id); mostra(b, [e.id]); return true; }
       if (c.t !== 'bancarella') return false; unaVolta(m, e, c.op, () => fai(e, c)); return true;

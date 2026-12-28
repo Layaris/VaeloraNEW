@@ -219,6 +219,7 @@ export interface SistemaBancarelle extends Sistema {
   /** dove sta la bancarella aperta di questo giocatore, anche se lui non c'è */ aperta(nome: string): { x: number; z: number } | null;
   /** di chi è la bancarella con questo numero */ padrone(id: IdEntita): string | undefined;
   /** dal server: rimette al suo posto una bancarella rimasta aperta (il canale è ripartito) o dice al padrone, che è qui, com'è quella che ha in un altro canale */ metti(nome: string, stato: StatoBancarella): void;
+  /** toglie dalla borsa una cosa da vendere, tutta o una parte, con le stesse regole di una bancarella: chi chiama la mette al sicuro nella stessa scrittura */ stacca(e: Entita, casella: number, quanti?: number): Oggetto | { motivo: string };
   /** il client è ripartito da capo */ rientra(e: Entita): void;
 }
 /** fermento: per quanto si moltiplica `cosa` di questo mostro se è nato in una zona in fermento (docs/30.7), altrimenti 1 */

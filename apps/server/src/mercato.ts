@@ -1,10 +1,12 @@
 // Durable Object del mercato (docs/13.2): l'archivio unico delle bancarelle di tutti i canali, per cercare, e il registro delle vendite, per il prezzo medio.
-// È una copia: la roba vera la tiene la zona della bancarella, e chi compra passa sempre da lei. Se questa copia resta indietro si vede una cosa già venduta, mai una cosa doppia.
+// Qui dentro stanno anche gli ordini d'acquisto e le aste (piazza.ts): di quelli questo è il posto vero.
+// Le bancarelle invece sono una copia: la roba vera la tiene la zona della bancarella, e chi compra passa sempre da lei. Se questa copia resta indietro si vede una cosa già venduta, mai una cosa doppia.
 import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
 import type { Oggetto, PaginaMercato, Vendita } from '@vaelora/protocol';
 import { DATI, voceCatalogo } from '@vaelora/shared';
 import { chiave } from './altrove.ts';
-import type { Ambiente, Notizia, PortaMercato, PostoBanco, Ricerca } from './ambiente.ts';
+import { DOVE, type Ambiente, type ChiPiazza, type DettoPiazza, type GuardaPiazza, type Notizia, type PortaMercato, type PostoBanco, type Pratica, type Ricerca, type VenditaFatta } from './ambiente.ts';
+import { creaPiazza } from './piazza.ts';
 
 const { mercato: M, tassa: T } = DATI.commercio, GIORNO_MS = 86_400_000, PER_PAGINA = 20;
 const ORDINI = { prezzo: 'm.unita, m.uid', prezzo_giu: 'm.unita DESC, m.uid', livello: 'm.livello DESC, m.unita, m.uid' } as const;
@@ -25,10 +27,30 @@ export class Mercato extends DurableObject<Ambiente> implements PortaMercato {
   private converti() { for (const [v, n] of Object.entries(DATI.conversioni.oggetti as Record<string, string>)) this.sql(`UPDATE merce SET oggetto = ? || substr(oggetto, ?), cosa = replace(cosa, ?, ?) WHERE oggetto GLOB ?`, n, v.length + 1, `"id":"${v}_`, `"id":"${n}_`, v + '_[0-9]*'); }
   private sql<R>(testo: string, ...v: (string | number)[]) { return this.ctx.storage.sql.exec<R>(testo, ...v).toArray(); }
 
+  // ---- ordini e aste
+  /** a che ora è puntata la sveglia; 0 = non si sa (l'oggetto è ripartito) */ private svegliaA = 0;
+  private laPiazza = creaPiazza({
+    sql: (t, ...v) => this.sql(t, ...v), insieme: (f) => this.ctx.storage.transactionSync(f), adesso: () => Date.now(), medio: (x) => this.medio(x),
+    vendita: (v) => this.registra(v), racconta: (l) => this.ctx.waitUntil(this.racconta(l).catch((e) => console.error('piazza', e))),
+    sveglia: (t) => { if (this.svegliaA > Date.now() && this.svegliaA <= t) return; this.svegliaA = t; void this.ctx.storage.setAlarm(t); },
+  });
+  /** a chi gioca adesso lo si dice subito; gli altri lo sanno quando entrano */
+  private async racconta(l: DettoPiazza[]) {
+    const zone = new Map<string, DettoPiazza[]>(); for (const regno of new Set(l.map((x) => x.regno))) { const suoi = l.filter((x) => x.regno === regno); for (const r of await this.env.PRESENZE.getByName(regno, DOVE).trova([...new Set(suoi.map((x) => x.a))])) zone.set(r.zona, [...(zone.get(r.zona) ?? []), ...suoi.filter((x) => x.a === chiave(r.nome))]); }
+    this.laPiazza.dette((await Promise.all([...zone].map(([z, m]) => this.env.ZONA.getByName(z, DOVE).piazza(m).catch((e) => { console.error('piazza', z, e); return [] as number[]; })))).flat());
+  }
+  async piazza(chi: ChiPiazza, c: GuardaPiazza) { return this.laPiazza.guarda(chi, c); }
+  async pratica(chi: ChiPiazza, q: Pratica, annulla: boolean) { return this.laPiazza.pratica(chi, q, annulla); }
+  async cassa(nome: string) { return this.laPiazza.cassa(nome); }
+  async saluta(nome: string) { return this.laPiazza.saluta(nome); }
+  async impegni(nome: string) { return this.laPiazza.impegni(nome); }
+  async rinomina(prima: string, dopo: string) { this.laPiazza.rinomina(prima, dopo); }
+  async alarm() { this.svegliaA = 0; this.laPiazza.svegliata(); }
+
   /** La stessa notizia può arrivare due volte: la seconda non cambia niente. */
   async riceve(l: Notizia[]) {
     this.ctx.storage.transactionSync(() => { for (const n of l) {
-      if ('vendita' in n) { const v = n.vendita; this.sql('INSERT OR IGNORE INTO vendita VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', v.id, v.quando, v.zona, v.da, v.a, v.uid, v.oggetto, v.piu, v.quanti, v.prezzo, v.tassa, v.commissione); continue; }
+      if ('vendita' in n) { this.registra(n.vendita); continue; }
       const { nome, zona, numero, stato: s } = n.banco, k = chiave(nome), [gia] = this.sql<{ numero: number }>('SELECT numero FROM banco WHERE chiave = ?', k); if (gia && gia.numero >= numero) continue;
       if (!s?.finoA) { this.sql('DELETE FROM merce WHERE chiave = ?', k); if (gia) this.sql('UPDATE banco SET numero = ?, fino = 0 WHERE chiave = ?', numero, k); continue; }
       this.sql('INSERT OR REPLACE INTO banco VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', k, nome, zona, numero, s.regno, s.mappa, s.canale ?? 1, s.x, s.z, Math.round(s.finoA * 1000));
@@ -37,6 +59,7 @@ export class Mercato extends DurableObject<Ambiente> implements PortaMercato {
       for (const uid of prima.keys()) this.sql('DELETE FROM merce WHERE chiave = ? AND uid = ?', k, uid);
     } });
   }
+  private registra(v: VenditaFatta) { this.sql('INSERT OR IGNORE INTO vendita VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', v.id, v.quando, v.zona, v.da, v.a, v.uid, v.oggetto, v.piu, v.quanti, v.prezzo, v.tassa, v.commissione); }
   async cerca(c: Ricerca, regno: string, qui: string): Promise<PaginaMercato> {
     const dove = ['b.fino > ?', '(b.regno = ? OR (b.mappa = ? AND ? = ?))'], v: (string | number)[] = [Date.now(), regno, T.oraMercante.mappa, qui, T.oraMercante.mappa], se = (che: string, ...x: (string | number | undefined)[]) => { if (x.some((y) => y === undefined)) return; dove.push(che); v.push(...(x as (string | number)[])); };
     if (c.id) se(c.id.length ? `m.oggetto IN (${c.id.map(() => '?').join(', ')})` : '0', ...c.id); se('m.tipo = ?', c.tipo); se('m.livello >= ?', c.livelloMin); se('m.livello <= ?', c.livelloMax); se('m.piu >= ?', c.piuMin); se('m.piu <= ?', c.piuMax); se('m.prezzo >= ?', c.prezzoMin); se('m.prezzo <= ?', c.prezzoMax);
@@ -45,7 +68,7 @@ export class Mercato extends DurableObject<Ambiente> implements PortaMercato {
     return { pagina, altre: r.length > PER_PAGINA, righe: r.slice(0, PER_PAGINA).map(({ cosa, nome, ...x }) => { const oggetto = JSON.parse(cosa) as Oggetto, q = `${oggetto.id}+${oggetto.piu}`; if (!medi.has(q)) medi.set(q, this.medio(oggetto)); const medio = medi.get(q); return { oggetto, ...x, di: nome, ...(medio && { medio }) }; }) };
   }
   /** di un pezzo solo: dieci zanne vendute insieme contano come dieci */
-  private medio(o: Oggetto) { return this.sql<{ m: number | null }>('SELECT CAST(SUM(prezzo) AS REAL) / SUM(quanti) AS m FROM vendita WHERE oggetto = ? AND piu = ? AND quando > ?', o.id, o.piu, Date.now() - M.giorni * GIORNO_MS)[0]?.m ?? null; }
+  private medio(o: Pick<Oggetto, 'id' | 'piu'>) { return this.sql<{ m: number | null }>('SELECT CAST(SUM(prezzo) AS REAL) / SUM(quanti) AS m FROM vendita WHERE oggetto = ? AND piu = ? AND quando > ?', o.id, o.piu, Date.now() - M.giorni * GIORNO_MS)[0]?.m ?? null; }
   async aperte(nomi: string[]) { return this.sql<PostoBanco>('SELECT nome, mappa, canale, fino FROM banco WHERE fino > ? AND chiave IN (SELECT value FROM json_each(?))', Date.now(), JSON.stringify(nomi.map(chiave))); }
   async trova(di: string, uid: string) {
     const [r] = this.sql<{ zona: string; cosa: string; prezzo: number }>('SELECT b.zona, m.cosa, m.prezzo FROM merce m JOIN banco b ON b.chiave = m.chiave WHERE m.chiave = ? AND m.uid = ? AND b.fino > ?', chiave(di), uid, Date.now()); return r ? { zona: r.zona, oggetto: JSON.parse(r.cosa) as Vendita['oggetto'], prezzo: r.prezzo } : null;
