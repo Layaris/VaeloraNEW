@@ -48,3 +48,4 @@
 .testi-grandi .mc .pezzi-m span{white-space:normal}
 .testi-grandi.tocco .f-guerra_fine{--testo:1}.testi-grandi.pc .hud :is(.barra,.can,.luogo,.piu-chat,.zona-sicura){--testo:1}.testi-grandi .amico-r small{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.1}
 .vi.testi-grandi.corto:not(.verticale) :is(.f-morte,.f-cripta_premio,.legenda){--testo:1}
+/* telefono piccolo di lato: abilità e chat restano come di norma */.vi.testi-grandi.corto:not(.verticale) :is(.f-abilita,.chat){--testo:1}.testi-grandi.verticale .personaggio .lato{--testo:1.24}.vi.testi-grandi.corto .mostra{gap:3px}.vi.testi-grandi.corto .filtro{min-width:44px}

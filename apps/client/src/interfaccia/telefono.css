@@ -18,7 +18,7 @@
 /* ---- borsa: caselle da 44 pixel. Di lato la colonna si stringe; dove non basta le due pagine vanno una sotto l'altra */
 .tocco:not(.corto) .borsa.doppia{grid-template-columns:minmax(0,1fr) 196u}.tocco.corto .borsa.doppia{grid-template-columns:max(244px,280u) minmax(0,1fr)}.tocco.corto:not(.verticale) .doppia .fianco{position:static}.tocco.corto .borsa.doppia .vassoio{flex-direction:column}.tocco.corto .doppia .vassoio>.griglia{flex:none;width:100%}
 .vi.tocco .taschino .capo-t{font-family:'Alegreya Sans',sans-serif;font-weight:700;font-size:12px;letter-spacing:-.03em;text-align:center}
-.vi.tocco.verticale .taschino{grid-template-columns:repeat(6,minmax(0,1fr))}.vi.tocco.verticale .taschino .capo-t{grid-column:1/7;flex-direction:row;justify-content:flex-start;gap:5px;height:20px;font-size:14u;letter-spacing:0;pointer-events:none}.vi.tocco.verticale .taschino .capo-t canvas{width:20px;height:20px}.vi.tocco.verticale .taschino .tasca{min-width:44px}
+.vi.tocco.verticale.corto .taschino{grid-template-columns:repeat(6,minmax(0,1fr))}.vi.tocco.verticale.corto .taschino .capo-t{grid-column:1/7;flex-direction:row;justify-content:flex-start;gap:5px;height:44px;font-size:14u;letter-spacing:0}.vi.tocco.verticale.corto .taschino .capo-t canvas{width:26px;height:26px}.vi.tocco.verticale.corto .taschino .tasca{min-width:44px}
 .verticale .corpo-p,.verticale .manichino{width:max(346u,322px)}.tocco:not(.verticale) .manichino{height:max(300u,262px)}
 .tocco .aspetti .posto small{white-space:normal;letter-spacing:-.03em;line-height:.95}.tocco .aspetti .posto .ic{padding-bottom:24u}
 
@@ -72,3 +72,4 @@
 /* le scritte piccole senza una misura loro: il navigatore le farebbe più piccole di un quinto, anche sotto i 12 */:where(.vi) small{font-size:max(12px,.83em)}
 /* taschino: figura sopra, nome intero sotto */.vi.pc .taschino .capo-t{flex-direction:column;justify-content:center;gap:0;font:700 12u/1 'Alegreya Sans',sans-serif;letter-spacing:0;overflow:visible}.vi.pc .taschino .capo-t canvas{width:17u;height:17u}
 @media (max-width:1500px){.vi.pc .legenda{width:max(236u,232px)}.vi.pc .legenda .linguette.tre{gap:2px}.vi.pc .legenda .linguette.tre button{padding:0 1px;letter-spacing:-.02em}}
+/* mercato di lato: la testata più alta non toglie righe all'elenco */.vi.tocco:not(.verticale) .mc>.filtri-m{max-height:104px}
