@@ -97,7 +97,7 @@ def ammorbidisci(Q, polso=10, busto=2):
 class Vero:
     """Una mossa nostra. pezzi: [(istante nostro in secondi, fonte, clip, istante originale)…]; un cambio di clip si sfuma in `sfuma_s` secondi.
     strada: metri che il gioco fa fare, uno ogni 1/240 s; via: quanta strada in più o in meno si dà ai piedi mentre sono in aria. mano: 'spada' = la destra stringe il ferro."""
-    ciclo = False; due = False; giri = None; continua = False; corto = {}; quali = 'lr'
+    ciclo = False; due = False; giri = None; continua = False; corto = {}; quali = 'lr'; regge = ()
     def __init__(s, nome, durata, pezzi, coda=0., eventi=(), fps=60, ciclo=False, tagli=None, giu=0., piega=(0, 0, 0), sfuma_s=.12, gira=0., fine=None, extra=None, strada=None, largo=0., inizio=None, colpo=None, tiene=None, centro=None, alto=1., salto=None, posto=None, passo=1., polso=10):
         s.nome, s.durata, s.coda, s.eventi, s.fps, s.ciclo, s.tagli, s.giu, s.piega, s.sf, s.gira0, s.fine, s.extra, s.largo, s.inizio = nome, durata, coda, list(eventi), fps, ciclo, tagli, giu, piega, sfuma_s, gira, fine, extra, largo, inizio; s.salto, s.posto, s.passo, s.polso = salto, posto, passo, polso; s.colpo, s.tiene, s.centro, s.alto = colpo, tiene, centro, alto   # alto: quanta parte della discesa del bacino resta
         s.pezzi, s.salti = pezzi, {}; s.tot = durata + coda; s.n = int(round(s.tot * fps)) + 1; s.viene = None
@@ -136,6 +136,10 @@ class Vero:
         P = {l: np.array([getattr(q, 'piede_'+l) for q in Q]) for l in 'lr'}; B = np.array([q.bac for q in Q])
         if s.alto < 1 and s.fine is not None: z0 = s.fine['b'][2]; B[:, 2] = np.where(B[:, 2] < z0, z0 + (B[:, 2] - z0) * s.alto, B[:, 2])
         for l in 'lr': P[l][:, 0] += (1 if l == 'l' else -1) * s.largo; P[l][:, 2] = P[l][:, 2] if s.passo == 1 else np.where(P[l][:, 2] > .02, .02 + (P[l][:, 2] - .02) * s.passo * np.minimum(1, (P[l][:, 2] - .02) / .15), P[l][:, 2])      # passo: quanto resta dell'altezza a cui l'originale alza il piede (nel primo colpo il tallone arrivava alla natica)
+        for i0, i1, l in s.regge:      # caricando il colpo dopo l'originale trascina indietro tutti e due i piedi per rimettersi al centro: da noi il piede `l` regge, il corpo gli passa sopra e si muove solo l'altro
+            i0, i1 = int(round(i0 * s.durata * s.fps)), min(s.n - 1, int(round(i1 * s.durata * s.fps))); d = np.zeros((s.n, 2)); d[i0:i1 + 1] = P[l][i0:i1 + 1, :2] - P[l][i0, :2]; d[i1 + 1:] = d[i1]; B[:, :2] -= d
+            for k in 'lr': P[k][:, :2] -= d
+            P[l][i0:i1 + 1, 2] = np.minimum(P[l][i0:i1 + 1, 2], .012)
         if s.posto:      # l'originale viaggia per metri, da noi è il gioco che porta avanti: la sua strada si toglie, fino all'istante posto
             i = np.minimum(np.arange(s.n), int(round(s.posto * s.fps))); d = B[i, :2] - B[0, :2]; B[:, :2] -= d
             for l in 'lr': P[l][:, :2] -= d
@@ -294,14 +298,14 @@ def serie(sk, D):
     M = {}; f = lambda n: D + n
     G = M['guardia'] = Vero('guardia', 142 / 60, [(0, f(A), 'Idle', 0), (142 / 60, f(A), 'Idle', 142 / 60)], ciclo=True, fps=30, strada=np.zeros(1200)); G.campiona(sk); g = G.dove(0)
     def colpo(n, d, coda, pezzi, prima=None, scia=(.25, .60), c=.40, poi=(), **k):
-        x = M[n] = Vero(n, d, [(t * d, f(a), b, o) for t, a, b, o in pezzi], coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine'), *poi], inizio=prima and M[prima].dove(M[prima].durata), fine=g, colpo=c * d, tiene=k.pop('tiene', .80) * d, alto=k.pop('alto', .66), **k); x.campiona(sk); return x
-    L = 'SS_Main_Light_Attack_0'
-    colpo('attacco1', .50, .42, [(0, A, L + '1', .16), (.20, A, L + '1', .33), (.40, A, L + '1', .475), (.58, A, L + '1', .585), (.66, A, L + '1', .68), (1., A, L + '1', .84), (1.84, A, L + '1', 1.066)], passo=.35)
-    colpo('attacco2', .50, .42, [(0, A, L + '1', .84), (.02, A, L + '1', .845), (.13, A, L + '2', .23), (.20, A, L + '2', .32), (.40, A, L + '2', .475), (.58, A, L + '2', .585), (.67, A, L + '2', .67), (1., A, L + '2', .76), (1.84, A, L + '2', 1.066)], 'attacco1', passo=.6, sfuma_s=.14)
-    colpo('attacco3', .60, .42, [(0, A, L + '3', .12), (.20, A, L + '3', .34), (.40, A, L + '3', .515), (.60, A, L + '3', .64), (1., A, L + '3', .84), (1.70, A, L + '3', 1.116)], 'attacco2', passo=.4)
-    R = 'SS_Main_Run_Attack'
-    colpo('attacco4', .55, .46, [(0, A, L + '3', .84), (.02, A, L + '3', .85), (.13, A, R, .37), (.22, A, R, .42), (.40, A, R, .50), (.60, A, R, .59), (1., A, R, .74), (1.84, A, R, .98)], 'attacco3', tiene=.75, sfuma_s=.14, passo=.8)
-    colpo('attacco5', .80, .70, [(0, U2, 'Sword_Regular_Combo', 1.06), (.14, U2, 'Sword_Regular_Combo', 1.17), (.32, U2, 'Sword_Regular_Combo', 1.40), (.45, U2, 'Sword_Regular_Combo', 1.60), (.53, U2, 'Sword_Regular_Combo', 1.72), (.68, U2, 'Sword_Regular_Combo', 1.99), (1.02, U2, 'Sword_Regular_Combo', 2.24), (1.40, U2, 'Sword_Regular_Combo', 2.50), (1.875, U2, 'Sword_Regular_Combo', 2.95)], 'attacco4', c=.45, scia=(.34, .56), sfuma_s=.36, polso=16)
+        va = k.pop('continua', False); re = k.pop('regge', ()); x = M[n] = Vero(n, d, [(t * d, f(a), b, o) for t, a, b, o in pezzi], coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine'), *poi], inizio=prima and M[prima].dove(M[prima].durata), fine=g, colpo=c * d, tiene=k.pop('tiene', .80) * d, alto=k.pop('alto', .66), **k); x.continua = va; x.regge = re; x.campiona(sk); return x
+    # finito il taglio il corpo non aspetta: comincia subito il caricamento del colpo dopo, che nell'originale parte dalla stessa posa. Prima restava fermo un quarto di secondo (Daniele, 27/12: "a scatti"). La coda serve solo a chi smette
+    L1, L2, L3, R, CO = 'SS_Main_Light_Attack_01', 'SS_Main_Light_Attack_02', 'SS_Main_Light_Attack_03', 'SS_Main_Run_Attack', 'Sword_Regular_Combo'
+    colpo('attacco1', .50, .42, [(0, A, L1, .16), (.20, A, L1, .33), (.40, A, L1, .465), (.58, A, L1, .575), (.66, A, L2, .010), (1., A, L2, .175), (1.20, A, L1, .88), (1.84, A, L1, 1.066)], passo=.18, sfuma_s=.05, continua=True, regge=[(.62, 1.05, 'r')])
+    colpo('attacco2', .50, .42, [(0, A, L2, .175), (.20, A, L2, .325), (.40, A, L2, .475), (.58, A, L2, .59), (.65, A, L3, .010), (1., A, L3, .175), (1.20, A, L2, .88), (1.84, A, L2, 1.066)], 'attacco1', passo=.35, sfuma_s=.05, continua=True, regge=[(0, .20, 'r'), (.62, 1.05, 'l')])
+    colpo('attacco3', .60, .42, [(0, A, L3, .175), (.20, A, L3, .345), (.40, A, L3, .515), (.56, A, L3, .605), (.62, A, L2, .010), (1., A, L2, .19), (1.20, A, L3, .92), (1.70, A, L3, 1.116)], 'attacco2', passo=.4, sfuma_s=.05, continua=True, regge=[(0, .20, 'l'), (.60, 1.05, 'r')])
+    colpo('attacco4', .55, .46, [(0, A, L2, .19), (.20, A, L2, .325), (.40, A, L2, .475), (.58, A, L2, .59), (.66, A, L2, .72), (1., A, L2, .86), (1.84, A, L2, 1.066)], 'attacco3', tiene=.75, passo=.5, sfuma_s=.05, piega=(-10, 0, 0), regge=[(0, .20, 'r')])
+    colpo('attacco5', .80, .70, [(0, U2, CO, 1.06), (.14, U2, CO, 1.17), (.32, U2, CO, 1.40), (.45, U2, CO, 1.60), (.53, U2, CO, 1.72), (.68, U2, CO, 1.99), (1.02, U2, CO, 2.24), (1.40, U2, CO, 2.50), (1.875, U2, CO, 2.95)], 'attacco4', c=.45, scia=(.34, .56), sfuma_s=.36, polso=16)
     # le abilità: stessi animatori, tempi nostri. Dopo il colpo il corpo non si ferma mai in posa: la spada finisce la corsa e torna in guardia (Daniele, 27/12: "non è morbido")
     R, C1, C2, RC, DA = 'SS_Main_Run_Attack', 'SS_Main_Charge01_Heavy', 'SS_Main_Charge02_Heavy', 'Sword_Regular_C', 'Sword_Dash_RM'
     colpo('colpo_spaccaguardia', .95, .45, [(0, A, 'SS_Main_Charge01_Start', .06), (.17, A, 'SS_Main_Charge01_Start', .34), (.20, A, C1, .40), (.316, A, C1, .53), (.45, A, C1, .63), (.75, A, C1, .84), (1.05, A, C1, 1.0), (1.47, A, C1, 1.08)], c=.316, scia=(.22, .46), sfuma_s=.08, tiene=.70, alto=.9)

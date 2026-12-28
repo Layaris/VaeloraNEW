@@ -44,9 +44,9 @@ MAGIE = 'attacco|urlo|pestone|lama_|pelle|spirito|furia|ruota|guscio|velo|patto|
 def fermata(m, dopo=0.):
     """Il tratto più lungo, dopo l'istante `dopo` e prima della fine del colpo, in cui il ferro quasi non si muove (sotto 0,8 m/s): se passa il decimo di secondo la mossa sembra a scatti (Daniele, 27/12). Quanti secondi, e da che frazione."""
     if m.ciclo or not getattr(m, 'lame', None): return 0., 0.
-    X = np.array([x[0] for x in m.lame]); v = np.linalg.norm(np.gradient(X, 1 / m.fps, axis=0), axis=1); n = int(m.durata * m.fps); r = q = a = 0
+    X = np.array([x[0] for x in m.lame]); v = np.linalg.norm(np.gradient(X, 1 / m.fps, axis=0), axis=1); n = int(m.durata * m.fps); r = q = a = 0; S0 = float(os.environ.get('SOTTO', .8))
     for i in range(int(math.ceil(dopo * n)) + 3 if dopo else 0, n):
-        q = q + 1 if v[i] < .8 else 0
+        q = q + 1 if v[i] < S0 else 0
         if q > r: r, a = q, i - q + 1
     return r / m.fps, a / m.fps / m.durata
 def fermo(m): r, a = fermata(m); return f'  fermo {r:.2f} s da {a:.2f}' if r else ''
