@@ -30,7 +30,7 @@ export class Mercato extends DurableObject<Ambiente> implements PortaMercato {
   // ---- ordini e aste
   /** a che ora è puntata la sveglia; 0 = non si sa (l'oggetto è ripartito) */ private svegliaA = 0;
   private laPiazza = creaPiazza({
-    sql: (t, ...v) => this.sql(t, ...v), insieme: (f) => this.ctx.storage.transactionSync(f), adesso: () => Date.now(), medio: (x) => this.medio(x),
+    sql: (t, ...v) => this.sql(t, ...v), insieme: (f) => this.ctx.storage.transactionSync(f), adesso: () => Date.now(), medio: (x) => this.medio(x), venduti: (x) => this.settimana(x).quanti,
     vendita: (v) => this.registra(v), racconta: (l) => this.ctx.waitUntil(this.racconta(l).catch((e) => console.error('piazza', e))),
     sveglia: (t) => { if (this.svegliaA > Date.now() && this.svegliaA <= t) return; this.svegliaA = t; void this.ctx.storage.setAlarm(t); },
   });
@@ -60,7 +60,15 @@ export class Mercato extends DurableObject<Ambiente> implements PortaMercato {
       for (const uid of prima.keys()) this.sql('DELETE FROM merce WHERE chiave = ? AND uid = ?', k, uid);
     } });
   }
-  private registra(v: VenditaFatta) { this.sql('INSERT OR IGNORE INTO vendita VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', v.id, v.quando, v.zona, v.da, v.a, v.uid, v.oggetto, v.piu, v.quanti, v.prezzo, v.tassa, v.commissione); }
+  private registra(v: VenditaFatta) {
+    const nuova = this.sql('INSERT OR IGNORE INTO vendita VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id', v.id, v.quando, v.zona, v.da, v.a, v.uid, v.oggetto, v.piu, v.quanti, v.prezzo, v.tassa, v.commissione).length > 0, s = this.settimane.get(`${v.oggetto}+${v.piu}`); if (nuova && s) { s.aurei += v.prezzo; s.quanti += v.quanti; }
+  }
+  /** Le vendite degli ultimi giorni di un pezzo, sommate. Per le cose che si vendono tutto il giorno sono migliaia di righe: si sommano ogni dieci minuti, e in mezzo si aggiungono quelle nuove. */
+  private settimane = new Map<string, { aurei: number; quanti: number; fino: number }>();
+  private settimana(o: Pick<Oggetto, 'id' | 'piu'>) {
+    const k = `${o.id}+${o.piu}`, ora = Date.now(), gia = this.settimane.get(k); if (gia && gia.fino > ora) return gia; if (this.settimane.size > 2000) this.settimane.clear();
+    const [r] = this.sql<{ a: number | null; q: number | null }>('SELECT SUM(prezzo) AS a, SUM(quanti) AS q FROM vendita WHERE oggetto = ? AND piu = ? AND quando > ?', o.id, o.piu, ora - M.giorni * GIORNO_MS), s = { aurei: r?.a ?? 0, quanti: r?.q ?? 0, fino: ora + 600_000 }; this.settimane.set(k, s); return s;
+  }
   async cerca(c: Ricerca, regno: string, qui: string): Promise<PaginaMercato> {
     const dove = ['b.fino > ?', '(b.regno = ? OR (b.mappa = ? AND ? = ?))'], v: (string | number)[] = [Date.now(), regno, T.oraMercante.mappa, qui, T.oraMercante.mappa], se = (che: string, ...x: (string | number | undefined)[]) => { if (x.some((y) => y === undefined)) return; dove.push(che); v.push(...(x as (string | number)[])); };
     if (c.id) se(c.id.length ? `m.oggetto IN (${c.id.map(() => '?').join(', ')})` : '0', ...c.id); se('m.tipo = ?', c.tipo); se('m.livello >= ?', c.livelloMin); se('m.livello <= ?', c.livelloMax); se('m.piu >= ?', c.piuMin); se('m.piu <= ?', c.piuMax); se('m.prezzo >= ?', c.prezzoMin); se('m.prezzo <= ?', c.prezzoMax);
@@ -69,7 +77,7 @@ export class Mercato extends DurableObject<Ambiente> implements PortaMercato {
     return { pagina, altre: r.length > PER_PAGINA, righe: r.slice(0, PER_PAGINA).map(({ cosa, nome, ...x }) => { const oggetto = JSON.parse(cosa) as Oggetto, q = `${oggetto.id}+${oggetto.piu}`; if (!medi.has(q)) medi.set(q, this.medio(oggetto)); const medio = medi.get(q); return { oggetto, ...x, di: nome, ...(medio && { medio }) }; }) };
   }
   /** di un pezzo solo: dieci zanne vendute insieme contano come dieci */
-  private medio(o: Pick<Oggetto, 'id' | 'piu'>) { return this.sql<{ m: number | null }>('SELECT CAST(SUM(prezzo) AS REAL) / SUM(quanti) AS m FROM vendita WHERE oggetto = ? AND piu = ? AND quando > ?', o.id, o.piu, Date.now() - M.giorni * GIORNO_MS)[0]?.m ?? null; }
+  private medio(o: Pick<Oggetto, 'id' | 'piu'>) { const s = this.settimana(o); return s.quanti ? s.aurei / s.quanti : null; }
   async aperte(nomi: string[]) { return this.sql<PostoBanco>('SELECT nome, mappa, canale, fino FROM banco WHERE fino > ? AND chiave IN (SELECT value FROM json_each(?))', Date.now(), JSON.stringify(nomi.map(chiave))); }
   async trova(di: string, uid: string) {
     const [r] = this.sql<{ zona: string; cosa: string; prezzo: number }>('SELECT b.zona, m.cosa, m.prezzo FROM merce m JOIN banco b ON b.chiave = m.chiave WHERE m.chiave = ? AND m.uid = ? AND b.fino > ?', chiave(di), uid, Date.now()); return r ? { zona: r.zona, oggetto: JSON.parse(r.cosa) as Vendita['oggetto'], prezzo: r.prezzo } : null;

@@ -8,7 +8,7 @@
 // Una riga sola per persona ricorda l'ultima, così non c'è niente da pulire. Le richieste a un oggetto vanno in fila: due che rilanciano insieme sono uno prima e uno dopo.
 // Le scadenze si chiudono da sole appena qualcuno guarda; la sveglia serve solo ad avvisare chi non guarda, ed è una per tutte le aste dello stesso minuto.
 import type { CassaPiazza, MiaPiazza, NovitaPiazza, Oggetto, PaginaAste, PaginaOrdini, RigaAsta, RigaOrdine, ValorePiazza } from '@vaelora/protocol';
-import { asteAccese, conLivello, DATI, offertaMinima, ordinabile, ordiniAccesi, PREZZO_MASSIMO, voceCatalogo } from '@vaelora/shared';
+import { asteAccese, conLivello, converti, convertiTesto, DATI, offertaMinima, ordinabile, ordiniAccesi, PREZZO_MASSIMO, voceCatalogo } from '@vaelora/shared';
 import { puoComprare, quotaTassa } from '@vaelora/sim/src/bancarella/index.ts';
 import { chiave } from './altrove.ts';
 import type { ChiPiazza, DettoPiazza, EsitoPratica, GuardaPiazza, Pratica, SalutoPiazza, VenditaFatta } from './ambiente.ts';
@@ -20,12 +20,13 @@ const ORDINE_ASTE = { finisce: 'fino, n', nuove: 'n DESC', prezzo: 'MAX(offerta,
 export interface OpzioniPiazza {
   sql<R>(testo: string, ...v: (string | number)[]): R[]; /** o tutto o niente */ insieme<R>(f: () => R): R; adesso(): number;
   /** svegliami a quest'ora (millisecondi) */ sveglia(quando: number): void; /** a cose fatte: chi deve saperlo */ racconta(l: DettoPiazza[]): void;
-  /** nel registro delle vendite, che fa anche il prezzo medio */ vendita(v: VenditaFatta): void; medio(o: { id: string; piu: number }): number | null;
+  /** nel registro delle vendite, che fa anche il prezzo medio */ vendita(v: VenditaFatta): void; medio(o: { id: string; piu: number }): number | null; /** quanti ne sono stati venduti negli stessi giorni */ venduti(o: { id: string; piu: number }): number;
 }
 type Asta = { n: number; chi: string; nome: string; conto: string; regno: string; mappa: string; oggetto: string; piu: number; cosa: string; partenza: number; subito: number; offerta: number; di: string; di_nome: string; di_conto: string; di_regno: string; offerte: number; fino: number };
 type Ordine = { n: number; chi: string; nome: string; conto: string; regno: string; mappa: string; oggetto: string; da: number; prezzo: number; restano: number; tutti: number; scade: number };
 type Giro = DettoPiazza[];
 const no = (motivo: string, dati?: unknown): EsitoPratica => ({ ok: false, motivo, ...(dati !== undefined && { dati }) }), intero = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= PREZZO_MASSIMO;
+/** un oggetto può aver cambiato nome mentre era qui (dati/conversioni.json) */ const leggi = (testo: string) => JSON.parse(convertiTesto(testo)) as Oggetto;
 const nuovoUid = () => 'z-' + crypto.randomUUID();
 
 export function creaPiazza(o: OpzioniPiazza) {
@@ -34,7 +35,7 @@ export function creaPiazza(o: OpzioniPiazza) {
   function pronta() {
     if (pronto) return; pronto = true; const crea = (t: string) => sql('CREATE ' + t);
     crea("TABLE IF NOT EXISTS asta (n INTEGER PRIMARY KEY AUTOINCREMENT, chi TEXT NOT NULL, nome TEXT NOT NULL, conto TEXT NOT NULL, regno TEXT NOT NULL, mappa TEXT NOT NULL, oggetto TEXT NOT NULL, tipo TEXT NOT NULL, livello INTEGER NOT NULL, piu INTEGER NOT NULL, cosa TEXT NOT NULL, partenza INTEGER NOT NULL, subito INTEGER NOT NULL, offerta INTEGER NOT NULL DEFAULT 0, di TEXT NOT NULL DEFAULT '', di_nome TEXT NOT NULL DEFAULT '', di_conto TEXT NOT NULL DEFAULT '', di_regno TEXT NOT NULL DEFAULT '', offerte INTEGER NOT NULL DEFAULT 0, fino INTEGER NOT NULL)");
-    crea('INDEX IF NOT EXISTS asta_fino ON asta (fino)'); crea('INDEX IF NOT EXISTS asta_chi ON asta (chi)');
+    crea('INDEX IF NOT EXISTS asta_fino ON asta (fino)'); crea('INDEX IF NOT EXISTS asta_chi ON asta (chi)'); crea('INDEX IF NOT EXISTS asta_oggetto ON asta (oggetto)');
     crea('TABLE IF NOT EXISTS offerente (chi TEXT NOT NULL, asta INTEGER NOT NULL, PRIMARY KEY (chi, asta)) WITHOUT ROWID'); crea('INDEX IF NOT EXISTS offerente_asta ON offerente (asta)');
     crea('TABLE IF NOT EXISTS ordine (n INTEGER PRIMARY KEY AUTOINCREMENT, chi TEXT NOT NULL, nome TEXT NOT NULL, conto TEXT NOT NULL, regno TEXT NOT NULL, mappa TEXT NOT NULL, oggetto TEXT NOT NULL, tipo TEXT NOT NULL, livello INTEGER NOT NULL, da INTEGER NOT NULL, prezzo INTEGER NOT NULL, restano INTEGER NOT NULL, tutti INTEGER NOT NULL, scade INTEGER NOT NULL)');
     crea('INDEX IF NOT EXISTS ordine_scade ON ordine (scade)'); crea('INDEX IF NOT EXISTS ordine_chi ON ordine (chi)'); crea('INDEX IF NOT EXISTS ordine_oggetto ON ordine (oggetto)');
@@ -49,7 +50,7 @@ export function creaPiazza(o: OpzioniPiazza) {
   /** le pile grandi si leggono già divise come staranno in borsa */
   function cassa(chi: string): CassaPiazza & { chiavi: string[] } {
     const r: CassaPiazza & { chiavi: string[] } = { aurei: 0, cose: [], chiavi: [] };
-    for (const c of sql<{ k: string; quanti: number; cosa: string }>('SELECT k, quanti, cosa FROM cassa WHERE chi = ? ORDER BY k', chi)) { if (!c.k) { r.aurei = c.quanti; continue; } const x = JSON.parse(c.cosa) as Oggetto, pila = voceCatalogo(x.id).impila; for (let q = c.quanti, i = 0; q > 0; q -= pila, i++) { r.cose.push({ ...x, quanti: Math.min(q, pila), ...(pila > 1 && { uid: `${c.k}#${i}` }) }); r.chiavi.push(c.k); } } return r;
+    for (const c of sql<{ k: string; quanti: number; cosa: string }>('SELECT k, quanti, cosa FROM cassa WHERE chi = ? ORDER BY k', chi)) { if (!c.k) { r.aurei = c.quanti; continue; } const x = leggi(c.cosa), pila = voceCatalogo(x.id).impila; for (let q = c.quanti, i = 0; q > 0; q -= pila, i++) { r.cose.push({ ...x, quanti: Math.min(q, pila), ...(pila > 1 && { uid: `${c.k}#${i}` }) }); r.chiavi.push(c.k); } } return r;
   }
 
   // ---- quello che è successo
@@ -61,11 +62,11 @@ export function creaPiazza(o: OpzioniPiazza) {
   const registra = (zona: 'asta' | 'ordine', quando: number, da: string, a: string, x: Oggetto, prezzo: number, tassa: number) => o.vendita({ id: crypto.randomUUID(), quando: Math.floor(quando), zona, da, a, uid: x.uid, oggetto: x.id, piu: x.piu, quanti: x.quanti, prezzo, tassa, commissione: 0 });
   const viaAsta = (n: number) => { sql('DELETE FROM asta WHERE n = ?', n); sql('DELETE FROM offerente WHERE asta = ?', n); };
   /** il pezzo è venduto a `prezzo`: chi vende ha i suoi Aurei in cassa. Il pezzo lo mette chi chiama */
-  function venduta(g: Giro, a: Asta, compra: string, prezzo: number, quando: number): Oggetto { const x = JSON.parse(a.cosa) as Oggetto, tassa = Math.ceil(prezzo * quotaTassa(a.mappa, quando / 1000)); viaAsta(a.n); aCassa(a.chi, prezzo - tassa); registra('asta', quando, a.nome, compra, x, prezzo, tassa); dici(g, a.chi, a.regno, 'venduta', a.n, x, prezzo - tassa); return x; }
+  function venduta(g: Giro, a: Asta, compra: string, prezzo: number, quando: number): Oggetto { const x = leggi(a.cosa), tassa = Math.ceil(prezzo * quotaTassa(a.mappa, quando / 1000)); viaAsta(a.n); aCassa(a.chi, prezzo - tassa); registra('asta', quando, a.nome, compra, x, prezzo, tassa); dici(g, a.chi, a.regno, 'venduta', a.n, x, prezzo - tassa); return x; }
   /** aste e ordini finiti: ognuno ha quello che gli spetta, che ci sia o no */
   function scadute(g: Giro): number {
     const ora = o.adesso(), aste = sql<Asta>('SELECT * FROM asta WHERE fino <= ? ORDER BY fino, n LIMIT ?', ora, INSIEME), ordini = sql<Ordine>('SELECT * FROM ordine WHERE scade <= ? ORDER BY scade, n LIMIT ?', ora, INSIEME);
-    for (const a of aste) { if (a.di) { const x = venduta(g, a, a.di_nome, a.offerta, a.fino); cosaACassa(a.di, x); dici(g, a.di, a.di_regno, 'vinta', a.n, x, a.offerta); } else { const x = JSON.parse(a.cosa) as Oggetto; viaAsta(a.n); cosaACassa(a.chi, x); dici(g, a.chi, a.regno, 'invenduta', a.n, x, 0); } }
+    for (const a of aste) { if (a.di) { const x = venduta(g, a, a.di_nome, a.offerta, a.fino); cosaACassa(a.di, x); dici(g, a.di, a.di_regno, 'vinta', a.n, x, a.offerta); } else { const x = leggi(a.cosa); viaAsta(a.n); cosaACassa(a.chi, x); dici(g, a.chi, a.regno, 'invenduta', a.n, x, 0); } }
     for (const q of ordini) { sql('DELETE FROM ordine WHERE n = ?', q.n); aCassa(q.chi, q.restano * q.prezzo); dici(g, q.chi, q.regno, 'ordine_scaduto', q.n, { id: q.oggetto, piu: 0, quanti: q.restano }, q.restano * q.prezzo); } return aste.length + ordini.length;
   }
   /** la prossima scadenza, arrotondata al minuto dopo: mille aste che finiscono insieme sono un risveglio solo */
@@ -86,12 +87,12 @@ export function creaPiazza(o: OpzioniPiazza) {
       case 'offri': {
         const [a] = sql<Asta>('SELECT * FROM asta WHERE n = ? AND fino > ?', r.n, ora); if (!a) return no('aste.finita'); const p = perche(c, a); if (p) return no(p); const mia = a.di === io; if (!mia && a.di_conto === c.conto) return no('aste.tuo_conto');
         const paga = a.subito ? Math.min(dati, a.subito) : dati, minima = offertaMinima(a.offerta, a.partenza), compra = !!a.subito && paga >= a.subito; if (mia && !compra) return no('aste.gia_primo'); if (!intero(paga) || (!compra && paga < minima)) return no('aste.poco', { n: minima });
-        if (a.di && !mia) { aCassa(a.di, a.offerta); dici(g, a.di, a.di_regno, 'superato', a.n, JSON.parse(a.cosa) as Oggetto, a.offerta); }
+        if (a.di && !mia) { aCassa(a.di, a.offerta); dici(g, a.di, a.di_regno, 'superato', a.n, leggi(a.cosa), a.offerta); }
         if (compra) { const x = venduta(g, a, c.nome, paga, ora); return { ok: true, oggetti: [x], aurei: dati - paga + (mia ? a.offerta : 0) /* era già primo: la sua offerta torna con il resto */, dati: { comprata: true, id: x.id, piu: x.piu, quanti: x.quanti, aurei: paga } }; }
         const fino = a.fino - ora <= A.ultimiSecondi * 1000 ? Math.max(a.fino, Math.floor(ora) + A.allungaSecondi * 1000) : a.fino; sql('UPDATE asta SET offerta = ?, di = ?, di_nome = ?, di_conto = ?, di_regno = ?, offerte = offerte + 1, fino = ? WHERE n = ?', paga, io, c.nome, c.conto, c.regno, fino, a.n); sql('INSERT OR IGNORE INTO offerente VALUES (?, ?)', io, a.n);
         return { ok: true, dati: { aurei: paga, ...(fino !== a.fino && { allungata: Math.round((fino - ora) / 1000) }) } };
       }
-      case 'lascia': { const [a] = sql<Asta>('SELECT * FROM asta WHERE n = ? AND fino > ? AND chi = ?', r.n, ora, io); if (!a) return no('aste.finita'); if (a.di) return no('aste.ha_offerte'); viaAsta(a.n); return { ok: true, oggetti: [JSON.parse(a.cosa) as Oggetto] }; }
+      case 'lascia': { const [a] = sql<Asta>('SELECT * FROM asta WHERE n = ? AND fino > ? AND chi = ?', r.n, ora, io); if (!a) return no('aste.finita'); if (a.di) return no('aste.ha_offerte'); viaAsta(a.n); return { ok: true, oggetti: [leggi(a.cosa)] }; }
       case 'ordina': {
         if (!ordiniAccesi() || !ordinabile(r.cosa) || !intero(r.prezzo) || !intero(r.quanti) || r.prezzo * r.quanti > PREZZO_MASSIMO || dati !== r.prezzo * r.quanti) return no('non_valida'); if (sql<{ n: number }>('SELECT COUNT(*) AS n FROM ordine WHERE chi = ? AND scade > ?', io, ora)[0]!.n >= O.aTesta) return no('aste.troppi_ordini', { n: O.aTesta }); const v = voceCatalogo(r.cosa);
         const [x] = sql<{ n: number }>('INSERT INTO ordine (chi, nome, conto, regno, mappa, oggetto, tipo, livello, da, prezzo, restano, tutti, scade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING n', io, c.nome, c.conto, c.regno, c.qui, r.cosa, v.categoria, v.livello, conLivello(r.cosa) ? r.da ?? 1 : 1, r.prezzo, r.quanti, r.quanti, Math.floor(ora) + O.ore * ORA_MS); return { ok: true, dati: { n: x!.n } };
@@ -105,7 +106,7 @@ export function creaPiazza(o: OpzioniPiazza) {
       case 'annulla': { const [a] = sql<Ordine>('DELETE FROM ordine WHERE n = ? AND chi = ? AND scade > ? RETURNING *', r.n, io, ora); return a ? { ok: true, aurei: a.restano * a.prezzo, dati: { aurei: a.restano * a.prezzo } } : no('aste.ordine_finito'); }
       case 'ritira': {
         const aurei = sql<{ quanti: number }>("DELETE FROM cassa WHERE chi = ? AND k = '' RETURNING quanti", io)[0]?.quanti ?? 0, oggetti: Oggetto[] = [];
-        for (const p of r.prendi) { const [x] = sql<{ quanti: number; cosa: string }>('SELECT quanti, cosa FROM cassa WHERE chi = ? AND k = ?', io, p.k); if (!p.k || !x || !intero(p.quanti)) continue; const y = JSON.parse(x.cosa) as Oggetto, pila = voceCatalogo(y.id).impila, n = Math.min(p.quanti, x.quanti, pila); if (n === x.quanti) sql('DELETE FROM cassa WHERE chi = ? AND k = ?', io, p.k); else sql('UPDATE cassa SET quanti = quanti - ? WHERE chi = ? AND k = ?', n, io, p.k); oggetti.push({ ...y, quanti: n, ...(pila > 1 && { uid: nuovoUid() }) }); }
+        for (const p of r.prendi) { const [x] = sql<{ quanti: number; cosa: string }>('SELECT quanti, cosa FROM cassa WHERE chi = ? AND k = ?', io, p.k); if (!p.k || !x || !intero(p.quanti)) continue; const y = leggi(x.cosa), pila = voceCatalogo(y.id).impila, n = Math.min(p.quanti, x.quanti, pila); if (n === x.quanti) sql('DELETE FROM cassa WHERE chi = ? AND k = ?', io, p.k); else sql('UPDATE cassa SET quanti = quanti - ? WHERE chi = ? AND k = ?', n, io, p.k); oggetti.push({ ...y, quanti: n, ...(pila > 1 && { uid: nuovoUid() }) }); }
         const restano = cassa(io).cose.length; return aurei || oggetti.length ? { ok: true, aurei, oggetti, dati: { aurei, cose: oggetti.length, restano } } : no('aste.niente_da_ritirare');
       }
     }
@@ -118,19 +119,19 @@ export function creaPiazza(o: OpzioniPiazza) {
     if (q.id) se(q.id.length ? `oggetto IN (${q.id.map(() => '?').join(', ')})` : '0', ...q.id); se('tipo = ?', q.tipo); se('livello >= ?', q.livelloMin); se('livello <= ?', q.livelloMax); se(`${prezzo} >= ?`, q.prezzoMin); se(`${prezzo} <= ?`, q.prezzoMax); return { dove, v, se };
   }
   function medi() { const m = new Map<string, number | null>(); return (id: string, piu: number) => { const k = `${id}+${piu}`; if (!m.has(k)) m.set(k, o.medio({ id, piu })); const n = m.get(k); return n ? { medio: n } : {}; }; }
-  const rigaAsta = (io: string, medio: ReturnType<typeof medi>, mie?: Set<number>) => (a: Asta): RigaAsta => ({ n: a.n, oggetto: JSON.parse(a.cosa) as Oggetto, di: a.nome, offerta: a.offerta, minima: a.subito ? Math.min(a.subito, offertaMinima(a.offerta, a.partenza)) : offertaMinima(a.offerta, a.partenza), ...(a.subito && { subito: a.subito }), offerte: a.offerte, resta: Math.max(0, Math.ceil((a.fino - o.adesso()) / 1000)), ...(a.chi === io ? { io: 'mia' as const } : a.di === io ? { io: 'primo' as const } : mie?.has(a.n) ? { io: 'superato' as const } : {}), ...medio(a.oggetto, a.piu) });
+  const rigaAsta = (io: string, medio: ReturnType<typeof medi>, mie?: Set<number>) => (a: Asta): RigaAsta => ({ n: a.n, oggetto: leggi(a.cosa), di: a.nome, offerta: a.offerta, minima: a.subito ? Math.min(a.subito, offertaMinima(a.offerta, a.partenza)) : offertaMinima(a.offerta, a.partenza), ...(a.subito && { subito: a.subito }), offerte: a.offerte, resta: Math.max(0, Math.ceil((a.fino - o.adesso()) / 1000)), ...(a.chi === io ? { io: 'mia' as const } : a.di === io ? { io: 'primo' as const } : mie?.has(a.n) ? { io: 'superato' as const } : {}), ...medio(a.oggetto, a.piu) });
   const rigaOrdine = (io: string, medio: ReturnType<typeof medi>) => (a: Ordine): RigaOrdine => ({ n: a.n, cosa: a.oggetto, ...(a.da > 1 && { da: a.da }), di: a.nome, prezzo: a.prezzo, restano: a.restano, tutti: a.tutti, resta: Math.max(0, Math.ceil((a.scade - o.adesso()) / 1000)), ...(a.chi === io && { mio: true }), ...medio(a.oggetto, 0) });
   const miaCassa = (io: string): CassaPiazza => { const { chiavi: _, ...c } = cassa(io); return c; };
   function guarda(c: ChiPiazza, q: GuardaPiazza): PaginaAste | PaginaOrdini | MiaPiazza | ValorePiazza {
     pronta(); chiudiScadute(); const io = chiave(c.nome), ora = o.adesso(), pagina = q.pagina ?? 0, medio = medi();
     if (q.azione === 'valore') {
-      const id = q.cosa ?? '', piu = q.piu ?? 0, [v] = sql<{ q: number | null }>('SELECT SUM(quanti) AS q FROM vendita WHERE oggetto = ? AND piu = ? AND quando > ?', id, piu, ora - DATI.commercio.mercato.giorni * 24 * ORA_MS), [b] = sql<{ m: number | null }>('SELECT MIN(m.unita) AS m FROM merce m JOIN banco b ON b.chiave = m.chiave WHERE m.oggetto = ? AND m.piu = ? AND b.fino > ? AND b.regno = ?', id, piu, ora, c.regno), [p] = sql<{ m: number | null }>(`SELECT MAX(prezzo) AS m FROM ordine WHERE oggetto = ? AND scade > ? AND ${visibile[0]}`, id, ora, ...visibile[1](c));
-      return { ...medio(id, piu), venduti: v?.q ?? 0, ...(b?.m && { banco: b.m }), ...(p?.m && !piu && { ordine: p.m }) };
+      const id = q.cosa ?? '', piu = q.piu ?? 0, [b] = sql<{ m: number | null }>('SELECT MIN(m.unita) AS m FROM merce m JOIN banco b ON b.chiave = m.chiave WHERE m.oggetto = ? AND m.piu = ? AND b.fino > ? AND b.regno = ?', id, piu, ora, c.regno), [p] = sql<{ m: number | null }>(`SELECT MAX(prezzo) AS m FROM ordine WHERE oggetto = ? AND scade > ? AND ${visibile[0]}`, id, ora, ...visibile[1](c));
+      return { ...medio(id, piu), venduti: o.venduti({ id, piu }), ...(b?.m && { banco: b.m }), ...(p?.m && !piu && { ordine: p.m }) };
     }
     if (q.azione === 'mie') {
       const novita = sql<{ quando: number; che: NovitaPiazza['che']; id: string; piu: number; quanti: number; aurei: number; letta: number }>('SELECT * FROM novita WHERE chi = ? ORDER BY quando DESC, n DESC LIMIT ?', io, STORIA); if (novita.some((x) => !x.letta)) sql('UPDATE novita SET letta = 1 WHERE chi = ? AND letta = 0', io);
       const offerte = sql<Asta>('SELECT a.* FROM offerente f JOIN asta a ON a.n = f.asta WHERE f.chi = ? ORDER BY a.fino', io), viste = new Set(offerte.map((a) => a.n));
-      return { aste: sql<Asta>('SELECT * FROM asta WHERE chi = ? ORDER BY fino', io).map(rigaAsta(io, medio)), offerte: offerte.map(rigaAsta(io, medio, viste)), ordini: sql<Ordine>('SELECT * FROM ordine WHERE chi = ? ORDER BY scade', io).map(rigaOrdine(io, medio)), cassa: miaCassa(io), novita: novita.map((x) => ({ che: x.che, id: x.id, piu: x.piu, quanti: x.quanti, aurei: x.aurei, fa: Math.max(0, Math.round((ora - x.quando) / 1000)), ...(!x.letta && { nuova: true }) })) };
+      return { aste: sql<Asta>('SELECT * FROM asta WHERE chi = ? ORDER BY fino', io).map(rigaAsta(io, medio)), offerte: offerte.map(rigaAsta(io, medio, viste)), ordini: sql<Ordine>('SELECT * FROM ordine WHERE chi = ? ORDER BY scade', io).map(rigaOrdine(io, medio)), cassa: miaCassa(io), novita: novita.map((x) => ({ che: x.che, id: converti(x.id), piu: x.piu, quanti: x.quanti, aurei: x.aurei, fa: Math.max(0, Math.round((ora - x.quando) / 1000)), ...(!x.letta && { nuova: true }) })) };
     }
     if (q.azione === 'ordini') { const f = filtri(c, q, 'scade', 'prezzo'), r = sql<Ordine>(`SELECT * FROM ordine WHERE ${f.dove.join(' AND ')} ORDER BY ${ORDINE_ORDINI[q.ordine ?? 'prezzo_giu']} LIMIT ? OFFSET ?`, ...f.v, PER_PAGINA + 1, pagina * PER_PAGINA); return { righe: r.slice(0, PER_PAGINA).map(rigaOrdine(io, medio)), pagina, altre: r.length > PER_PAGINA, cassa: miaCassa(io) }; }
     const f = filtri(c, q, 'fino', 'MAX(offerta, partenza)'); f.se('piu >= ?', q.piuMin); for (const i of q.incisioni ?? []) f.se("EXISTS (SELECT 1 FROM json_each(cosa, '$.incisioni') j WHERE json_extract(j.value, '$.tipo') = ? AND json_extract(j.value, '$.valore') >= ?)", i.tipo, i.valore);
@@ -142,20 +143,20 @@ export function creaPiazza(o: OpzioniPiazza) {
     guarda,
     /** annulla: non si sa com'è andata la prima volta, quindi o è già fatta (e vale quella risposta) o non si fa più */
     pratica(c: ChiPiazza, q: Pratica, annulla: boolean): EsitoPratica {
-      pronta(); chiudiScadute(); const io = chiave(c.nome), [gia] = sql<{ n: number; id: string; esito: string }>('SELECT n, id, esito FROM pratica WHERE chi = ?', io); if (gia?.id === q.id) return JSON.parse(gia.esito) as EsitoPratica; if (gia && gia.n >= q.n) return no('riprova');
+      pronta(); chiudiScadute(); const io = chiave(c.nome), [gia] = sql<{ n: number; id: string; esito: string }>('SELECT n, id, esito FROM pratica WHERE chi = ?', io); if (gia?.id === q.id) return JSON.parse(convertiTesto(gia.esito)) as EsitoPratica; if (gia && gia.n >= q.n) return no('riprova');
       const g: Giro = [], r = o.insieme(() => { const e = annulla ? no('aste.annullata') : fai(c, q, g); sql('INSERT OR REPLACE INTO pratica VALUES (?, ?, ?, ?)', io, q.n, q.id, JSON.stringify(e)); return e; }); if (g.length) o.racconta(g); if (r.ok && (q.fa.azione === 'metti' || q.fa.azione === 'ordina')) punta(); return r;
     },
     /** quello che aspetta, con le chiavi per chiederlo */ cassa(nome: string) { pronta(); chiudiScadute(); return cassa(chiave(nome)); },
     /** è appena entrato nel mondo: che cosa è successo mentre non c'era */
-    saluta(nome: string): SalutoPiazza { pronta(); const io = chiave(nome); chiudiScadute(io); const l = sql<{ che: NovitaPiazza['che']; id: string; piu: number; quanti: number; aurei: number }>('SELECT che, id, piu, quanti, aurei FROM novita WHERE chi = ? AND letta = 0 ORDER BY n', io); if (l.length) sql('UPDATE novita SET letta = 1 WHERE chi = ? AND letta = 0', io); const c = cassa(io); return { novita: l.map((x) => ({ ...x })), aurei: c.aurei, cose: c.cose.length }; },
+    saluta(nome: string): SalutoPiazza { pronta(); const io = chiave(nome); chiudiScadute(io); const l = sql<{ che: NovitaPiazza['che']; id: string; piu: number; quanti: number; aurei: number }>('SELECT che, id, piu, quanti, aurei FROM novita WHERE chi = ? AND letta = 0 ORDER BY n', io); if (l.length) sql('UPDATE novita SET letta = 1 WHERE chi = ? AND letta = 0', io); const c = cassa(io); return { novita: l.map((x) => ({ ...x, id: converti(x.id) })), aurei: c.aurei, cose: c.cose.length }; },
     /** queste gliele hanno dette */ dette(l: number[]) { for (const n of l) sql('UPDATE novita SET letta = 1 WHERE n = ?', n); },
     /** la sveglia: chiude quello che è finito, poi punta la prossima */ svegliata() { if (!asteAccese() && !ordiniAccesi() && !nata()) return; pronta(); chiudiScadute(); punta(); },
     /** ha ancora qualcosa qui? Finché è così il suo nome non può passare a un altro */
-    impegni(nome: string) { if (!nata()) return false; pronta(); chiudiScadute(); const io = chiave(nome); return sql('SELECT 1 FROM cassa WHERE chi = ? UNION ALL SELECT 1 FROM asta WHERE chi = ? OR di = ? UNION ALL SELECT 1 FROM ordine WHERE chi = ? LIMIT 1', io, io, io, io).length > 0; },
+    impegni(nome: string) { if (!nata()) return false; pronta(); chiudiScadute(); const io = chiave(nome); return sql('SELECT 1 FROM cassa WHERE chi = ? UNION ALL SELECT 1 FROM asta WHERE chi = ? UNION ALL SELECT 1 FROM asta WHERE n IN (SELECT asta FROM offerente WHERE chi = ?) AND di = ? UNION ALL SELECT 1 FROM ordine WHERE chi = ? LIMIT 1', io, io, io, io, io).length > 0; },
     /** il personaggio non c'è più (e non aveva impegni): chi prenderà il suo nome non legge i suoi avvisi */ dimentica(nome: string) { if (!nata()) return; pronta(); for (const t of ['novita', 'offerente', 'pratica']) sql(`DELETE FROM ${t} WHERE chi = ?`, chiave(nome)); },
     /** il personaggio ha cambiato nome: le sue cose lo seguono. Da chiamare con il personaggio fuori dal mondo e senza pratiche aperte */
     rinomina(prima: string, dopo: string) {
-      if (!nata()) return; pronta(); const a = chiave(prima), b = chiave(dopo); if (a === b) return; o.insieme(() => { sql('UPDATE asta SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); sql('UPDATE asta SET di = ?, di_nome = ? WHERE di = ?', b, dopo, a); sql('UPDATE ordine SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); sql('UPDATE novita SET chi = ? WHERE chi = ?', b, a);
+      if (!nata()) return; pronta(); const a = chiave(prima), b = chiave(dopo); if (a === b) return; o.insieme(() => { sql('UPDATE asta SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); sql('UPDATE asta SET di = ?, di_nome = ? WHERE n IN (SELECT asta FROM offerente WHERE chi = ?) AND di = ?', b, dopo, a, a); sql('UPDATE ordine SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); sql('UPDATE novita SET chi = ? WHERE chi = ?', b, a);
         // sotto il nome nuovo può esserci già qualcosa: si unisce. Ripeterlo non raddoppia: sotto il vecchio non resta niente
         sql('INSERT OR IGNORE INTO offerente SELECT ?, asta FROM offerente WHERE chi = ?', b, a); sql('INSERT INTO cassa SELECT ?, k, quanti, cosa FROM cassa WHERE chi = ? ON CONFLICT (chi, k) DO UPDATE SET quanti = quanti + excluded.quanti', b, a); for (const t of ['offerente', 'cassa']) sql(`DELETE FROM ${t} WHERE chi = ?`, a); sql('DELETE FROM pratica WHERE chi = ?', a); });
     },
