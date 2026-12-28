@@ -52,7 +52,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   const duelli = creaDuelli(m, sicuro, (su, da) => { for (const f of su.effetti.filter((x) => x.da === da.id)) spegni(su, f); });
 
   function nemici(a: Entita, b: Entita): boolean {
-    if (a === b || a.morto || b.morto) return false; if (a.sfida && a.m) return inSfida(a, b); /* l'Ombra non tocca nessun altro */ if (a.alleato !== undefined) return b.tipo === 'mostro' || b.tipo === 'pietra';
+    if (a === b || a.morto || b.morto) return false; if (b.finto !== undefined || a.finto !== undefined) return b.finto === a.id; /* un manichino: solo chi si allena, che non colpisce altro */ if (a.prova) return false; if (a.sfida && a.m) return inSfida(a, b); /* l'Ombra non tocca nessun altro */ if (a.alleato !== undefined) return b.tipo === 'mostro' || b.tipo === 'pietra';
     const ga = a.tipo === 'giocatore', gb = b.tipo === 'giocatore';
     if (ga && gb && a.squadra !== undefined) return b.squadra !== undefined && a.squadra !== b.squadra && !m.s.guerra!.ferma && !sicuro(a) && !sicuro(b);   // Tre Torri: solo l'altra squadra, con qualunque modalità
     if (ga && gb) return !sicuro(a) && !sicuro(b) && (duelli.contro(a, b) || (!duelli.inDuello(a) && !duelli.inDuello(b) && !inPrato(a) && !inPrato(b) && fama.possoColpire(a, b)));
@@ -138,7 +138,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       // il mana è una riserva più piccola della vita: si ruba la stessa quota
       const diMana = conti(da).furtoMana; if (diMana > 0) daiMana(da, d * diMana * da.g!.stato.manaMax / da.vitaMax);
     }
-    if (a.vita <= 0) { if (!duelli.cade(a, da)) muori(a, da); }
+    if (a.vita <= 0 && a.finto !== undefined) a.vita = a.vitaMax; /* un manichino non cade */ else if (a.vita <= 0) { if (!duelli.cade(a, da)) muori(a, da); }
     else if (ba && ba.riflesso > 0 && !dot && distanza(da, a) <= RIFLESSO_ENTRO) infliggi(a, da, { coeff: 0, tipo: 'dot', mossa: 'riflesso', fisso: d * ba.riflesso });
     return d;
   }
@@ -149,7 +149,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     return e.vita - prima;
   }
   function cura(da: Entita, a: Entita, quanta: number): number {
-    if (a.morto || quanta <= 0) return 0;
+    if (a.morto || quanta <= 0 || (da.prova && a !== da)) return 0;   // le abilità in prestito non curano i compagni
     quanta *= (1 + conti(da).cure) * (da === a ? 1 : 1 + conti(a).cure);
     const vera = Math.round(curaZitta(a, quanta)); if (vera <= 0) return 0;
     m.manda({ t: 'colpo', da: da.id, a: a.id, danno: vera, critico: false, tipo: 'cura', vita: Math.ceil(a.vita) }, { vicino: a });
@@ -158,7 +158,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   }
   /** metri > 0 allontana, < 0 attira (senza mai scavalcare chi tira) */
   function spingi(da: Entita, a: Entita, metri: number) {
-    if (a.tipo === 'pietra' || immune(a)) return;
+    if (a.tipo === 'pietra' || a.finto !== undefined || immune(a)) return;
     const d = distanza(da, a), dir = d < 0.01 ? da.dir : versoDa(da, a), q = metri < 0 ? -Math.min(-metri, Math.max(0, d - da.raggio - a.raggio)) : metri;
     terreno.muovi(a, Math.sin(dir) * q, Math.cos(dir) * q, a.raggio); m.spostato(a);
     if (a.g) m.manda({ t: 'correggi', n: a.g.n, x: a.x, z: a.z }, { solo: a.id });   // chi è spinto lo sa subito: prima lo scopriva al passo dopo e si vedeva tirare via in ritardo
@@ -172,7 +172,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     if (f.stat && su.g) m.s.giocatore.ricalcola?.(su);
   }
   function effetto(su: Entita, ef: { id: string; durata: number; valore?: number; stat?: Record<string, number>; da?: Entita; dati?: Record<string, number>; grado?: 'C' | 'B' | 'A' | 'S' }): boolean {
-    if (su.morto || ef.durata <= 0) return false;
+    if (su.morto || ef.durata <= 0 || (ef.da?.prova && su !== ef.da && su.finto !== ef.da.id)) return false;
     let { id, durata } = ef;
     if (CONTROLLI.has(id)) {
       if (para(su, 'controlloOgni')) return false;

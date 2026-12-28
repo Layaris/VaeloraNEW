@@ -283,7 +283,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   }
 
   return {
-    crea, ricalcola, esperienza, salva, inPiedi: (e) => inPiedi(e, RITORNO.vitaQui),
+    crea, ricalcola, esperienza, salva, imparaBase, inPiedi: (e) => inPiedi(e, RITORNO.vitaQui),
     aurei(e, quanti) { const st = e.g!.stato; quanti = Math.round(quanti); if (!Number.isFinite(quanti) || st.aurei + quanti < 0) return false; st.aurei += quanti; m.sporca(e, 'aurei'); return true; },
     comando(e, c) {
       switch (c.t) {

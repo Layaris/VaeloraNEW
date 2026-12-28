@@ -16,7 +16,7 @@ export function leggiScale() { if (chieste) return; chieste = true; fetch('/mode
 /** dove sta la scritta di chi è in piedi */
 export function sopraTesta(e: Pick<SchedaEntita, 'tipo' | 'modello'>): number {
   if (e.tipo === 'png' && (COSE[e.modello] || ALTE[e.modello])) return (ALTE[e.modello] ?? GEMMA) + MARGINE; // il nome sta appena sopra la cosa, il suo segno sopra il nome (segni-cose.ts)
-  if (e.tipo !== 'mostro') return (FISSI[e.tipo] ?? 1.85) + MARGINE; const base = MOSTRI.get(e.modello)?.modelloBase ?? '';
+  if (e.tipo !== 'mostro') return (FISSI[e.tipo] ?? 1.85) + MARGINE; if (e.modello === 'manichino_prova') return 1.86 + MARGINE; const base = MOSTRI.get(e.modello)?.modelloBase ?? '';
   return (BASI[base] ?? 1.6) * (scale[e.modello]?.scala ?? 1) + MARGINE;
 }
 /** chi cade resta lì, lungo per terra: i suoi numeri scendono con lui */ export const aTerra = (alto: number) => alto * 0.45 + 0.1;

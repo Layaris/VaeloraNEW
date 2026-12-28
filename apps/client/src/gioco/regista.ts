@@ -14,6 +14,7 @@ import { Creatura, type Corpo } from './creatura.ts';
 import { Moto, Orologio } from './continuo.ts';
 import { Cose } from './cose.ts';
 import { creaGallina } from '../personaggi/gallina.ts';
+import { creaManichino } from '../personaggi/manichino.ts';
 import { creaSoldato } from '../personaggi/soldato.ts';
 import { PORTATA } from './bersagli.ts';
 import mostri from '../../../../dati/mostri.json';
@@ -22,7 +23,7 @@ import mostri from '../../../../dati/mostri.json';
 
 const MODELLO = new Map(mostri.mostri.map((m) => [m.id, m.modelloBase])), CAPI = new Set(mostri.mostri.filter((m) => /^(capo|boss)/.test(m.tipo)).map((m) => m.id));
 /** chi si muove e agisce ma non è né un mostro né una persona ferma del Borgo: il modello dice chi è, qualunque sia il tipo */
-const VIVI: Record<string, (id: number) => Promise<Corpo>> = { soldato_borgo: (id) => creaSoldato(id % 2), gallina_nera: () => creaGallina() };
+const VIVI: Record<string, (id: number) => Promise<Corpo>> = { soldato_borgo: (id) => creaSoldato(id % 2), gallina_nera: () => creaGallina(), manichino_prova: () => creaManichino() };
 /** Un nemico senza modello deve vedersi lo stesso: finché il suo corpo manca prende quello che gli somiglia di più, a quattro zampe o a due. Appena il file arriva si usa quello. */
 const QUATTRO_ZAMPE = /iena|segugio|sciacallo|tigre|cervo|toro/, senzaModello = new Set<string>();
 const nasceMostro = (specie: string, base: string, vicino?: number) => {
