@@ -15,8 +15,8 @@ SCHEDE = dict(
     lince=dict(g=.96, gambe=1.24, zampa=1.50, ossa=1.02, petto=.94, taglio=dict(su=.76, giu=.60, incl=.06, largo=1.12), cranio=(.047, .043, .045), L=.018, r0=(.0260, .0215), r1=(.0180, .0145), guancia=((.034, -.016, .004), (.023, .027, .024)), occhio=(.0220, .0080), ro=.0100, sg=(.36, .06, .93),
         ore=((.029, .032, -.010), (.042, .078, -.012)), orl=((.0165, .0080), (.0105, .0052), .0028), naso=(.0074, .0050, .0050), coda=[(0, .214, -.146), (0, .212, -.168), (0, .206, -.188), (0, .198, -.206)], cf=(0, .190, -.226), cr=(.017, .018, .018, .017, .012),
         tinte=dict(manto='#625e61', fondo='#3a373c', chiaro='#b2aca7', scuro='#111014', rosa='#6a4a52', iride='#a89a3a', iride2='#3a3410', luce='#9a62ff', luce2='#e0ccff')),
-    leoncino=dict(g=1.30, gambe=.90, zampa=1.60, ossa=1.10, petto=1.16, taglio=dict(su=.68, giu=.52, incl=.10, largo=1.12), cranio=(.050, .0405, .046), L=.036, r0=(.0310, .0245), r1=(.0265, .0210), guancia=((.031, -.013, .002), (.022, .023, .025)), occhio=(.0235, .0085), ro=.0088, sg=(.36, .06, .93),
-        ore=((.037, .026, -.014), (.054, .052, -.016)), orl=((.0195, .0095), (.0185, .0082), .0135), naso=(.0165, .0086, .0066), coda=[(0, .200, -.150), (0, .170, -.200), (0, .138, -.250), (0, .126, -.306)], cf=(0, .148, -.364), cr=(.0150, .0105, .0085, .0085, .0170),
+    leoncino=dict(g=1.30, gambe=.90, zampa=1.60, ossa=1.10, petto=1.16, taglio=dict(su=.68, giu=.52, incl=.10, largo=1.12), cranio=(.0465, .0405, .048), L=.045, r0=(.0290, .0245), r1=(.0235, .0205), guancia=((.031, -.013, .002), (.022, .023, .025)), occhio=(.0208, .0095), ro=.0086, sg=(.30, .06, .95),
+        ore=((.036, .028, -.014), (.051, .052, -.016)), orl=((.0195, .0095), (.0185, .0082), .0135), naso=(.0178, .0112, .0072), coda=[(0, .200, -.150), (0, .170, -.200), (0, .138, -.250), (0, .126, -.306)], cf=(0, .148, -.364), cr=(.0150, .0105, .0085, .0085, .0170),
         tinte=dict(manto='#94683a', fondo='#6a4526', chiaro='#c0a47e', scuro='#22150e', rosa='#7e5246', iride='#d08a24', iride2='#5a300c', luce='#ff9a2e', luce2='#fff0b0')))
 Q = SCHEDE[SPECIE]; VO, LU_, LI, LE = (SPECIE == x for x in ('volpe', 'lupacchiotto', 'lince', 'leoncino')); GATTO = LI or LE; CRI = LE and ST > 1; MC = (.86, 1.)[ST - 2] if CRI else 0; g_ = Q['g']; zp = Q['zampa']
 k_ = (.66, .83, 1.)[ST - 1]; TE = (1.52, 1.27, 1.13)[ST - 1]; GA = Q['gambe'] * (.62, .84, 1.)[ST - 1]; MU = ((.76, .90, 1.) if LU_ else (.62, .84, 1.))[ST - 1]; OR_ = (.70, .88, 1.)[ST - 1]; LZ = (.84, .94, 1.)[ST - 1]; B_ = .118; TG = {k: v * ((1.16, 1.07, 1.)[ST - 1] if k in ('su', 'giu') else (.3, .7, 1.)[ST - 1] if k == 'incl' else 1.) for k, v in Q['taglio'].items()}      # taglia, testa, zampe, muso, orecchie: i piccoli hanno testa grande, zampe e muso corti
@@ -36,7 +36,7 @@ def volume():
     # testa: cranio, guance, fronte, muso, labbra, mento
     u('testa', H(0, .002, 0), np.array(Q['cranio']) * t, .02); gc, gr = Q['guancia']; u('guancia_s', H(*gc), np.array(gr) * t, .022); u('testa', H(.016, .018, .026), (.015 * t, .012 * t, .014 * t), .016)
     r0, r1 = np.array(Q['r0']) * t, np.array(Q['r1']) * t; f('muso', H(0, -.010, .030), H(0, -.0185, ZM), r0, r1, .016); u('mascella', H(0, -.0300, .030 + L_ * .50), (r1[0] * .92, .0080 * t, (.018 + L_ * .42) * t), .010)
-    if GATTO: cu = 1.42 if LE else 1.; u('muso', H(.0100 * cu, -.0205, ZM + .001), (.0125 * t * cu, .0112 * t * cu, .0115 * t), .008); u('mascella', H(0, -.0350, ZM - .004), (.0105 * t * cu, .0085 * t, .0090 * t), .008)                         # cuscinetti dei baffi e mento da gatto
+    if GATTO: cu = 1.26 if LE else 1.; u('muso', H(.0100 * cu, -.0205, ZM + .001), (.0125 * t * cu, .0112 * t * cu, .0115 * t), .008); u('mascella', H(0, -.0350, ZM - .004), (.0105 * t * cu, .0085 * t, .0090 * t), .008)                         # cuscinetti dei baffi e mento da gatto
     else: u('muso', H(.0062, -.0225, ZM - .008), (.0072 * t * r1[0] / t / .0100, .0070 * t, .0150 * t), .008)
     if LE: f('muso', H(0, .0085, .034), H(0, -.0040, ZM - .002), (.0205 * t, .0120 * t), (.0180 * t, .0100 * t), .008); u('mascella', H(0, -.0380, ZM - .008), (.0165 * t, .0085 * t, .0100 * t), .008)
     elif LI: f('muso', H(0, .0060, .036), H(0, -.0050, ZM - .001), (.0120 * t, .0100 * t), (.0095 * t, .0080 * t), .008)
@@ -66,7 +66,7 @@ p_ = .0033 * k_; ASSI = (asse([(0, .115 * k_ * g_ * TE ** .5, p_)]), asse([(-.01
 # ------------------------------------------------------------------ cose che porta
 def pesi(q, o='torace'): w = np.zeros((len(q), len(SK.ossa))); w[:, SK.ix[o]] = 1; return w
 def pezzi(cam):
-    R = occhi(OC, RO, SG) + palpebre(OC, RO, SG, TG, MANTO); n = np.array(Q['naso']) * TE * k_ * ((.76, .84, .92)[ST - 1] if LE else 1.); P, F = sfera(posa_occhio(FORMA, H(0, -.0125, ZM), V(0, .12, .99), n[2], k_, .15 if GATTO else .35), n, 10, 6); P[:, 0] *= np.interp(P[:, 1], [P[:, 1].min(), P[:, 1].max()], [.62, 1.06]); R.append((P, F, 'naso', 3, tinta('#17100f') if not LE else tinta('#8c5446')))      # naso a cuore: largo sopra, stretto sotto
+    R = occhi(OC, RO, SG) + palpebre(OC, RO, SG, TG, MANTO); n = np.array(Q['naso']) * TE * k_ * ((.90, .94, 1.)[ST - 1] if LE else 1.); P, F = sfera(posa_occhio(FORMA, H(0, -.0125, ZM), V(0, .34 if LE else .12, .94 if LE else .99), n[2], k_, .15 if GATTO else .35), n, 10, 6); P[:, 0] *= np.interp(P[:, 1], [P[:, 1].min(), P[:, 1].max()], [.34 if LE else .62, 1.06]); R.append((P, F, 'naso', 3, tinta('#17100f') if not LE else tinta('#8c5446')))      # naso a cuore: largo sopra, stretto sotto
     if VO and ST == 1: fiore(R)
     else: collare(R, cam)
     return R
@@ -188,7 +188,7 @@ def colora(p, n, w, tp, ex, A, ao):
     if GATTO: s, l, u_ = assi_occhio(SG); o = (np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - OC) / RO; a_, b_ = o @ l, o @ u_; col = mescola(col, SCURO * .8, te * gradino(.20, .06, np.abs(b_ + TG['incl'] + .9 * (np.abs(a_) - .9))) * gradino(-.80, -.95, a_) * gradino(-1.55, -1.25, a_) * (.08 if LE else .30))
     # bocca: dal naso scende il solco, poi la linea gira attorno ai cuscinetti (gatti: piega in giù e finisce lì) o corre dritta lungo il labbro (cani); sfuma verso l'angolo, mai all'insù
     dz = np.maximum(ZM - q[:, 2], 0)
-    if GATTO: cu = 1.42 if LE else 1.; ym = -.0268 - .0030 * gradino(.001, .0120 * cu, x) - .05 * np.maximum(dz - .006, 0); fine = gradino(.021, .009, dz)
+    if GATTO: cu = 1.26 if LE else 1.; ym = -.0268 - .0030 * gradino(.001, .0120 * cu, x) - .05 * np.maximum(dz - .006, 0); fine = gradino(.021, .009, dz)
     else: ym = -.0262 - .0016 * gradino(.001, .008, x) - .050 * dz; fine = gradino(L_ * .80, L_ * .35, dz)
     bo = te * gradino(.0013, .0004, np.abs(q[:, 1] - ym)) * fine * (q[:, 2] > .02); BO = bo; col = mescola(col, SCURO * .8, bo * .80); col = mescola(col, base * .60, te * gradino(.0048, .0010, np.abs(q[:, 1] - ym - .0008)) * fine * (q[:, 2] > .02) * .38); col = mescola(col, SCURO * .9, te * gradino(.0009, .0003, x) * (q[:, 1] < -.017) * (q[:, 1] > ym) * (q[:, 2] > ZM - .014) * .62)
     ba = te * gradino(.0011, .0005, np.min([np.hypot(q[:, 2] - (ZM - a), (q[:, 1] + b)) for a, b in ((.010, .0175), (.016, .0165), (.022, .0160), (.012, .0215), (.019, .0210))], axis=0)) * (x > .004); col = mescola(col, SCURO, ba * .7)
@@ -236,7 +236,7 @@ def chiome(cam, P, T, W, livello):
     else: metti(lambda a, b: gradino(CO[3][2] / k_ / LZ - .022, CO[3][2] / k_ / LZ - .035, Z(a)), (20, 9, 4), lambda p, n: unita(CF - CO[3]) + n * .20, .026, .0095, seme=14, curva=.05)
     if CRI:                                                                            # criniera pettinata: file ordinate di ciocche larghe, come petali, dal bordo del viso all'indietro; punte color fiamma
         pp, nn, ww = semina(cam, P, T, W, lambda a, b: (criniera(a)[0] > .4) * 1., 500, 31); q = h_(pp); an = np.arctan2(q[:, 0], q[:, 1] + .008); r = np.random.default_rng(9); sc = (.80, 1.)[ST - 2]; file = []
-        for z0, m, L, la, ra_, di in ((-.0030, (24, 10, 0), .034, .0078, .95, -.42), (-.0110, (24, 10, 5), .046, .0086, .74, -.60), (-.0220, (22, 9, 5), .056, .0094, .50, -.80), (-.0360, (18, 7, 4), .062, .0100, .32, -.94), (-.0530, (15, 6, 3), .060, .0106, .20, -.98)):
+        for z0, m, L, la, ra_, di in ((-.0030, (24, 10, 0), .034, .0125, .92, -.46), (-.0110, (24, 10, 5), .046, .0135, .72, -.64), (-.0220, (22, 9, 5), .056, .0145, .50, -.82), (-.0360, (18, 7, 4), .062, .0150, .32, -.94), (-.0530, (15, 6, 3), .060, .0155, .20, -.98)):
             M_ = m[livello]
             for i in range(M_):
                 a = np.pi * (i + (.5 if len(file) % 2 else .28)) / M_; j = np.argmin(np.abs(an - a) * .055 + np.abs(q[:, 2] - z0) * 1.6)
@@ -244,7 +244,7 @@ def chiome(cam, P, T, W, livello):
                 e = unita(q[j] * [1, 1, 0] + V(1e-4, .008, 0)); file.append((pp[j], nn[j], ww[j], e * ra_ * (.68 + .32 * min(a / .7, 1)) + V(0, -.16 - .20 * np.sin(a), di), L * sc * r.uniform(.86, 1.16) * (1 + .18 * (a > 2.2)), la, r.uniform(.9, 1.12)))
         for la in sorted({f[5] for f in file}):
             f = [x for x in file if x[5] == la]; p_1, n_1, w_1, d_1, L_1 = (np.array([x[i] for x in f]) for i in range(5)); t_1 = np.array([x[6] for x in f])[:, None]
-            R.append(punte(p_1, n_1, w_1, d_1, L_1 * k_, la * k_ * gr, lambda a, k: np.clip(np.tile(CR[k], (len(a), 1)) * t_1, 0, 1) ** 2.2, .42, .20, .78, 33, .55, .075))
+            R.append(punte(p_1, n_1, w_1, d_1, L_1 * k_, la * k_ * gr, lambda a, k: np.clip(np.tile(CR[k], (len(a), 1)) * t_1, 0, 1) ** 2.2, .34, .16, .92, 33, .45, .10))
     if LE and ST == 1: metti(lambda a, b: gradino(.013, .006, np.abs(a[:, 0]) / k_) * (h_(a)[:, 1] > .022) * (h_(a)[:, 2] < .022) + gradino(.014, .006, np.abs(a[:, 0]) / k_) * (Y(a) > .215) * (Z(a) > -.02) * (Z(a) < .09), (26, 12, 5), lambda p, n: V(0, .10, -.80) + n * .42, .021, .0082, seme=44, curva=.12, tinte=lambda p: [np.tile(np.clip(tinta(c), 0, 1), (len(p), 1)) for c in ('#3e2111', '#6b3a1a', '#a56a34')])      # la crestina del cucciolo: un giorno sarà criniera
     X = []; m = 0; l = unita(np.cross(ON, unita(OR[1] - OR[0])))      # pelo chiaro dentro l'orecchio; pennelli della lince
     def sing(o, q, n, d, L): w = np.zeros(len(SK.ossa)); w[SK.ix[o]] = 1; X.append((q, n, w, unita(d), L))
@@ -257,7 +257,8 @@ def chiome(cam, P, T, W, livello):
         getta(SCURO, .0042, .8)
     return somma(R)
 LP = .034 * GA                                                                         # quota del polso: misura la falcata
-CAR = dict(palpebra=TG['su'] + TG['giu'] + .10, h=su(.165) * k_, coda=.8 if not GATTO else .5, orecchie=.7, passo=(.200 * k_ * GA, .52), corsa=(1.0 * k_ * (.9 + .1 * GA) * (1.2 if GATTO else 1.), .40 * (1.2 if GATTO else 1.)), dondola=.5, schiena=1.)
+PASSO_ = .92 if VO else 1.18 if LU_ else 1.12 if LI else 1.36      # falcata e tempo insieme: la velocità resta quella
+CAR = dict(palpebra=TG['su'] + TG['giu'] + .10, h=su(.165) * k_, coda=.8 if not GATTO else .5, orecchie=.7, passo=(.200 * k_ * GA, .52), corsa=(1.0 * k_ * (.9 + .1 * GA) * PASSO_, .40 * PASSO_), dondola=.5, schiena=1.)
 def mosse(D, sk, car):
     """Canidi: la volpe si stira e invita a giocare, il lupo si siede e ulula con un orecchio piegato. Felini: seduti si lavano la zampa; per attaccare schiacciano la pancia a terra e balzano."""
     S, ar, TA, sin, cos, onda = moti.S, moti.arco, moti.TAU, np.sin, np.cos, moti.onda; HH = car['h']; dorm = D['dorme'][2]
@@ -273,6 +274,16 @@ def mosse(D, sk, car):
     D['fermo2'] = (3.4, 0, inchino) if VO else (3.8, 0, ulula) if LU_ else (3.8, 0, lava)
     def dorme(P, x, s): dorm(P, x, s); P.t('corpo', 0, -.16 * HH, 0).r('testa', -.10); P.r('coda1', .10, -.35).r('coda2', 0, -.35).r('coda3', 0, -.30)      # acciambellati, il muso nella coda
     D['dorme'] = (4.0, 1, dorme)
+    if not GATTO:                                                                      # la volpe rimbalza leggera, la coda dritta come un timone; il lupo mangia la strada: falcata lunga e bassa, testa giù e ferma
+        co_ = car['corsa']
+        def corre(P, x, s):
+            if VO: moti.passo(P, x, .22, co_[0] * .22, HH * .46, dict(ps=0, pd=.07, **{'as': .36, 'ad': .47})); al, b, bat = .34, cos(TA * (x - .10)), .15
+            else: moti.passo(P, x, .36, co_[0] * .36, HH * .28, dict(ps=0, pd=.20, **{'as': .42, 'ad': .66})); al, b, bat = .07, cos(TA * (x - .16)), .07
+            v = cos(TA * (x - .82)); P.t('corpo', 0, HH * ((.06 if VO else -.06) + al * v), 0).r('corpo', bat * sin(TA * (x - .02)), 0, 0 if VO else .05 * sin(TA * x)); P.r('bacino', (-.24 if VO else -.13) * b).r('torace', (.17 if VO else .09) * b, 0 if VO else .07 * sin(TA * x)).c('corpo', 1 - .02 * b, 1 - .03 * b, 1 + (.06 if VO else .03) * b)
+            P.r('testa', -bat * .8 * sin(TA * (x - .08)) + (-.06 if VO else .16), 0, 0).t('testa', 0, 0 if VO else -.10 * HH, 0).r('orecchio', -.50 + .18 * sin(TA * x + 1)).r('mascella', .14 if VO else .20)
+            for i in range(1, 5): P.r(f'coda{i}', ((.42 if VO else -.10) if i == 1 else 0) + (.10 if VO else .06) * sin(TA * x - i * .9), .05 * sin(TA * x - i * .7), 0)
+            P.r('cosa', .22 * sin(TA * x + 2.2)).t('cosa', 0, .06 * HH * max(0, v), 0)
+        D['corre'] = (co_[1], 1, corre)
     if GATTO:                                                                          # i gatti non trottano: camminano bassi, testa ferma e spalle che salgono una alla volta; corrono a balzi lunghi, la schiena si piega ad arco e si distende
         pa, co_ = car['passo'], car['corsa']; pes = 1.25 if LE else 1.
         def cammina(P, x, s):
@@ -281,9 +292,9 @@ def mosse(D, sk, car):
             for i in range(1, 5): P.r(f'coda{i}', (-.16, .05, .16, .22)[i - 1], .20 * sin(TA * x - i * .75), 0)
             P.r('cosa', .10 * sin(2 * TA * x + 1.5), 0, .22 * sin(TA * x - .4))
         def corre(P, x, s):
-            moti.passo(P, x, .26, co_[0] * .26, HH * .36, dict(ps=0, pd=.06, **{'as': .40, 'ad': .48})); b = cos(TA * (x - .06)); v = cos(TA * (x - .80))                 # b: +1 raccolto coi posteriori a terra, -1 disteso
-            P.t('corpo', 0, HH * (-.07 + .16 * v / pes), 0).r('corpo', .13 * sin(TA * (x - .02))).r('bacino', -.36 * b + .04).r('torace', .27 * b).c('corpo', 1 - .03 * b, 1 + .02 * b, 1 - .10 * b)
-            P.r('testa', -.13 * sin(TA * (x - .02)) - .22 * b * .6 - .04).r('orecchio', -.60).r('mascella', .06)
+            moti.passo(P, x, *((.33, co_[0] * .33, HH * .24, dict(ps=0, pd=.13, **{'as': .44, 'ad': .60})) if LE else (.20, co_[0] * .20, HH * .46, dict(ps=0, pd=.02, **{'as': .42, 'ad': .46})))); b = cos(TA * (x - .06)) * (.70 if LE else 1.); v = cos(TA * (x - .80))                 # b: +1 raccolto coi posteriori a terra, -1 disteso
+            P.t('corpo', 0, HH * (-.05 + .07 * v if LE else -.10 + .36 * v), 0).r('corpo', (.09 if LE else .17) * sin(TA * (x - .02)), 0, .06 * sin(TA * x) if LE else 0).r('bacino', -.36 * b + .04).r('torace', .27 * b).c('corpo', 1 - .03 * b, 1 + .02 * b, 1 - .10 * b)
+            P.r('testa', (-.05 if LE else -.17) * sin(TA * (x - .02)) - .13 * b - .04 + (.10 if LE else 0)).t('testa', 0, -.06 * HH if LE else 0, 0).r('orecchio', -.60).r('mascella', .06)
             for i in range(1, 5): P.r(f'coda{i}', (-.10 + .22 * b) if i == 1 else .16 * sin(TA * x - i * .8), .06 * sin(TA * x - i * .8), 0)
             P.r('cosa', .30 * sin(TA * x + 2.2), 0, .16 * sin(TA * x + .6)).t('cosa', 0, .05 * HH * max(0, v), 0)
         D['cammina'], D['corre'] = (pa[1], 1, cammina), (co_[1], 1, corre)

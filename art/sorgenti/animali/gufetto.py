@@ -34,7 +34,7 @@ SK = Ossa([(a, b, OC if a == 'palpebra_s' else base_penna(int(a[3]), CAM0) if a[
 def volume(): return FORMA
 def _giro_penna(i):
     """Asse e angolo che portano la remigante dalla posa chiusa (lungo il braccio) a quella aperta: le interne dritte all'indietro, le ultime quasi in linea con la punta."""
-    s = PEN[i]; br = unita(sull_ala(min(s + .10, 1), 0) - sull_ala(s - .10, 0)); co = V(-.10, -.42 * s, -1.); co = unita(co - br * (co @ br)); f = np.radians(np.interp(i, (0, 4, 6, 8), (4, 16, 34, 62))); d = co * np.cos(f) + br * np.sin(f); n = unita(np.cross(br, co)); A = lambda v: np.stack([v, unita(np.cross(n, v)), n], 1)
+    s = PEN[i]; br = unita(sull_ala(min(s + .10, 1), 0) - sull_ala(s - .10, 0)); co = V(-.10, -.42 * s, -1.); co = unita(co - br * (co @ br)); f = np.radians(np.interp(i, (0, 4, 6, 8), (4, 12, 21, 34))); d = co * np.cos(f) + br * np.sin(f); n = unita(np.cross(br, co)); A = lambda v: np.stack([v, unita(np.cross(n, v)), n], 1)
     v = unita(VPEN[i] - n * (VPEN[i] @ n)); R = A(d) @ A(v).T; a = np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)); return unita(V(R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]) + 1e-12), a
 GIRI = [_giro_penna(i) for i in range(9)]
 def ventaglio(P, a):
@@ -59,7 +59,7 @@ def pezzi(cam):
         d = V((x - .053) * .5, -.003, .013 if l == 0 else -.011); P, F = tubo([K(x, .0125, z), K(x, .0125, z) + d * k_ * .6, K(x, .0025, z) + d * k_ * 1.15], V(.0062, .0046, .0010) * k_, 4); R.append((P, F, 'piede_s', 3, NOTTE * .7))
     pw = lambda **o: np.array([o.get(x[0] if isinstance(x, (tuple, list)) else x, 0.) for x in SK.ossa]); L_ = []
     for i in range(9):                                                                 # remiganti: dalle corte vicino al corpo alle lunghe della punta, ognuna sopra la vicina
-        s = PEN[i]; L_.append((base_penna(i, cam) / k_, VPEN[i], V(-.35, .5, -1.), .064 + .024 * np.sin(np.pi * (s - .15) / .95), .0175, pw(**{f'pen{i}_s': 1.})))
+        s = PEN[i]; L_.append((base_penna(i, cam) / k_, VPEN[i], V(-.35, .5, -1.), .064 + .024 * np.sin(np.pi * (s - .15) / .95), .0215, pw(**{f'pen{i}_s': 1.})))
     penne_vere(R, L_, k_); L_ = []
     for i, (dx, dy, dz, l_, z) in enumerate(((.30, .95, -.10, .046, .004), (.62, .80, -.16, .041, .000), (.02, 1., -.18, .037, -.002), (.92, .55, -.22, .031, -.004), (.42, .85, -.42, .040, -.010))):      # ciuffi: cinque piume morbide che si aprono, curve all'indietro
         L_.append((H(.064 + .012 * dx, .070 + .004 * dy, .004 + z) / k_, V(dx, dy, dz), V(1, -.4, 0), l_ * TE * (.86, .95, 1.)[ST - 1], .0088 * TE, pw(orecchio_s=1.)))
@@ -153,7 +153,7 @@ CAR = dict(palpebra=TG['su'] + TG['giu'] + .10, h=.130 * k_, passo=(.110 * k_, .
 def mosse(D, sk, car):
     """Tutte sue: cammina dondolando, vola, gira la testa quasi del tutto, e quando ha paura si fa sottile."""
     S, ar, TA, sin, cos, onda, batte = moti.S, moti.arco, moti.TAU, np.sin, np.cos, moti.onda, moti.batte; HH = car['h']; D.clear(); moti.VELOCITA.clear(); moti.VELOCITA.update(cammina=car['passo'][0] / car['passo'][1], vola=3.0 * k_)
-    def ali(P, a, b=0., rit=None): r = b if rit is None else rit; P.r('ala1', .10 * a, -.42 * a, 1.42 * a + b).r('ala2', 0, -.30 * a, .10 * a + .45 * r).r('ala3', 0, -.35 * a, .05 * a + .50 * r).c('ala1', 1, 1 + .42 * a, 1 + .45 * a); ventaglio(P, a)
+    def ali(P, a, b=0., rit=None): r = b if rit is None else rit; P.r('ala1', .10 * a, -.86 * a, 1.42 * a + b).r('ala2', 0, -.16 * a, .10 * a + .45 * r).r('ala3', 0, .10 * a, .05 * a + .50 * r).c('ala1', 1, 1 + .42 * a, 1 + .45 * a); ventaglio(P, a)
     ali = car.get('ali', ali)      # chi tiene le ali lungo la schiena (la gazza) le apre in un altro modo
     def volo(P, s, fre=2.4, amp=.78, a=1.): f = TA * fre * s; ali(P, a, amp * a * sin(f), amp * a * sin(f - .9)); P.r('ala1', -.26 * a * cos(f)); return cos(f)      # scendendo il bordo davanti va giù, salendo va su
     def zampe(P, x, giu=.5): P.libere |= {'ps', 'pd'}; P.r('coscia', x).r('stinco', -.5 * x).r('piede', giu)
