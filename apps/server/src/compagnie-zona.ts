@@ -32,12 +32,13 @@ export function creaCompagnieZona<P extends Socio>(o: OpzioniCompagnie<P>) {
     o.sim()!.compagnia(e.id, m && { id: m.id, sigla: m.sigla, stendardo: m.stendardo }); if (prima !== JSON.stringify(e.compagnia ?? null)) p.legato = true; manda(e, { t: 'compagnia', ...conDono(e, v) });
     const sala = o.sim()!.mondo.s.guerra?.sala; if (sala) { if (m?.id === qui) sala.stanze(m.seconda?.sala?.stanze ?? []); else sala.caccia(e); }   // cacciato, uscito o sciolta: la sala non è più sua
   }
-  /** la sala in cui siamo, o NaN */ const qui = o.nome.startsWith(MAPPA_SALA + '/') ? +o.nome.split('/')[1]! : NaN; let dicendo = false;
+  /** la sala in cui siamo, o NaN */ const qui = o.nome.startsWith(MAPPA_SALA + '/') ? +o.nome.split('/')[1]! : NaN; let corso: Promise<void> | null = null;
   /** Quello che resta da raccontare si racconta finché l'archivio non risponde: anche da spento, quando nessuno fa più battere la zona, e anche se la zona è uscita dalla memoria. La sveglia si mette solo se serve e si toglie appena non serve più. */
   let attesa = 1000, svegliaA: number | null = null; const sveglia = (q: number | null) => { if (q === null && svegliaA === null) return; svegliaA = q; o.sveglia(q); };
-  async function esito(): Promise<void> {
-    const f = o.carta('fine'); if (f && !dicendo && o.archivio) { dicendo = true; if (svegliaA === null) sveglia(o.adesso() + SVEGLIA_MS); try { await o.archivio().guerraFinita(o.nome, JSON.parse(f) as EsitoCampo); o.scriviCarta('fine', null); } catch (x) { errore(x); } finally { dicendo = false; } }
-    if (!o.sim()) await racconta(); if (dicendo || contando) return;
+  /** una volta sola per volta: chi chiama intanto aspetta la stessa risposta */ const esito = (): Promise<void> => (corso ??= consegna().finally(() => { corso = null; }));
+  async function consegna(): Promise<void> {
+    const f = o.carta('fine'); if (f && o.archivio) { if (svegliaA === null) sveglia(o.adesso() + SVEGLIA_MS); try { await o.archivio().guerraFinita(o.nome, JSON.parse(f) as EsitoCampo); o.scriviCarta('fine', null); } catch (x) { errore(x); } }
+    if (!o.sim()) await racconta();
     if (!o.carta('fine') && !(pacchi.length && !o.sim())) sveglia(null); else if (!o.sim()) sveglia(o.adesso() + (attesa = Math.min(attesa * 2, SVEGLIA_MS)));
   }
   /** Campo e sala: l'archivio ha detto di sì, si scrive il biglietto e si parte. */
@@ -60,7 +61,7 @@ export function creaCompagnieZona<P extends Socio>(o: OpzioniCompagnie<P>) {
   }
   // ---- roba e Aurei con la Compagnia (compagnie-seconda.ts)
   /** la roba si muove solo in un posto tranquillo: villaggi e sala */ const alSicuro = (e: Entita) => { const m = o.sim()!.mondo; return m.mappa.sicure.some((z) => Math.hypot(z.x - e.x, z.z - e.z) <= z.raggio) && !m.s.combattimento.inCombattimento(e); };
-  const gira = new Map<number, Conteggio>(); let ridando = false, contatoA = 0, contando = false;
+  const gira = new Map<number, Conteggio>(); let ridando = false, contatoA = 0, contando: Promise<void> | null = null;
   /** Quello che è già partito, o sta per partire. Ogni pacco ha un numero che cresce sempre: se si perde la risposta si rimanda uguale, e l'archivio lo conta una volta sola. */
   const pacchi = JSON.parse(o.carta('conta') ?? '[]') as { n: number; l: [number, Conteggio][] }[]; let scritti = pacchi.length > 0;
   /** quello che esce o si chiede, scritto nella scheda prima di ogni altra cosa. Una stringa = perché no */
@@ -100,10 +101,12 @@ export function creaCompagnieZona<P extends Socio>(o: OpzioniCompagnie<P>) {
   }
   let ultimo = pacchi.at(-1)?.n ?? 0;
   /** il conteggio nuovo aspetta che sia arrivato quello di prima, così in attesa ce n'è uno solo; da spenta parte tutto */
-  async function racconta() {
-    if (!o.archivio) return; if (gira.size && (!pacchi.length || !o.sim())) { pacchi.push({ n: (ultimo = Math.max(ultimo + 1, o.adesso())), l: [...gira] }); gira.clear(); if (scritti) o.scriviCarta('conta', JSON.stringify(pacchi)); } if (contando || !pacchi.length) return; contando = true; contatoA = o.adesso();
-    try { while (pacchi.length) { await o.archivio().conta(pacchi[0]!.l, { zona: o.nome, n: pacchi[0]!.n }); pacchi.shift(); if (scritti) { scritti = pacchi.length > 0; o.scriviCarta('conta', scritti ? JSON.stringify(pacchi) : null); } } }
-    catch (x) { errore(x); scritti = true; o.scriviCarta('conta', JSON.stringify(pacchi)); } finally { contando = false; }   // si scrive solo se non è andata: di solito non costa niente
+  function racconta(): Promise<void> {
+    if (!o.archivio) return Promise.resolve(); if (gira.size && (!pacchi.length || !o.sim())) { pacchi.push({ n: (ultimo = Math.max(ultimo + 1, o.adesso())), l: [...gira] }); gira.clear(); if (scritti) o.scriviCarta('conta', JSON.stringify(pacchi)); } if (!pacchi.length) return contando ?? Promise.resolve(); return (contando ??= spedisce().finally(() => { contando = null; }));
+  }
+  async function spedisce() {
+    contatoA = o.adesso(); try { while (pacchi.length) { await o.archivio!().conta(pacchi[0]!.l, { zona: o.nome, n: pacchi[0]!.n }); pacchi.shift(); if (scritti) { scritti = pacchi.length > 0; o.scriviCarta('conta', scritti ? JSON.stringify(pacchi) : null); } } }
+    catch (x) { errore(x); scritti = true; o.scriviCarta('conta', JSON.stringify(pacchi)); }   // si scrive solo se non è andata: di solito non costa niente
   }
 
   async function esegui(p: P, c: Extract<Comando, { t: 'compagnia' }>) {
@@ -120,7 +123,7 @@ export function creaCompagnieZona<P extends Socio>(o: OpzioniCompagnie<P>) {
     } catch (x) { errore(x); risponde({ ok: false, motivo: 'riprova' }, false); }
   }
   return {
-    segui, esito, /** la sveglia è suonata: da qui in poi non c'è più */ suona: () => { svegliaA = null; return esito(); },
+    segui, esito, /** la sveglia è suonata: da qui in poi non c'è più */ suona: () => { if (!corso) svegliaA = null; return esito(); },
     /** dopo che le altre zone sanno che è qui: una notizia di adesso lo trova */ entrato: (p: P, nato: boolean) => { void chiedi(p, nato).then(() => { for (const x of p.passaggi ?? []) void porta(p, x); return concludi(p); }); },
     /** con il personaggio già fuori dal mondo */ uscito(e: Entita) { if (e.compagnia && o.archivio) void o.archivio().esce(e.nome, e.livello).catch(errore); },
     /** il client è ripartito da capo */ rientra(p: P) { const e = entita(p); if (e && p.compagnia) manda(e, { t: 'compagnia', ...conDono(e, p.compagnia) }); },
