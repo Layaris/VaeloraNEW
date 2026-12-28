@@ -112,7 +112,9 @@ export class Arte {
   protected braci(x: number, y: number, z: number, quante: number, forza: number, c: THREE.Color, su = 0.6) { for (let i = this.quanti(quante); i > 0; i--) { const b = caso(0, 6.28), v = forza * caso(0.3, 1); this.k.particelle.nasce({ x, y, z, vx: Math.sin(b) * v, vy: caso(0.1, 1) * forza * su, vz: Math.cos(b) * v, durata: caso(0.5, 1.2), colore: this.tinge(i % 4 ? c : DEL_GRADO), tipo: BRACE, grandezza: caso(0.012, 0.034), freno: 2.2, peso: 1.2, ritardo: caso(0, 0.06) }); } }
   /** un colpo che arriva addosso al nemico: palla bianca, aghi di luce, fuoco e fumo dietro */
   protected impatto(x: number, y: number, z: number, forza: number, c: THREE.Color, altro: THREE.Color, scuro: THREE.Color, fumo: number) {
-    this.palla(x, y, z, 1.05 * forza, 0.34, c, 0, 0, [0, 0, 0], 1); this.boato(x, y, z, 1.75 * forza, 0.95, c, fumo, 2); this.boato(x, y + 0.15, z, 1.2 * forza, 0.7, altro, fumo * 0.6, 0, 0.05); this.boato(x, y + 0.3, z, 2.1 * forza, 1.25, scuro, fumo < 0.4 ? 0.55 : 1, 2, 0.12, [0, 0.8, 0]);
+    const freddo = Math.max(c.g, c.b) > c.r * 1.4; this.palla(x, y, z, (freddo ? 0.7 : 1.05) * forza, freddo ? 0.22 : 0.34, c, 0, 0, [0, 0, 0], 1);
+    /* il fuoco freddo in un batuffolo tondo pareva una bolla colorata: solo lingue che si aprono (28/12) */ if (freddo) { const D = this.k.destra; for (let i = 0; i < 6; i++) { const l = (i - 2.5) * 0.17 * forza; this.vampa(x + D.x * l, y - 0.45 * forza + caso(-0.1, 0.1), z + D.z * l, forza * caso(0.9, 1.5) * (1 - Math.abs(i - 2.5) * 0.12), caso(0.45, 0.75), i % 2 ? c : altro, fumo, 0.25, i * 0.008, 0.5); } } else { this.boato(x, y, z, 1.75 * forza, 0.95, c, fumo, 2); this.boato(x, y + 0.15, z, 1.2 * forza, 0.7, altro, fumo * 0.6, 0, 0.05); }
+    this.boato(x, y + 0.3, z, 2.1 * forza, 1.25, scuro, fumo < 0.4 ? 0.55 : 1, 2, 0.12, [0, 0.8, 0]);
     this.raggiera(x, y, z, 13, 2.3 * forza, 0.07 * forza, 0.5, [c, altro], 0, 0.05); this.braci(x, y, z, 14, 5 * forza, c); this.k.lampo(x, y + 0.5, z, c, 5 * forza, 0.3);
   }
 }
