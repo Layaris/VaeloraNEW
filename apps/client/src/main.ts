@@ -27,7 +27,7 @@ import { EnergiaCorpo } from './effetti/corpo.ts';
 import { Potenziamenti } from './effetti/potenziamento.ts';
 import { Ritratti } from './gioco/ritratto.ts';
 import { Corpi } from './gioco/corpi.ts';
-import { Fermo, Morbido, Passato, passoAvanti, Scarto } from './gioco/continuo.ts';
+import { Fermo, Morbido, Passato, passoAvanti, Peso, Scarto } from './gioco/continuo.ts';
 import { PietraMistica, TINTE } from './effetti/pietra.ts';
 import { Regista } from './gioco/regista.ts';
 import { AL_CHIUSO } from './gioco/fusa.ts';
@@ -126,7 +126,7 @@ async function avvia() {
     let d0 = 7; chiParla = null; testata = testa; for (const a of partita.regista.attori.values()) { const m = a.scheda.modello; if (a.scheda.tipo !== 'png' || !PERSONE_BORGO.some((p) => p.id === m)) continue; const d = Math.hypot(a.x - pos.x, a.z - pos.z) - (parola && testa.includes(parola('png.' + m)) ? 9 : 0); if (d < d0) { d0 = d; chiParla = { x: a.x, z: a.z, y: mappa.altezza(a.x, a.z), cima }; } } vista.parla = chiParla; if (!parola) testata = '';
   };
   let partita: Partita | null = null; let comparse: Comparse | null = null; let registaProva: Regista | null = null, bersagli: Bersagli | null = null; const guardaDove = () => (Math.hypot(voglia.dx, voglia.dz) > 0.1 ? Math.atan2(voglia.dx, voglia.dz) : partita ? moto.dir : vista.giro);
-  /** metri del passo avanti di un colpo base, e distanza dal corpo a cui ci si ferma (simulazione, PASSO_AVANTI) */ const AVANTI = 1.4; /** la velocità con cui si entra nel passo avanti */ let slancio: { m: unknown; x: number; z: number } | null = null; /** la correzione del server che resta da assorbire */ const scartoX = new Scarto(), scartoZ = new Scarto(), passato = new Passato();
+  /** metri del passo avanti di un colpo base, e distanza dal corpo a cui ci si ferma (simulazione, PASSO_AVANTI) */ const AVANTI = 1.4; /** la velocità con cui si entra nel passo avanti */ let slancio: { m: unknown; x: number; z: number } | null = null; /** la correzione del server che resta da assorbire */ const scartoX = new Scarto(), scartoZ = new Scarto(), peso = new Peso(), passato = new Passato();
   let girato = 0; /** strada disegnata nell'animazione: i piedi restano dove appoggiano */ let strada: { curva: number[]; da: number; scala: number; k: number } | null = null;
   const azioni = new Azioni((nome, m, combo) => {
     let k = 1, dir = guardaDove(); if (parametri.has('dir') && !partita) dir = numero('dir', 0);
@@ -232,7 +232,7 @@ async function avvia() {
       const aTerra = moto.aTerra; passoMoto(moto, voglia, mappa); if (aTerra && !moto.aTerra && moto.vy > 1) eroe.mossa('salto', 0.9); voglia.salta = false; accumulo -= PASSO_MOTO;
     }
     passato.segna(tempo, moto.x, moto.z); const k = accumulo / PASSO_MOTO; pos.set(prima.x + (moto.x - prima.x) * k, prima.y + (moto.y - prima.y) * k, prima.z + (moto.z - prima.z) * k);
-    if (!scartoX.fermo || !scartoZ.fermo) { const su = pos.y - mappa.altezza(pos.x, pos.z); pos.x += scartoX.passo(dt); pos.z += scartoZ.passo(dt); pos.y = mappa.altezza(pos.x, pos.z) + su; } // una correzione si assorbe, non si vede: parte piano e arriva piano, coi piedi per terra
+    { const sx = scartoX.passo(dt), sz = scartoZ.passo(dt), [ax, az] = peso.passo(pos.x + sx, pos.z + sz, dt), dx = sx + ax, dz = sz + az; if (dx || dz) { const su = pos.y - mappa.altezza(pos.x, pos.z); pos.x += dx; pos.z += dz; pos.y = mappa.altezza(pos.x, pos.z) + su; } } // una correzione si assorbe, non si vede: parte piano e arriva piano, coi piedi per terra
     let dd = moto.dir - prima.dir; if (dd > Math.PI) dd -= 6.28319; if (dd < -Math.PI) dd += 6.28319; const dir = voltato.gira(prima.dir + dd * k, dt);
     const v = Math.hypot(moto.vx, moto.vz); const st: Azione = partita?.morto ? 'morto' : moto.schiva > 0 ? 'schiva' : v > 3.2 ? 'corre' : v > 0.25 ? 'cammina' : 'fermo';
     eroe.radice.position.copy(pos); eroe.radice.rotation.y = dir; { const vuole = Math.min(1, Math.hypot(voglia.dx, voglia.dz)); eroe.intento = !partita?.morto && moto.schiva <= 0 && moto.aTerra ? { vel: vuole * CORSA * voglia.moltiplicatore, dir: vuole > 0.05 && voglia.guarda === null ? Math.atan2(voglia.dx, voglia.dz) : dir } : null; } vista.altezzaSguardo = sguardo0 + (eroe.rialzo ?? 0); effetti.scia.sella = eroe.aCavallo ? 1 : 0; eroe.stato(st, v); const posa = fermo.tempo(dt); effetti.scia.coppia = eroe.coppia; effetti.lama.ferro = eroe.baseLama; const tratti = effetti.scia.attiva ? Math.min(6, Math.ceil(dt / (qualita === 'bassa' ? 0.009 : 0.0045))) : 1; let gira = dir - girato; gira = Math.atan2(Math.sin(gira), Math.cos(gira)); // la lama fa anche 90 gradi in un fotogramma: si misura più volte, così il nastro resta tondo

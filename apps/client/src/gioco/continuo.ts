@@ -65,9 +65,22 @@ export class Morbido {
 /** Uno spostamento che è già successo e si deve ancora vedere: due molle in fila. Parte piano, corre, arriva piano; anche se se ne aggiunge un altro a metà. Con una molla sola quattro metri di spinta partivano di scatto. */
 export class Scarto {
   private a: Morbido; private b: Morbido; constructor(/** quanto è rapido, fino a `metri` di strada */ private w = 18, private metri = 4) { this.a = new Morbido(w); this.b = new Morbido(w); } get x() { return this.b.x; } get fermo() { return !this.a.x && !this.b.x; }
-  /** da aggiungere a quello che resta */ metti(d: number) { this.a.x += d; this.b.x += d; } azzera() { this.a.metti(0); this.b.metti(0); }
-  /** più è lunga la strada più tempo ci vuole: la spinta che si sente resta la stessa */ passo(dt: number) { const w = this.w * Math.min(1, Math.sqrt(this.metri / Math.max(0.01, Math.abs(this.a.x)))); this.a.w = this.b.w = this.b.w + (w - this.b.w) * (1 - Math.exp(-8 * dt)); this.b.passo(this.a.passo(0, dt), dt); if (Math.abs(this.a.x) + Math.abs(this.b.x) < 0.001 && Math.abs(this.b.v) < 0.01) this.azzera(); return this.b.x; }
+  /** da aggiungere a quello che resta */ metti(d: number) { const era = this.fermo; this.a.x += d; this.b.x += d; if (era) this.a.w = this.b.w = this.svelto(); } azzera() { this.a.metti(0); this.b.metti(0); }
+  private svelto() { return this.w * Math.min(1, Math.sqrt(this.metri / Math.max(0.01, Math.abs(this.a.x)))); }
+  /** più è lunga la strada più tempo ci vuole: la spinta che si sente resta la stessa */ passo(dt: number) { const w = this.svelto(); this.a.w = this.b.w = this.b.w + (w - this.b.w) * (1 - Math.exp(-8 * dt)); this.b.passo(this.a.passo(0, dt), dt); if (Math.abs(this.a.x) + Math.abs(this.b.x) < 0.001 && Math.abs(this.b.v) < 0.01) this.azzera(); return this.b.x; }
 }
+
+/** Il corpo ha un peso: per quanto la strada cambi di colpo (un albero in corsa, il piede che spinge all'inizio di un affondo), in un fotogramma la velocità disegnata cambia solo di tanto. Il resto si recupera subito dopo.
+ * Finché non serve non aggiunge nessun ritardo: chi corre e gira è disegnato esattamente dov'è. */
+export class Peso {
+  private x = new Morbido(18); private z = new Morbido(18); private px = NaN; private pz = 0; private vx = 0; private vz = 0;
+  /** dov'è adesso: torna di quanto spostarlo */
+  passo(x: number, z: number, dt: number): [number, number] {
+    if (dt <= 0) return [this.x.x, this.z.x]; if (!(Math.hypot(x - this.px, z - this.pz) < 3)) { this.x.metti(0); this.z.metti(0); this.vx = this.vz = 0; this.px = x; this.pz = z; return [0, 0]; } // appena nato, o portato altrove
+    const vx = (x - this.px) / dt, vz = (z - this.pz) / dt, dx = vx - this.vx, dz = vz - this.vz, d = Math.hypot(dx, dz), c = STRAPPO * Math.min(3, dt * 60); if (d > c) { this.x.v -= dx * (1 - c / d); this.z.v -= dz * (1 - c / d); }
+    this.px = x; this.pz = z; this.vx = vx; this.vz = vz; return [this.x.passo(0, dt), this.z.passo(0, dt)]; }
+}
+/** metri al secondo che si possono prendere o perdere in un sessantesimo */ const STRAPPO = 1.9;
 
 /** Passo in avanti di un colpo: dopo la parte `u` (0..1) del suo tempo, a che punto si è. Parte con la velocità che si ha già (`da`: i metri che si farebbero continuando così) e finisce fermo, esattamente a `metri` nella direzione del colpo. */
 export function passoAvanti(u: number, metri: number, dir: number, da: { x: number; z: number }, /** uno scatto di molti metri */ scatto = false): [number, number] { const k = Math.max(0, Math.min(1, u)), l = Math.hypot(da.x, da.z), m = 3 * Math.max(metri, 0.4), a = (u < 0 ? u /* non è ancora cominciato: si va come prima */ : k ** 3 - 2 * k * k + k) * (l > m ? m / l : 1), b = (!scatto ? 3 * k * k - 2 * k ** 3 : /* metà strada si accelera e metà si frena, sempre uguale: di tutti i modi di farla in quel tempo è quello con lo strappo più piccolo */ k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2) * metri; return [da.x * a + Math.sin(dir) * b, da.z * a + Math.cos(dir) * b]; }
