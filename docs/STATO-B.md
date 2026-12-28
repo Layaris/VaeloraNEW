@@ -148,3 +148,6 @@ Serie completa 1.308 su 1.308 alle 16:47 UTC; ripetuta alle 17:10 con gli ultimi
 - **Punto 14**: folla nei tetti; la piazza in media una volta ha dato 554.053 su 550.000: ora il conto dei corpi veri è quello pieno e a quadro pieno prima si esce e poi si entra (`gioco/altri.ts`).
 - **Punto 5, Cripta**: quattro partite intere nel browser vinte (da soli 10,7-11,7 minuti, in due 5,5, in quattro 3,6). Rifarle: `node tools/b/cripta-giocata.mjs <cartella> --solo=computer|dritto|dilato`, `node tools/b/cripta.mjs`.
 - **Punto 21, mercato**: i prezzi non restano stabili, nascono 347 Aurei ogni 100 spariti. `node tools/b/mercato-30-giorni.mjs`. Aspettano Daniele le righe 57 e 94-99 di docs/29.
+- **Aggiunta sul combattimento**: fatta per la parte B; misure prima e dopo in fondo a CONTRATTI. Resta alla parte A: mani, piedi e testa dell'eroe che saltano negli attacchi.
+- **Punto 6, livelli 1-26**: le otto Vie arrivano al 26 in simulazione in 16,6-19,0 ore (docs/35 dice 14,7). Nel browser solo tratti di 7-12 minuti ai livelli 1-4, 10, 15, 18, 20, 25, senza blocchi, su una scena semplificata: la grafica 3D no.
+- **Punti 23 e 24**: prima ora provata per circa 12 minuti, si arriva al livello 3-4 e lo schermo dice sempre che cosa fare; italiano e inglese completi. La proposta più importante è la riga 110 di docs/29: quasi ogni specie ha un branco solo.
