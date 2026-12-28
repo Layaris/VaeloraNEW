@@ -67,3 +67,8 @@
 /* la carta e la forgia di lato sono alte quanto la finestra: la testata adesso può essere più alta di 36u */.tocco:not(.verticale) .carta{width:calc(100vh - 57u - max(36u,42px))}.tocco:not(.verticale) .fabbro.sommo .incudine{height:calc(100vh - 48u - max(36u,42px))}
 /* dritto: mentre si tira un dado il bottino mostra solo l'ultima cosa, sotto al dado */.verticale:not(.corto) .hud:has(.dado.si,.invito.si) .diario{bottom:calc(280*var(--a) + var(--sb))}.verticale:not(.corto) .hud:has(.dado.si,.invito.si) .diario .d:nth-last-child(n+2){display:none}
 /* di lato e piccolo i sette pulsanti arrivavano sopra la barra della vita: l'impronta dei famigli scende nella riga sotto, e si fa da parte quando lì compare la serie di colpi */.tocco.corto:not(.verticale) .pulsanti .p-famigli{position:absolute!important;top:calc(100% + 1px);right:109px}.tocco.corto.mancino:not(.verticale) .pulsanti .p-famigli{right:58px}.tocco.corto:not(.verticale) .hud:has(.catena.si) .p-famigli{visibility:hidden}
+
+/* ==== COMPUTER PICCOLO (1366x768): le scritte restano da 12 pixel e i loro posti si allargano o cambiano verso, solo dove la finestra è piccola */
+/* le scritte piccole senza una misura loro: il navigatore le farebbe più piccole di un quinto, anche sotto i 12 */:where(.vi) small{font-size:max(12px,.83em)}
+/* taschino: figura sopra, nome intero sotto */.vi.pc .taschino .capo-t{flex-direction:column;justify-content:center;gap:0;font:700 12u/1 'Alegreya Sans',sans-serif;letter-spacing:0;overflow:visible}.vi.pc .taschino .capo-t canvas{width:17u;height:17u}
+@media (max-width:1500px){.vi.pc .legenda{width:max(236u,232px)}.vi.pc .legenda .linguette.tre{gap:2px}.vi.pc .legenda .linguette.tre button{padding:0 1px;letter-spacing:-.02em}}

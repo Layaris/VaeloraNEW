@@ -35,3 +35,6 @@
 
 /* ---- da vicino i tasti che stanno davanti all'eroe si fanno trasparenti: si vede dove mette i piedi. Premuti tornano pieni (velo.ts) */
 .velato{transition:opacity .18s}.velato.davanti:not(:active,.giu,.torna,.preme){opacity:.46}
+
+/* ---- scritte grandi: la pagina delle opzioni resta larga quanto lo schermo e i pulsanti vanno a capo */
+.verticale .impostazioni .col{width:100%}.testi-grandi .scelta{flex-wrap:wrap}.testi-grandi .scelta .bt{white-space:normal;min-width:0}

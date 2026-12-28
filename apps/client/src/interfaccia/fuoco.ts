@@ -15,7 +15,7 @@ export function vicino(da: Posto, v: readonly Posto[], dx: number, dz: number): 
 }
 const FRECCE: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 export function creaFuoco(cx: Contesto) {
-  let attivo = false, ultimo: Posto | null = null, dove: HTMLElement | null = null; const vede = (n: Element) => n.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  let attivo = false, ultimo: Posto | null = null, dove: HTMLElement | null = null; /* non si guarda la trasparenza: una finestra che si sta aprendo c'è già */ const vede = (n: Element) => n.checkVisibility({ visibilityProperty: true });
   const spegni = () => { if (!attivo) return; attivo = false; ultimo = dove = null; classe(cx.radice, 'con-tasti', false); };
   const davanti = (): HTMLElement | null => { for (const s of DAVANTI) { const v = [...cx.radice.querySelectorAll<HTMLElement>(s)].filter(vede); if (v.length) return v.sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0))[0]!; } return null; };
   const posto = (n: Element): Posto => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
