@@ -1,0 +1,13 @@
+// Primo passo dei gesti (mangia, carezza, dorme): dai modelli già finiti tira fuori ossa e pelle, così gesti.py sa dove arriva davvero il muso e che cosa toccherebbe terra.
+// Uso: node scheletri.mjs <cartella di lavoro> [specie_stadio ...]     poi: python gesti.py <cartella di lavoro> <specie> <stadio>     e infine: node gesti.mjs <cartella di lavoro> [specie_stadio ...]
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'; import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+const [lav, ...chi] = process.argv.slice(2), QUI = fileURLToPath(new URL('../../../apps/client/public/modelli/famigli/', import.meta.url)); mkdirSync(lav, { recursive: true }); await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+for (const n of chi.length ? chi : readdirSync(QUI).filter((f) => /_[123]\.glb$/.test(f)).map((f) => f.slice(0, -4))) {
+  const d = await io.read(`${QUI}${n}.glb`), r = d.getRoot(), V = [], J = [], W = [], F = [], nomi = r.listSkins()[0].listJoints().map((j) => j.getName()), pos = r.listSkins()[0].listJoints().map((j) => j.getWorldTranslation());
+  for (const o of r.listNodes()) { const m = o.getMesh(); if (!m) continue; const sk = o.getSkin(), jj = sk.listJoints().map((j) => nomi.indexOf(j.getName())), inv = sk.getInverseBindMatrices(), M = [];
+    for (let i = 0; i < jj.length; i++) M.push(inv.getElement(i, [])); // il quadro della posa: porta i punti compressi nello spazio di ogni osso
+    for (const p of m.listPrimitives()) { const P = p.getAttribute('POSITION'), JA = p.getAttribute('JOINTS_0'), WA = p.getAttribute('WEIGHTS_0'), a = [], b = [], c = [], da = V.length, liv = (p.getExtras().livelli ?? [[0, p.getIndices().getCount()]])[0], ix = p.getIndices().getArray(); for (let i = liv[0]; i < liv[0] + liv[1]; i++) F.push(ix[i] + da);
+      for (let i = 0; i < P.getCount(); i++) { P.getElement(i, a); JA.getElement(i, b); WA.getElement(i, c); const k = b[0], q = M[k], o = pos[jj[k]]; V.push([0, 1, 2].map((h) => +(q[h] * a[0] + q[4 + h] * a[1] + q[8 + h] * a[2] + q[12 + h] + o[h]).toFixed(5))); J.push(b.map((x) => jj[x])); W.push(c.map((x) => +x.toFixed(4))); } } }
+  writeFileSync(`${lav}/${n}.pelle.json`, JSON.stringify({ nomi, pos, V, J, W, F })); console.log(n, V.length, 'punti, dal', Math.min(...V.map((v) => v[1])).toFixed(3), 'al', Math.max(...V.map((v) => v[1])).toFixed(3), 'avanti', Math.max(...V.map((v) => v[2])).toFixed(3));
+}
