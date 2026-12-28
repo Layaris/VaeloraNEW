@@ -36,7 +36,7 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 - Pochi mostri per specie: in tanti sullo stesso livello si aspetta (docs/29, 110).
 - Mercato: nascono circa 350 Aurei ogni 100 che spariscono, i prezzi scendono (docs/29, 95, 96 e 163).
 - Folla in piazza ad alta qualità vicina al limite (1,49 milioni su 1,5).
-- Aste: se la prima richiesta fallisce la finestra resta su «Cerco…»; spegnendo aste e ordini la cassa non si ritira; il registro delle vendite cresce senza limite.
+- Aste: spegnendo aste e ordini la cassa non si ritira; il registro delle vendite cresce senza limite.
 - Telefono dritto: i nomi sulle teste finiscono a volte sotto i pulsanti.
 - Mai provati: Cloudflare vero, telefoni veri, tante persone vere. Niente è pubblicato.
 
@@ -73,10 +73,10 @@ Da fare: rifare la misura con rete a 120 ms e a 30 fotogrammi; guardare la visua
 
 **Compagnie e mercato**: tutti i 22 punti del revisore corretti (sala con colonne laccate, guerre 8 contro 8, aste più leggibili). Manca il nuovo voto. Nell'attesa dell'arena l'eroe appare solo anche se la scritta dice 8 in campo.
 
-**Famigli**: posto sul telefono dritto, cibo a terra, carezza, riposo e luce dei rari sono nel codice ma **mai guardati nel gioco**; luce, posa per dormire e posto si vedono anche con gli interruttori spenti. Non fatti: ritratti presi dai modelli 3D al posto di quelli da cartone, uova e nido nuovi (sorgente pronta e mai resa: `art/sorgenti/icone/uova.py`), colonne separate sul telefono di lato, foto nuove. Voto prima di questo giro: finestra 79, nel mondo 62.
+**Famigli**: posto sul telefono dritto, cibo a terra, carezza, riposo e luce dei rari sono nel codice ; luce, posa per dormire e posto si vedono anche con gli interruttori spenti. Fatti il 28/12: guardati nel gioco, ritratti presi dai modelli 3D al posto di quelli da cartone, uova e nido nuovi, colonne separate sul telefono di lato, foto nuove. Manca il voto nuovo. Voto prima di questo giro: finestra 79, nel mondo 62.
 
 **Incarichi e sala d'allenamento**: finiti, provati nel browser. Il mantello sullo spaventapasseri non si vede (modello).
 
-**Telefono e accessibilità**: 1.188 controlli su 1.188 in cinque formati. Restano audio mono, segnali di pericolo per daltonici e lampi dei temporali (parte A).
+**Telefono e accessibilità**: 1.188 controlli su 1.188 in cinque formati. Fatti il 28/12 anche audio mono, lampi dei temporali e segnali di pericolo leggibili senza il rosso (filo chiaro fra righe scure).
 
 **Prove alla chiusura**: tipi puliti; 1.821 prove su 1.821; ingresso 10,27-10,77 MB su 12; guerra 194 su 194, interfaccia 193 su 193, sala e campi sui due telefoni 31 e 31. **Una rossa**: `node apps/client/prove-b/compagnia.prova.mjs`, 613 su 614, «telefono di lato: almeno quattro membri interi in vista» (l'elenco dei membri è rimasto basso dopo le righe più grandi). Non rifatti dopo l'unione: `npm run folla`, `npm run controlli`, `peso:livello26`, le altre prove del browser e quelle del server vero.
