@@ -110,6 +110,7 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
     }
   }
   return {
+    /** tutto mescolato in un canale solo, che poi esce uguale da destra e da sinistra */ mono(si: boolean) { const n = si ? 1 : 2; if (uscita.channelCount !== n || uscita.channelCountMode !== 'explicit') { uscita.channelCount = n; uscita.channelCountMode = 'explicit'; } },
     ctx, voci, dispensa, gruppi, generale, riponi, filtroMusica, suonando,
     ha: (id: string) => !!dispensa.get(id)?.some(Boolean),
     ascolta(o: Punto & { dir: number }) {

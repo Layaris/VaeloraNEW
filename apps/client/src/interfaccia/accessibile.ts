@@ -6,7 +6,7 @@ import { classe } from './dom.ts';
 
 /** le grandezze dei testi tra cui si sceglie */ export const TESTI = [1, 1.15, 1.3] as const;
 /** i volumi veri: con il silenzio rapido sono tutti a zero, ma quelli scelti restano segnati */
-export const volumiVeri = (i: Pick<Impostazioni, 'volumi' | 'muto'>): Impostazioni['volumi'] => (i.muto ? { generale: 0, musica: 0, effetti: 0, ambiente: 0 } : { ...i.volumi });
+export const volumiVeri = (i: Pick<Impostazioni, 'volumi' | 'muto' | 'mono'>): Impostazioni['volumi'] => ({ ...(i.muto ? { generale: 0, musica: 0, effetti: 0, ambiente: 0 } : i.volumi), mono: i.mono });
 /** mette sul contenitore quello che serve ai fogli di stile. Va chiamata prima di misurare, perché i testi più grandi cambiano gli ingombri */
 export function vesti(vi: HTMLElement, i: Impostazioni) {
   vi.style.setProperty('--testo', String(i.testi)); classe(vi, 'testi-grandi', i.testi > 1); classe(vi, 'contrasto', i.contrasto); classe(vi, 'fermo', i.fermo); classe(vi, 'una-mano', i.unaMano); classe(vi, 'pochi-lampi', i.lampi);

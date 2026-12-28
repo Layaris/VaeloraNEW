@@ -55,6 +55,6 @@ export interface Audio3D {
   /** suono continuo fermo in un punto (forgia, ruscello): ritorna come fermarlo */
   punto?(id: string, dove: { x: number; y: number; z: number }, volume?: number): () => void;
   aggiorna(dt: number, orecchio: { x: number; y: number; z: number; dir: number }, inCombattimento: boolean): void;
-  volumi: { generale: number; musica: number; effetti: number; ambiente: number };
+  volumi: { generale: number; musica: number; effetti: number; ambiente: number; /** destra e sinistra uguali, per chi sente da un orecchio solo */ mono?: boolean };
 }
 export type CreaAudio = () => Audio3D;

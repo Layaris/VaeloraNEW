@@ -1,10 +1,12 @@
 // Le parti di accessibilità e telefono che si provano senza pagina: misure dei caratteri, scossa e lampi, frecce dei suoni, tasti davanti all'eroe, tastiera nelle finestre.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { calma, EVENTO_CALMA, LAMPO_TENUE } from './calma.ts';
+import * as THREE from 'three';
+import { creaAtmosfera } from '../mondo/atmosfera.ts';
 import { misure } from './misure.ts';
 
 (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class { observe() {} disconnect() {} };
-const { vicino } = await import('./fuoco.ts'), { angoloSchermo, sulBordo } = await import('./sottotitoli.ts'), { coperto, gambe } = await import('./velo.ts');
+const { volumiVeri } = await import('./accessibile.ts'), { vicino } = await import('./fuoco.ts'), { angoloSchermo, sulBordo } = await import('./sottotitoli.ts'), { coperto, gambe } = await import('./velo.ts');
 
 describe('misure del foglio di stile', () => {
   it('le misure normali seguono la bozza', () => expect(misure('a{width:44u;margin:-3.5u 0}')).toBe('a{width:calc(44*var(--u));margin:calc(-3.5*var(--u)) 0}'));
@@ -23,6 +25,19 @@ describe('scossa e lampi', () => {
     prova(); expect([scosse, lampi]).toEqual([[0.5], [6]]);
     dispatchEvent(new CustomEvent(EVENTO_CALMA, { detail: { scossa: 0.4, lampi: true } })); prova(); expect(scosse[1]).toBeCloseTo(0.2); expect(lampi[1]).toBeCloseTo(6 * LAMPO_TENUE);
     dispatchEvent(new CustomEvent(EVENTO_CALMA, { detail: { scossa: 0, lampi: false } })); prova(); expect(scosse).toHaveLength(2); expect(lampi[2]).toBe(6);
+  });
+});
+describe('suoni', () => {
+  it('il silenzio mette tutto a zero ma non perde la scelta delle due orecchie uguali', () => {
+    const volumi = { generale: 0.8, musica: 0.6, effetti: 0.9, ambiente: 0.7 };
+    expect(volumiVeri({ volumi, muto: false, mono: false })).toEqual({ ...volumi, mono: false }); expect(volumiVeri({ volumi, muto: true, mono: true })).toEqual({ generale: 0, musica: 0, effetti: 0, ambiente: 0, mono: true });
+  });
+});
+describe('temporale', () => {
+  it('con meno lampi il temporale resta, ma il guizzo quasi non si vede', () => {
+    const e = new EventTarget(); vi.stubGlobal('addEventListener', e.addEventListener.bind(e)); vi.stubGlobal('dispatchEvent', e.dispatchEvent.bind(e)); const caso = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const aria = { foschia: new THREE.Color(), verso: new THREE.Color(), bruma: new THREE.Vector4(), densita: 0.01 }, picco = () => { let m = 0; for (let i = 0; i < 1800; i++) { a.aggiorna(1 / 60, aria as never); m = Math.max(m, a.lampo); } return m; }, c = { value: new THREE.Color() }, cielo = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: { alto: c, mezzo: { value: new THREE.Color() }, basso: { value: new THREE.Color() } } })), a = creaAtmosfera(cielo, new THREE.Scene(), new URLSearchParams('?ora=22&tempo=temporale'));
+    const pieno = picco(); expect(pieno).toBeGreaterThan(0.4); dispatchEvent(new CustomEvent(EVENTO_CALMA, { detail: { scossa: 1, lampi: true } })); expect(picco()).toBeCloseTo(pieno * LAMPO_TENUE); caso.mockRestore();
   });
 });
 describe('da dove arriva un suono', () => {

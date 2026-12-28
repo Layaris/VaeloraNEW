@@ -1,5 +1,6 @@
 // Ora del giorno e tempo che fa: qui si decide come cambiano sole, luna, cielo, foschia, luci riempitive e bagnato. L'orologio è in @vaelora/mappe (ora.ts), uguale per tutti.
 // A mezzogiorno col sereno tutto resta com'era: ogni luce qui sotto è scritta come differenza da quel momento.
+import { type Calma, EVENTO_CALMA, LAMPO_TENUE } from '../interfaccia/calma.ts';
 import * as THREE from 'three';
 import { CIELI, crepuscoloDi, notteDi, oraDi, TEMPI, tempoDi, type Cielo, type Tempo } from '@vaelora/mappe';
 import { COL_CIELO } from './cielo.ts';
@@ -36,6 +37,7 @@ export function creaAtmosfera(cielo: THREE.Mesh, scena: THREE.Scene, domanda = n
   const u = (cielo.material as THREE.ShaderMaterial).uniforms, fissa = ['manuale', 'copione', 'cam', 'luogo', 'bersagli', 'scena'].some((k) => domanda.has(k)) || domanda.get('interfaccia') === '0' || domanda.get('partita') === '0';
   let oraV = domanda.get('ora'), tempoV = domanda.get('tempo') as Tempo | null; const giorno = Number(domanda.get('giorno') ?? 0); let corre = 0, bagnato = -1, prossimo = 4, da = 9, forza = 0; const voglio = new THREE.Vector3(), nebbia = C(0, 0, 0), nebbiaScena = new THREE.FogExp2(0x9aa4b0, 0); scena.fog = nebbiaScena;
   const mescola = (d: THREE.Color, g: THREE.Color, chi: 'alto' | 'mezzo' | 'basso' | 'luce' | 'foschia' | 'verso' | 'sole' | 'ambiente', n: number, k: number) => d.copy(g).lerp(SERA[chi], k).lerp(NOTTE[chi], n);
+  /** meno lampi, scelto nelle Impostazioni: il temporale resta, il guizzo quasi non si vede */ let pochi = false; globalThis.addEventListener?.(EVENTO_CALMA, (e) => { pochi = (e as CustomEvent<Calma>).detail.lampi; });
   const BIANCO = C(1, 1, 1), grigio = C(0, 0, 0), m: Atmosfera = {
     ora: 12, tempo: 'sereno', cielo: { ...CIELI.sereno }, notte: 0, lampo: 0, tuono: -1, luci: { sole: 1, coloreSole: C(1, 1, 1), quantoSole: 0, ambiente: 1, chiarore: 1, coloreChiarore: C(1, 1, 1), quantoChiarore: 0 },
     aggiorna(dt, aria) {
@@ -44,7 +46,7 @@ export function creaAtmosfera(cielo: THREE.Mesh, scena: THREE.Scene, domanda = n
       if (tempoV && TEMPI.includes(tempoV)) { m.tempo = tempoV; Object.assign(m.cielo, CIELI[tempoV]); } else if (!fissa) { const t = tempoDi(ms); m.tempo = t.tempo; Object.assign(m.cielo, t.cielo); }
       const N = m.notte = notteDi(m.ora), K = crepuscoloDi(m.ora), { coperto: G, pioggia: P, nebbia: B, temporale: T } = m.cielo, L = m.luci;
       // lampi: due guizzi ravvicinati, mai più di uno ogni dieci secondi e mai pieni (chi è sensibile alle luci deve poter giocare)
-      m.tuono = m.tuono > 0 ? m.tuono - dt : -1; if (T > 0.6 && (prossimo -= dt) < 0) { prossimo = 11 + Math.random() * 16; da = 0; forza = 0.45 + Math.random() * 0.55; m.tuono = 0.5 + Math.random() * 2.6; } da += dt; const guizzo = (t: number, d: number) => (t < 0 ? 0 : Math.exp(-t / d)); m.lampo = da < 1.5 ? forza * Math.max(guizzo(da, 0.09), 0.7 * guizzo(da - 0.17, 0.16)) : 0;
+      m.tuono = m.tuono > 0 ? m.tuono - dt : -1; if (T > 0.6 && (prossimo -= dt) < 0) { prossimo = 11 + Math.random() * 16; da = 0; forza = 0.45 + Math.random() * 0.55; m.tuono = 0.5 + Math.random() * 2.6; } da += dt; const guizzo = (t: number, d: number) => (t < 0 ? 0 : Math.exp(-t / d)); m.lampo = da < 1.5 ? forza * (pochi ? LAMPO_TENUE : 1) * Math.max(guizzo(da, 0.09), 0.7 * guizzo(da - 0.17, 0.16)) : 0;
       // si asciuga molto più piano di come si bagna
       if (bagnato < 0) bagnato = P; bagnato += (Math.min(1, P * 1.35) - bagnato) * (1 - Math.exp(-dt / (P > bagnato ? 14 : 70)));
       uniformi.uNotte.value = N; uniformi.uCrep.value = K * (1 - 0.8 * G); uniformi.uCoperto.value = G; uniformi.uPioggia.value = P; uniformi.uBagnato.value = bagnato;

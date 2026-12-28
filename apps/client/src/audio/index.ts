@@ -97,7 +97,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   let segnala: () => void; const pronto = new Promise<void>((f) => { segnala = f; });
   const note = new Map<IdEntita, Conosciuta>(), letti = new Map<string, Continuo>(), canti = new Map<IdEntita, Continuo>(), versi_ = new Map<IdEntita, number>();
   const punti = new Map<number, { id: string; dove: Punto; volume: number; c: Continuo | null }>(); let nPunto = 0;
-  const volumi = { generale: 0.8, musica: 0.75, effetti: 0.9, ambiente: 0.7 }, messi: Record<string, number> = {};
+  const volumi: Audio3D['volumi'] = { generale: 0.8, musica: 0.75, effetti: 0.9, ambiente: 0.7 }, messi: Record<string, number> = {};
 
   const suona = (id: string, dove?: Punto, vol = 1, ritardo = 0, tono = 1) => { const n = SINONIMI[id] ?? id; return mo?.suona(mo.ha(n) ? n : COME[n] ?? n, dove, vol, Math.max(0, ritardo), tono) ?? false; };
   const dov = (id: IdEntita | undefined, dato?: Punto): Punto | undefined => (id !== undefined && id === io ? undefined : dato ?? (id === undefined ? undefined : note.get(id)));
@@ -180,6 +180,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     orecchio = { x: o.x, y: o.y, z: o.z, dir: o.dir }; tempo += dt; if (!mo || !ctx) return;
     const m = mo; m.ascolta(orecchio);
     for (const [nome, nodo] of [['generale', m.generale], ['musica', m.gruppi.musica], ['effetti', m.gruppi.effetti], ['ambiente', m.gruppi.ambiente]] as const) { const v = Math.min(1, Math.max(0, volumi[nome] || 0)) * (nome === 'musica' ? 1 - Math.round(notte * 5) * 0.05 : 1); if (messi[nome] !== v) { messi[nome] = v; nodo.gain.setTargetAtTime(v * v, ctx.currentTime, 0.05); } }
+    m.mono(!!volumi.mono);
     // luogo: letti continui ed eventi rari
     const l = adesso();
     for (const [id, vol] of l.letti) if (!letti.has(id) && m.ha(id)) { const c = m.continuo(id, undefined, vol, 'ambiente'); if (c) letti.set(id, c); }
