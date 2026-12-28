@@ -68,7 +68,7 @@
 .tondo:hover{filter:brightness(1.35)}.tondo:active{transform:scale(.93)}
 .mini .tondo{position:absolute;width:36u;height:36u;padding:9u!important}
 .mini .apri{right:-1u;top:0;padding:8u!important}.mini .piu{right:-2u;top:150u}.mini .meno{right:28u;top:174u}
-.mini .luogo{position:absolute;left:50%;top:208u;transform:translateX(-50%);display:flex;gap:9u;white-space:nowrap;font-size:15.5u;font-weight:500;padding:1u 9u;border:8u solid;border-image:var(--t-targhetta) 18 fill/8u}
+.mini .luogo{position:absolute;right:0;min-width:100%;justify-content:center;box-sizing:border-box;top:208u;display:flex;gap:9u;white-space:nowrap;font-size:15.5u;font-weight:500;padding:1u 9u;border:8u solid;border-image:var(--t-targhetta) 18 fill/8u}
 .mini .can{color:#e4cf9c}.tocco .mini .can{position:relative}.tocco .mini .can.scegli::after{content:'';position:absolute;inset:-12u -14u}
 .mini .coord{position:absolute;left:50%;transform:translateX(-50%);padding:0 9u;white-space:nowrap;top:245u;text-align:center;font-size:15u;font-variant-numeric:lining-nums}
 .pc.con-finestra :is(.mini,.bersaglio,.chat:not(.aperta),.azioni,.annuncio),.pc.copre-gruppo .gruppo{visibility:hidden!important}.pc.con-finestra :is(.mini,.bersaglio,.chat:not(.aperta),.azioni) *,.pc.copre-gruppo .gruppo *{visibility:hidden!important}
@@ -344,7 +344,7 @@
 .tocco{font-size:14u}
 .tocco .io{transform:scale(.63);transform-origin:0 0;left:calc(5u + var(--sl))}.tocco .io .barra{overflow:visible}.tocco .io .vita{font-size:23u}.tocco .io .mana b{display:none}.tocco .io .livello{font-size:22u}.tocco .eff{width:34u;height:34u}.tocco .eff b{font-size:15u}
 .tocco .mini{width:112u;height:112u;right:calc(4u + var(--sr));top:calc(3u + var(--st))}.tocco .mini .mm{left:8.6u;top:8.6u;width:94.8u;height:94.8u}
-.tocco .mini .luogo{top:103u;font-size:14u;padding:0 2u;border-width:6u;border-image-width:6u;gap:5u;left:auto;right:0;transform:none}
+.tocco .mini .luogo{top:103u;min-width:0;font-size:14u;padding:0 2u;border-width:6u;border-image-width:6u;gap:5u;left:auto;right:0;transform:none}
 .tocco .bersaglio{left:calc(264u + var(--sl));margin:0;width:188u;top:calc(3u + var(--st));border-width:7u;border-image-width:7u;padding:0 2u 2u}.tocco .bersaglio .nome{font-size:15u}.tocco .bersaglio.capo{width:188u}.tocco .bersaglio.capo .nome{font-size:14u}.tocco .bersaglio .su{height:20u;gap:5u}.tocco .bersaglio .barra{height:13u}.tocco .bersaglio .effetti .eff{width:24u;height:24u}
 .tocco .pulsanti{right:calc(120u + var(--sr));bottom:auto;top:calc(4u + var(--st));gap:1u}.tocco .pulsanti .tondo{width:max(44px,45u);height:max(44px,45u)}
 .tocco .gruppo{top:calc(76u + var(--st));left:calc(6u + var(--sl));gap:4u}.tocco .socio{width:158u;height:34u;pointer-events:none}.tocco .socio .volto{width:34u;height:34u}.tocco .socio .nome{left:40u;top:0;font-size:14u;width:88u}.tocco .socio .lv{font-size:14u;right:6u;top:0}.tocco .socio .barra{left:39u;width:108u;top:18u;height:6u}.tocco .socio .barra.mana{top:27u;height:4u}.tocco .socio:nth-child(n+4){display:none}
