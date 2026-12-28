@@ -5,7 +5,8 @@ import type { Azione } from '@vaelora/protocol';
 import type { Corpo } from '../gioco/creatura.ts';
 import { caricaModello } from '../grafica/carica.ts';
 import { type Cibo, CiboATerra } from './cibo-famiglio.ts';
-import { type Luce, LUCI, Lume, vestiLuce } from './luce-famiglio.ts';
+import { LUCI, vestiLuce } from './luce-famiglio.ts';
+import { Terra } from './terra-famiglio.ts';
 
 /** Fin dove arriva ogni livello di dettaglio, in metri dalla camera. */
 const LIVELLI = [6, 15], CICLI = new Set(['fermo', 'cammina', 'corre', 'vola', 'mangia', 'dorme', 'paura']), limita = THREE.MathUtils.clamp;
@@ -19,7 +20,7 @@ export class Famiglio implements Corpo {
   readonly radice = new THREE.Group(); readonly altezza: number; readonly lungo: number; /** quota del terreno: chi lo mette in scena la dà, così resta coi piedi a terra */ suolo?: (x: number, z: number) => number;
   /** Dal momento in cui è nascosto (padrone troppo veloce o lontano) non si disegna. */ nascosto = false;
   private mix: THREE.AnimationMixer; private clip = new Map<string, THREE.AnimationAction>(); private ora: THREE.AnimationAction | null = null; private nome = ''; private una = ''; private resta = 0; private livello = 0; private resto = 0; private ferma = 0; private prossima = 5; private velVista = 0;
-  private maglie: THREE.SkinnedMesh[] = []; private dati: Dati = {}; private veloce: string; private poi: (() => void) | null = null; private meta: { x: number; z: number; fa: string; durata: number; guarda?: { x: number; z: number } } | null = null; private lato = 1; private spavento = false; private gira = 0; private casa = Math.random() * 0.6 - 0.3; private piatto: { c: CiboATerra; da: number; dura: number } | null = null; private guarda: number | null = null; private lume: Lume | null = null; private nodi = new Map<string, THREE.Object3D>(); private t = Math.random() * 9;
+  private maglie: THREE.SkinnedMesh[] = []; private dati: Dati = {}; private veloce: string; private poi: (() => void) | null = null; private meta: { x: number; z: number; fa: string; durata: number; guarda?: { x: number; z: number } } | null = null; private lato = 1; private spavento = false; private gira = 0; private casa = Math.random() * 0.6 - 0.3; private piatto: { c: CiboATerra; da: number; dura: number } | null = null; private guarda: number | null = null; private terra: Terra; private nodi = new Map<string, THREE.Object3D>();
   /** da dove lo si guarda: serve a mettersi di profilo quando mangia o si fa accarezzare */ occhio: { x: number; z: number } | null = null; /** schermo stretto (telefono dritto): sta vicino al padrone, dentro la visuale */ stretto = false;
   constructor(modello: THREE.Object3D, moti: THREE.AnimationClip[], readonly specie: string, readonly stadio: number) {
     const c = clone(modello); c.scale.multiplyScalar(TAGLIA); this.radice.name = 'famiglio'; this.radice.add(c); c.traverse((n) => { if (n.userData.velocita) this.dati = n.userData as Dati; this.nodi.set(n.name, n); const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh) this.maglie.push(m); });
@@ -29,8 +30,8 @@ export class Famiglio implements Corpo {
       vestiLuce(m, specie); const g = m.geometry, liv = (g.userData.livelli ?? m.userData.livelli) as [number, number][] | undefined; m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, this.altezza * 0.7, 0), this.altezza * 2.2 + 0.4); if (!liv) continue;
       const usa = (x: THREE.BufferGeometry, l: number) => { const [da, n] = liv[Math.min(l, liv.length - 1)]; x.setDrawRange(da, n); }; m.onBeforeRender = (_r, _s, _c, x) => usa(x, this.livello); m.onBeforeShadow = (_r, _o, _c, _q, x) => usa(x, Math.max(1, this.livello));
     }
-    const luce: Luce | undefined = LUCI[specie]; if (luce) { this.lume = new Lume(luce, luce.ossa.map((o) => this.nodi.get(o)).filter((o): o is THREE.Object3D => !!o), this.altezza); this.radice.add(this.lume.punti); }
-    this.suona('fermo', 0); this.mix.update(Math.random() * 2);
+    this.terra = new Terra(this.nodi, this.altezza, LUCI[specie]); this.radice.add(this.terra.maglia);
+    this.suona('fermo', 0); this.mix.update(0.01); this.terra.misura(this.radice); this.mix.update(Math.random() * 2);
   }
   /** secondi fermo prima di addormentarsi: chi è pigro o ha la pancia vuota ci mette meno */ sonno = SONNO;
   readonly sa = (id: string) => this.clip.has(id);
@@ -57,7 +58,7 @@ export class Famiglio implements Corpo {
   colpito() { this.mossa('paura', 0.7); }
   aggiorna(dt: number, distanza: number) {
     dt = Math.min(dt, 0.1); this.livello = distanza < LIVELLI[0] ? 0 : distanza < LIVELLI[1] ? 1 : 2; this.radice.visible = !this.nascosto && distanza < 60; if (this.nascosto) return;
-    this.t += dt; if (this.piatto) { this.piatto.da += dt; this.piatto.c.morso(this.piatto.da / (this.piatto.dura * 0.88)); }
+    if (this.piatto) { this.piatto.da += dt; this.piatto.c.morso(this.piatto.da / (this.piatto.dura * 0.88)); }
     if (this.una && (this.resta -= dt) <= 0) { const p = this.poi; this.una = ''; this.sparecchia(); this.poi = null; p?.(); if (this.nascosto) return; }
     if (!this.una) {
       const v = this.velVista / TAGLIA, V = this.dati.velocita ?? {}, cam = V.cammina ?? 0.3, cor = V[this.veloce] ?? 1.5;
@@ -65,7 +66,7 @@ export class Famiglio implements Corpo {
       else if (this.spavento) this.suona('paura');
       else { this.ferma += dt; if (this.ferma > this.sonno) this.suona('dorme', 0.5); else { this.suona('fermo', 0.25); if ((this.prossima -= dt) < 0) { this.prossima = 6 + Math.random() * 8; const f = this.ferma; this.mossa('fermo2'); this.ferma = f; } } }
     }
-    this.resto += dt; if (this.resto < (distanza < 14 ? 0 : distanza < 28 ? 0.033 : 0.08)) return; this.mix.update(this.resto); this.resto = 0; this.lume?.passo(this.t, this.radice);
+    this.resto += dt; if (this.resto < (distanza < 14 ? 0 : distanza < 28 ? 0.033 : 0.08)) return; this.mix.update(this.resto); this.resto = 0; this.terra.passo(this.radice, distanza, this.suolo);
   }
 
   /** Si nasconde dietro il padrone finché dura. */
@@ -104,7 +105,7 @@ export class Famiglio implements Corpo {
     if (v > 1 && Math.random() < dt * 0.05) this.lato = -this.lato; this.poggia(1 - Math.exp(-dt * 18)); this.velVista = va; this.aggiorna(dt, distanza);
   }
   private volta(a: number, dt: number, k: number) { const d = Math.atan2(Math.sin(a - this.gira), Math.cos(a - this.gira)); this.gira += d * (1 - Math.exp(-dt * k)); this.radice.rotation.y = this.gira; }
-  libera() { this.sparecchia(); this.lume?.libera(); this.mix.stopAllAction(); for (const m of this.maglie) m.skeleton.dispose(); }
+  libera() { this.sparecchia(); this.terra.libera(); this.mix.stopAllAction(); for (const m of this.maglie) m.skeleton.dispose(); }
 }
 /** I famigli che hanno già il modello; gli altri non si mostrano. */
 export const FAMIGLI_PRONTI = new Set(['riccio', 'gufetto', 'volpe', 'lupacchiotto', 'lince', 'leoncino', 'tartaruga', 'gazza', 'lucertola', 'draghetto']);

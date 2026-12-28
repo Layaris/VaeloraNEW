@@ -111,6 +111,18 @@
    }
   ]
  },
+ "baule": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "baule.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "bracciali": {
   "caselle": [
    1,

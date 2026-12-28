@@ -146,7 +146,7 @@ function elenco(cx: Contesto, f: Finestre, che: 'aste' | 'ordini', ha: (k: Cassa
   const rifai = () => cerca(pagina, true), oro = orologi(() => { if (!scelta && !document.querySelector('.domanda')) rifai(); });
   function cerca(p: number, zitta = false) {
     pagina = p; guasto = false; if (!r) disegna(); const mio = ++giro, tipi = mem.incisioni.map((i) => i.tipo); if (!zitta) lista.classList.add('attende');
-    manda(cx, { azione: che, ordine: mem.ordine as C['ordine'], ...ric.domanda(p) }, (e) => { if (mio !== giro) return; lista.classList.remove('attende'); guasto = !e.ok; if (e.ok) { r = e.dati as typeof r; arrivata = adesso(); cercate = tipi; if (!zitta) lista.scrollTop = 0; ha(r!.cassa); cassa.dice(r!.cassa); } disegna(); });
+    manda(cx, { azione: che, ordine: mem.ordine as C['ordine'], ...ric.domanda(p) }, (e) => { if (mio !== giro) return; lista.classList.remove('attende'); guasto = !e.ok; if (e.ok) { r = e.dati as typeof r; arrivata = adesso(); cercate = tipi; if (!zitta) lista.scrollTop = 0; ric.quante(r!.righe.length, r!.altre); ha(r!.cassa); cassa.dice(r!.cassa); } disegna(); });
   }
   function disegna() {
     if (!cx.arch.stato || scelta) return; f.nascondiScheda(true); oro.azzera(); const alto = lista.scrollTop, via = r ? adesso() - arrivata : 0, dopo = rifai;
@@ -168,7 +168,7 @@ function elenco(cx: Contesto, f: Finestre, che: 'aste' | 'ordini', ha: (k: Cassa
     campo.type = 'text'; campo.maxLength = 40; campo.placeholder = t('mercato.che_cosa'); campo.addEventListener('input', riempi); campo.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape' || e.key === 'Enter') campo.blur(); }); riempi();
     nodo.replaceChildren(capo('aste.scegli_cosa'), el('p', 'spiega', t('aste.spiega_ordine', { n: O.aTesta, g: decimali(O.ore / 24) })), el('div', '', campo), cose); if (!cx.tocco) campo.focus();
   }
-  const monta = () => { nodo.replaceChildren(ric.cima, ric.filtri, cassa.n, lista, fondo); };
+  const monta = () => { nodo.replaceChildren(ric.cima, ric.filtri, ric.piede, cassa.n, lista, fondo); };
   monta(); ric.disegna(); disegna(); cerca(0); notizia = () => oro.chiedi();
   return { larga: 860, nodo, aggiorna(c) { if (scelta === sceltaBorsa) { if (c.has('borsa')) sceltaBorsa(); } else if (!scelta && (c.has('aurei') || (!aste && c.has('borsa')))) disegna(); }, ogni() { oro.ogni(); }, gira() { if (!scelta) ric.disegna(); }, chiusa() { giro++; notizia = null; } };
 }
