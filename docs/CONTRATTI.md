@@ -627,7 +627,7 @@ Regole e richieste del server, **spente** in `dati/regole.json` (`cambioNome.app
 |---|---|---|---|
 | `POST /accesso/rinomina` | `{ nome, nuovo }` | `{ ok: true, nome, riservatoFino }` | `nome` (lettere o lunghezza), `nome_uguale`, `nome_vietato`, `nome_riservato`, `nome_preso`, `nome_gia_cambiato`, `nome_tardi`, `in_gioco`, `bancarella`, `cancellato`, `richiesta` |
 | `POST /accesso/codice` | `{ email, scopo: 'cancellare' }` | parte la lettera col codice | `email_diversa` |
-| `POST /accesso/cancella` | `{ nome, email, codice }` | `{ ok: true, scade }` | `codice_sbagliato`, `codice_scaduto`, `troppi_tentativi`, `in_gioco`, `bancarella`, `comanda` |
+| `POST /accesso/cancella` | `{ nome, email, codice }` | `{ ok: true, scade }` | `codice_sbagliato`, `codice_scaduto`, `troppi_tentativi`, `in_gioco`, `bancarella`, `capitano` (comanda una Compagnia con altri dentro) |
 | `POST /accesso/tieni` | `{ nome }` | `{ ok }` (false = troppo tardi) | |
 
 Al massimo 20 prove di nome all'ora. Un no non consuma il cambio. Mancano da scrivere, quando farete la pagina, le frasi `accesso.no.nome_uguale`, `nome_gia_cambiato`, `nome_tardi` e una funzione `rinomina` in `servizio.ts`.

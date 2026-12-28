@@ -50,7 +50,7 @@ export const famigli: Costruttore = (cx, f, dati) => {
   const st = () => cx.arch.stato!, lista = () => st().famigli?.lista ?? [], uova = () => st().borsa.filter((o): o is Oggetto => !!o && !!specieUovo(o.id)), trova = (uid?: string) => lista().find((x) => x.uid === uid), segue = () => st().famiglio?.uid;
   /** quello che segue cresce di continuo: la crescita di adesso è nello stato a parte */ const vero = (x: Famiglio): Famiglio => (segue() === x.uid ? { ...x, ore: Math.max(x.ore, st().famiglio!.ore) } : x);
   const manda = (c: C, poi?: (dati: any) => void) => { if (aspetta) return; aspetta = true; cx.operazione((op) => ({ t: 'famiglio', op, ...c }) as Comando, (e) => { aspetta = false; if (e.ok) poi?.(e.dati); if (esito) mostra(); else disegna(); }); };
-  /** l'uovo che cova: nell'elenco sta sotto questo nome */ const NEL_NIDO = 'nido', nido = () => st().famigli?.nido, conOre = (s: number) => { const m = Math.ceil(s / 60); return m >= 60 ? t('famiglio.ore_minuti', { h: Math.floor(m / 60), m: m % 60 }) : t('famiglio.minuti', { m: Math.max(1, m) }); };
+  /** l'uovo che cova: nell'elenco sta sotto questo nome */ const NEL_NIDO = 'nido', nido = () => st().famigli?.nido, conOre = (s: number) => { const m = Math.ceil(s / 60); return m >= 60 ? t(m % 60 ? 'famiglio.ore_minuti' : 'famiglio.ore', { h: Math.floor(m / 60), m: m % 60 }) : t('famiglio.minuti', { m: Math.max(1, m) }); };
   /** quello che segue non torna su da solo; chi riposa sì */ const pancia = (x: Famiglio) => panciaDi(x, segue() === x.uid ? undefined : adesso());
   const vai = (chi: string) => { const d = cx.dove(chi); return d && !d.vicina ? d : null; };
   const smetti = () => { clearTimeout(preme); preme = 0; };
