@@ -46,7 +46,7 @@ export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti & { ca
     },
     /** a ogni fotogramma: il segno della squadra sotto i piedi di chi si vede */
     segna(p: { io: number; regista: { attori: Map<number, unknown>; bersaglio?: number | null } } | null, io: { x: number; y: number; z: number }, mia: number | null, eroe?: Portatore & { radice?: THREE.Object3D }) {
-      if (sala.dentro) { if (p) sala.colori((p.regista.attori as Map<number, Attore>).get(p.io)?.scheda.compagnia?.stendardo); return; }
+      if (sala.dentro) { if (p) sala.manichini(p.regista.attori, io); return; }
       const ora = new Set<Portatore>(); if (dentro && stato && p) for (const f of stato.fiaccole) if (f.chi != null) { const c = f.chi === p.io ? eroe : mano((p.regista.attori as Map<number, Attore>).get(f.chi)?.corpo); if (c) { ora.add(c); c.fiaccola(true); } } for (const c of porta) if (!ora.has(c)) c.fiaccola(false); porta = ora;
       { const b = dentro && p && mia !== null && p.regista.bersaglio != null ? (p.regista.attori as Map<number, Attore>).get(p.regista.bersaglio) : undefined, si = !!b?.corpo && 'figura' in (b.corpo as object) && b.scheda.tipo === 'giocatore' && !!avversario(b.scheda) && b.azione !== 'morto' && !b.sparito && Math.hypot(b.fx - io.x, b.fz - io.z) < VICINO; if (si && a.camera) contorno ??= creaContorno(a.scena as THREE.Scene, a.camera, a.qualita === 'bassa' ? 256 : 384, a.qualita === 'bassa' || a.qualita === 'media'); contorno?.segui(si ? (b!.corpo as Presenza) : null); }
       if (!dentro || !campo || !p) return; chi.length = 0; if (mia !== null) chi.push({ x: io.x, y: io.y, z: io.z, squadra: mia as 0 | 1, id: p.io, corpo: eroe });
