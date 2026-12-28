@@ -609,3 +609,12 @@ La cura che ha funzionato sui mostri è in `gioco/posa.ts` (`PosaContinua`): qua
 
 ### Cripta (parte B, 27/12/2026)
 `cripta/passaggio.ts` e `guerra/passaggio.ts` hanno `stato`, di sola lettura, per le prove. `StatoCripta` ha il campo `vuota` (secondi prima che il capo guarisca a sala vuota).
+
+### Incarichi nuovi e sala d'allenamento: che cosa servirebbe dalla parte A (parte B, 28/12/2026)
+Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hanno un sostituto. Nomi dei file attesi in `modelli/cose/` (si trovano per suffisso, `modelloDi`):
+- `traccia_cinghiale.glb`: impronte di zoccolo (oggi le impronte generiche); `posto_lanterna.glb`: una lanterna spenta su un sasso, e la stessa accesa (oggi gemma e anello, poi `indizio.glb`); `posto_lastra.glb`: una lastra di pietra con un incavo (oggi gemma e anello, poi un biglietto).
+- Un mantello di paglia sul `manichino.glb` per lo spaventapasseri vestito (oggi il manichino resta uguale).
+- Un corpo per il messaggero delle Braci (oggi il soldato del Borgo).
+- Il manichino di prova (`manichino_prova`, corpo in `personaggi/manichino.ts`) usa `manichino.glb` intero e lo piega dal piede: con un osso alla base e uno a mezza altezza reagirebbe meglio.
+- Luoghi: i punti stanno in `dati/cose-missioni.json` (`luoghi.valle_lumeria`), non nella mappa. Se la mappa cambia attorno a orti, Cerchio degli Antichi, tumuli, Gola delle Braci o cortile dei manichini, la prova `missioni/nuovi.test.ts` lo dice.
+- In `gioco/regista.ts` è stata aggiunta una sola voce alla tabella `VIVI` (`manichino_prova`).
