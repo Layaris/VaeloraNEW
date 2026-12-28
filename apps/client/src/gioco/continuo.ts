@@ -75,9 +75,9 @@ export class Scarto {
 export class Peso {
   private x = new Morbido(18); private z = new Morbido(18); private px = NaN; private pz = 0; private vx = 0; private vz = 0;
   /** dov'è adesso: torna di quanto spostarlo */
-  passo(x: number, z: number, dt: number): [number, number] {
+  passo(x: number, z: number, dt: number, strappo = STRAPPO): [number, number] {
     if (dt <= 0) return [this.x.x, this.z.x]; if (!(Math.hypot(x - this.px, z - this.pz) < 3)) { this.x.metti(0); this.z.metti(0); this.vx = this.vz = 0; this.px = x; this.pz = z; return [0, 0]; } // appena nato, o portato altrove
-    const vx = (x - this.px) / dt, vz = (z - this.pz) / dt, dx = vx - this.vx, dz = vz - this.vz, d = Math.hypot(dx, dz), c = STRAPPO * Math.min(3, dt * 60); if (d > c) { this.x.v -= dx * (1 - c / d); this.z.v -= dz * (1 - c / d); }
+    const vx = (x - this.px) / dt, vz = (z - this.pz) / dt, dx = vx - this.vx, dz = vz - this.vz, d = Math.hypot(dx, dz), c = strappo * Math.min(3, dt * 60); if (d > c) { this.x.v -= dx * (1 - c / d); this.z.v -= dz * (1 - c / d); }
     this.px = x; this.pz = z; this.vx = vx; this.vz = vz; return [this.x.passo(0, dt), this.z.passo(0, dt)]; }
 }
 /** metri al secondo che si possono prendere o perdere in un sessantesimo */ const STRAPPO = 1.9;
@@ -88,7 +88,7 @@ export function passoAvanti(u: number, metri: number, dir: number, da: { x: numb
 /** Tutto quello che serve a un corpo per muoversi senza scatti sullo schermo. */
 export class Moto {
   readonly traccia = new Traccia(); /** da che parte è girato il corpo disegnato */ readonly gira = new Morbido(20); /** quanto si scosta per non entrare negli altri */ readonly sx = new Morbido(18); readonly sz = new Morbido(18);
-  /** spinta, balzo, giro, piega e tremito di chi è colpito: un colpo nuovo riparte da dove si è */ readonly ux = new Morbido(34); readonly uz = new Morbido(34); /** quello che restava della spinta di prima quando ne arriva un'altra */ readonly rx = new Scarto(); readonly rz = new Scarto(); readonly su = new Morbido(40); readonly giro = new Morbido(26); readonly storce = new Morbido(30); readonly cede = new Morbido(30); readonly paura = new Morbido(40);
+  /** spinta, balzo, giro, piega e tremito di chi è colpito: un colpo nuovo riparte da dove si è */ readonly ux = new Morbido(34); readonly uz = new Morbido(34); /** quello che restava della spinta di prima quando ne arriva un'altra */ readonly peso = new Peso(); readonly rx = new Scarto(); readonly rz = new Scarto(); readonly su = new Morbido(40); readonly giro = new Morbido(26); readonly storce = new Morbido(30); readonly cede = new Morbido(30); readonly paura = new Morbido(40);
   constructor(dir: number) { this.gira.metti(dir); }
 }
 
