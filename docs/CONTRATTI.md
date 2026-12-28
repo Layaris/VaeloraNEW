@@ -669,3 +669,6 @@ Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hann
 - Il manichino di prova (`manichino_prova`, corpo in `personaggi/manichino.ts`) usa `manichino.glb` intero e lo piega dal piede: con un osso alla base e uno a mezza altezza reagirebbe meglio.
 - Luoghi: i punti stanno in `dati/cose-missioni.json` (`luoghi.valle_lumeria`), non nella mappa. Se la mappa cambia attorno a orti, Cerchio degli Antichi, tumuli, Gola delle Braci o cortile dei manichini, la prova `missioni/nuovi.test.ts` lo dice.
 - In `gioco/regista.ts` è stata aggiunta una sola voce alla tabella `VIVI` (`manichino_prova`).
+### Campo delle Compagnie: due richieste alla parte A (parte B, 28/12/2026)
+1. Le colline dietro la palizzata delle Tre Torri sono lisce e gialle: si vedono in tutte le guerre tra Compagnie.
+2. Chi porta lo stendardo rubato lo ha sopra le spalle, non in mano (già chiesto sopra, punto 2).
