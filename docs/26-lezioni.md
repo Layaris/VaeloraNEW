@@ -442,3 +442,5 @@ Formato da usare:
 - Chi vende da più pile va provato con più vendite di fila: la seconda può riprendere una pila già data. (parte B, 28/12)
 - Ogni archivio nuovo che ha per chiave il nome del personaggio va provato con cambio nome e cancellazione prima di dirlo finito: aste, ordini, casse e poste restavano al nome vecchio. (parte B, 28/12)
 - Dati di prova uguali per ogni oggetto mostrano prezzi assurdi: ogni foto usa dati credibili e coerenti tra avviso, riga e finestra. (parte B, 28/12)
+- Nelle prove col server vero, chiudere i collegamenti vecchi prima di riaccendere: si ricollegano da soli e buttano fuori quelli nuovi. (parte B, 28/12)
+- Un fumetto sopra un personaggio va provato anche con il personaggio al bordo dello schermo. (parte B, 28/12)
