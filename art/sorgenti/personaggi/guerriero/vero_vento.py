@@ -26,13 +26,14 @@ def serie(sk, D):
     colpo('attacco5', [(0, A, T2, .06), (.14, A, T2, .20), (.28, A, T2, .325), (.34, A, T2, .37), (.40, A, T2, .42), (.50, A, T2, .485), (.60, A, T2, .56), (.68, A, T2, .69), (1, A, T2, .80), (1.5, A, T2, .91)], 'attacco4', entra=.14, posto=1.3, alto=.75)
     # le abilità: tempi e istanti della simulazione (gioco/azioni.ts), code come prima. I doni restano quelli di ventaglio.py: lì non si colpisce
     K = dict(scia=None, tiene=.95)
-    colpo('alito_fuoco', [(0, U1, IN, .06), (.10, U1, IN, .20), (.25, U1, IN, .42), (.40, U1, SI, .10), (.95, U1, SI, .70), (1.05, U1, EX, .10), (1.42, U1, EX, .42)], ritmo=(1.0, .25), centro=(0, -.08), sfuma_s=.10, **K)
+    # due ventate larghe con tutto il corpo: la prima spinge fuori il fuoco, la seconda lo allarga (prima restava ferma tre quarti di secondo con il braccio teso)
+    colpo('alito_fuoco', [(0, U2, RA, .06), (.12, U2, RA, .155), (.25, U2, RA, .243), (.36, U2, RA, .32), (.42, U2, RB, .0), (.58, U2, RB, .12), (.72, U2, RB, .215), (.86, U2, RB, .29), (.98, U2, RB, .36), (1.05, U2, RB + '_Rec', .16), (1.42, U2, RB + '_Rec', .62)], ritmo=(1.0, .25), centro=(0, -.20), sfuma_s=.06, piega=(-28, 0, 3), alto=.6, **K)
     colpo('furia_brace', [(0, A, T2, .08), (.20, A, T2, .22), (.36, A, T2, .33), (.43, A, T2, .37), (.50, A, T2, .42), (.62, A, T2, .485), (.76, A, T2, .56), (.92, A, T2, .69), (1.4, A, T2, .80), (2.1, A, T2, .91)], ritmo=(.6, .5), coda=.80, posto=1.2, alto=.8, **K)
     JS, JL = 'NinjaJump_Start', 'NinjaJump_Land'
     colpo('fenice_nascente', [(0, U2, JS, .0), (.16, U2, JS, .05), (.30, U2, JS, .13), (.44, U2, JS, .26), (.62, U2, JS, .60), (.84, U2, JS, .94), (.90, U2, JL, .0), (1.02, U2, JL, .13), (1.4, U2, JL, .40), (1.85, U2, JL, .80)], ritmo=(.8, .56), coda=.70, salto=(.17 * .8, 1.0 * .8, .55), centro=(0, 0), sfuma_s=.06, alto=.9, **K)
     colpo('saetta_errante', [(0, U1, 'Sword_Attack', .10), (.24, U1, 'Sword_Attack', .26), (.40, U1, 'Sword_Attack', .36), (.50, U1, 'Sword_Attack', .42), (.64, U1, 'Sword_Attack', .50), (.84, U1, 'Sword_Attack', .72), (1.2, U1, 'Sword_Attack', .86), (2.1, U1, 'Sword_Attack', 1.1)], ritmo=(.5, .5), coda=.62, **K)
     colpo('tempesta', [(0, U2, RC, .40), (.18, U2, RC, .50), (.34, U2, RC, .585), (.44, U2, RC, .64), (.50, U2, RC, .68), (.62, U2, RC, .77), (.74, U2, RC, 1.05), (1, U2, RC, 1.24), (1.7, U2, RC, 1.62)], ritmo=(.8, .5), coda=.62, posto=.5 * .8, entra=.18, **K)
     colpo('lancia_luce', [(0, U2, OT, .04), (.24, U2, OT, .18), (.40, U2, OT, .29), (.50, U2, OT, .36), (.60, U2, OT, .43), (.74, U2, OT, .52), (.88, U2, OT, .74), (1.3, U2, OT, .92), (1.9, U2, OT, 1.15)], ritmo=(.6, .5), coda=.58, **K)
-    colpo('scintilla_sacra', [(0, U1, IN[:-1], .02), (.24, U1, IN[:-1], .16), (.50, U1, IN[:-1], .36), (.75, U1, IN[:-1], .45), (1.2, U1, IN[:-1], .50), (2.2, U1, IN[:-1], .54)], ritmo=(.5, .5), coda=.62, centro=(0, 0), **K)
+    colpo('scintilla_sacra', [(0, U1, IN[:-1], .02), (.24, U1, IN[:-1], .16), (.50, U1, IN[:-1], .36), (.75, U1, IN[:-1], .45), (1.2, U1, IN[:-1], .50), (2.2, U1, IN[:-1], .54)], ritmo=(.5, .5), coda=.62, centro=(0, 0), esce=.56, **K)
     return M
 def passi(sk, D, mosse): return passi_(sk, D, mosse)
