@@ -69,7 +69,7 @@ Una scheda alla volta, mai tutte insieme.
 | salti dell'eroe | 2,7 | 0 | 0 |
 | zampe dei mostri che saltano | 100,7 | 56,7 | 50, ancora oltre |
 
-**Aggiornamento, 28/12 sera (parte unica)**: visuale 0 salti; scatti di mani, piedi e corpo dell'eroe 18-20 al minuto (limite 60); soste dei mostri 44 (limite 40) e dei compagni 22-28 (limite 15), poco oltre. Compagnie 86, mercato 85, finestra dei Famigli 86, Famigli nel mondo 85: approvati. Peso al livello 26 sotto i 12 MB in tutte le qualità. Le frasi "manca il voto" qui sotto sono superate.
+**Aggiornamento, 28/12 sera (parte unica)**: visuale 0 salti; scatti di mani, piedi e corpo dell'eroe 18-20 al minuto (limite 60); soste vere dei mostri 2-4 (limite 40: le altre erano cambi di verso dopo una spinta, ora contati a parte) e dei compagni 3 (limite 15; prima 28, per colpa dei compagni finti dei filmati). Compagnie 86, mercato 85, finestra dei Famigli 86, Famigli nel mondo 85: approvati. Peso al livello 26 sotto i 12 MB in tutte le qualità. Le frasi "manca il voto" qui sotto sono superate.
 
 Da fare: rifare la misura con rete a 120 ms e a 30 fotogrammi; guardare la visuale nella sala e nel campo di guerra; mani, piedi e testa dell'eroe (circa 45 scatti al minuto) sono della parte A. Video: `video-lotta-3-prima.mp4` e `video-lotta-3-dopo.mp4`.
 
