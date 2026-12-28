@@ -7,7 +7,7 @@
 // l'oggetto dorme e non costa più niente. (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle)
 import { DurableObject, type FiloServer, type StatoOggetto } from 'cloudflare:workers';
 import { BATTITO, CHIUSURA, VERSIONE_RETE } from '@vaelora/sim/src/codifica/index.ts';
-import { DOVE, type Ambiente, type Banco, type EsitoSussurro, type NotiziaCompagnia, type Ordine, type Perche, type RigaAltrove } from './ambiente.ts';
+import { DOVE, type Ambiente, type Banco, type DettoPiazza, type EsitoSussurro, type NotiziaCompagnia, type Ordine, type Perche, type RigaAltrove } from './ambiente.ts';
 import type { CosaMostrata } from '@vaelora/protocol';
 import { creaStanza, type Diario, type Filo, type Scritta, type Stanza } from './stanza.ts';
 
@@ -71,6 +71,7 @@ export class Zona extends DurableObject<Ambiente> {
   async amicoTolto(a: string, da: string) { this.stanza?.altrove?.amicoTolto(a, da); }
   async sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata, compagnia?: number): Promise<EsitoSussurro> { return this.stanza?.altrove?.sussurro(da, a, testo, mostra, compagnia) ?? { ok: false, motivo: 'sociale.non_qui' }; }
   async compagnia(l: NotiziaCompagnia[]) { await this.stanza?.compagnia(l); }
+  async piazza(l: DettoPiazza[]) { return (await this.stanza?.piazza(l)) ?? []; }
   async compagniaAccetta(a: string, da: string) { return (await this.stanza?.compagniaAccetta(a, da)) ?? false; }
   // La bancarella vive nel database della zona: queste rispondono anche a mondo spento, senza accenderlo.
   async banco(nome: string, id: string) { return this.apri().banchi.banco(nome, id); }

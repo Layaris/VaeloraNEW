@@ -1,5 +1,5 @@
 // Come si parlano gli oggetti del server. Le chiamate RPC sono promesse; ognuna costa una richiesta.
-import type { Classe, Comando, CosaMostrata, Oggetto, PaginaMercato, Regno, StatoBancarella } from '@vaelora/protocol';
+import type { CassaPiazza, Classe, Comando, CosaMostrata, MiaPiazza, NovitaPiazza, Oggetto, PaginaAste, PaginaMercato, PaginaOrdini, Regno, StatoBancarella, ValorePiazza } from '@vaelora/protocol';
 import type { Evento, Salvataggio } from '@vaelora/sim';
 
 export type Esito = Extract<Evento, { t: 'esito' }>;
@@ -7,6 +7,7 @@ export type Esito = Extract<Evento, { t: 'esito' }>;
 export interface Scheda { salvato: Salvataggio; operazioni: Esito[];
   /** la bancarella non ancora ripresa: la roba e gli Aurei veri li tiene quella zona, nel salvataggio c'è solo una copia da guardare. Assente = vale il salvataggio */ banco?: { zona: string; id: string };
   /** pagate al mercato da lontano e non ancora concluse: chi le trova le chiude, roba o Aurei indietro */ compere?: Compera[];
+  /** una pratica di ordini e aste non ancora conclusa: quello che è uscito dalla borsa sta scritto qui finché il mercato non risponde */ pratica?: Pratica;
   /** gli Aurei per fondare la Compagnia sono usciti: chi la trova chiede com'è finita */ fondazione?: Fondazione }
 export interface Fondazione { id: string; op: string; costo: number }
 /** Una compera da lontano: gli Aurei sono già usciti. `oggetto`: è già suo, ma non aveva posto in borsa. */
@@ -21,9 +22,22 @@ export interface VenditaFatta { id: string; quando: number; zona: string; da: st
 /** quello che una zona dice al mercato. banco con stato null = ha chiuso */
 export type Notizia = { banco: Omit<Banco, 'stato' | 'id'> & { zona: string; stato: StatoBancarella | null } } | { vendita: VenditaFatta };
 export type Ricerca = Extract<Comando, { t: 'mercato' }>;
+/** Quello che un ordine o un'asta chiede all'archivio (piazza.ts). `n` cresce sempre per la stessa persona. `aurei` e `oggetto`: usciti dalla borsa nella stessa scrittura che ha segnato questa pratica; se la risposta è no tornano indietro tutti */
+export interface Pratica { id: string; n: number; op: string; fa: FaPiazza; aurei?: number; oggetto?: Oggetto; /** la risposta è già arrivata e quello che spettava è già dato: queste cose sono sue, ma in borsa non c'era posto */ arrivo?: Oggetto[] }
+export type FaPiazza = { azione: 'metti'; partenza: number; subito?: number } | { azione: 'offri' | 'lascia' | 'annulla'; n: number } | { azione: 'ordina'; cosa: string; da?: number; quanti: number; prezzo: number } | { azione: 'vendi'; n: number; prezzo: number } | { azione: 'ritira'; prendi: { k: string; quanti: number }[] };
+/** ok: `aurei` e `oggetti` entrano in borsa, quello che era uscito resta all'archivio. no: torna indietro quello che era uscito */
+export type EsitoPratica = { ok: true; aurei?: number; oggetti?: Oggetto[]; dati?: unknown } | { ok: false; motivo: string; dati?: unknown };
+/** conto: serve solo a non far trattare una persona con sé stessa; non arriva mai a chi gioca */ export interface ChiPiazza { nome: string; regno: string; conto: string; /** la mappa dove sta */ qui: string }
+export type GuardaPiazza = Extract<Comando, { t: 'aste' }>;
+/** una notizia per `a` (chiave del nome). n: la sua riga nell'archivio, per segnare che gliel'hanno detta */
+export interface DettoPiazza { a: string; regno: string; n: number; che: NovitaPiazza['che']; id: string; piu: number; quanti: number; aurei: number }
+export interface SalutoPiazza { novita: Omit<NovitaPiazza, 'fa' | 'nuova'>[]; aurei: number; cose: number }
 export interface PortaMercato {
   riceve(l: Notizia[]): Promise<void>;
   cerca(c: Ricerca, regno: string, qui: string): Promise<PaginaMercato>;
+  /** ordini d'acquisto e aste */ piazza(chi: ChiPiazza, c: GuardaPiazza): Promise<PaginaAste | PaginaOrdini | MiaPiazza | ValorePiazza>;
+  /** annulla: "se non l'hai già fatta non farla più" */ pratica(chi: ChiPiazza, q: Pratica, annulla: boolean): Promise<EsitoPratica>;
+  cassa(nome: string): Promise<CassaPiazza & { chiavi: string[] }>; saluta(nome: string): Promise<SalutoPiazza>;
   /** chi di questi ha una bancarella aperta, e dove */ aperte(nomi: string[]): Promise<PostoBanco[]>;
   /** dove sta e quanto costa una cosa in vendita; null = non c'è più */ trova(di: string, uid: string): Promise<{ zona: string; oggetto: Oggetto; prezzo: number } | null>;
 }
@@ -75,6 +89,7 @@ export interface PortaZona {
   /** la roba della bancarella chiusa è scritta nella scheda del padrone: qui si può dimenticare */ bancoPreso(nome: string, id: string): Promise<void>;
   /** uno di un'altra zona compra da una bancarella di questa. Lo stesso id fa la cosa una volta sola */ ordine(o: Ordine): Promise<EsitoOrdine>;
   /** chi ha comprato ha tutto scritto: l'esito non serve più */ ordineChiuso(id: string): Promise<void>;
+  /** notizie di ordini e aste per chi gioca qui; ridà quelle che ha detto davvero */ piazza(l: DettoPiazza[]): Promise<number[]>;
   rapporto(): Promise<unknown>;
 }
 /** chi gioca, visto dalle altre zone; `zona` è "mappa/canale" */

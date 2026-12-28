@@ -125,6 +125,11 @@ export type Comando =
   /** Ricerca al mercato (docs/13.2), solo in città. cerca: tutti i filtri sono facoltativi, `id` sono quelli del catalogo (il nome lo cerca il client nella sua lingua); risponde un 'esito' con dati: PaginaMercato.
    *  compra: `di`, `uid` e il prezzo che si è letto, più il 2%; l'oggetto arriva in borsa e poi l'esito; dati.attende = la borsa si è riempita, arriva appena c'è posto (annuncio mercato.arrivata) */
   | { t: 'mercato'; op: string; azione: 'cerca' | 'compra'; id?: string[]; /** Categoria del catalogo */ tipo?: string; livelloMin?: number; livelloMax?: number; piuMin?: number; piuMax?: number; prezzoMin?: number; prezzoMax?: number; incisioni?: { tipo: string; valore: number }[]; ordine?: 'prezzo' | 'prezzo_giu' | 'livello'; pagina?: number; di?: string; uid?: string; prezzo?: number }
+  /** Ordini d'acquisto e aste (docs/13.2), solo in città e solo se accesi in dati/commercio.json. Ogni risposta è un 'esito'.
+   *  aste, ordini: gli elenchi, con i filtri di 'mercato' (dati: PaginaAste, PaginaOrdini). mie: le mie cose e quello che mi aspetta (dati: MiaPiazza). valore: quanto vale `cosa` adesso (dati: ValorePiazza).
+   *  metti: casella, quanti, prezzo (offerta di partenza), subito. offri: n e prezzo; se il prezzo arriva al "compra subito" si compra a quello. lascia: ritira la mia asta senza offerte.
+   *  ordina: cosa, quanti, prezzo l'uno, livelloMin (solo per i Cuori): gli Aurei escono subito. vendi: n, casella, quanti e il prezzo letto. annulla: n, tornano gli Aurei che restano. ritira: quello che aspetta va in borsa, quanto ce ne sta */
+  | { t: 'aste'; op: string; azione: 'aste' | 'ordini' | 'mie' | 'valore' | 'metti' | 'offri' | 'lascia' | 'ordina' | 'vendi' | 'annulla' | 'ritira'; id?: string[]; tipo?: string; livelloMin?: number; livelloMax?: number; piuMin?: number; prezzoMin?: number; prezzoMax?: number; incisioni?: { tipo: string; valore: number }[]; ordine?: 'finisce' | 'nuove' | 'prezzo' | 'prezzo_giu' | 'livello'; pagina?: number; n?: number; cosa?: string; piu?: number; casella?: number; quanti?: number; prezzo?: number; subito?: number }
   /** bancarella (docs/13.2). apri: scritta, banco, colore, merce (dalla borsa). metti: casella, quanti, prezzo. togli: uid. prezzo: uid, prezzo. chiudi: la roba torna in borsa.
    *  amplia: più posti. compra: chi (la bancarella), uid e il prezzo che si è letto: se intanto è cambiato non si compra. Per guardarla: 'interagisci' con il suo id, risponde l'evento 'bancarella' */
   | { t: 'bancarella'; op: string; azione: 'apri' | 'metti' | 'togli' | 'prezzo' | 'chiudi' | 'amplia' | 'compra'; scritta?: string; banco?: number; colore?: number; merce?: { casella: number; quanti: number; prezzo: number }[]; casella?: number; quanti?: number; prezzo?: number; uid?: string; chi?: IdEntita }
@@ -376,6 +381,17 @@ export interface StatoRicerche { fatte: number; consegnati: number; restano: num
 /** medio: prezzo medio di un pezzo uguale (stesso oggetto, stesso grado) venduto negli ultimi 7 giorni; assente = nessuna vendita. prezzo: per tutta la pila, senza il 2% */
 export interface RigaMercato { oggetto: Oggetto; prezzo: number; di: string; mappa: string; canale: number; x: number; z: number; medio?: number }
 export interface PaginaMercato { righe: RigaMercato[]; pagina: number; /** ce ne sono ancora dopo */ altre: boolean }
+/** Un'asta. resta: secondi che mancano, contati da quando arriva la risposta */
+export interface RigaAsta { n: number; oggetto: Oggetto; di: string; /** offerta di adesso, 0 = nessuna */ offerta: number; /** la prossima buona */ minima: number; subito?: number; offerte: number; resta: number; /** chi guarda: l'ha messa lui, è il primo, o qualcuno l'ha superato */ io?: 'mia' | 'primo' | 'superato'; medio?: number }
+/** Un ordine d'acquisto: `di` compra ancora `restano` pezzi a `prezzo` l'uno */
+export interface RigaOrdine { n: number; cosa: string; /** livello minimo dei Cuori */ da?: number; di: string; prezzo: number; restano: number; tutti: number; resta: number; mio?: boolean; medio?: number }
+/** quello che aspetta di essere ritirato */ export interface CassaPiazza { aurei: number; cose: Oggetto[] }
+export interface PaginaAste { righe: RigaAsta[]; pagina: number; altre: boolean; cassa: CassaPiazza }
+export interface PaginaOrdini { righe: RigaOrdine[]; pagina: number; altre: boolean; cassa: CassaPiazza }
+/** che cosa è successo. superato, vinta, comprata, venduta, invenduta, ordine (arrivati pezzi), ordine_finito, ordine_scaduto */
+export interface NovitaPiazza { che: 'superato' | 'vinta' | 'comprata' | 'venduta' | 'invenduta' | 'ordine' | 'ordine_finito' | 'ordine_scaduto'; id: string; piu: number; quanti: number; aurei: number; /** secondi fa */ fa: number; nuova?: boolean }
+export interface MiaPiazza { aste: RigaAsta[]; offerte: RigaAsta[]; ordini: RigaOrdine[]; cassa: CassaPiazza; novita: NovitaPiazza[] }
+export interface ValorePiazza { /** prezzo medio di un pezzo negli ultimi giorni, e quanti se ne sono venduti */ medio?: number; venduti: number; /** il meno caro sulle bancarelle, un pezzo */ banco?: number; /** chi paga di più, un pezzo */ ordine?: number }
 export interface StatoBancarella {
   regno: Regno; scritta: string; /** posti nelle liste di dati/commercio.json */ banco: number; colore: number; merce: Vendita[]; /** quanti oggetti ci stanno */ posti: number;
   /** secondi dell'orologio vero; 0 = chiusa */ finoA: number; mappa: string; x: number; z: number; dir: number; /** lo scrive il server: in quale canale sta */ canale?: number;
