@@ -31,7 +31,7 @@ export class Partita {
     else if (e.t === 'effetto' && e.su === this.io) { this.aiuti.effetto?.(e.id, e.attivo); if (e.attivo) this.lento.set(e.id, this.t + e.durata); else this.lento.delete(e.id); }
     else if (e.t === 'caduto' && e.chi === this.io) { this.morto = true; this.meta = null; this.aiuti.cade(); }
     else if (e.t === 'rialzato' && e.chi === this.io) { this.morto = false; this.aiuti.arriva(e.x, e.z, this.dove.dir); this.aiuti.siRialza(); }
-    if (e.t === 'cripta') this.aiuti.cripta?.(e); else if (e.t === 'guerra') this.aiuti.guerra?.(e);
+    if (e.t === 'cripta') this.aiuti.cripta?.(e); else if (e.t === 'guerra' || e.t === 'sala') this.aiuti.guerra?.(e);
     this.regista.evento(e); this.famigli?.evento(e);
     const chi = 'a' in e && typeof e.a === 'number' ? e.a : 'chi' in e && typeof e.chi === 'number' ? e.chi : 'su' in e ? e.su : undefined;
     this.audio?.evento(e, chi === undefined || chi === this.io ? undefined : this.regista.attori.get(chi)); this.interfaccia?.evento(e);

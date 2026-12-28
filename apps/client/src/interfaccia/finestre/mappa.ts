@@ -8,6 +8,7 @@ import { alone, tela } from '../pennello.ts';
 import { iconaSegno, segno, type Segno, VENE } from '../segni.ts';
 import { missioniDi } from '../segno-missione.ts';
 import { inGuerra, torriSullaCarta } from './guerra.ts';
+import { inSala, stanzeChiuse, stanzeSullaCarta } from './sala.ts';
 import { mieiPosti, nomePosto, segnalibri, stile as stileSegnalibri } from './segnalibri.ts';
 import type { Costruttore } from './telaio.ts';
 
@@ -34,7 +35,7 @@ export const mappa: Costruttore = (cx, f) => {
     if (casa) v.unshift({ tipo: 'borgo', x: casa.x, z: casa.z, r: 25, nome: nomeCasa, colore: '#ffe2a0' });
     mieiPosti(cx).forEach((s, i) => { if (s) v.push({ tipo: 'posto', x: s.x, z: s.z, r: 15, nome: nomePosto(s, i), colore: '#f4b8ff' }); });
     if (!spenti.has('vene')) for (const q of M?.vene ?? []) v.push({ tipo: 'vena', x: q.x, z: q.z, r: 21, nome: t('png.vena_' + q.cosa), colore: VENE[q.cosa]?.[0] ?? '#dff4ff', cosa: q.cosa });   // docs/14.4
-    v.push(...torriSullaCarta(cx));
+    v.push(...torriSullaCarta(cx), ...stanzeSullaCarta(cx));
     if (!spenti.has('pietra')) for (const e of cx.arch.enti.values()) if (e.e.tipo === 'pietra') v.push({ tipo: 'pietra', x: e.x, z: e.z, r: 21, nome: e.e.nome, colore: '#ffb868' });
     for (const q of cx.arch.segnalati()) if (!spenti.has(q.cosa === 'nome' ? 'mostri' : 'pietra')) v.push({ tipo: q.cosa, x: q.x, z: q.z, r: q.cosa === 'pietra' ? 21 : 15, nome: q.nome ?? t('mappa.segnalato_' + q.cosa), colore: q.cosa === 'nome' ? '#ffb09a' : q.cosa === 'pietra' ? '#ffb868' : '#bfeaff' });   // li sente il famiglio
     if (!spenti.has('gruppo')) for (const m of cx.arch.gruppo?.membri ?? []) if (m.id !== cx.arch.io) v.push({ tipo: 'gruppo', x: m.x, z: m.z, r: 14, nome: m.nome, colore: '#a8e6ff' }); return v;
@@ -53,7 +54,8 @@ export const mappa: Costruttore = (cx, f) => {
     const s = c.tela.width / c.lato, l = largo(), mio = cx.arch.stato?.livello ?? 1, scritte: Targa[] = [], gp = g * Math.min(1, 0.5 + zoom * 0.24), io = cx.arch.enti.get(cx.arch.io), messi: number[][] = []; tane = []; posti = scosta(punti(), gp, io); classe(attesa, 'si', !c.bozza);
     x.fillStyle = '#2a2418'; x.fillRect(0, 0, N, N); x.imageSmoothingQuality = 'high'; x.drawImage(c.tela, (ox - l / 2 + c.lato / 2) * s, (oz - l / 2 + c.lato / 2) * s, l * s, l * s, 0, 0, N, N); if (zoom >= VICINO_DA) { const V = c.tela instanceof ImageBitmap ? vicina(id, () => { if (q.isConnected) disegna(); }) : null; if (V) x.drawImage(V.tela, ax(V.x), az(V.z), (V.lato / l) * N, (V.lato / l) * N); } x.fillStyle = '#c89a5a1c'; x.fillRect(0, 0, N, N);
     if (zoom >= VICINO_DA) { const B = borgo(id); if (B) x.drawImage(B.tela, ax(B.x), az(B.z), (B.largo / l) * N, (B.alto / l) * N); }
-    if (!spenti.has('sicura')) for (const z of M?.sicure ?? []) { const r = (z.raggio / l) * N; x.strokeStyle = '#0c140a90'; x.setLineDash([14, 10]); for (const [k, w] of [['#0c140aa0', 7], ['#a6ec90', 3.5]] as const) { x.strokeStyle = k; x.lineWidth = w; x.beginPath(); x.arc(ax(z.x), az(z.z), r, 0, 7); x.stroke(); } x.setLineDash([]); if (zoom >= PERSONE_DA && !inGuerra(cx)) scritte.push({ a: ax(z.x), b: az(z.z) + r + 28 * g, testo: nomeCasa, colore: '#ffe2a0', f: 31, r: 0, prima: 2 }); }
+    for (const q of stanzeChiuse(cx)) { x.fillStyle = '#120c08'; x.fillRect(ax(q.x0), az(q.z0), ax(q.x1) - ax(q.x0), az(q.z1) - az(q.z0)); }
+    if (!spenti.has('sicura') && !inSala(cx)) for (const z of M?.sicure ?? []) { const r = (z.raggio / l) * N; x.strokeStyle = '#0c140a90'; x.setLineDash([14, 10]); for (const [k, w] of [['#0c140aa0', 7], ['#a6ec90', 3.5]] as const) { x.strokeStyle = k; x.lineWidth = w; x.beginPath(); x.arc(ax(z.x), az(z.z), r, 0, 7); x.stroke(); } x.setLineDash([]); if (zoom >= PERSONE_DA && !inGuerra(cx)) scritte.push({ a: ax(z.x), b: az(z.z) + r + 28 * g, testo: nomeCasa, colore: '#ffe2a0', f: 31, r: 0, prima: 2 }); }
     /* le zone: il nome su due righe e i livelli, tutto dentro il foglio e mai uno sull'altro. A mappa intera un posto piccolo dentro una zona aspetta che si ingrandisca */ const lontana = zoom < VICINO_DA, nomiZone: { a: number; b: number; w: number; h: number; f: number; righe: string[] }[] = [];
     for (const z of [...zone].sort((p, q) => q.raggio - p.raggio)) { const f = (cx.tocco ? 29 : 38) * g, a0 = ax(z.x), b0 = az(z.z); if ((lontana && z.raggio < 60) || a0 < 0 || a0 > N || b0 < 0 || b0 > N) continue; const parole = tr(z.nome).toUpperCase().split(' '); let k = 1, meglio = Infinity; for (let i = 1; i < parole.length; i++) { const d = Math.max(parole.slice(0, i).join(' ').length, parole.slice(i).join(' ').length); if (d < meglio) { meglio = d; k = i; } }
       const righe = [parole.slice(0, k).join(' '), parole.slice(k).join(' '), t('zona.livelli', { da: z.livelli[0], a: z.livelli[1] })].filter(Boolean); x.font = `600 ${f}px Cinzel,serif`; const w = Math.max(...righe.map((q) => x.measureText(q).width)) + f * 0.6, h = righe.length * f * 1.08 + 6, a = Math.max(w / 2 + 8, Math.min(N - w / 2 - 8, a0)); let b = Math.max(h / 2 + 8, Math.min(N - h / 2 - 8, b0)); const suo = nomiZone.find((q) => Math.abs(q.a - a) < (q.w + w) / 2 && Math.abs(q.b - b) < (q.h + h) / 2); if (suo) b = Math.min(N - h / 2 - 8, suo.b + (suo.h + h) / 2 + 6); nomiZone.push({ a, b, w, h, f, righe }); messi.push([a, b, w, h]); }

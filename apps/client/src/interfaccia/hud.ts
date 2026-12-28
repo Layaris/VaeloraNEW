@@ -17,6 +17,7 @@ import { daSeguire, guidaCaccia, mancaPerIlGrado, parlaPer, passoAdesso, servono
 import { cripta as SALE_SOTTO } from '@vaelora/mappe';
 import { capoMostrato, inCripta } from './finestre/cripta.ts';
 import { fuoriValle, inGuerra, segnaGuerra } from './finestre/guerra.ts';
+import { stanzeChiuse } from './finestre/sala.ts';
 import { avversario } from '../guerra/squadra.ts';
 import { creaPremi, puoTornare } from './premi.ts';
 import { nomeTasto } from './impostazioni.ts';
@@ -126,6 +127,7 @@ export function creaHud(cx: Contesto) {
     const punto = (px: number, pz: number, f: string, g: number, forma: 'o' | 'gruppo' | 'png' | 'pietra' | Pergamena | Segnalato = 'o') => { let a = (px - x) * k, b = (pz - z) * k; const d = Math.hypot(a, b), m = n * 0.45; if (d > m) { if (forma === 'o') return; a *= m / d; b *= m / d; } mx.fillStyle = f; mx.strokeStyle = '#120c06'; mx.lineWidth = 2.5; if (forma === 'o') { mx.beginPath(); mx.arc(n / 2 + a, n / 2 + b, g, 0, 7); mx.stroke(); mx.fill(); } else segno(mx, forma, n / 2 + a, n / 2 + b, g); };
     const conMissione = missioniDi(arch);
     for (const [id, e] of arch.enti) if (id !== arch.io && e.azione !== 'morto') { const T = e.e.tipo; if (T === 'mostro') punto(e.x, e.z, id === v.bersaglio ? '#ffb020' : '#e2452c', id === v.bersaglio ? 7 : 4.4); else if (T === 'png') { if (!conMissione.has(e.e.modello)) punto(e.x, e.z, '', cx.tocco ? 13 : 9, 'png'); } else if (T === 'pietra') punto(e.x, e.z, '', cx.tocco ? 19 : 14, 'pietra'); else if (T === 'bottino') punto(e.x, e.z, coloreRarita({ rarita: e.e.rarita ?? 'comune' }), 3); else if (T === 'giocatore' && e.e.squadra === undefined) punto(e.x, e.z, '#e8f0ff', 4.4); }
+    for (const q of stanzeChiuse(cx)) { mx.fillStyle = '#120c08'; mx.fillRect(n / 2 + (q.x0 - x) * k, n / 2 + (q.z0 - z) * k, (q.x1 - q.x0) * k, (q.z1 - q.z0) * k); }
     segnaGuerra(cx, mx, x, z, k, n, cx.tocco ? 1.35 : 1);
     // quello che segnala il famiglio: resta sul bordo anche da lontano, come le Pietre
     for (const q of arch.segnalati()) punto(q.x, q.z, '', q.cosa === 'pietra' ? (cx.tocco ? 19 : 14) : cx.tocco ? 14 : 10, q.cosa);

@@ -10,6 +10,7 @@ import { bottone, classe, el, num, scrivi, t, variabile } from '../dom.ts';
 import { tela } from '../pennello.ts';
 import { segno } from '../segni.ts';
 import { inCripta, minuti } from './cripta.ts';
+import { inSala } from './sala.ts';
 import { consiglioSfida, contava, creaRiquadroSfida, FOGLIO_SFIDA, fraseSfida, nomeModo, nomeSfida, puntiSfida } from './sfida.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
 
@@ -47,7 +48,7 @@ const FOGLIO = `
 let invito: InvitoGuerra | null = null, stato: StatoGuerra | null = null, finale: ClassificaGuerra | null = null, cadutoA = 0;
 
 export const inGuerra = (cx: Contesto) => cx.arch.mappa === MAPPA_TORRI;
-/** Cripta o campo di guerra: fuori dalla valle non c'è canale, né avvisi di zona sicura */ export const fuoriValle = (cx: Contesto) => inCripta(cx) || inGuerra(cx);
+/** Cripta, campo di guerra o sala della Compagnia: fuori dalla valle non c'è canale, né avvisi di zona sicura */ export const fuoriValle = (cx: Contesto) => inCripta(cx) || inGuerra(cx) || inSala(cx);
 const nome = (s: Squadra) => nomeSfida(stato?.sfida ?? finale?.sfida, s) ?? t('guerra.squadra.' + s), torre = (i: number) => t('guerra.torre.' + L.TORRI[i]!.id), LATO = 64;
 const figura = (s: Squadra | null) => { const [q, x] = tela(LATO, LATO); q.className = 'segno-sq'; segnoSquadra(x, s, LATO / 2, LATO / 2, LATO * 0.36); return q; };
 /** secondi che mancano a chi è a terra: si torna su con l'ondata della squadra, ma non prima di qualche secondo dalla caduta */
