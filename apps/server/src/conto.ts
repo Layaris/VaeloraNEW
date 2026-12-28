@@ -236,10 +236,11 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
   cancella(segno: string, nome: string): Promise<{ ok: true; scade: number } | { ok: false; motivo: string }> { return this.inFila(() => this.segnaDaCancellare(segno, nome)); }
   private async segnaDaCancellare(segno: string, nome: string): Promise<{ ok: true; scade: number } | { ok: false; motivo: string }> {
     const no = await this.ostacolo(segno, nome); if (no) return { ok: false, motivo: no }; const chiave = this.chiaveDi(nome)!, gia = this.inAttesa(chiave); if (gia) return { ok: true, scade: gia.cancellato };
+    /* prima lo sa la sua Compagnia: se poi qui non si scrive niente, basta che giochi e torna come prima */ const st = this.scheda(chiave)?.salvato.stato, suo = st && (await this.env.COMPAGNIE.getByName('tutto', DOVE).inPartenza(st.nome, true)); if (suo) return { ok: false, motivo: suo };
     const scade = Date.now() + CANCELLA.giorni * 86_400_000; this.sql('INSERT INTO cancellato VALUES (?, ?)', chiave, scade); await this.arma(); return { ok: true, scade };
   }
   /** Per ripensarci basta essere entrati nel conto */
-  async tieni(segno: string, nome: string): Promise<boolean> { if (this.perche(segno)) return false; this.togliScaduti(); const chiave = this.chiaveDi(nome); const ok = !!chiave && this.sql('DELETE FROM cancellato WHERE chiave = ? RETURNING chiave', chiave).length > 0; if (ok) await this.arma(); return ok; }
+  async tieni(segno: string, nome: string): Promise<boolean> { if (this.perche(segno)) return false; this.togliScaduti(); const chiave = this.chiaveDi(nome); const ok = !!chiave && this.sql('DELETE FROM cancellato WHERE chiave = ? RETURNING chiave', chiave).length > 0; if (ok) { const st = this.scheda(chiave!)?.salvato.stato; if (st) await this.env.COMPAGNIE.getByName('tutto', DOVE).inPartenza(st.nome, false).catch((e) => console.error('compagnie', e)); /* se non risponde, basta che giochi */ await this.arma(); } return ok; }
 
   // ---- persone (docs/16.4)
   async blocca(nome: string, si: boolean): Promise<string[] | null> {

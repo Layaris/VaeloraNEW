@@ -55,7 +55,7 @@ export interface OpzioniStanza {
   conto(id: string): PortaConto; adesso?: () => number; diario?: Diario;
   segnala?(s: Segnalazione): Promise<void>; /** le altre zone, per amici e sussurri; senza, si conosce solo chi è qui */ altrove?: OpzioniAltrove; /** l'archivio delle bancarelle; senza, non si cerca */ mercato?(): PortaMercato; /** l'archivio delle Compagnie; senza, la finestra spiega che servono altri giocatori */ compagnie?(): PortaCompagnie; /** solo per le prove: una mappa che nel gioco non c'è ancora */ carica?: (id: string) => MappaSim;
   /** solo in locale: accetta anche i gettoni a caso dei conti di prova */ prova?: boolean;
-  /** la zona si è accesa o spenta */ cambia?: (accesa: boolean) => void; /** una Cripta senza più nessuno e con tutto consegnato: si può buttare via quello che occupa */ finita?: () => void;
+  /** chiamare `svegliata` a quest'ora, anche se la zona è uscita dalla memoria; null = non serve più */ sveglia?: (quando: number | null) => void; /** la zona si è accesa o spenta */ cambia?: (accesa: boolean) => void; /** una Cripta senza più nessuno e con tutto consegnato: si può buttare via quello che occupa */ finita?: () => void;
 }
 
 const sembraIngresso = (b: ArrayBuffer) => new Uint8Array(b)[0] === 0 && new TextDecoder().decode(b).includes('"entra"');
@@ -96,7 +96,7 @@ export function creaStanza(opz: OpzioniStanza) {
     esito: esitoDi,
   });
 
-  const compagnie = creaCompagnieZona<Presenza>({ nome: opz.nome, fine: () => opz.diario?.foglio('guerra', 'fine') ?? null, finita: () => { banchi.segna('guerra', 'fine', null); salvaInsieme([]); finita(); }, archivio: opz.compagnie, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi });
+  const compagnie = creaCompagnieZona<Presenza>({ nome: opz.nome, carta: (che) => opz.diario?.foglio('guerra', che) ?? null, scriviCarta: (che, testo) => { banchi.segna('guerra', che, testo); salvaInsieme([]); if (testo === null) finita(); }, sveglia: (q) => opz.sveglia?.(q), archivio: opz.compagnie, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi });
 
   const piazza = creaPiazzaZona<Presenza>({ archivio: opz.mercato, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi });
 
@@ -106,7 +106,7 @@ export function creaStanza(opz: OpzioniStanza) {
   /** Con centinaia di giocatori i messaggi in arrivo passano sempre davanti al timer, e il mondo si fermerebbe: se il giro è in ritardo lo fa partire il messaggio. */
   function puntuale(ora: number) { if (timer !== undefined && ora - dovuto >= RITARDO_TIMER_MS) { clearTimeout(timer); giro(); } }
   /** Una bancarella aperta non tiene acceso il mondo: sta scritta, si compra da lontano anche così, e torna al suo posto appena entra qualcuno. */
-  function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; if (banchi.sporche()) salvaInsieme([]); compagnie.racconta(); clearTimeout(timer); timer = undefined; sim = null; altrove?.spenta(); opz.cambia?.(false); compagnie.esito(); }
+  function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; if (banchi.sporche()) salvaInsieme([]); clearTimeout(timer); timer = undefined; sim = null; altrove?.spenta(); opz.cambia?.(false); void compagnie.esito(); }
 
   function finita() { if (propria && !sim && !presenze.size && !arrivi && !linee.size && !rimasti.size) opz.finita?.(); }
 
@@ -118,7 +118,7 @@ export function creaStanza(opz: OpzioniStanza) {
     s.mondo.quando('bancarella', banchi.fatto); compagnie.segui(s);
     s.mondo.quando('passa', (f) => { const p = perId.get(f.chi.id); if (p) { p.verso = f.verso; p.legato = p.urgente = true; ragione(p, 'cripta'); } });   // legati: il Sigillo del capo e i biglietti di tutti si scrivono insieme, o niente
     s.mondo.quando('guerre_partite', (f) => { for (const e of f.chi) { const p = perId.get(e.id); if (p) { p.legato = p.urgente = true; ragione(p, 'guerra'); } } banchi.segna('guerra', 'partite', f.guerre.length ? JSON.stringify(f.guerre) : null); });   // biglietti ed elenco insieme, o niente
-    s.mondo.quando('sfida_finita', (f) => { for (const e of f.chi) { const p = perId.get(e.id); if (p) { p.legato = p.urgente = true; ragione(p, 'guerra tra Compagnie'); } } banchi.segna('guerra', 'fine', JSON.stringify({ vince: f.fine.vince, punti: f.fine.punti, righe: f.fine.righe })); salvaLegati(); compagnie.esito(); });   // com'è finita sta scritto qui finché l'archivio non dice di averlo
+    s.mondo.quando('sfida_finita', (f) => { for (const e of f.chi) { const p = perId.get(e.id); if (p) { p.legato = p.urgente = true; ragione(p, 'guerra tra Compagnie'); } } banchi.segna('guerra', 'fine', JSON.stringify({ vince: f.fine.vince, punti: f.fine.punti, righe: f.fine.righe })); salvaLegati(); void compagnie.esito(); });   // com'è finita sta scritto qui finché l'archivio non dice di averlo
     s.mondo.quando('abbattuto', (f) => { const p = perId.get(f.chi.id); if (p) ragione(p, 'caccia'); });
   }
   const ragione = (p: Presenza, che: string) => { if (p.perche.size < 20 || p.perche.has(che)) p.perche.set(che, (p.perche.get(che) ?? 0) + 1); };
@@ -305,7 +305,7 @@ export function creaStanza(opz: OpzioniStanza) {
     if (c.t === 'chat') { const u = CHAT_MS[c.canale] ? c.canale : 'altri'; if (ora - (m.chat[u] ?? -1e12) < (CHAT_MS[c.canale] ?? CHAT_BASE_MS)) return false; m.chat[u] = ora; }
     return true;
   }
-  compagnie.esito();   // la zona era caduta prima di raccontare com'è finita la sua guerra
+  void compagnie.esito();   // la zona era caduta prima di raccontare com'è finita la sua guerra, o che cosa si è cacciato
   return {
     /** auto: il canale l'ha scelto il server */
     aperta(filo: Filo, auto = false) {
@@ -313,7 +313,7 @@ export function creaStanza(opz: OpzioniStanza) {
       const l: Linea = { filo, auto, aperta: true, presenza: null, entra: false, scorta: SCORTA, quando: adesso(), cattivi: 0, eccesso: 0, conta: { inM: 0, inB: 0, outM: 0, outB: 0, da: adesso() } };
       l.scade = setTimeout(() => { if (l.aperta && !l.presenza && !l.entra) rifiuta(l, CHIUSURA.riparti, 'ingresso'); }, ENTRA_ENTRO_MS); linee.set(filo, l); muti.add(l);
     },
-    altrove, banchi, compagnie, compagnia: async (l: NotiziaCompagnia[]) => compagnie.arriva(l), compagniaAccetta: async (a: string, da: string) => compagnie.accetta(a, da), piazza: async (l: DettoPiazza[]) => piazza.arriva(l),
+    altrove, banchi, compagnie, /** suona la sveglia: c'è qualcosa che l'archivio delle Compagnie non sa ancora */ svegliata: () => compagnie.suona(), compagnia: async (l: NotiziaCompagnia[]) => compagnie.arriva(l), compagniaAccetta: async (a: string, da: string) => compagnie.accetta(a, da), piazza: async (l: DettoPiazza[]) => piazza.arriva(l),
     /** posti presi: chi è nel mondo e chi sta arrivando */ occupati: () => presenze.size + arrivi,
     conosce: (filo: Filo) => linee.has(filo),
     chiusa,
