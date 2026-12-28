@@ -22,7 +22,7 @@ interface Carro { e: Entita; di: Aperto; via: readonly Punto[]; k: number; lunga
 /** chi aspetta in un punto: fermo ad ascoltare, o a difenderlo. t: secondi già passati dentro */ interface Veglia { di: Aperto; x: number; z: number; t: number; ora: number; ondate: number; nemici: Entita[]; fuoriDa: number; colpito?: boolean }
 
 export function creaLuoghi(m: Mondo, a: Agganci) {
-  const cose = new Map<string, Cosa>(), perId = new Map<IdEntita, string>(), carri = new Map<IdEntita, Carro>(), ombre = new Map<IdEntita, { x: Entita; di: Aperto }>(), veglie = new Map<string, Veglia>(), scadenze = new Map<string, { da: number; detto?: boolean }>(); const finita = (id: IdEntita) => { ombre.delete(id); const e = m.giocatori.get(id); if (e) e.sfida = undefined; };
+  const cose = new Map<string, Cosa>(), perId = new Map<IdEntita, string>(), carri = new Map<IdEntita, Carro>(), ombre = new Map<IdEntita, { x: Entita; di: Aperto }>(), veglie = new Map<string, Veglia>(), /** `di`: la missione aperta e il suo passo, così una ripresa da capo non eredita il tempo di prima */ scadenze = new Map<string, { di: Aperto; da: number; detto?: boolean }>(); const finita = (id: IdEntita) => { ombre.delete(id); const e = m.giocatori.get(id); if (e) e.sfida = undefined; };
   const diRiserva = m.mappa.branchi.filter((b) => CERCATI.has(b.mostro)).map((b): Apparizione => ({ mostro: b.mostro, x: b.x, z: b.z, raggio: Math.min(b.raggio, 8), quanti: 1, ricompare: COMPARE.ricompare }));
   const comparse = [...apparizioniDi(m.mappa), ...diRiserva].map((c) => ({ c, posti: Array.from({ length: c.quanti }, () => ({ e: null as Entita | null, quando: 0 })), finoA: 0, /** da quando ha di nuovo il suo bottino: un capo ce l'ha ogni volta che tornerebbe da solo; quello richiamato prima, per una missione, no */ pienoA: diRiserva.includes(c) ? Infinity : 0 }));
   const uguali = (p: IdEntita[], q: IdEntita[] | undefined) => !!q && p.length === q.length && p.every((x, i) => x === q[i]);
@@ -121,7 +121,7 @@ export function creaLuoghi(m: Mondo, a: Agganci) {
   }
   /** 'posa' con `entro`: tutto in quei secondi, o si ricomincia */
   function scade(o: Aperto) {
-    const k = chiaveDi(o), v = scadenze.get(k); if (!o.s.passi[o.k]!.fatti) { scadenze.delete(k); return; } if (!v) { scadenze.set(k, { da: m.ora }); return; }
+    const k = chiaveDi(o), v = scadenze.get(k); if (!o.s.passi[o.k]!.fatti) { scadenze.delete(k); return; } if (!v || v.di.s !== o.s) { scadenze.set(k, { di: o, da: m.ora }); return; }
     const resta = o.p.entro! - (m.ora - v.da); if (resta <= 0) { scadenze.delete(k); a.azzera(o, o.k); dillo(o.e, `${testiMissione(o.q.id)}.spente`); } else if (resta < o.p.entro! / 3 && !v.detto) { v.detto = true; dillo(o.e, 'missione.tempo_poco', { s: Math.ceil(resta) }); }
   }
   m.quando('danno', ({ a: chi, danno }) => { if (danno > 0 && chi.g && veglie.size) for (const v of veglie.values()) if (v.di.e === chi) v.colpito = true; });
@@ -143,7 +143,7 @@ export function creaLuoghi(m: Mondo, a: Agganci) {
     passo(dt: number) {
       if (m.passo % GUARDA === 0) {
         const tutti = [...m.giocatori.values()].flatMap((e) => (e.g!.stato.missioni?.length ? a.aperti(e) : [])); if (tutti.length || cose.size) guarda(tutti); compaiono(tutti); for (const o of tutti) if (o.p.fai === 'scorta') parte(o); else if (o.p.fai === 'attendi') aspetta(o); else if (o.p.entro) scade(o);
-        /* chi ha lasciato la missione */ for (const [k, v] of veglie) if (!v.di.e.g!.stato.missioni?.includes(v.di.s)) { veglie.delete(k); viaNemici(v); }
+        /* chi ha lasciato la missione */ for (const [k, v] of veglie) if (!v.di.e.g!.stato.missioni?.includes(v.di.s)) { veglie.delete(k); viaNemici(v); } for (const [k, v] of scadenze) if (!v.di.e.g!.stato.missioni?.includes(v.di.s) || v.di.s.passi[v.di.k]!.fatti >= v.di.p.quanti) scadenze.delete(k);
         for (const [id, o] of ombre) if (m.entita.get(o.x.id) !== o.x) finita(id); else if (o.x.sfida ? dist(o.x.sfida, o.di.e) > o.x.sfida.raggio + O.margine : dist(o.x, o.di.e) > O.lontano || sicura(m, o.di.e.x, o.di.e.z)) { finita(id); m.togli(o.x.id, 'uscito'); m.manda({ t: 'annuncio', chiave: 'missione.ombra_persa' }, { solo: id }); }
       }
       for (const c of cose.values()) { const r = COSE[c.e.modello]?.gira; if (r) gira(c, r, dt); } for (const c of [...carri.values()]) guida(c, dt);

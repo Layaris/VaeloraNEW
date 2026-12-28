@@ -89,6 +89,11 @@ describe('21, La lanterna fredda', () => {
   test('chi ci mette troppo ricomincia da capo, e le lanterne spariscono', () => {
     const { b, e, m } = inizia('lanterna'), p = m.passi[0]!, posti = puntiDi(MAPPA, p); va(b, e, posti[0]!, 1); tocca(b, e, cosa(b, p.cosa, e).find((x) => Math.hypot(x.x - posti[0]!.x, x.z - posti[0]!.z) < 1)!); expect(passo(e, m, 0).fatti).toBe(1); b.avanza(p.entro! - 10); expect(annunci(b)).toContain('missione.tempo_poco'); expect(passo(e, m, 0).fatti).toBe(1); b.avanza(12); expect(passo(e, m, 0).fatti).toBe(0); expect(annunci(b)).toContain('incarico.lanterna.spente'); expect(cosa(b, 'indizio_lanterna', e)).toHaveLength(0); expect(cosa(b, p.cosa, e)).toHaveLength(3);
   });
+  test('la lanterna fredda: chi la lascia a metà e la riprende ha di nuovo tutto il tempo', () => {
+    const { b, e, m } = inizia('lanterna'), p = m.passi[0]!, posti = puntiDi(MAPPA, p);
+    va(b, e, posti[0]!, 1); tocca(b, e, cosa(b, p.cosa, e).find((x) => Math.hypot(x.x - posti[0]!.x, x.z - posti[0]!.z) < 1)!); b.avanza(p.entro! - 5); expect(missione(b, e, m.id, 'lascia').ok).toBe(true); expect(missione(b, e, m.id, 'prendi').motivo).toBe('lontano');
+    da(b, e, m.da); expect(missione(b, e, m.id, 'prendi').ok).toBe(true); /* e subito, prima di qualunque giro di guardia, la prima lanterna: il caso peggiore */ passo(e, m, 0).fatti = 1; b.eventi.length = 0; b.avanza(p.entro! - 5); expect(passo(e, m, 0).fatti).toBe(1); expect(annunci(b)).not.toContain('incarico.lanterna.spente'); b.avanza(8); expect(passo(e, m, 0).fatti).toBe(0);
+  });
 });
 describe('23, Un conto da chiudere', () => {
   test('le borse dalle Sentinelle, il registro, la paga sulle lastre', () => { const { b, e, m } = inizia('conto', 'ninja'); for (let i = 0; i < 60 && passo(e, m, 0).fatti < 5; i++) { va(b, e, { x: 470, z: -372 }); const x = b.m.s.mostri.crea('sentinella_tumuli', e.x + 1, e.z); mente(x).rialzato = true; abbatti(b, e, x); } expect(passo(e, m, 0).fatti).toBe(5); tutte(b, e, m, 1); tutte(b, e, m, 2); expect(cosa(b, 'biglietto_paga', e)).toHaveLength(3); expect(MAPPA.branchi.some((x) => x.mostro === 'sentinella_tumuli')).toBe(true); for (const x of b.m.entita.values()) if (x.b) b.m.togli(x.id, 'uscito'); e.g!.stato.borsa.fill(null); consegna(b, e, m); });
