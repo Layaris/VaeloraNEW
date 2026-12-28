@@ -30,7 +30,7 @@ function giraNelMondo(o: THREE.Object3D, g: THREE.Quaternion) { o.parent!.getWor
 export class Reazione {
   private ossa: Osso[] = []; private gambe: Gamba[] = []; private bacino: THREE.Object3D | undefined; private mandibola: THREE.Object3D | undefined; readonly quattro: boolean;
   private piega = {} as Record<Parte, { a: Molla; l: Molla; g: Molla }>; private sposta = { x: new Molla(17, 0.45), z: new Molla(17, 0.45), y: new Molla(15, 0.42) }; private bocca = 0;
-  private toccate: { o: THREE.Object3D; q: THREE.Quaternion }[] = []; private baseP = new THREE.Vector3(); private mossa = false; private vivo = 0; private ultimo = 0; private piantato = false; private stacca = 0; private tempo = Math.random() * 9;
+  private toccate: { o: THREE.Object3D; q: THREE.Quaternion }[] = []; private baseP = new THREE.Vector3(); private mossa = false; private vivo = 0; private ultimo = 0; private piantato = false; private stacca = 0; /** 0..1: quanto sta basso sulle zampe. Ci va e ne esce piano: cambiando animazione il corpo saltava di qualche centimetro */ private pronto = 0; private tempo = Math.random() * 9;
   /** 0..1: è in combattimento, non riposa mai del tutto */ allerta = 0; /** quanto si lascia scuotere: 1 una bestia, meno un capo */ peso = 1; /** altezza del terreno: con questa i piedi seguono i pendii */ terra?: (x: number, z: number) => number;
   private pendio() { const f = this.terra; if (!f) return false; const e = this.radice.matrixWorld.elements, x = e[12], z = e[14], r = this.alto * 0.35, q = f(x, z); return Math.abs(f(x + r, z) - q) + Math.abs(f(x - r, z) - q) + Math.abs(f(x, z + r) - q) + Math.abs(f(x, z - r) - q) > 0.05; }
   constructor(private radice: THREE.Object3D, perNome: Map<string, THREE.Object3D>, private alto: number) {
@@ -61,7 +61,7 @@ export class Reazione {
     for (const t of this.toccate) t.q.copy(t.o.quaternion); this.baseP.copy(this.bacino.position); this.mossa = true; const r = this.radice, al = this.alto; r.updateMatrixWorld(true);
     for (const g of this.gambe) { posto(g.giu, g.casa); g.giu.getWorldQuaternion(g.piede); } this.passi(dt, fermi); let sotto = 0;
     if (pende) { const f = this.terra!, e = r.matrixWorld.elements, q = f(e[12], e[14]), m = 0.3 * al; for (const g of this.gambe) { g.su_giu = Math.max(-m, Math.min(m, f(g.p.x, g.p.z) - q)) * terra; sotto = Math.min(sotto, g.su_giu); } } else for (const g of this.gambe) g.su_giu = 0;
-    const dir = this.verso(), ax = Math.sin(dir), az = Math.cos(dir), k = quanto, s = this.allerta * (fermi ? 1 : 0), w = this.tempo * 2.6;
+    const dir = this.verso(), ax = Math.sin(dir), az = Math.cos(dir), k = quanto, s = this.allerta * (this.pronto += ((fermi ? 1 : 0) - this.pronto) * (1 - Math.exp(-10 * dt))), w = this.tempo * 2.6;
     // sempre sulle zampe: il peso va da una parte all'altra e il corpo sta un po' più basso, pronto
     const dx = this.sposta.x.x * k + az * Math.sin(w) * 0.022 * al * s, dz = this.sposta.z.x * k - ax * Math.sin(w) * 0.022 * al * s, dy = this.sposta.y.x * k - (0.03 + 0.012 * Math.sin(w * 2 + 0.6)) * al * s + sotto; // il bacino scende quanto serve al piede più in basso
     posto(this.bacino, v1).add(v2.set(dx, dy, dz)); this.bacino.parent!.worldToLocal(v1); this.bacino.position.copy(v1); this.bacino.updateMatrixWorld(true);
