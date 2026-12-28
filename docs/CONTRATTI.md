@@ -540,3 +540,7 @@ Daniele ha chiesto pagina principale, accesso, creazione e guida. Tutto il nuovo
 **File comuni**: `apps/client/index.html` (la pagina principale nasce dentro alla costruzione), `src/main.ts` (`?gioca`), `vite.config.ts`, `.gitignore`.
 **Che cosa cambia per chi prova il gioco**: `/` senza parametri è la pagina principale. Con un parametro qualsiasi (`?classe=`, `?rete=`, `?copione=`, `?partita=0`…) si apre il gioco come sempre.
 **Richieste alla B**: 1) una prenotazione del nome mai usata oggi resta per sempre (chi chiude la pagina tra "Entra" e il mondo): farla scadere dopo qualche giorno; 2) creare le tabelle del conto quando servono, sono 34 delle 56 righe di un giocatore nuovo; 3) il riquadro del fuoco e le pagine dei codici hanno ancora le cornici di prima: da portare allo stile della facciata.
+### 28/12/2026, dalla parte A: niente scatti nel disegno
+- `gioco/peso.ts` (nuovo) rende graduali partenze e fermate di chi si vede: lo usano `main.ts` per il proprio eroe e `gioco/regista.ts` per tutti gli altri. È solo disegno: posizioni, portate e tempi restano quelli della simulazione.
+- `gioco/altri.ts`: i nomi delle mosse `attacco3f` e `attacco1c` diventano `attacco3` e `attacco1` per la folla lontana.
+- `gioco/al-fuoco.ts`, `gioco/corpi.ts`: `carica()` riceve anche l'arma che si ha già in mano, così si scarica prima quella (peso al livello 26).
