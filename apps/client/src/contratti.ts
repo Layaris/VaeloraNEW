@@ -18,6 +18,7 @@ export interface VistaMondo {
   /** pixel CSS; null = fuori dallo schermo o nascosto */
   sulloSchermo(id: IdEntita, alzaMetri: number): { x: number; y: number; distanza: number } | null;
   /** dove sta davvero la cima della testa di un altro giocatore, anche piegato in un colpo; per chi è a terra, appena sopra il petto. null = non si sa: vale sulloSchermo */ cima?(id: IdEntita, steso: boolean): { x: number; y: number; distanza: number } | null;
+  /** il proprio famiglio, se si vede: dove sta la cima della sua testa e il gesto che ha appena fatto da sé (dati/famigli.json, abitudini), detto una volta sola */ famiglio?(): { x: number; y: number; distanza: number; gesto: string } | null;
   io: { x: number; z: number; dir: number; dirCamera: number };
   bersaglio: IdEntita | null;
   luogo: string; canale: string; /** si sta combattendo: i lavori che possono aspettare aspettano, i fotogrammi servono alla lotta */ lotta?: boolean;

@@ -133,8 +133,9 @@ export type Comando =
   /** solo in rete: il server allega da solo gli ultimi messaggi letti */
   | { t: 'segnala'; op: string; nome: string; perche: PercheSegnala }
   /** famigli (docs/14.2, dati/famigli.json). Un uovo si apre con 'usa'. chiama / congeda: uid. nome: uid e nome (assente = lo toglie). blocca: uid e si: non finisce nella fusione per sbaglio. riccio: sempre rifiutato (famiglio.dal_saggio), il primo lo dà la missione del Saggio.
-   *  prepara e fondi: uid, altro e aspetto (uno dei due: quello di cui resta la figura), vicino all'Allevatrice (o dal menu se manca). 'prepara' quando si comincia a tenere premuto, 'fondi' dopo 2 secondi, con gli stessi tre. esito.dati di fondi: { riuscito, uid?, persi, aurei }. Se fallisce si perdono tutti e due */
-  | { t: 'famiglio'; op: string; azione: 'chiama' | 'congeda' | 'nome' | 'blocca' | 'riccio' | 'prepara' | 'fondi'; uid?: string; altro?: string; aspetto?: string; nome?: string; si?: boolean }
+   *  prepara e fondi: uid, altro e aspetto (uno dei due: quello di cui resta la figura), vicino all'Allevatrice (o dal menu se manca). 'prepara' quando si comincia a tenere premuto, 'fondi' dopo 2 secondi, con gli stessi tre. esito.dati di fondi: { riuscito, uid?, persi, aurei }. Se fallisce si perdono tutti e due.
+   *  Solo se accesi in dati/famigli.json (cibo, carattere, nido; altrimenti famiglio.spento). nutri: uid di chi segue, altro = uid del cibo in borsa. accarezza: uid di chi segue. cova: uid dell'uovo in borsa. scalda, schiudi, riprendi: l'uovo nel nido, vicino all'Allevatrice */
+  | { t: 'famiglio'; op: string; azione: 'chiama' | 'congeda' | 'nome' | 'blocca' | 'riccio' | 'prepara' | 'fondi' | 'nutri' | 'accarezza' | 'cova' | 'scalda' | 'schiudi' | 'riprendi'; uid?: string; altro?: string; aspetto?: string; nome?: string; si?: boolean }
   /** la Cripta di Lumeria (docs/09). guarda: chi può entrare (davanti alla porta). apri: il capo spende un Sigillo ed entrano i suoi. rientra: chi era caduto dalla linea o era uscito. esci: si torna alla porta. premio: `scelta` = quale dei tre rari del forziere */
   | { t: 'cripta'; op: string; azione: 'guarda' | 'apri' | 'rientra' | 'esci' | 'premio'; scelta?: number }
   /** la guerra delle Tre Torri tra due squadre (docs/11.4). guarda: com'è l'iscrizione. partecipa / ritira: mi iscrivo, ci ripenso. entra: è già cominciata, o ero uscito. esci: torno dov'ero. fiaccola: la prendo dal braciere del mio campo */
@@ -202,7 +203,7 @@ export interface SchedaEntita {
   /** solo bottino caduto a un giocatore battuto (docs/11.6). di: chi può prenderlo fino a `finoA` (secondi del mondo, come `ora`). poi: il suo gruppo, fino a `tuttiDa`. Dopo, tutti, anche chi l'ha perso. Senza `poi` è di tutti da `finoA` */ perso?: { di: IdEntita[]; finoA: number; poi?: IdEntita[]; tuttiDa?: number };
 }
 /** specie: id di dati/famigli.json. stadio: 1 Cucciolo, 2 Giovane, 3 Adulto. segni: solo se è nato da una fusione, una utilità per segno da mostrargli addosso. paura: si nasconde dietro al padrone (è caduto, o si sta battendo con un giocatore) e non aiuta */
-export interface AspettoFamiglio { specie: string; stadio: 1 | 2 | 3; segni?: string[]; nome?: string; paura?: true }
+export interface AspettoFamiglio { specie: string; stadio: 1 | 2 | 3; segni?: string[]; nome?: string; paura?: true; /** solo con cibo e carattere accesi (dati/famigli.json). fame: ha la pancia vuota e non aiuta. indole e abitudini: come si muove quando non succede niente */ fame?: true; indole?: string; abitudini?: string[] }
 
 
 export interface Segnalibro { x: number; z: number; /** lo scrive il giocatore e lo vede solo lui; può essere vuoto */ nome: string }
@@ -264,7 +265,7 @@ export type Evento =
   /** quello che c'è sulla bancarella che si sta guardando; arriva di nuovo a ogni cambio. merce assente = ha chiuso */
   | { t: 'bancarella'; id: IdEntita; di: string; scritta: string; merce?: Vendita[] }
   /** il famiglio di `chi` fa una cosa che si vede. raccoglie: ha preso la cosa che stava in x, z. Quando attacca arriva un 'colpo' con mossa 'famiglio' */
-  | { t: 'famiglio'; chi: IdEntita; fa: 'raccoglie' | 'schiude' | 'cresce' | 'fuso' | 'fallita'; x?: number; z?: number; /** schiude e fuso: la specie */ specie?: string }
+  | { t: 'famiglio'; chi: IdEntita; fa: 'raccoglie' | 'schiude' | 'cresce' | 'fuso' | 'fallita' | 'mangia' | 'carezza'; x?: number; z?: number; /** schiude e fuso: la specie */ specie?: string; /** mangia: era il suo cibo preferito */ gusto?: true }
   /** quello che il Gufetto sente attorno, tutto ogni volta che cambia; vuoto = niente, o non c'è più */
   | { t: 'segnalati'; cose: { cosa: 'pietra' | 'vena' | 'pesci' | 'nome'; x: number; z: number; /** di mostri e Pietre */ nome?: string }[] }
   /** la Cripta: ogni volta che cambia qualcosa. porta: risposta a 'guarda', davanti all'ingresso. stato: a chi è dentro. premio: il forziere che aspetta una scelta, null = presa */
@@ -366,9 +367,13 @@ export interface StatoDuello { a: { id: IdEntita; nome: string; vinti: number };
 /** stadio: 0 = non ne ha una sua. prestito: orologio vero (secondi) in cui finisce, 0 = già usato. prova: in corso fino a finoA (orologio vero); fatti = quanti: superata, si può comprare. inSella: adesso */
 export interface StatoCavalcatura { stadio: number; nome?: string; prestito?: number; prova?: { stadio: number; cosa: string; fatti: number; quanti: number; finoA: number }; inSella?: boolean }
 /** da: le specie di cui porta le utilità (una sola se non è mai stato fuso, prima la sua). ore: quanto è cresciuto, in ore di caccia al livello della sua specie (10 = Giovane, 30 = Adulto) */
-export interface Famiglio { uid: string; specie: string; da: string[]; ore: number; nome?: string; bloccato?: true }
+export interface Famiglio { uid: string; specie: string; da: string[]; ore: number; nome?: string; bloccato?: true;
+  /** solo con il cibo acceso. pancia: 0-1 all'ora `visto` (orologio vero, secondi), l'ultima in cui seguiva il padrone: a riposo risale da sola (shared, panciaDi). gusto: ha già assaggiato il suo cibo preferito, quindi si sa qual è */ pancia?: number; visto?: number; gusto?: true;
+  /** solo con il carattere acceso. nato: da quando è con te (orologio vero). anima: chi viene da una fusione tiene il carattere di questo uid */ nato?: number; anima?: string }
+/** l'uovo che cova: l'oggetto intero (si può riprendere), la specie, quando si schiude (orologio vero, secondi), quante volte è stato scaldato e l'ultima */
+export interface NidoFamigli { uovo: Oggetto; specie: string; fino: number; scaldato: number; scaldatoA: number }
 /** falliti: fusioni fallite di fila, per 2 e per 3 utilità */
-export interface StatoFamigli { lista: Famiglio[]; falliti: [number, number] }
+export interface StatoFamigli { lista: Famiglio[]; falliti: [number, number]; /** solo con il nido acceso */ nido?: NidoFamigli }
 /** fatte: quante ricerche finite (la prossima è dati/ricerche.json elenco[fatte]). consegnati: oggetti già dati per quella in corso. restano: consegne ancora possibili. giorno: a che giorno italiano sono state contate */
 export interface StatoRicerche { fatte: number; consegnati: number; restano: number; giorno: number }
 /** id, livello, classe e luogo ci sono solo se è collegato in questo canale: in un altro canale li mette il server (docs/CONTRATTI.md) */

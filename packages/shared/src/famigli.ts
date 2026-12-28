@@ -1,5 +1,6 @@
 // I FAMIGLI (docs/14.2, dati/famigli.json): specie, stadi, che cosa rende ognuno, preventivo della fusione. Gli stessi conti per chi decide e per chi mostra.
-import type { Famiglio, Rarita } from '@vaelora/protocol';
+import type { Famiglio, NidoFamigli, Rarita } from '@vaelora/protocol';
+import { CATALOGO } from './catalogo.ts';
 import { CURVA, DATI } from './dati.ts';
 
 const D = DATI.famigli, F = D.fusione;
@@ -55,4 +56,30 @@ export function preventivoFusione(a: Famiglio | undefined, b: Famiglio | undefin
   if ([a, b].some((f) => f.uid === attivo)) return v('famiglio.attivo', n); if (a.bloccato || b.bloccato) return v('famiglio.bloccato', n);
   if ([a, b].some((f) => stadioDi(f.ore) < F.stadioMinimo)) return v('famiglio.cucciolo', n); if (ua.some((u) => ub.includes(u))) return v('famiglio.doppione', n);
   return v(n > F.massimo ? 'famiglio.troppe' : undefined, n);
+}
+
+// ---------------------------------------------------------------- cibo, carattere, nido (docs/29, 180-182): ognuno col suo interruttore nei dati, `approvato`
+const CIBO = D.cibo, CAR = D.carattere, NIDO = D.nido;
+export const conCibo = (): boolean => CIBO.approvato, conCarattere = (): boolean => CAR.approvato, conNido = (): boolean => NIDO.approvato;
+/** quanta pancia riempie un oggetto a questa specie, 0 = non si mangia. preferito: è il suo cibo del cuore */
+export function saziaDi(specie: string, idOggetto: string): { vale: number; preferito: boolean } {
+  const tipo = CATALOGO.get(idOggetto)?.tipo ?? '', preferito = (CIBO.preferiti as Record<string, string>)[specie] === idOggetto, v = (CIBO.vale as Record<string, number>)[tipo] ?? 0;
+  return { vale: Math.min(1, v * (preferito ? CIBO.preferitoPer : 1)), preferito: preferito && v > 0 };
+}
+/** da 0 (vuota) a 1 (piena). Chi non ha mai avuto fame è pieno. adesso: orologio vero, in secondi: a riposo torna su da solo, fino a metà */
+export function panciaDi(f: Pick<Famiglio, 'pancia' | 'visto'>, adesso?: number): number {
+  const p = f.pancia ?? 1, R = CIBO.riposo; if (adesso === undefined || f.visto === undefined || p >= R.finoA) return p;
+  return Math.min(R.finoA, p + Math.max(0, adesso - f.visto) / 3600 / R.oreVere * R.finoA);
+}
+export interface Indole { id: string; nome: string; ritmo: number; sonno: number }
+export const INDOLI = new Map<string, Indole>(CAR.indoli.map((x) => [x.id, x])), ABITUDINI = new Map<string, { id: string; nome: string }>(CAR.abitudini.map((x) => [x.id, x]));
+/** L'indole e le due abitudini vengono dal suo nome proprio, che non cambia mai: niente da salvare, e chi c'era già ha avuto sempre le sue. Chi nasce da una fusione tiene quelle di chi gli dà l'aspetto (`anima`) */
+export function carattereDi(f: Pick<Famiglio, 'uid' | 'anima'>): { indole: string; abitudini: [string, string] } {
+  let h = 2166136261; for (const c of f.anima ?? f.uid) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h = (h ^ (h >>> 16)) >>> 0;
+  const I = CAR.indoli, A = CAR.abitudini, indole = I[h % I.length]!.id; h = Math.floor(h / I.length); const a = h % A.length; h = Math.floor(h / A.length); const b = (a + 1 + (h % (A.length - 1))) % A.length; return { indole, abitudini: [A[a]!.id, A[b]!.id] };
+}
+/** secondi veri di cova di questa specie */ export const covaDi = (specie: string): number => (NIDO.ore as Record<string, number>)[SPECIE.get(specie)?.rarita ?? '']! * 3600;
+/** a che punto è l'uovo nel nido: fatta 0-1, manca in secondi veri; scalda = secondi prima della prossima carezza all'uovo, null = non ne servono più */
+export function covata(n: NidoFamigli, adesso: number): { fatta: number; manca: number; scalda: number | null } {
+  const S = NIDO.scalda, tutto = covaDi(n.specie), manca = Math.max(0, n.fino - adesso); return { fatta: tutto > 0 ? Math.min(1, Math.max(0, 1 - manca / tutto)) : 1, manca, scalda: manca <= 0 || n.scaldato >= S.volte ? null : Math.max(0, n.scaldatoA + S.minuti * 60 - adesso) };
 }
