@@ -7,7 +7,7 @@ import { bottone, copia, decimali, el, num, t, tr } from '../dom.ts';
 import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeIncisione, schedaOggetto } from '../oggetti-ui.ts';
 import { conQuanti } from './bancarella.ts';
-import type { Corpo, Costruttore } from './telaio.ts';
+import type { Corpo, Costruttore, Finestre } from './telaio.ts';
 
 type Ricerca = Omit<Extract<Comando, { t: 'mercato' }>, 't' | 'op' | 'azione'>;
 const M = DATI.commercio.mercato, TIPI: Categoria[] = ['arma', 'mano2', 'armatura', 'gioiello', 'libro', 'frammento', 'materiale', 'pergamena', 'consumabile', 'aiuto', 'uovo'];
@@ -27,7 +27,7 @@ const FOGLIO = `
 .tocco:not(.verticale) .mc{gap:5u}.tocco:not(.verticale) .mc>.filtri-m{max-height:112px}.tocco:not(.verticale) .mc .inc-m{grid-column:span 2;grid-template-columns:minmax(0,1fr) 84u auto;font-size:15u}.tocco:not(.verticale) .mc .filtri-m{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) minmax(0,1.4fr) minmax(0,.35fr) minmax(0,1.95fr);gap:5u;padding:5u}.tocco:not(.verticale) .mc .filtri-m label>span{display:none}.tocco:not(.verticale) .mc .filtri-m .larga-m{display:contents}.tocco:not(.verticale) .mc .inc-m{order:1}.tocco:not(.verticale) .mc .larga-m>select{grid-column:auto;order:0}.tocco:not(.verticale) .mc .filtri-m :is(input,select){padding:0 6u}.tocco:not(.verticale) .mc .filtri-m .prezzo-m{grid-column:span 2}.tocco:not(.verticale) .mc .riga-m{padding:4u 8u}
 .verticale .mc .filtri-m{grid-template-columns:1fr 1fr}.verticale .mc .filtri-m .larga-m{grid-template-columns:minmax(0,1fr)}.verticale .mc .cerca{grid-template-columns:minmax(0,1fr) auto}.verticale .mc .fondo-m{flex-wrap:wrap}.verticale .mc .fondo-m .dice-m{order:-1;width:100%}
 .verticale .mc .riga-m{grid-template-columns:44px minmax(0,1fr) 128u;padding:7u 8u}.verticale .mc .nome-m,.verticale .mc .chi-m{grid-column:2/4}.verticale .mc .costo-m{grid-area:3/1/4/3;justify-content:flex-start;margin-top:3u}.verticale .mc .medio-m{grid-area:4/1/5/3;text-align:left}.verticale .mc .fai-m{grid-area:3/3/5/4;margin-top:3u}`;
-const stile = () => { if (document.getElementById('stile-mercato')) return; const s = document.createElement('style'); s.id = 'stile-mercato'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+export const stile = () => { if (document.getElementById('stile-mercato')) return; const s = document.createElement('style'); s.id = 'stile-mercato'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
 /** solo in rete, e solo nelle città di dati/commercio.json */ export const ceMercato = (cx: Contesto) => !!cx.rete && DATI.commercio.bancarella.dove.some((d) => d.mappa === cx.arch.mappa);
 const liscio = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 /** tutte le parole scritte devono esserci; prima i nomi che cominciano così */
@@ -38,31 +38,45 @@ const mappaDi = (id: string) => tr(DATI.mappe.mappe.find((m) => m.id === id)?.no
 /** il prezzo del cartello più alto che, con il 2%, costa al massimo n */ const daPagato = (n: number) => { let p = Math.ceil(n / (1 + M.commissione)) + 1; while (p > 0 && conCommissione(p) > n) p--; return p; };
 
 /** quello che si cercava resta finché si gioca */
-let testo = '', tipo = '', ordine: NonNullable<Ricerca['ordine']> = 'prezzo', aperti = false, incisioni: { tipo: string; valore: string }[] = []; const numeri = { livelloMin: '', livelloMax: '', piuMin: '', prezzoMin: '', prezzoMax: '' };
-
-export const mercato: Costruttore = (cx, f): Corpo => {
-  stile(); const nodo = el('div', 'mc'), lista = el('div', 'lista-m scorre'), fondo = el('div', 'fondo-m'), filtri = el('div', 'filtri-m scorre'), scritto = el('input'); let r: PaginaMercato | null = null, pagina = 0, giro = 0, comprando = false, /** le Incisioni dell'ultima ricerca: nelle righe si legge quanto valgono */ cercate: string[] = [];
+export interface Memoria { testo: string; tipo: string; ordine: string; aperti: boolean; incisioni: { tipo: string; valore: string }[]; numeri: Record<'livelloMin' | 'livelloMax' | 'piuMin' | 'prezzoMin' | 'prezzoMax', string> }
+export const memoria = (ordine: string): Memoria => ({ testo: '', tipo: '', ordine, aperti: false, incisioni: [], numeri: { livelloMin: '', livelloMax: '', piuMin: '', prezzoMin: '', prezzoMax: '' } });
+/** La riga in alto e i filtri: gli stessi per le bancarelle, le aste e gli ordini (finestre/piazza.ts). `pile` = solo cose tutte uguali: niente grado né Incisioni */
+export function creaRicerca(cx: Contesto, f: Finestre, m: Memoria, o: { nodo: HTMLElement; ordini: [string, string][]; tipi?: Categoria[]; pile?: boolean; /** il prezzo scritto comprende il 2% */ consegna?: boolean; cerca(p: number): void }) {
+  const filtri = el('div', 'filtri-m scorre' + (o.pile ? ' corti-m' : '')), scritto = el('input'), cerca = o.cerca, { numeri } = m;
   const campo = (n: HTMLInputElement, v: string, cambia: (v: string) => void, cifre = true) => { n.type = 'text'; n.value = v; if (cifre) { n.inputMode = 'numeric'; n.maxLength = 13; } n.addEventListener('input', () => cambia(n.value)); n.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { n.blur(); vai(); } else if (e.key === 'Escape') n.blur(); }); return n; };
   const numero = (k: keyof typeof numeri, segno: string) => { const n = campo(el('input'), numeri[k], (v) => { numeri[k] = v; }); n.placeholder = segno; return n; };
   const scelta = (voci: [string, string][], v: string, cambia: (v: string) => void) => { const s = el('select'); for (const [k, nome] of voci) { const o = el('option', '', nome); o.value = k; s.append(o); } s.value = v; s.addEventListener('change', () => cambia(s.value)); s.addEventListener('keydown', (e) => e.stopPropagation()); return s; };
-  /** il dito vuole vedere i risultati: dopo Cerca i filtri si chiudono e il pulsante dice quanti sono */ const vai = () => { if (cx.tocco && aperti) { aperti = false; disegnaFiltri(); } cerca(0); }, quantiFiltri = () => Number(!!tipo) + incisioni.length + ['livello', 'piu', 'prezzo'].filter((k) => Object.entries(numeri).some(([n, v]) => n.startsWith(k) && v.trim())).length;
-  campo(scritto, testo, (v) => { testo = v; }, false); scritto.maxLength = 40; scritto.placeholder = t('mercato.che_cosa'); scritto.enterKeyHint = 'search';
-  const apriFiltri = bottone(t('mercato.filtri'), () => { aperti = !aperti; disegnaFiltri(); }, 'fl');
-
-  function disegnaFiltri() {
-    filtri.hidden = !aperti; const quanti = quantiFiltri(); apriFiltri.textContent = t('mercato.filtri') + (!aperti && quanti ? ` (${quanti})` : ''); apriFiltri.classList.toggle('aperto', aperti); apriFiltri.ariaExpanded = String(aperti); if (!aperti) return entro();
+  /** il dito vuole vedere i risultati: dopo Cerca i filtri si chiudono e il pulsante dice quanti sono */ const vai = () => { if (cx.tocco && m.aperti) { m.aperti = false; disegna(); } cerca(0); }, quantiFiltri = () => Number(!!m.tipo) + m.incisioni.length + ['livello', 'piu', 'prezzo'].filter((k) => Object.entries(numeri).some(([n, v]) => n.startsWith(k) && v.trim())).length;
+  campo(scritto, m.testo, (v) => { m.testo = v; }, false); scritto.maxLength = 40; scritto.placeholder = t('mercato.che_cosa'); scritto.enterKeyHint = 'search';
+  const apriFiltri = bottone(t('mercato.filtri'), () => { m.aperti = !m.aperti; disegna(); }, 'fl');
+  function disegna() {
+    filtri.hidden = !m.aperti; const quanti = quantiFiltri(); apriFiltri.textContent = t('mercato.filtri') + (!m.aperti && quanti ? ` (${quanti})` : ''); apriFiltri.classList.toggle('aperto', m.aperti); apriFiltri.ariaExpanded = String(m.aperti); if (!m.aperti) return entro();
     const lato = cx.tocco && !f.stretta, titolo = (k: string) => el('span', '', t(k)), segno = (k: string, che: string) => (lato ? t(che) + ' ' : '') + t(k);
-    const liberi = LISTA_INCISIONI.filter((k) => !incisioni.some((i) => i.tipo === k)).map((k): [string, string] => [k, nomeFiltro(k)]).sort((a, b) => a[1].localeCompare(b[1]));
-    filtri.replaceChildren(el('label', '', titolo('mercato.tipo.titolo'), scelta([['', t(lato ? 'mercato.tipo.ogni' : 'mercato.tipo.tutti')], ...TIPI.map((k): [string, string] => [k, t('mercato.tipo.' + k)])], tipo, (v) => { tipo = v; cerca(0); })), el('label', '', titolo('mercato.livello'), el('div', 'due-m', numero('livelloMin', segno('mercato.da', 'mercato.liv')), numero('livelloMax', t('mercato.a')))), el('label', '', titolo('mercato.grado'), numero('piuMin', lato ? t('mercato.grado_corto') : '+0')), el('label', 'prezzo-m', titolo('mercato.prezzo'), el('div', 'due-m', numero('prezzoMin', segno('mercato.da', 'mercato.prezzo')), numero('prezzoMax', t('mercato.a')))),
-      el('div', 'larga-m', ...incisioni.map((i) => { const via = bottone('', () => { incisioni = incisioni.filter((x) => x !== i); disegnaFiltri(); }, 'piccolo'); via.append(copia(simbolo('chiudi', 32))); via.ariaLabel = via.title = t('mercato.togli_filtro'); const n = campo(el('input'), i.valore, (v) => { i.valore = v; }); n.inputMode = 'decimal'; n.placeholder = t('mercato.almeno'); return el('div', 'inc-m', el('span', '', nomeFiltro(i.tipo)), el('div', 'valore-m' + (/%/.test(i.tipo) ? ' cento' : ''), n), via); }), incisioni.length < INCISIONI && scelta([['', t(lato ? 'mercato.incisione_corto' : 'mercato.aggiungi_incisione')], ...liberi], '', (v) => { if (v) { incisioni.push({ tipo: v, valore: '' }); disegnaFiltri(); filtri.scrollTop = filtri.scrollHeight; } }))); entro();
+    const liberi = o.pile ? [] : LISTA_INCISIONI.filter((k) => !m.incisioni.some((i) => i.tipo === k)).map((k): [string, string] => [k, nomeFiltro(k)]).sort((a, b) => a[1].localeCompare(b[1]));
+    filtri.replaceChildren(...[el('label', '', titolo('mercato.tipo.titolo'), scelta([['', t(lato ? 'mercato.tipo.ogni' : 'mercato.tipo.tutti')], ...(o.tipi ?? TIPI).map((k): [string, string] => [k, t('mercato.tipo.' + k)])], m.tipo, (v) => { m.tipo = v; cerca(0); })), el('label', '', titolo('mercato.livello'), el('div', 'due-m', numero('livelloMin', segno('mercato.da', 'mercato.liv')), numero('livelloMax', t('mercato.a')))), !o.pile && el('label', '', titolo('mercato.grado'), numero('piuMin', lato ? t('mercato.grado_corto') : '+0')), el('label', 'prezzo-m', titolo(o.pile ? 'aste.prezzo_uno' : 'mercato.prezzo'), el('div', 'due-m', numero('prezzoMin', segno('mercato.da', 'mercato.prezzo')), numero('prezzoMax', t('mercato.a')))),
+      !o.pile && el('div', 'larga-m', ...m.incisioni.map((i) => { const via = bottone('', () => { m.incisioni = m.incisioni.filter((x) => x !== i); disegna(); }, 'piccolo'); via.append(copia(simbolo('chiudi', 32))); via.ariaLabel = via.title = t('mercato.togli_filtro'); const n = campo(el('input'), i.valore, (v) => { i.valore = v; }); n.inputMode = 'decimal'; n.placeholder = t('mercato.almeno'); return el('div', 'inc-m', el('span', '', nomeFiltro(i.tipo)), el('div', 'valore-m' + (/%/.test(i.tipo) ? ' cento' : ''), n), via); }), m.incisioni.length < INCISIONI && scelta([['', t(lato ? 'mercato.incisione_corto' : 'mercato.aggiungi_incisione')], ...liberi], '', (v) => { if (v) { m.incisioni.push({ tipo: v, valore: '' }); disegna(); filtri.scrollTop = filtri.scrollHeight; } }))].filter((n) => n !== false)); entro();
   }
   /** su PC la finestra che si allunga resta sopra la barra in basso, anche se è stata spostata */
-  function entro() { const w = nodo.closest<HTMLElement>('.finestra'); if (!w || cx.tocco) return; const basso = cx.radice.clientHeight - 80 * cx.u; if (w.offsetTop + w.offsetHeight > basso) w.style.top = Math.max(16, basso - w.offsetHeight) + 'px'; }
+  function entro() { const w = o.nodo.closest<HTMLElement>('.finestra'); if (!w || cx.tocco) return; const basso = cx.radice.clientHeight - 80 * cx.u; if (w.offsetTop + w.offsetHeight > basso) w.style.top = Math.max(16, basso - w.offsetHeight) + 'px'; }
+  const ordini = scelta(o.ordini, m.ordine, (v) => { m.ordine = v; cerca(0); }); ordini.ariaLabel = t('mercato.ordine.titolo');
+  return {
+    cima: el('div', 'cerca', scritto, bottone(t('mercato.cerca'), vai, 'forte'), ordini, apriFiltri), filtri, disegna, entro,
+    /** quello che si è scelto, come lo vuole il server */
+    domanda(pagina: number) {
+      const c: Omit<Ricerca, 'ordine'> = { pagina }, da = (n: number) => (o.consegna ? daPagato(n) : n); if (m.testo.trim()) c.id = trova(m.testo); if (m.tipo) c.tipo = m.tipo;
+      for (const k of ['livelloMin', 'livelloMax', 'piuMin'] as const) { const n = intero(numeri[k]); if (n !== undefined && !(o.pile && k === 'piuMin')) c[k] = Math.min(999, n); } for (const k of ['prezzoMin', 'prezzoMax'] as const) { const n = intero(numeri[k]); if (n) c[k] = Math.min(2 ** 40, k === 'prezzoMax' ? da(n) : da(n - 1) + 1); }
+      if (m.incisioni.length) c.incisioni = m.incisioni.map((i) => ({ tipo: i.tipo, valore: Math.min(1e6, Number(i.valore.replace(',', '.').replace(/[^\d.]/g, '')) || 0) })); return c;
+    },
+  };
+}
+
+const mia = memoria('prezzo');
+export const mercato: Costruttore = (cx, f): Corpo => {
+  stile(); const nodo = el('div', 'mc'), lista = el('div', 'lista-m scorre'), fondo = el('div', 'fondo-m'); let r: PaginaMercato | null = null, pagina = 0, giro = 0, comprando = false, /** le Incisioni dell'ultima ricerca: nelle righe si legge quanto valgono */ cercate: string[] = [];
+  const ric = creaRicerca(cx, f, mia, { nodo, consegna: true, ordini: ['prezzo', 'prezzo_giu', 'livello'].map((k) => [k, t('mercato.ordine.' + k)]), cerca: (p) => cerca(p) }), { entro } = ric;
   function cerca(p: number) {
-    pagina = p; const mio = ++giro, c: Ricerca = { ordine, pagina }; if (testo.trim()) c.id = trova(testo); if (tipo) c.tipo = tipo;
-    for (const k of ['livelloMin', 'livelloMax', 'piuMin'] as const) { const n = intero(numeri[k]); if (n !== undefined) c[k] = Math.min(999, n); } for (const k of ['prezzoMin', 'prezzoMax'] as const) { const n = intero(numeri[k]); if (n) c[k] = Math.min(2 ** 40, k === 'prezzoMax' ? daPagato(n) : daPagato(n - 1) + 1); }
-    if (incisioni.length) c.incisioni = incisioni.map((i) => ({ tipo: i.tipo, valore: Math.min(1e6, Number(i.valore.replace(',', '.').replace(/[^\d.]/g, '')) || 0) }));
-    const tipi = incisioni.map((i) => i.tipo);
+    pagina = p; const mio = ++giro, c: Ricerca = { ordine: mia.ordine as Ricerca['ordine'], ...ric.domanda(p) };
+    const tipi = mia.incisioni.map((i) => i.tipo);
     lista.classList.add('attende'); cx.operazione((op) => ({ t: 'mercato', op, azione: 'cerca', ...c }), (e) => { if (mio !== giro) return; lista.classList.remove('attende'); if (e.ok) { cercate = tipi; r = e.dati as PaginaMercato; lista.scrollTop = 0; } disegna(); });
   }
   function compra(k: RigaMercato, nome: string) {
@@ -85,7 +99,6 @@ export const mercato: Costruttore = (cx, f): Corpo => {
     const prima = bottone('‹', () => cerca(pagina - 1), 'freccia-m'), dopo = bottone('›', () => cerca(pagina + 1), 'freccia-m'); prima.disabled = !pagina; dopo.disabled = !r?.altre; prima.ariaLabel = t('mercato.prima'); dopo.ariaLabel = t('mercato.dopo');
     fondo.replaceChildren(el('span', '', t('mercato.hai') + ' ', el('b', '', num(cx.arch.stato.aurei))), el('span', 'dice-m', t('mercato.commissione', { p: decimali(M.commissione * 100) })), el('div', '', prima, el('span', '', t('mercato.pagina', { n: pagina + 1 })), dopo)); entro();
   }
-  const ordini = scelta([['prezzo', t('mercato.ordine.prezzo')], ['prezzo_giu', t('mercato.ordine.prezzo_giu')], ['livello', t('mercato.ordine.livello')]], ordine, (v) => { ordine = v as typeof ordine; cerca(0); }); ordini.ariaLabel = t('mercato.ordine.titolo');
-  nodo.append(el('div', 'cerca', scritto, bottone(t('mercato.cerca'), vai, 'forte'), ordini, apriFiltri), filtri, lista, fondo); disegnaFiltri(); disegna(); cerca(0);
-  return { titolo: t('mercato.titolo'), larga: 760, nodo, gira() { disegnaFiltri(); }, aggiorna(c) { if (c.has('aurei')) disegna(); }, chiusa() { giro++; } };
+  nodo.append(ric.cima, ric.filtri, lista, fondo); ric.disegna(); disegna(); cerca(0);
+  return { titolo: t('mercato.titolo'), larga: 760, nodo, gira() { ric.disegna(); }, aggiorna(c) { if (c.has('aurei')) disegna(); }, chiusa() { giro++; } };
 };

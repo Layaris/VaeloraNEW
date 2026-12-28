@@ -8,10 +8,11 @@ import type { Contesto, Esito, Persona } from './contesto.ts';
 import { PORTATA_MANO } from './hud.ts';
 import { cornici } from './cornici.ts';
 import { creaDado } from './dado.ts';
-import { bottone, classe, el, haTesto, t } from './dom.ts';
+import { bottone, classe, el, haTesto, num, t } from './dom.ts';
 import { canali, conto, persona } from './accesso/finestre.ts';
 import { abilita } from './finestre/abilita.ts';
 import { gruppo, impostazioni, morte, negozio } from './finestre/altre.ts';
+import { conPiazza, piazzaEvento } from './finestre/piazza.ts';
 import { bancarella, banco, creaBancarelle } from './finestre/bancarella.ts';
 import { mercato } from './finestre/mercato.ts';
 import { borsa, magazzino } from './finestre/borsa.ts';
@@ -60,6 +61,7 @@ import alegreya7 from './caratteri/alegreya-sans-700.woff2?url';
 
 /** La bozza di Daniele è 1672 x 941; il telefono si disegna su 844 x 390 (o 390 x 844). Le misure nel CSS sono in "u" (IN12). */
 const BOZZA = { pc: [1672, 941], orizzontale: [844, 390], verticale: [390, 780] } as const;
+/** i numeri grandi con i punti delle migliaia */ const inCifre = (d: unknown) => Object.fromEntries(Object.entries(d ?? {}).map(([k, v]) => [k, typeof v === 'number' ? num(v) : v]));
 const ATTESA_OP = 8; // secondi: se l'esito non arriva l'operazione si dà per persa, così niente resta bloccato
 
 export function stile() {
@@ -109,7 +111,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, famigli, mestieri, gruppo: conLinguette(gruppo), cerca, compagnia, amici, osservato, bancarella, banco, cripta, cripta_premio, guerra, guerra_fine, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, famigli, mestieri, gruppo: conLinguette(gruppo), cerca, compagnia, amici, osservato, bancarella, banco, cripta, cripta_premio, guerra, guerra_fine, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato: conPiazza(mercato) }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
   const tomba = creaCripta(cx, finestre), torri = creaGuerra(cx, finestre); cx.punto = (x, z) => torri.punto(x, z) ?? tomba.punto(x, z);
   const pulsanteF = creaFamigli(cx), compagni = creaCompagni(cx), segnoM = creaSegnoMissione(cx), segniC = creaSegniCose(cx), gesti = creaGesti(cx); creaMostra(finestre);
   const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: () => hud.interagisci(), chatta: hud.chatta, indietro, veloce });
@@ -135,11 +137,11 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   return {
     evento(e: Evento) {
       if (e.t === 'annuncio' && e.chiave.startsWith('rete.chiusa.')) return chiuso(haTesto(e.chiave) ? e.chiave : 'rete.chiusa.rifiutato');
-      arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e); scambi.evento(e); duelli.evento(e); tomba.evento(e); torri.evento(e); persone.evento(e); compagni.evento(e); gesti.evento(e); bancarelle.evento(e); fumetti.evento(e); mani.evento(e);
+      arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e); scambi.evento(e); duelli.evento(e); tomba.evento(e); torri.evento(e); persone.evento(e); compagni.evento(e); gesti.evento(e); bancarelle.evento(e); piazzaEvento(e); fumetti.evento(e); mani.evento(e);
       if (e.t === 'esito') {
         const a = attese.get(e.op); if (a) { attese.delete(e.op); a.f?.(e); }
         const k = e.motivo && (haTesto(e.motivo) ? e.motivo : 'motivo.' + e.motivo); if (e.motivo === 'attesa' && (e.dati as { manca?: number })?.manca) { const m = (e.dati as { manca: number }).manca; hud.avviso(t(m >= 3600 ? 'motivo.attesa_ore' : 'motivo.attesa_minuti', { n: Math.ceil(m >= 3600 ? m / 3600 : m / 60) }), 'cattivo'); }
-        else if (k && haTesto(k)) hud.avviso(t(k, (e.dati ?? {}) as Record<string, string>), e.ok ? 'normale' : 'cattivo'); else if (!e.ok) hud.avviso(t('motivo.altro'), 'cattivo');
+        else if (k && haTesto(k)) hud.avviso(t(k, (k.startsWith('aste.') ? inCifre(e.dati) : e.dati ?? {}) as Record<string, string>), e.ok ? 'normale' : 'cattivo'); else if (!e.ok) hud.avviso(t('motivo.altro'), 'cattivo');
       } else if (e.t === 'caduto' && e.chi === arch.io) { strada.lascia(); tasti.lascia(); tocco?.ferma(); finestre.apri('morte'); } else if (e.t === 'rialzato' && e.chi === arch.io) finestre.chiudi('morte');
       else if (e.t === 'benvenuto') { carta(e.mappa, opz.tocco ? 900 : 1536); void precarica([...Object.values(e.stato.indossato), ...e.stato.borsa].flatMap((o) => (o ? [nomeFigura(formaDi(voceCatalogo(o.id)))] : []))); if (e.stato.vita <= 0) finestre.apri('morte'); } // la carta si prepara già durante il caricamento
     },
