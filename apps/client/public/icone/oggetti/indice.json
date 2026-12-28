@@ -1435,6 +1435,126 @@
    }
   ]
  },
+ "uovo_draghetto": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "uovo_draghetto.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "uovo_gazza": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "uovo_gazza.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "uovo_gufetto": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "uovo_gufetto.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "uovo_leoncino": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "uovo_leoncino.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "uovo_lince": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "uovo_lince.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "uovo_lucertola": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "uovo_lucertola.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "uovo_lupacchiotto": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "uovo_lupacchiotto.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "uovo_riccio": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "uovo_riccio.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "uovo_tartaruga": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "uovo_tartaruga.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "uovo_volpe": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "uovo_volpe.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "ventaglio": {
   "caselle": [
    1,
