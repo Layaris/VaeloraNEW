@@ -172,3 +172,5 @@ Alito di Fuoco della Sciamana: due ventate larghe con tutto il corpo, prima rest
 | gomito e mano dell'arciere | `_gomito` in `movimenti.py`, `lascia` e `APERTA` in `arco.py` |
 
 Restano sopra i 60 gradi in un sessantesimo, tutti dentro il taglio (la lama è continua, gira solo il polso): quinto colpo della spada, Carica del Leone, Affondo Ruggente, quarto colpo del ventaglio.
+
+28/12, più tardi: anche grido e pelle di bronzo del Guerriero (spada e spadone) vengono da un animatore (`urlo_guerra`, `pelle_bronzo` in `vero.py` e `vero_due.py`). Ancora pose nostre: ruota della tempesta, furia, lama ardente, pestone, spirito indomito, pioggia di lame e tutto l'arco.
