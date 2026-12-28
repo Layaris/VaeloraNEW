@@ -1,4 +1,5 @@
 // Vita sociale: il menu su un altro giocatore, il suo equipaggiamento, gli amici, i sussurri, le richieste degli altri. Uso: node apps/client/prove-b/sociale.prova.mjs [cartella per le immagini]
+import { segate } from './bordi.mjs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const R = fileURLToPath(new URL('../../../', import.meta.url)), { chromium } = createRequire(R + 'tools/scatta.mjs')('playwright'), { createServer } = await import('vite'), foto = process.argv[2];
@@ -11,7 +12,7 @@ try {
     const en = nome === 'inglese', c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: dita, deviceScaleFactor: dita ? 2 : 1 }), p = await c.newPage(); p.on('pageerror', (e) => va(nome + ': nessun errore di pagina', false, e.message));
     await p.goto('http://localhost:5197/prove-b/interfaccia.html?attesa=100&momento=quieto&capo=1' + domanda); await p.waitForFunction('window.PRONTO', null, { timeout: 60000 });
     const detti = (t) => p.evaluate((t) => JSON.parse(JSON.stringify(window.DETTI.splice(0))).filter((k) => k.t === t || k.a === t), t), passo = () => p.evaluate(() => window.PASSO(0.05)), clic = (q) => (dita ? q.tap() : q.click()), evento = async (e) => { await p.evaluate((e) => window.UI.evento(e), e); await passo(); };
-    const scatta = async (n) => { await p.evaluate(() => window.PASSO(0)); await p.waitForTimeout(250); if (foto) await p.screenshot({ path: `${foto}/sociale-${nome.replaceAll(' ', '-')}-${n}.png` }); };
+    const scatta = async (n) => { await p.evaluate(() => window.PASSO(0)); await p.waitForTimeout(250); { const s = await segate(p); va(nome + ': ' + n + ', niente segato dal bordo', !s.length, s.join('; ')); } if (foto) await p.screenshot({ path: `${foto}/sociale-${nome.replaceAll(' ', '-')}-${n}.png` }); };
     const menu = p.locator('.menu-persona.si'), voce = (k) => menu.locator('button', { hasText: k }), dove = (id) => p.evaluate((id) => { const q = window.DOVE(id, 1); return q && { x: q.x, y: q.y }; }, id);
     const dentro = (q) => p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }, q), grandi = (q) => p.evaluate((q) => [...document.querySelectorAll(q)].filter((n) => n.checkVisibility()).every((n) => n.getBoundingClientRect().height >= 43.5), q);
     // il giocatore 3 si mette davanti, dove si vede in ogni formato

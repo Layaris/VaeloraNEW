@@ -1,4 +1,5 @@
 // La bancarella: prepararla, aprirla, cambiarla, chiuderla, e comprare da quella di un altro. Uso: node apps/client/prove-b/bancarella.prova.mjs [cartella per le immagini]
+import { segate } from './bordi.mjs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const R = fileURLToPath(new URL('../../../', import.meta.url)), { chromium } = createRequire(R + 'tools/scatta.mjs')('playwright'), { createServer } = await import('vite'), foto = process.argv[2];
@@ -10,7 +11,7 @@ try {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: dita, deviceScaleFactor: dita ? 2 : 1 }), p = await c.newPage(); p.on('pageerror', (e) => va(nome + ': nessun errore di pagina', false, e.message));
     await p.goto('http://localhost:5198/prove-b/interfaccia.html?attesa=100&momento=quieto' + domanda); await p.waitForFunction('window.PRONTO', null, { timeout: 60000 });
     const detti = () => p.evaluate(() => JSON.parse(JSON.stringify(window.DETTI.splice(0))).filter((k) => k.t === 'bancarella')), passo = () => p.evaluate(() => window.PASSO(0.05)), clic = async (q) => { await (dita ? q.tap() : q.click()); await passo(); }, evento = async (e) => { await p.evaluate((e) => window.UI.evento(e), e); await passo(); };
-    const scatta = async (n) => { if (!dita) await p.mouse.move(5, 300); await p.evaluate(() => window.PASSO(0)); await p.waitForTimeout(250); if (foto) await p.screenshot({ path: `${foto}/bancarella-${nome.replaceAll(' ', '-')}-${n}.png` }); };
+    const scatta = async (n) => { if (!dita) await p.mouse.move(5, 300); await p.evaluate(() => window.PASSO(0)); await p.waitForTimeout(250); { const s = await segate(p); va(nome + ': ' + n + ', niente segato dal bordo', !s.length, s.join('; ')); } if (foto) await p.screenshot({ path: `${foto}/bancarella-${nome.replaceAll(' ', '-')}-${n}.png` }); };
     const stretto = (dove) => p.evaluate((q) => { const c = document.querySelector(q + ' .corpo'); return c.scrollWidth <= c.clientWidth + 1 && [...c.querySelectorAll('.bn *')].every((n) => !n.offsetParent || n.getBoundingClientRect().right <= innerWidth + 1); }, dove), grandi = (dove) => p.evaluate((q) => [...document.querySelectorAll(`${q} .bn .bt,${q} .bn input,${q} .bn .colori button,${q} .bn .mie .pezzo`)].filter((n) => n.checkVisibility()).every((n) => { const r = n.getBoundingClientRect(); return r.height >= 43.5 && r.width >= 43.5; }), dove);
     await p.evaluate(() => window.UI.apri('borsa')); await clic(p.locator('.f-borsa .bt', { hasText: /Bancarella|Stall/ })); va(nome + ': nel Borgo si apre dalla borsa', await p.locator('.f-bancarella').isVisible());
     // nel Borgo solo negli spiazzi: lo dice, ci porta, e intanto non si perde quello che si è preparato

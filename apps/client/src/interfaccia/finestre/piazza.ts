@@ -176,7 +176,7 @@ function elenco(cx: Contesto, f: Finestre, che: 'aste' | 'ordini', ha: (k: Cassa
 const BELLE = new Set<NovitaPiazza['che']>(['vinta', 'comprata', 'venduta', 'ordine', 'ordine_finito']);
 /** Le mie cose: quello che aspetta, le mie aste, dove ho offerto, i miei ordini, e che cosa è successo */
 function leMie(cx: Contesto, f: Finestre, ha: (k: CassaPiazza) => void): Corpo {
-  const nodo = el('div', 'mc'), tutto = el('div', 'tutto-p'); let m: MiaPiazza | null = null, giro = 0, guasto = false, arrivata = 0; const cassa = barraCassa(cx, () => chiede()), oro = orologi(() => { if (!document.querySelector('.domanda')) chiede(); });
+  const nodo = el('div', 'mc'), tutto = el('div', 'tutto-p scorre'); let m: MiaPiazza | null = null, giro = 0, guasto = false, arrivata = 0; const cassa = barraCassa(cx, () => chiede()), oro = orologi(() => { if (!document.querySelector('.domanda')) chiede(); });
   function chiede() { const mio = ++giro; if (!m && guasto) { guasto = false; disegna(); } manda(cx, { azione: 'mie' }, (e) => { if (mio !== giro) return; if (!e.ok) { guasto = true; if (!m) disegna(); return; } m = e.dati as MiaPiazza; arrivata = adesso(); ha(m.cassa); cassa.dice(m.cassa); disegna(); }); }
   const gruppo = (titolo: string, conta: string, righe: HTMLElement[], vuoto: string) => [el('h4', '', t(titolo), el('small', '', conta)), el('div', 'gruppo-p', ...(righe.length ? righe : [el('p', 'spiega', t(vuoto))]))];
   function disegna() {

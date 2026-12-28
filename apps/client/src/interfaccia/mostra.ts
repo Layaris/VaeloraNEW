@@ -27,7 +27,7 @@ export function scegliMostra(cx: Contesto, mira: number | null) {
   const via = f.domanda(el('p', '', t('chat.che_mostri')), el('div', 'scelte-m', voce(t('chat.un_oggetto'), () => oggetti(cx)), voce(t('chat.dove_sono'), () => metti(t('chat.tag_posto'), { cosa: 'posizione' })), cx.arch.gruppo ? voce(t('chat.mio_gruppo'), () => metti(t('chat.tag_gruppo'), { cosa: 'gruppo' })) : null, mostro ? voce(t('chat.mio_mostro', { nome: tr(mostro.nome), n: mostro.livello }), () => metti(tr(mostro.nome), { cosa: 'mostro', chi: mira! })) : null, voce(t('gesto.fai'), () => scegliGesto(cx, f))), bottone(t('no'), () => via()));
 }
 function oggetti(cx: Contesto) {
-  const s = cx.arch.stato!, tutti = [...Object.values(s.indossato), ...s.borsa].filter((o): o is Oggetto => !!o), via = finestre!.domanda(el('p', '', t(tutti.length ? 'chat.un_oggetto' : 'chat.nessun_oggetto')), el('div', 'oggetti-m', ...tutti.map((o) => { const b = el('button', '', iconaDi(o.id, o.piu, 64)); b.title = nomeOggetto(o); b.style.setProperty('--rar', coloreRarita(o)); b.addEventListener('click', () => { via(); mostraOggetto(o); }); return b; })), bottone(t('no'), () => via()));
+  const s = cx.arch.stato!, tutti = [...Object.values(s.indossato), ...s.borsa].filter((o): o is Oggetto => !!o), via = finestre!.domanda(el('p', '', t(tutti.length ? 'chat.un_oggetto' : 'chat.nessun_oggetto')), el('div', 'oggetti-m scorre', ...tutti.map((o) => { const b = el('button', '', iconaDi(o.id, o.piu, 64)); b.title = nomeOggetto(o); b.style.setProperty('--rar', coloreRarita(o)); b.addEventListener('click', () => { via(); mostraOggetto(o); }); return b; })), bottone(t('no'), () => via()));
 }
 
 /** Il testo con la cosa al posto delle parentesi quadre: il suo nome lo dice la lingua di chi legge. */
