@@ -3,7 +3,7 @@ import { segnoSquadra } from '../guerra/squadra.ts';
 import { alone, poligono, sfuma, tela, type Tela } from './pennello.ts';
 
 /** missione nuova, da consegnare, livello troppo basso */ export type Pergamena = 'nuova' | 'pronta' | 'alta';
-export type Segno = 'tu' | 'gruppo' | 'png' | 'pietra' | 'sicura' | 'branco' | Pergamena | /** un segnalibro */ 'posto' | /** il villaggio intero */ 'borgo' | /** una delle Tre Torri: tinta dice di chi è, '0', '1' o niente */ 'torre' | Segnalato;
+export type Segno = 'tu' | 'gruppo' | 'png' | 'pietra' | 'sicura' | 'branco' | Pergamena | /** dove si fa il passo di una missione */ 'meta' | /** un segnalibro */ 'posto' | /** il villaggio intero */ 'borgo' | /** una delle Tre Torri: tinta dice di chi è, '0', '1' o niente */ 'torre' | Segnalato;
 /** quello che segnala un famiglio: un mostro con un nome, una vena, un banco di pesci */ export type Segnalato = 'nome' | 'vena' | 'pesci';
 const CARTE: Record<Pergamena, [string, string, string, string]> = { nuova: ['#fffbe0', '#ffc63c', '#a86208', '#5a2c02'], pronta: ['#f4fdff', '#6fd0ff', '#1a6cb0', '#04304e'], alta: ['#d8d4cc', '#97928a', '#5a564f', '#2a2824'] };
 /** i colori di una vena, dal suo minerale: chiaro e scuro */ export const VENE: Record<string, [string, string] | undefined> = { rame: ['#ffd2a8', '#c8602c'], argento: ['#ffffff', '#a9bcd2'], ferro_nero: ['#b9c4dc', '#2a3044'] };
@@ -22,6 +22,9 @@ export function segno(x: CanvasRenderingContext2D, tipo: Segno, a: number, b: nu
   else if (tipo === 'borgo') { // il portale del villaggio: due pali e il tetto con gli angoli all'insù
     const pali = poligono(-r * 0.6, -r * 0.3, -r * 0.28, -r * 0.3, -r * 0.28, r * 0.9, -r * 0.6, r * 0.9); pali.addPath(poligono(r * 0.28, -r * 0.3, r * 0.6, -r * 0.3, r * 0.6, r * 0.9, r * 0.28, r * 0.9)); pali.addPath(poligono(-r * 0.6, -r * 0.06, r * 0.6, -r * 0.06, r * 0.6, r * 0.16, -r * 0.6, r * 0.16)); const cima = new Path2D(); cima.moveTo(-r * 1.08, -r * 0.44); cima.quadraticCurveTo(-r * 0.56, -r * 0.46, -r * 0.42, -r * 0.92); cima.lineTo(r * 0.42, -r * 0.92); cima.quadraticCurveTo(r * 0.56, -r * 0.46, r * 1.08, -r * 0.44); cima.lineTo(r * 0.84, -r * 0.18); cima.lineTo(-r * 0.84, -r * 0.18); cima.closePath();
     orlo(pali, '#120a05', 0.3); orlo(cima, '#120a05', 0.3); x.fillStyle = sfuma(x, 0, -r * 0.2, 0, r, '#ffe6b0', '#c88a3c'); x.fill(pali); x.fillStyle = sfuma(x, 0, -r, 0, -r * 0.1, '#ff9a70', '#a82c18'); x.fill(cima);
+  }
+  else if (tipo === 'meta') { // un bersaglio d'oro: l'anello e, dentro, la punta che dice "qui"
+    if (aura) { x.fillStyle = alone(x, 0, 0, r * 1.9, '#ffd24a90', '#ffb02000'); x.fillRect(-r * 1.9, -r * 1.9, r * 3.8, r * 3.8); } const o = new Path2D(); o.arc(0, 0, r * 0.76, 0, 7); orlo(o, '#120a05', 0.66); x.strokeStyle = sfuma(x, 0, -r, 0, r, '#fff6c8', '#ffb01e'); x.lineWidth = r * 0.3; x.stroke(o); const p = poligono(0, -r * 0.42, r * 0.36, 0, 0, r * 0.42, -r * 0.36, 0); orlo(p, '#120a05', 0.24); x.fillStyle = '#fff3b8'; x.fill(p);
   }
   else if (tipo === 'posto') { // una bandierina piantata
     const asta = poligono(-r * 0.62, -r, -r * 0.4, -r, -r * 0.4, r, -r * 0.62, r), p = new Path2D(); p.moveTo(-r * 0.4, -r * 0.92); p.lineTo(r * 0.86, -r * 0.62); p.lineTo(r * 0.44, -r * 0.24); p.lineTo(r * 0.86, r * 0.12); p.lineTo(-r * 0.4, r * 0.22); p.closePath(); orlo(asta, '#120a05', 0.34); orlo(p, '#120a05', 0.34);

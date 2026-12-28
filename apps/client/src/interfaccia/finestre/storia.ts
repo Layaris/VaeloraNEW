@@ -1,7 +1,7 @@
 // La Storia nella finestra Missioni (docs/10.2, 17): i passaggi dell'atto accanto agli incarichi (incarichi.ts) e alle Cacce del Capitano, che cosa fare adesso e un tocco per andarci. Con la storia spenta (dati/missioni-storia.json) restano solo le cacce.
 // Qui stanno anche le parole e la strada di ogni passo: le usano il riquadro a destra (hud.ts) e il dialogo (dialogo.ts).
 import type { MappaSim, StatoGiocatore, StatoMissione } from '@vaelora/protocol';
-import { apparizioniDi, dovCacciare, missioneScritta, MOSTRI, mostriDi, oraItaliana, preventivo, puntiDi, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce, voceCatalogo } from '@vaelora/shared';
+import { apparizioniDi, dovCacciare, incarichiNuovi, missioneScritta, MOSTRI, mostriDi, oraItaliana, preventivo, puntiDi, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce, voceCatalogo } from '@vaelora/shared';
 import type { Archivio } from '../archivio.ts';
 import { carta } from '../carta.ts';
 import type { Contesto } from '../contesto.ts';
@@ -25,7 +25,7 @@ export const titoloStoria = (q: Pick<MissioneStoria, 'id'>) => t(testiMissione(q
 /** il giorno italiano di adesso: serve a quello che si fa una volta al giorno */ export const oggi = () => oraItaliana(Date.now() / 1000).giorno;
 export const inCorso = (s: StatoGiocatore, q: MissioneStoria) => s.missioni?.find((m) => m.id === q.id);
 /** le parole di un passo: che cosa fare */
-export const parolePasso = (p: PassoStoria) => (p.fai === 'parla' ? t('storia.parla.' + p.cosa) : p.fai === 'raccogli' || p.fai === 'segui' ? t('storia.raccogli.' + p.cosa) : t('storia.passo.' + (p.insieme ? 'pietra_insieme' : p.fai), { n: p.insieme ?? (p.fai === 'caccia' ? p.cosa : p.quanti), nome: p.fai === 'uccidi' ? tr(MOSTRI.get(p.cosa)?.nome ?? p.cosa) : p.fai === 'trofeo' ? t('storia.trofeo.' + p.cosa) : '' }));
+export const parolePasso = (p: PassoStoria) => (p.fai === 'parla' ? t('storia.parla.' + p.cosa) : p.fai === 'raccogli' || p.fai === 'segui' || p.fai === 'posa' ? t('storia.raccogli.' + p.cosa) : p.fai === 'attendi' ? t('storia.attendi.' + p.cosa) : p.fai === 'scorta' && p.cosa !== 'carro' ? t('storia.scorta.' + p.cosa) : t('storia.passo.' + (p.insieme ? 'pietra_insieme' : p.fai), { n: p.insieme ?? (p.fai === 'caccia' ? p.cosa : p.quanti), nome: p.fai === 'uccidi' ? tr(MOSTRI.get(p.cosa)?.nome ?? p.cosa) : p.fai === 'trofeo' ? t('storia.trofeo.' + p.cosa) : '' }));
 /** da chi si prende: sotto il passo, quando ci sono più mostri che vanno bene */
 export const daChi = (p: PassoStoria) => { const m = mostriDi(p); return p.fai !== 'trofeo' && m.length < 2 ? '' : m.map((k) => tr(MOSTRI.get(k)?.nome ?? k)).join(', '); };
 /** il passo da fare adesso, tra quelli ancora aperti */
@@ -74,8 +74,13 @@ const lontana = (cx: Contesto, chi: string) => { const d = cx.dove(chi); return 
 export function raggiungi(cx: Contesto, chi: string) { if (lontana(cx, chi)) cx.vaiDa(chi); else cx.apri('dialogo', chi); }
 /** quello che si legge trovando qualcosa (tracce, biglietti, indizi): una riga per ogni cosa nuova. `prima` ricorda a che punto si era */
 export function trovato(s: StatoGiocatore, prima: Map<string, number>): string[] {
-  const v: string[] = [], ora = new Map<string, number>(); for (const m of s.missioni ?? []) { const q = missioneScritta(m.id); if (!q) continue; const n = q.passi.reduce((k, p, i) => k + (p.fai === 'segui' || p.fai === 'raccogli' ? m.passi[i]?.fatti ?? 0 : 0), 0), era = prima.get(m.id); ora.set(m.id, n); if (era !== undefined && n === era + 1 && haTesto(`${testiMissione(m.id)}.trova.${n}`)) v.push(t(`${testiMissione(m.id)}.trova.${n}`)); }
+  const v: string[] = [], ora = new Map<string, number>(); for (const m of s.missioni ?? []) { const q = missioneScritta(m.id); if (!q) continue; const n = q.passi.reduce((k, p, i) => k + (p.fai === 'segui' || p.fai === 'raccogli' || p.fai === 'posa' ? m.passi[i]?.fatti ?? 0 : p.fai === 'attendi' ? +((m.passi[i]?.fatti ?? 0) >= p.quanti) : 0), 0), era = prima.get(m.id); ora.set(m.id, n); if (era !== undefined && n === era + 1 && haTesto(`${testiMissione(m.id)}.trova.${n}`)) v.push(t(`${testiMissione(m.id)}.trova.${n}`)); }
   prima.clear(); for (const [k, n] of ora) prima.set(k, n); return v;
+}
+/** dove si fanno i passi di adesso, per le carte (docs/29, dal 140): una meta per ogni punto ancora da fare. r: metri del cerchio in cui restare. Sono spente insieme agli incarichi nuovi */
+export function obiettivi(a: Pick<Archivio, 'mappa' | 'stato'>): { x: number; z: number; r: number; nome: string }[] {
+  const s = a.stato, M = s && incarichiNuovi() && qui(a); if (!s || !M) return []; return (s.missioni ?? []).flatMap((m) => { const q = missioneScritta(m.id); if (!q || m.pronta) return []; const v: ReturnType<typeof obiettivi> = [];
+    for (let i = 0; i < q.passi.length; i++) { const p = q.passi[i]!, f = m.passi[i]; if ((f?.fatti ?? 0) >= p.quanti) continue; const punti = p.luogo ? puntiDi(M, p) : [], nome = parolePasso(p); for (const [n, k] of punti.entries()) if (p.fai === 'segui' ? n === (f?.fatti ?? 0) : p.fai === 'scorta' ? !n || n === punti.length - 1 : !f?.presi?.includes(n)) v.push({ x: k.x, z: k.z, r: p.fai === 'attendi' ? (k as { raggio?: number }).raggio ?? 0 : 0, nome }); if (q.fila) break; } return v; });
 }
 /** la finestra di mestiere di ogni persona della storia */
 export const FINESTRA_DI: Record<string, [string, string?]> = { capitano: ['missioni', 'capitano'], fabbro: ['fabbro'], maestro_vie: ['abilita', 'maestro_vie'], saggio: ['saggio', 'saggio'], stalliere: ['stalliere', 'stalliere'], mercante_generale: ['negozio', 'mercante_generale'], mercante_stoffe: ['negozio', 'mercante_stoffe'], maestro_armi: ['negozio', 'maestro_armi'], custode: ['magazzino'], pescatore: ['mestieri', 'pescatore'], minatore: ['mestieri', 'minatore'], gioielliere: ['mestieri', 'gioielliere'], allevatrice: ['famigli', 'allevatrice'] };
@@ -88,7 +93,7 @@ export function vaiAlPasso(cx: Contesto, q: MissioneStoria, quale?: number) {
     case 'parla': return raggiungi(cx, p.cosa); case 'indossa': return indossabile(s) ? cx.apri('borsa') : daLui(cx, 'mercante_generale'); /* chi comincia ha già tutto addosso e la borsa vuota: il pezzo si compra */ case 'grado': return mancaPerIlGrado(s, p) ? cammina(() => vaiACaccia(cx)) : daLui(cx, 'fabbro'); case 'via': return daLui(cx, 'maestro_vie'); case 'prestito': return daLui(cx, 'stalliere');
     case 'cura': return raggiungi(cx, p.cosa); case 'incidi': return cx.apri('borsa'); case 'stadio': case 'nome': return daLui(cx, 'stalliere');
     case 'trofeo': { const c = mostriDi(p), b = c.map((k) => [k, branco(cx, k)] as const).filter((x) => x[1]).sort((x, y) => via(x[1]!) - via(y[1]!))[0]; return cammina(() => portami(cx, b?.[0] ?? c[0]!)); }
-    case 'raccogli': case 'segui': case 'scorta': case 'ombra': { const M = qui(cx.arch), fatti = m.passi[quale ?? passoAdesso(q, m)], punti = M ? puntiDi(M, p) : [], k = p.fai === 'segui' ? punti[fatti?.fatti ?? 0] : p.fai === 'scorta' ? punti[0] : [...punti.filter((_, i) => !fatti?.presi?.includes(i))].sort((x, y) => via(x) - via(y))[0]; return k && verso(k, parolePasso(p)); }
+    case 'raccogli': case 'segui': case 'scorta': case 'ombra': case 'posa': case 'attendi': { const M = qui(cx.arch), fatti = m.passi[quale ?? passoAdesso(q, m)], punti = M ? puntiDi(M, p) : [], k = p.fai === 'segui' ? punti[fatti?.fatti ?? 0] : p.fai === 'scorta' ? punti[0] : [...punti.filter((_, i) => !fatti?.presi?.includes(i))].sort((x, y) => via(x) - via(y))[0]; return k && verso(k, parolePasso(p)); }
     case 'pesca': { const k = [...(qui(cx.arch)?.acque ?? [])].sort((x, y) => via(x) - via(y))[0]; return k ? verso(k, parolePasso(p)) : raggiungi(cx, 'pescatore'); }
     case 'sella': return cammina(() => cx.invia({ t: 'sella' })); case 'uccidi': return cammina(() => portami(cx, p.cosa));
     case 'caccia': { const c = s.missioni?.find((k) => k.id === 'caccia_' + p.cosa), manca = c && !c.pronta && c.passi.find((k) => k.fatti < k.quanti); return manca ? cammina(() => portami(cx, manca.cosa)) : cx.apri('missioni', 'capitano'); }

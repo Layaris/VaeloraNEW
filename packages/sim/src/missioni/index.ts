@@ -2,7 +2,7 @@
 // le Cacce del Capitano (dati/missioni-caccia.json), la storia e gli incarichi del Borgo (letti da shared/storia.ts) e la bacheca, che è spenta; le settimanali si aggiungono qui.
 // Quello che si vede nel mondo (cose da raccogliere, carro, ombra) sta in luoghi.ts, i soldati in alleati.ts.
 import type { Oggetto, StatoMissione } from '@vaelora/protocol';
-import { CATALOGO, compiuta, curvaDi, DATI, INCARICHI, type MissioneStoria, missioneScritta, mostriDi, oggettiCaccia, oraItaliana, type PassoStoria, pezzoPer, premioCaccia, type PremioPezzo, type PremioStoria, sbloccata, siPuoFare, STORIA, storiaAccesa } from '@vaelora/shared';
+import { CATALOGO, compiuta, curvaDi, DATI, INCARICHI, INCARICHI_NUOVI, incarichiNuovi, type MissioneStoria, missioneScritta, mostriDi, oggettiCaccia, oraItaliana, type PassoStoria, pezzoPer, premioCaccia, type PremioPezzo, type PremioStoria, sbloccata, siPuoFare, STORIA, storiaAccesa } from '@vaelora/shared';
 import type { Entita, Mondo, SistemaMissioni } from '../nucleo.ts';
 import { libroACaso, tiraIncisioni } from '../oggetti/bottino.ts';
 import { type Esito, no, privato, unaVolta, vicinoA } from '../oggetti/privato.ts';
@@ -28,10 +28,12 @@ export const MISSIONI = new Map<string, Missione>(DATI.cacce.cacce.map((c) => [i
   id: idCaccia(c.livello), tipo: 'caccia', livello: c.livello, passi: c.bersagli.map((b) => ({ fai: 'uccidi', cosa: b.mostro, quanti: b.quanti })),
   premio: { esperienza: Number(/^(\d+)% del livello$/.exec(c.esperienza)![1]) / 100, aurei: c.aurei, pezzi: premioCaccia(c.livello), ...(oggettiCaccia(c.livello).length && { oggetti: oggettiCaccia(c.livello) }) },
 }]));
-for (const q of [...STORIA, ...INCARICHI]) MISSIONI.set(q.id, { id: q.id, tipo: q.numero ? 'storia' : 'incarico', livello: q.livello, passi: q.passi, premio: { esperienza: 0, aurei: 0, pezzi: [], ...q.premio }, ...(q.numero && { numero: q.numero }), da: q.da, a: q.a, ...(q.dopo && { dopo: q.dopo }), scritta: q });
+const scrivi = (q: MissioneStoria) => MISSIONI.set(q.id, { id: q.id, tipo: q.numero ? 'storia' : 'incarico', livello: q.livello, passi: q.passi, premio: { esperienza: 0, aurei: 0, pezzi: [], ...q.premio }, ...(q.numero && { numero: q.numero }), da: q.da, a: q.a, ...(q.dopo && { dopo: q.dopo }), scritta: q });
+for (const q of [...STORIA, ...INCARICHI]) scrivi(q);
 for (const i of BA.incarichi as Incarico[]) { const q = incaricoDi(i); MISSIONI.set(q.id, q); }
 
 export function creaMissioni(m: Mondo): SistemaMissioni {
+  /* gli incarichi nuovi ci sono solo se sono accesi quando il mondo si apre */ for (const q of INCARICHI_NUOVI) if (!incarichiNuovi()) MISSIONI.delete(q.id); else if (!MISSIONI.has(q.id)) scrivi(q);
   const mie = (e: Entita) => (e.g!.stato.missioni ??= []);
   /** la caccia si riconosce dal numero, le altre dall'elenco di quelle consegnate */
   const fatta = (e: Entita, q: Missione) => (q.scritta ? compiuta(e.g!.stato, q.scritta) : q.tipo === 'caccia' ? (e.g!.stato.cacciaFatta ?? 0) >= q.livello : !!privato(e).missioni?.includes(q.id));
