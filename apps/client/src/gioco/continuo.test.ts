@@ -1,6 +1,6 @@
 // Il movimento sullo schermo è continuo: nessun gradino fra un aggiornamento e l'altro, nessuno sbalzo quando la rete balla. La partita intera la misura tools/b/fluidita-lotta.mjs.
 import { describe, expect, it } from 'vitest';
-import { Fermo, Morbido, Orologio, Passato, Traccia, passoAvanti } from './continuo.ts';
+import { Fermo, Morbido, Orologio, Passato, Peso, Scarto, Traccia, passoAvanti } from './continuo.ts';
 
 const caso = (seme: number) => () => (seme = (seme * 16807) % 2147483647) / 2147483647;
 /** la molla finale del corpo (45 al secondo) sta sempre indietro di questi secondi: il posto vero si guarda lì */ const MOLLA = 2 / 45;
@@ -40,4 +40,20 @@ describe('correzione del server', () => {
   it('la stessa correzione detta due volte non sposta due volte', () => { const q = corre(0.12, 2, 2); expect(q.x).toBeCloseTo(2, 5); expect(Math.abs(q.indietro)).toBeLessThan(0.01); });
   it('un viaggio lontano porta esattamente dove dice il server', () => { const p = new Passato(); p.segna(0, 0, 0); p.segna(0.1, 0.6, 0); expect(p.corretto(0.1, 0.06, 100, 50, 0.6, 0)).toEqual([100, 50]); });
   it('appena entrati, senza passato, vale il posto del server', () => { expect(new Passato().corretto(5, 0.1, 3, 4, 0, 0)).toEqual([3, 4]); });
+});
+
+// i salti trovati fotogramma per fotogramma nella rissa di novanta secondi (tools/b/fluidita-lotta.mjs --semi=5)
+describe('salti trovati nella lotta vera', () => {
+  /** il peggior cambio di velocità fra due fotogrammi, in metri al secondo */ const peggio = (x: number[], da = 0) => { let m = 0; for (let i = Math.max(2, da); i < x.length; i++) m = Math.max(m, Math.abs(x[i]! - 2 * x[i - 1]! + x[i - 2]!) * 60); return m; };
+  it('una carica annunciata, raccontata una riga ogni decimo, non sembra una fila di spinte: segue la strada vera e non recupera tutto alla fine', () => {
+    for (const passo of [0.05, 0.1]) for (const lato of [1, -1]) { const t = new Traccia(), vero = (o: number) => lato * 14 * Math.max(0, Math.min(1, o - 1)); t.slancio = 2.4; const x: number[] = []; let ultima = 0, massima = 0, indietro = 0;
+      for (let i = 0; i < 60 * 3; i++) { const ora = i / 60; while (ultima + passo <= ora + 1e-9) { ultima += passo; if (vero(ultima) !== vero(ultima - passo)) t.metti(ultima, vero(ultima), 0, 0, { x: 0, z: 0, dir: 0 }, 'corre', true); } t.guarda(ora - 0.15, 1 / 60, ultima); x.push(t.x); if (i > 1) massima = Math.max(massima, Math.abs(x[i]! - x[i - 1]!) * 60); indietro = Math.max(indietro, Math.abs(vero(ora - 0.15) - t.x)); }
+      expect(massima, `righe ogni ${passo}`).toBeLessThan(18); expect(indietro).toBeLessThan(2.2); expect(peggio(x)).toBeLessThan(3.6); expect(x.at(-1)).toBeCloseTo(lato * 14, 1); } });
+  it('una spinta di quattro metri, poi un’altra a metà: si vede scivolare, senza strappi, e arriva', () => {
+    for (const d of [1, 4, 8]) { const s = new Scarto(), x: number[] = []; let base = 0; for (let i = 0; i < 180; i++) { if (i === 5) { s.metti(-d); base += d; } if (i === 14) { s.metti(d * 0.6); base -= d * 0.6; } x.push(base + s.passo(1 / 60)); } expect(peggio(x), `${d} m`).toBeLessThan(3); expect(x.at(-1)).toBeCloseTo(d * 0.4, 3); expect(s.fermo).toBe(true); } });
+  it('chi sbatte contro un albero in corsa o parte da fermo a sei metri al secondo: niente gradino, e chi corre normale non resta indietro', () => {
+    for (const v of [(t: number) => (t < 1 ? 6.6 : 1.5), (t: number) => (t < 1 ? 0 : 5.9)]) { const p = new Peso(), x: number[] = []; let q = 0; for (let i = 0; i < 150; i++) { q += v(i / 60) / 60; x.push(q + p.passo(q, 0, 1 / 60)[0]); } expect(peggio(x)).toBeLessThan(3); expect(x.at(-1)).toBeCloseTo(q, 2); }
+    const p = new Peso(); let q = 0, piu = 0; for (let i = 0; i < 200; i++) { q += (6.2 * Math.min(1, (i % 100) / 8)) / 60; piu = Math.max(piu, Math.abs(p.passo(q, Math.sin(i / 20), 1 / 60)[0])); } expect(piu).toBeLessThan(0.12); expect(p.passo(500, 0, 1 / 60)).toEqual([0, 0]); });
+  it('la carica dell’eroe è di tutti i modi quello con lo strappo più piccolo, e arriva dove deve', () => {
+    const fa = (s: boolean) => Array.from({ length: 26 }, (_, i) => passoAvanti(i / 25, 7, 0, { x: 0, z: 0 }, s)[1]); expect(peggio(fa(true))).toBeLessThan(peggio(fa(false)) * 0.75); expect(fa(true).at(-1)).toBeCloseTo(7, 6); });
 });

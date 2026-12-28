@@ -52,13 +52,15 @@ export class Reazione {
   get attiva() { return this.vivo > 0 || this.allerta > 0.02; }
   /** rimette le ossa come le ha lasciate l'animazione: il mixer riscrive solo quelle che cambiano */
   ripristina() { if (!this.mossa) return; for (const t of this.toccate) t.o.quaternion.copy(t.q); this.bacino?.position.copy(this.baseP); this.mossa = false; }
+  /** il corpo è altrove (rotola a terra): niente più piedi piantati dov'era prima. Rialzandosi una zampa saltava anche di settanta centimetri verso il posto vecchio */
+  dimentica() { this.piantato = false; this.stacca = 0; }
   /** dopo l'animazione. fermi: i piedi stanno dove sono, se no seguono l'animazione; quanto: 0..1 */
-  applica(dt: number, fermi: boolean, quanto = 1) {
+  applica(dt: number, fermi: boolean, quanto = 1, /** quanto le zampe cercano la terra: 0 mentre rotola per aria */ terra = 1) {
     const pende = !!this.bacino && this.pendio(); if (!this.bacino || (!this.attiva && !pende)) { this.piantato = false; return; } if (!this.attiva) fermi = false; this.tempo += dt; this.vivo -= dt; this.allerta = Math.max(0, this.allerta - dt / 4.5); this.bocca *= Math.exp(-6 * dt);
     for (const m of Object.values(this.piega)) { m.a.passo(dt); m.l.passo(dt); m.g.passo(dt); } this.sposta.x.passo(dt); this.sposta.y.passo(dt); this.sposta.z.passo(dt);
     for (const t of this.toccate) t.q.copy(t.o.quaternion); this.baseP.copy(this.bacino.position); this.mossa = true; const r = this.radice, al = this.alto; r.updateMatrixWorld(true);
     for (const g of this.gambe) { posto(g.giu, g.casa); g.giu.getWorldQuaternion(g.piede); } this.passi(dt, fermi); let sotto = 0;
-    if (pende) { const f = this.terra!, e = r.matrixWorld.elements, q = f(e[12], e[14]), m = 0.3 * al; for (const g of this.gambe) { g.su_giu = Math.max(-m, Math.min(m, f(g.p.x, g.p.z) - q)); sotto = Math.min(sotto, g.su_giu); } } else for (const g of this.gambe) g.su_giu = 0;
+    if (pende) { const f = this.terra!, e = r.matrixWorld.elements, q = f(e[12], e[14]), m = 0.3 * al; for (const g of this.gambe) { g.su_giu = Math.max(-m, Math.min(m, f(g.p.x, g.p.z) - q)) * terra; sotto = Math.min(sotto, g.su_giu); } } else for (const g of this.gambe) g.su_giu = 0;
     const dir = this.verso(), ax = Math.sin(dir), az = Math.cos(dir), k = quanto, s = this.allerta * (fermi ? 1 : 0), w = this.tempo * 2.6;
     // sempre sulle zampe: il peso va da una parte all'altra e il corpo sta un po' più basso, pronto
     const dx = this.sposta.x.x * k + az * Math.sin(w) * 0.022 * al * s, dz = this.sposta.z.x * k - ax * Math.sin(w) * 0.022 * al * s, dy = this.sposta.y.x * k - (0.03 + 0.012 * Math.sin(w * 2 + 0.6)) * al * s + sotto; // il bacino scende quanto serve al piede più in basso

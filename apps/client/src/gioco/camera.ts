@@ -16,7 +16,7 @@ export function primoUrto(da: THREE.Vector3, a: THREE.Vector3, passo: number, pi
 export class CameraGioco {
   giro = Math.PI; alza = 0.075; distanza = 6.6; distanzaVoluta = 6.6; altezzaSguardo = 1.95;
   private vera = 6.4; /** la distanza ha una velocità: né entrando né uscendo cambia di colpo */ private vicina = new Morbido(13); /** quanto ci si alza per passare sopra la terra che sta dietro */ private monte = new Morbido(13); private fuoco = new THREE.Vector3(); /** di lato segue l'eroe quasi rigida ma senza strappi: uno slancio non la fa partire di colpo */ private fx = new Morbido(42); private fz = new Morbido(42); private primo = true; private da = new THREE.Vector3(); private a = new THREE.Vector3();
-  private scossaForza = 0; /** la scossa cresce in due fotogrammi: accesa di colpo sarebbe uno scatto dell'immagine */ private scossa = new Morbido(70); private scossaT = 0; campo = 52; private campoOra = 52; /** nemici intorno: con tanti la camera si allarga da sola, poi torna */ folla = 0; private largo = 0; private basso = 0;
+  private scossaForza = 0; /** la scossa cresce in due fotogrammi: accesa di colpo sarebbe uno scatto dell'immagine */ private scossa = new Morbido(38); private scossaT = 0; campo = 52; private campoOra = 52; /** nemici intorno: con tanti la camera si allarga da sola, poi torna */ folla = 0; private largo = 0; private basso = 0;
   /** aiuto in combattimento: se chi affrontiamo esce dal centro la camera gira piano verso di lui. Si spegne dalle opzioni e tace appena la mano tocca la visuale. */
   aiuto = true; affronto: { x: number; z: number } | null = null; private mano = 9; /** chi affrontiamo è al bordo o dietro: si arretra un poco */ private fuori = false; private svolta = 0; /** da che parte dell'eroe si tiene chi si affronta, e quanto si guarda più dall'alto combattendo */ private parte = 1; private rialzo = 0;
   /** in combattimento l'inquadratura si sposta verso chi affrontiamo: restano nel quadro tutti e due, senza girare la visuale */ private verso = new THREE.Vector3(); private vx = new Morbido(14); private vz = new Morbido(14); /** la meta stessa si sposta piano: cambiando nemico salta di tre metri */ private mx = new Morbido(14); private mz = new Morbido(14); private occhio = new THREE.Vector3();
@@ -76,9 +76,10 @@ export class CameraGioco {
     this.a.y = Math.max(this.a.y, this.suolo(this.a.x, this.a.z) + SOPRA);
     this.camera.position.copy(this.a);
     if (this.scossaForza > 0.001 || this.scossa.x > 0.001) {
-      this.scossaT += Math.min(dt, 1 / 50) * 38; /* con pochi fotogrammi oscilla più piano: sotto tre immagini per onda sarebbe solo un tremolio a caso */ const f = this.scossa.passo(this.scossaForza, dt) * 0.09; this.scossaForza *= Math.exp(-9 * dt);
-      this.camera.position.x += Math.sin(this.scossaT * 1.3) * f; this.camera.position.y += Math.sin(this.scossaT * 1.9 + 1) * f;
-    }
+      /* un colpo si sente come un tonfo, non come un tremolio: poche onde larghe (quattro al secondo), e i colpi più forti non vanno oltre un palmo. Prima erano otto-undici onde al secondo alte 14 cm: a ogni fotogramma l'immagine saltava */
+      this.scossaT += dt * 24; const f = 0.13 * Math.tanh(this.scossa.passo(this.scossaForza, dt) * 0.7); this.scossaForza *= Math.exp(-8 * dt);
+      this.camera.position.x += Math.sin(this.scossaT * 0.83) * f * 0.7; this.camera.position.y += Math.sin(this.scossaT + 1) * f;
+    } else this.scossaT = 0;
     this.camera.lookAt(this.da);
     if (Math.abs(this.camera.fov - this.campoOra) > 0.01) { this.camera.fov = this.campoOra; this.camera.updateProjectionMatrix(); }
     this.primo = false;
