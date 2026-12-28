@@ -240,6 +240,20 @@ DATI.regole.cancellazione.approvato = true; try { accendi('livelli', 'deposito')
     const { r, alba, fosca, socio, lupi, orsiId } = await accettata(); sql(r, 'UPDATE sfida SET quando = quando - ?', (GUERRE.attesaSecondi + 600 + 3600) * 1000); await archivio(r).entra(chi('Ennio'), false); await respira(400); expect([tesoro(r, lupi), tesoro(r, orsiId)]).toEqual([100_000, 100_000]);
     for (const l of [alba, fosca, socio.Bruna!, socio.Cleto!]) { expect(detti(l).filter((x) => x === 'guerra_annullata')).toHaveLength(1); if (l === alba || l === fosca) expect(sfida(l)).toBeUndefined(); } expect(((await fa(alba, { azione: 'diario' })).dati as { guerre: unknown[] }).guerre).toMatchObject([{ altra: 'Orsi di Pietra', esito: 'annullata', punteggio: 0 }]);
   }, 30_000);
+  test('un oggetto che ha cambiato nome mentre era nel deposito si vede e si riprende col nome nuovo', async () => {
+    accendi('deposito'); const { r, alba, id } = await fondata(); await fa(alba, { azione: 'stato' }); alBorgo('Alba'); const c = cosa('spada_10'); expect(await fa(alba, { azione: 'metti', casella: roba('Alba', c) })).toMatchObject({ ok: true }); sql(r, `UPDATE deposito SET caselle = replace(caselle, '"spada_10"', '"lama_oscura_10"')`); sql(r, `UPDATE registro SET oggetto = replace(oggetto, '"spada_10"', '"lama_oscura_10"')`);
+    expect(((await fa(alba, { azione: 'deposito' })).dati as DepositoCompagnia).caselle.find(Boolean)?.id).toBe('spada_10'); expect(((await fa(alba, { azione: 'registro' })).dati as RegistroCompagnia).righe[0]!.oggetto?.id).toBe('spada_10'); expect(await fa(alba, { azione: 'prendi', uid: c.uid, quanti: 1 })).toMatchObject({ ok: true }); expect(borsa('Alba').find((o) => o.uid === c.uid)?.id).toBe('spada_10'); void id;
+  }, 30_000);
+  test('la Zona vera: il risultato non consegnato mette la sveglia; quando suona lo consegna, la toglie e butta il suo database. Senza niente da dire nessuna sveglia', async () => {
+    vi.stubGlobal('WebSocketRequestResponsePair', class {}); try {
+      const { DatabaseSync } = await import('node:sqlite'), { Zona } = await import('./zona.ts'), db = new DatabaseSync(':memory:'), fatto: string[] = [], arrivati: string[] = []; let giu = true;
+      const ctx = { id: { name: 'campo_compagnie/123' }, setWebSocketAutoResponse() {}, getWebSockets: () => [], waitUntil: (p: Promise<unknown>) => void p, storage: { sql: { exec: (t: string, ...v: string[]) => { const l = db.prepare(t).all(...v); return { toArray: () => l }; } }, transactionSync: <T,>(f: () => T) => f(), setAlarm: async () => { fatto.push('metti'); }, deleteAlarm: async () => { fatto.push('togli'); }, deleteAll: async () => { fatto.push('butta'); } } };
+      const env = { COMPAGNIE: { getByName: () => ({ guerraFinita: async (z: string) => { if (giu) throw new Error('giù'); arrivati.push(z); } }) } }, nuova = () => new Zona(ctx as never, env as never);
+      await nuova().banco('Nessuno', 'x'); await respira(100); expect(fatto).toEqual([]);
+      db.prepare("INSERT INTO foglio VALUES ('guerra', 'fine', ?)").run(JSON.stringify({ vince: 0, punti: [1, 0], righe: [] })); await nuova().banco('Nessuno', 'x'); await respira(100); expect(fatto).toContain('metti'); expect(fatto).not.toContain('butta'); giu = false; fatto.length = 0;
+      await nuova().alarm(); expect(arrivati).toEqual(['campo_compagnie/123']); expect(fatto.at(-2)).not.toBe('metti'); expect(fatto.slice(-1)[0]).not.toBe('metti'); expect(fatto).toContain('togli'); expect(fatto).toContain('butta'); expect(db.prepare('SELECT * FROM foglio').all()).toEqual([]);
+    } finally { vi.unstubAllGlobals(); }
+  });
   test('chi sta per essere cancellato non riceve il comando in nessun modo; se ci ripensa sì', async () => {
     DATI.regole.cancellazione.approvato = true; try {
       const { r, alba, socio, id } = await fondata(), b = socio.Bruna!, a = archivio(r), grado = (n: string, g: number) => sql(r, 'UPDATE membro SET grado = ? WHERE nome = ?', g, n), capo = () => sql<{ nome: string }>(r, 'SELECT nome FROM membro WHERE id = ? AND grado = 0', id)[0]!.nome; grado('Bruna', 1); b.cade(CHIUSURA.esco); await respira(400);

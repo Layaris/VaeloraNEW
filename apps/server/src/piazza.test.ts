@@ -160,3 +160,27 @@ test('migliaia di operazioni a caso, con guasti, cadute, uscite e ripartenze: og
   }
   attivo = false; tra(100 * ORA); for (const l of linee) await di(l, { azione: 'ritira' }); const k = await giusto('fine'); expect(prove).toBeGreaterThan(2500); expect(guasti).toBeGreaterThan(30); for (const x of ['metti', 'offri', 'ordina', 'vendi', 'ritira', 'annulla', 'lascia']) expect(fatte[x] ?? 0, x).toBeGreaterThan(5); expect(k.tasse).toBeGreaterThan(0); if (process.env.RACCONTA) process.stdout.write(JSON.stringify({ prove, guasti, fatte, tasse: k.tasse }) + '\n');
 }, 600_000);
+
+/** le domande fatte all'archivio mentre gira `f`, e come le legge il database */
+async function spia(r: Regno, f: () => Promise<unknown>) {
+  const x = (r.MERCATO.getByName('tutto') as unknown as { ctx: { storage: { sql: { exec(t: string, ...v: unknown[]): { toArray(): { detail: string }[] } } } } }).ctx.storage.sql, vero = x.exec, l: string[] = []; x.exec = (t, ...v) => { l.push(t); return vero(t, ...v); }; try { await f(); } finally { x.exec = vero; }
+  return { l, piani: l.filter((t) => /^(SELECT|UPDATE|DELETE)/.test(t)).map((t) => [t, vero('EXPLAIN QUERY PLAN ' + t, ...new Array(t.split('?').length - 1).fill(1)).toArray().map((y) => y.detail).join(' / ')] as const) };
+}
+test('un oggetto che cambia nome mentre è all’asta, o in cassa: si trova, si vince e si ritira col nome nuovo, e non ferma gli altri', async () => {
+  const { r, l: [a, b] } = await piazza(), v = cosa('spada_10'), w = cosa('campana_10'), q = (t: string) => (r.MERCATO.getByName('tutto') as unknown as { sql(t: string): unknown[] }).sql(t); prepara('Aria', 0, [v, w, cosa('arco_10')]); prepara('Boro', 5000); for (const i of [0, 15, 30]) await di(a, { azione: 'metti', casella: i, prezzo: 1000 });
+  const righe = (await elenco<PaginaAste>(b, 'aste', { ordine: 'nuove' })).righe; await di(b, { azione: 'offri', n: righe.find((x) => x.oggetto.uid === v.uid)!.n, prezzo: 1000 }); await di(a, { azione: 'lascia', n: righe.find((x) => x.oggetto.uid === w.uid)!.n }); prepara('Aria', 0, []);
+  q(`UPDATE asta SET oggetto = 'lama_oscura_10', cosa = replace(cosa, '"spada_10"', '"lama_oscura_10"') WHERE oggetto = 'spada_10'`); q(`INSERT INTO cassa VALUES ('aria', '${w.uid}', 1, '${JSON.stringify({ ...w, id: 'bastone_10' })}')`); q(`INSERT INTO novita (chi, quando, che, di, id, piu, quanti, aurei) VALUES ('aria', 1, 'invenduta', 1, 'bastone_10', 0, 1, 0)`);
+  expect((await elenco<PaginaAste>(b, 'aste')).righe.map((x) => x.oggetto.id).sort()).toEqual(['arco_10', 'spada_10']); expect((await elenco<MiaPiazza>(a, 'mie')).novita.map((x) => x.id)).toContain('campana_10');
+  tra(24 * ORA + 60_000); await respira(200); expect((await elenco<MiaPiazza>(b, 'mie')).cassa.cose).toMatchObject([{ uid: v.uid, id: 'spada_10' }]); expect(await di(b, { azione: 'ritira' })).toMatchObject({ ok: true }); expect(borsa('Boro').find((o) => o?.uid === v.uid)?.id).toBe('spada_10'); expect(await di(a, { azione: 'ritira' })).toMatchObject({ ok: true, dati: { aurei: 950, cose: 2 } }); expect(borsa('Aria').find((o) => o?.uid === w.uid)?.id).toBe('campana_10');
+}, 30_000);
+test('consumi: il prezzo medio non si ricalcola a ogni ricerca, e una vendita si vede lo stesso', async () => {
+  const { r, l: [a, b, c] } = await piazza(); prepara('Aria', 90_000); prepara('Boro', 0, [schegge(100)]); prepara('Ciro', 0, [schegge(100)]); await di(a, { azione: 'ordina', cosa: 'scheggia_mistica', quanti: 50, prezzo: 400 }); const n = (await elenco<PaginaOrdini>(b, 'ordini')).righe[0]!.n;
+  const { l } = await spia(r, async () => { for (let i = 0; i < 5; i++) { await elenco(b, 'ordini'); await elenco(c, 'valore', { cosa: 'scheggia_mistica' }); } }); expect(l.filter((t) => /FROM vendita/.test(t)).length).toBeLessThanOrEqual(1);
+  await di(b, { azione: 'vendi', n, casella: 180, quanti: 10, prezzo: 400 }); expect(await elenco<ValorePiazza>(a, 'valore', { cosa: 'scheggia_mistica' })).toMatchObject({ medio: 400, venduti: 10 }); await di(c, { azione: 'vendi', n, casella: 180, quanti: 5, prezzo: 400 }); expect(await elenco<ValorePiazza>(a, 'valore', { cosa: 'scheggia_mistica' })).toMatchObject({ medio: 400, venduti: 15 });
+  tra(8 * 24 * ORA); await respira(200); expect(await elenco<ValorePiazza>(a, 'valore', { cosa: 'scheggia_mistica' })).toEqual({ venduti: 0 });   // dopo una settimana non conta più
+}, 30_000);
+test('consumi: con tante aste si leggono solo le righe che servono', async () => {
+  const { r, l: [a] } = await piazza(['Aria']); prepara('Aria', 0, [cosa('spada_10')]); await di(a, { azione: 'metti', casella: 0, prezzo: 1000 }); const m = r.MERCATO.getByName('tutto');
+  const { piani } = await spia(r, async () => { await elenco(a, 'aste'); await elenco(a, 'aste', { ordine: 'nuove' }); await elenco(a, 'aste', { id: ['spada_10', 'arco_10'] }); await elenco(a, 'mie'); await m.impegni('Aria'); await m.rinomina('Aria', 'Zoe'); tra(25 * ORA); await m.alarm(); });
+  for (const [t, p] of piani) { if (/asta/.test(t) && !/ORDER BY n DESC/.test(t)) expect(p, t).not.toMatch(/SCAN (a|asta)\b(?!.*INDEX)/); if (/oggetto IN/.test(t)) expect(p).toMatch(/asta_oggetto/); }
+}, 30_000);
