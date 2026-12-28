@@ -3,7 +3,7 @@
 /* ---- contrasto alto: fondi pieni, scritte chiare, bordi netti */
 .vi.contrasto{color:#fff}.contrasto .finestra{background:#0a0705}.contrasto .hud{text-shadow:0 0 2px #000,0 0 3px #000,0 1px 3px #000,0 0 5px #000}
 .contrasto :is(.finestra,.scheda-volante,.domanda,.chat,.menu-modo,.menu-persona,.dado,.invito) :is(small,p,li,td,th,label,.riga span,.spiega,.nota,.stato,.cosa,.trama,.perche,.capo,.capo span,.titoletto,.voce span,.posto small){color:#fff6e2!important;opacity:1}
-.contrasto :is(.finestra,.scheda-volante) :is(h3,h4,.capo b,.t){color:#ffe9b4!important}.contrasto :is(.linguette button,.filtri button){color:#fff6e2!important;background:#1a130c!important;border-color:#c9a665!important}.contrasto :is(.linguette .si,.filtri .si){background:#7a531c!important;color:#fff!important;outline:2px solid #ffe08a;outline-offset:-3px}
+.contrasto :is(.finestra,.scheda-volante) :is(h3,h4,.capo b,.t){color:#ffe9b4!important}.contrasto :is(.linguette button,.filtri button){color:#fff6e2!important;background:#1a130c!important;border-color:#c9a665!important}.contrasto .ab.chiusa span{color:#d8ccb0!important}.contrasto :is(.linguette .si,.filtri .si){background:#674414!important;color:#fff!important;outline:2px solid #ffe08a;outline-offset:-3px}
 .contrasto .bt{text-shadow:0 0 3px #000,0 1px 2px #000;color:#fff!important;box-shadow:0 0 0 1.5px #ffe0a0}.contrasto .bt:disabled{filter:saturate(.3) brightness(.9);box-shadow:0 0 0 1.5px #8a7a5c;color:#e2d8c4!important}
 .contrasto :is(.diario .d,.catena,.seguita,.mini .luogo,.mini .coord,.zona-sicura,.menu-modo,.chat:not(.quieta),.avviso,.targa,.riga-i,.tappa,.caccia){background-color:#050302!important}.contrasto :is(.seguita,.diario .d,.catena,.chat:not(.quieta)){border-color:#e8cf9a!important}.contrasto .annuncio{background:radial-gradient(closest-side,#000,#000e 65%,#0000)}
 .contrasto .pezzo,.contrasto .posto{outline:1px solid #d8c49a}.contrasto .barra{outline:1.5px solid #fff}.contrasto :is(.amico-r.scollegato,.lontano,.passo-m.dopo,.modo-r){opacity:1!important}
@@ -38,3 +38,11 @@
 
 /* ---- scritte grandi: la pagina delle opzioni resta larga quanto lo schermo e i pulsanti vanno a capo */
 .verticale .impostazioni .col{width:100%}.testi-grandi .scelta{flex-wrap:wrap}.testi-grandi .scelta .bt{white-space:normal;min-width:0}
+.testi-grandi.verticale .richiesta{flex-wrap:wrap}.testi-grandi.verticale .richiesta>span{flex:1 0 100%}.testi-grandi.verticale .richiesta .scelta{flex:1 1 100%}.testi-grandi.verticale .richiesta .bt{flex:1}
+.testi-grandi.verticale .limiti{grid-template-columns:minmax(0,1fr)}
+/* di lato la colonna della borsa è stretta: linguette e taschino non crescono oltre il loro posto */.vi.testi-grandi.tocco:not(.verticale) .f-borsa .linguette button{font:700 14px 'Alegreya Sans',sans-serif;letter-spacing:-.02em;padding:0 2px;white-space:nowrap}.vi.testi-grandi.tocco:not(.verticale) .taschino .capo-t{font-size:12px}
+/* dove lo spazio è contato le scritte crescono meno (di norma sono già le più grandi che ci stanno): titoli, telefono piccolo di lato, comandi sullo schermo di gioco, scambio e classifica della guerra */
+.testi-grandi .finestra>header{--testo:1}.testi-grandi.tocco .hud{--testo:1.08}.testi-grandi.tocco :is(.f-scambio,.dado,.invito){--testo:1.12}.testi-grandi.verticale .f-guerra_fine{--testo:1}.vi.testi-grandi.corto:not(.verticale){--testo:1.12!important}
+/* le linguette passano al carattere più stretto e più leggibile */.vi.testi-grandi .linguette button{font-family:'Alegreya Sans',sans-serif;font-weight:700;letter-spacing:-.01em;padding-inline:3px}
+.testi-grandi.tocco .abilita .alto{flex-wrap:wrap}.testi-grandi .amico-r .chi span{white-space:normal;overflow-wrap:anywhere}
+.testi-grandi .mc .pezzi-m span{white-space:normal}
