@@ -29,6 +29,7 @@ Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in d
 **28/12, dopo le 07:00 UTC**: Daniele ha bocciato i filmati "-31": armi che sembravano al contrario e numeri dei danni assenti. Cause e regole in fondo a docs/26. Fatto: lame dei livelli 5 e 10, spadone nel verso giusto, filo avanti in ogni colpo (`filo_lama.py`, `filo.test.ts`), numeri nuovi (`interfaccia/numeri.ts`). La parte B si è fermata: si continua da soli da `docs/PASSAGGIO-B.md`.
 **28/12, dopo le 08:00 UTC**: ritratti dei Famigli presi dai modelli 3D, uova e nido nuovi; Pietra del Borgo «in cinque» che si completava anche da soli (corretta); mostri sui pendii (scatti da 46 a 25 al minuto nella rissa di 90 secondi, cinque casi); stili della facciata che entravano nel gioco (corretti, erano visibili in tutti i filmati e le foto del 28/12 mattina); finestre di lato con più spazio in basso: quattro membri della Compagnia e tre righe di mercato interi. In corso: filmati `g33` con nemici che muoiono davvero.
 **28/12, dopo le 09:20 UTC**: mandati tre video con numeri, critici e nemici che muoiono (Guerriero spada e spadone, Ninja pugnali); numeri dei danni che non si coprono più (`interfaccia/numeri.ts`); suono uguale nelle due orecchie e lampi più tenui; Compagnia di lato: la metà destra non si toccava (corretto); mercato e aste dicono quando la richiesta non riesce; luce dei Famigli tenue di giorno. In corso: video delle altre classi, poi voto del revisore, controllo completo, peso al livello 26.
+**28/12, dalle 10:00 alle 17:00 UTC**: camera senza salti (0 al minuto), mani, piedi e corpo dell'eroe senza scatti quando si colpisce correndo (da 45 a 18-20 al minuto, limite 60); Compagnie, mercato e Famigli approvati dal revisore; Sciamana: la gamba non sparisce e la gonna si alza con il tallone; testi grandi a posto sul telefono; **Vendetta accesa** con la regola di Daniele (5 minuti). Peso al livello 26: 11,98 bassa, 11,82 media, 11,85 alta, limite 12. Filmati 34-37 mandati, giudizio in attesa. In corso: controllo completo, poi il sì per la richiesta 5.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
@@ -141,6 +142,10 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Abilità al grado S, valle | cloud | bassa, media, alta | non misurabili qui | in più: 15-28 disegni e 14-39 mila, 27-53 mila, 61-98 mila triangoli; tutto dentro i limiti. Manca la misura della sovrapposizione sul telefono |
 | 25/12/2026 | Borgo, caccia, duello | cloud, solo processore | media; bassa rallentata 4 volte | non misurabili qui | mediana 2,3-2,5 ms in media e 14-15 ms in bassa rallentata; scatto peggiore a caccia da 250 a 81 ms; ingresso da 28,4 a 9,5 MB. Tutto in docs/36 |
 | 25/12/2026 | 125 giocatori attorno, piazza e caccia | cloud, solo processore | bassa, media, alta | non misurabili qui | piazza 220 mila, 532 mila, 1,49 milioni di triangoli e 98, 160, 195 disegni; caccia 208 mila, 500 mila, 1,41 milioni e 128, 178, 229, con 4, 8 e da 5 a 10 corpi veri vicini alla camera. In media il processore passa da 39-45 a 8-10 ms (senza folla 5). `npm run folla` controlla i limiti; docs/36 |
+| 28/12/2026 | Finestre delle Compagnie | 86 | |
+| 28/12/2026 | Finestra dei Famigli | 86 | |
+| 28/12/2026 | Mercato | 85 | |
+| 28/12/2026 | Famigli nel mondo (ottavo voto; prima 62) | 85 | da vicinissimo il pelo mostra lamine piatte |
 
 ## Diario
 Data, che cosa è stato fatto, che cosa ha detto Daniele, che cosa viene dopo. La voce più recente in alto.

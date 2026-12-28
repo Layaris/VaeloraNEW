@@ -27,7 +27,7 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 1. Finire i pezzi a metà elencati in "Ultimo giro".
 2. Rilettura indipendente di incarichi, famigli e telefono (Compagnie, incroci, aste e server già letti: più di 20 errori veri trovati e corretti).
 3. Giro completo: `npm run tipi`, `npx vitest run`, `npm run controlli`, `npm run peso`, `npm run folla`, ogni `apps/client/prove-b/*.prova.mjs`, `apps/server/prove/*.mjs`. Una alla volta, a macchina libera: con più lavori insieme alcune scadono per tempo.
-4. Peso al livello 26: oggi 12,6-12,8 MB per la Guerriera, limite 12. Ferro e mosse vanno caricati dopo l'ingresso (parte A), poi si tolgono da `apps/client/src/gioco/bagaglio.ts`.
+4. ~~Peso al livello 26~~ **fatto il 28/12**: 11,82-11,98 MB, limite 12. Prima: 12,6-12,8 MB per la Guerriera. Ferro e mosse vanno caricati dopo l'ingresso (parte A), poi si tolgono da `apps/client/src/gioco/bagaglio.ts`.
 5. Dire a Daniele com'è andata e chiedere il sì per la 5.
 
 ## Difetti noti
@@ -68,6 +68,8 @@ Una scheda alla volta, mai tutte insieme.
 | soste dei mostri | 58,7 | 36,7 | 40 |
 | salti dell'eroe | 2,7 | 0 | 0 |
 | zampe dei mostri che saltano | 100,7 | 56,7 | 50, ancora oltre |
+
+**Aggiornamento, 28/12 sera (parte unica)**: visuale 0 salti; scatti di mani, piedi e corpo dell'eroe 18-20 al minuto (limite 60); soste dei mostri 44 (limite 40) e dei compagni 22-28 (limite 15), poco oltre. Compagnie 86, mercato 85, finestra dei Famigli 86, Famigli nel mondo 85: approvati. Peso al livello 26 sotto i 12 MB in tutte le qualità. Le frasi "manca il voto" qui sotto sono superate.
 
 Da fare: rifare la misura con rete a 120 ms e a 30 fotogrammi; guardare la visuale nella sala e nel campo di guerra; mani, piedi e testa dell'eroe (circa 45 scatti al minuto) sono della parte A. Video: `video-lotta-3-prima.mp4` e `video-lotta-3-dopo.mp4`.
 
