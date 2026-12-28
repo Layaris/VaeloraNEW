@@ -84,10 +84,10 @@ export function creaPiazza(o: OpzioniPiazza) {
         const [a] = sql<{ n: number }>('INSERT INTO asta (chi, nome, conto, regno, mappa, oggetto, tipo, livello, piu, cosa, partenza, subito, fino) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING n', io, c.nome, c.conto, c.regno, c.qui, x.id, v.categoria, v.livello, x.piu, JSON.stringify(y), r.partenza, r.subito ?? 0, Math.floor(ora) + A.ore * ORA_MS); return { ok: true, dati: { n: a!.n } };
       }
       case 'offri': {
-        const [a] = sql<Asta>('SELECT * FROM asta WHERE n = ? AND fino > ?', r.n, ora); if (!a) return no('aste.finita'); const p = perche(c, a); if (p) return no(p); if (a.di === io) return no('aste.gia_primo'); if (a.di_conto === c.conto) return no('aste.tuo_conto');
-        const paga = a.subito ? Math.min(dati, a.subito) : dati, minima = offertaMinima(a.offerta, a.partenza), compra = !!a.subito && paga >= a.subito; if (!intero(paga) || (!compra && paga < minima)) return no('aste.poco', { n: minima });
-        if (a.di) { aCassa(a.di, a.offerta); dici(g, a.di, a.di_regno, 'superato', a.n, JSON.parse(a.cosa) as Oggetto, a.offerta); }
-        if (compra) { const x = venduta(g, a, c.nome, paga, ora); return { ok: true, oggetti: [x], aurei: dati - paga, dati: { comprata: true, id: x.id, piu: x.piu, quanti: x.quanti, aurei: paga } }; }
+        const [a] = sql<Asta>('SELECT * FROM asta WHERE n = ? AND fino > ?', r.n, ora); if (!a) return no('aste.finita'); const p = perche(c, a); if (p) return no(p); const mia = a.di === io; if (!mia && a.di_conto === c.conto) return no('aste.tuo_conto');
+        const paga = a.subito ? Math.min(dati, a.subito) : dati, minima = offertaMinima(a.offerta, a.partenza), compra = !!a.subito && paga >= a.subito; if (mia && !compra) return no('aste.gia_primo'); if (!intero(paga) || (!compra && paga < minima)) return no('aste.poco', { n: minima });
+        if (a.di && !mia) { aCassa(a.di, a.offerta); dici(g, a.di, a.di_regno, 'superato', a.n, JSON.parse(a.cosa) as Oggetto, a.offerta); }
+        if (compra) { const x = venduta(g, a, c.nome, paga, ora); return { ok: true, oggetti: [x], aurei: dati - paga + (mia ? a.offerta : 0) /* era già primo: la sua offerta torna con il resto */, dati: { comprata: true, id: x.id, piu: x.piu, quanti: x.quanti, aurei: paga } }; }
         const fino = a.fino - ora <= A.ultimiSecondi * 1000 ? Math.max(a.fino, Math.floor(ora) + A.allungaSecondi * 1000) : a.fino; sql('UPDATE asta SET offerta = ?, di = ?, di_nome = ?, di_conto = ?, di_regno = ?, offerte = offerte + 1, fino = ? WHERE n = ?', paga, io, c.nome, c.conto, c.regno, fino, a.n); sql('INSERT OR IGNORE INTO offerente VALUES (?, ?)', io, a.n);
         return { ok: true, dati: { aurei: paga, ...(fino !== a.fino && { allungata: Math.round((fino - ora) / 1000) }) } };
       }

@@ -181,7 +181,7 @@ export function creaHud(cx: Contesto) {
           else if (e.fase === 'ondata') { if (e.ondata !== 0) avviso(t('pietra.ondata', { n: e.ondata ?? 1 }), 'cattivo'); }   /* la 0 sono i mostri arrivati con la Pietra */  else if (e.fase === 'rotta') grande('pietra rotta', t('pietra.rotta'), nome, 3.5); break;
         }
         case 'gesto': { const s = rigaGesto(cx, e); if (s) riga('vicini', '', s); break; }
-        case 'annuncio': { if (CAMBIA_SALA.has(e.chiave)) { coda.length = 0; avvisoFino = 0; avvisi.replaceChildren(); avvisi.dataset.s = ''; } const q = e.valori, v = q && Object.fromEntries(Object.entries(q).map(([k, v]) => [k, typeof v === 'string' ? (haTesto(v) ? t(v) : tr(v)) : e.chiave === 'compagnia.misura_danno' ? num(v) : v])); if (v && q.id) v.cosa = nomeOggetto({ id: String(q.id), piu: +(q.piu ?? 0) }) + (+q.quanti! > 1 ? ` (${q.quanti})` : ''); const s = t(e.chiave, v); if (haTesto(e.chiave)) { const prima = ultimaChat; if (!DELLA_CADUTA.has(e.chiave)) avviso(s, BRUTTI.has(e.chiave) ? 'cattivo' : e.chiave === 'oggetto_vinto' ? 'buono' : undefined); riga('sistema', '', s); if (cx.tocco && inCripta(cx)) { righe.lastElementChild?.classList.add('gia-detta'); ultimaChat = prima; } } break; }
+        case 'annuncio': { if (CAMBIA_SALA.has(e.chiave)) { coda.length = 0; avvisoFino = 0; avvisi.replaceChildren(); avvisi.dataset.s = ''; } const q = e.valori, v = q && Object.fromEntries(Object.entries(q).map(([k, v]) => [k, typeof v === 'string' ? (haTesto(v) ? t(v) : tr(v)) : e.chiave === 'compagnia.misura_danno' ? num(v) : v])); if (v && q.id) v.cosa = nomeOggetto({ id: String(q.id), piu: +(q.piu ?? 0) }) + (+q.quanti! > 1 ? ` (${q.quanti})` : ''); if (v && e.chiave.startsWith('aste.')) for (const k in v) if (typeof v[k] === 'number') v[k] = num(v[k]); const s = t(e.chiave, v); if (haTesto(e.chiave)) { const prima = ultimaChat; if (!DELLA_CADUTA.has(e.chiave)) avviso(s, BRUTTI.has(e.chiave) ? 'cattivo' : e.chiave === 'oggetto_vinto' || BELLE_ASTE.has(e.chiave) ? 'buono' : undefined); riga('sistema', '', s); if (cx.tocco && inCripta(cx)) { righe.lastElementChild?.classList.add('gia-detta'); ultimaChat = prima; } } break; }
       }
     },
     aggiorna(dt: number, v: VistaMondo) {
@@ -217,7 +217,7 @@ export function creaHud(cx: Contesto) {
     },
   };
 }
-/** le notizie che costano qualcosa a chi gioca */ const BRUTTI = new Set(['fama_persa', 'fama_aiuto']), /** le dice già la finestra della caduta */ DELLA_CADUTA = new Set(['eco_lasciata', 'oggetto_perso', 'anello_spezzato']);
+/** le notizie che costano qualcosa a chi gioca */ const BRUTTI = new Set(['fama_persa', 'fama_aiuto', 'aste.detto.superato']), BELLE_ASTE = new Set(['vinta', 'venduta', 'ordine', 'ordine_finito'].map((k) => 'aste.detto.' + k)), /** le dice già la finestra della caduta */ DELLA_CADUTA = new Set(['eco_lasciata', 'oggetto_perso', 'anello_spezzato']);
 /** per quanti secondi dopo un colpo si sta ancora combattendo, come in partita.ts */ const LOTTA = 5;
 /** ogni quanti punti di Fama si scrive una riga: più spesso riempirebbe lo schermo */ const FAMA_OGNI = 10;
 /** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', eclissario: 'spada', sciamana: 'ventaglio' } as const;

@@ -1,0 +1,54 @@
+// Prova vera delle aste e degli ordini d'acquisto (docs/13.2): accende wrangler dev in locale e gioca da fuori con tre persone su due canali.
+//   node apps/server/prove/aste.mjs      Non tocca nessun account Cloudflare.
+// Nei dati aste e ordini sono spenti: qui, e solo qui, sono accesi, le aste durano 2 minuti (5 secondi in più se si rilancia alla fine) e si parte con 5.000 Aurei e 30 Schegge.
+import { spawn } from 'node:child_process'; import { mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { creaTrasportoRete } from '../../../packages/sim/src/rete.ts';
+
+const PORTA = 8797, BASE = `http://127.0.0.1:${PORTA}`, qui = fileURLToPath(new URL('..', import.meta.url)), stato = mkdtempSync(path.join(tmpdir(), 'aste-'));
+const attesa = (ms) => new Promise((s) => setTimeout(s, ms)); let sbagliate = 0, w, log = '';
+const prova = (nome, ok, nota = '') => { if (!ok) sbagliate++; console.log(`${ok ? 'sì ' : 'NO '} ${nome}${nota ? '  (' + nota + ')' : ''}`); };
+const finche = async (f, ms = 8000) => { for (const t = Date.now(); Date.now() - t < ms; await attesa(50)) { const r = await f(); if (r) return r; } return null; };
+const cambia = (che, da, a) => { if (!che.includes(da)) throw new Error('non trovo ' + da); return che.replace(da, a); }, finta = { name: 'aurei', setup(b) {
+  b.onLoad({ filter: /giocatore[\\/]index\.ts$/ }, (f) => ({ contents: cambia(readFileSync(f.path, 'utf8'), 'puntiAbilita: 0, aurei: 0,', 'puntiAbilita: 0, aurei: 5000,').replace('borsa: Array.from({ length: CASELLE_BORSA }, () => null)', "borsa: Array.from({ length: CASELLE_BORSA }, (_, i) => (i === 40 ? { uid: 'sch-' + c.nome, id: 'scheggia_mistica', quanti: 30, piu: 0, rarita: 'comune', livello: 1 } : null))"), loader: 'ts' }));
+  b.onLoad({ filter: /dati[\\/]commercio\.json$/ }, (f) => { const d = JSON.parse(readFileSync(f.path, 'utf8')); d.ordini.accesi = d.aste.accese = true; d.aste.ore = 2 / 60; d.aste.ultimiSecondi = d.aste.allungaSecondi = 5; return { contents: JSON.stringify(d), loader: 'json' }; });
+} };
+await build({ plugins: [finta], entryPoints: [qui + 'src/index.ts'], outfile: stato + '/codice/server.mjs', bundle: true, format: 'esm', target: 'es2022', external: ['cloudflare:workers'], logLevel: 'error' });
+async function accendi() {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CF_|CLOUDFLARE_)/.test(k)));
+  w = spawn(process.execPath, [fileURLToPath(new URL('../../../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'dev', stato + '/codice/server.mjs', '--no-bundle', '--config', qui + 'wrangler.jsonc', '--local', '--port', String(PORTA), '--inspector-port', '9297', '--var', 'PROVA:1', '--var', 'CANALI:2', '--persist-to', stato + '/dati'], { env: { ...env, WRANGLER_SEND_METRICS: 'false', X_LOCAL_OBSERVABILITY: 'false', CI: '1' }, detached: true });
+  w.stdout.on('data', (d) => (log += d)); w.stderr.on('data', (d) => (log += d));
+  if (!(await finche(() => fetch(BASE + '/stato/valle_lumeria').then((r) => r.ok, () => false), 40000))) { console.log(log); throw new Error('wrangler dev non parte'); }
+}
+/** `botto`: ucciso di colpo, come un guasto */
+const spegni = async (botto = false) => { if (!w) return; const f = new Promise((s) => w.on('exit', s)); try { process.kill(-w.pid, botto ? 'SIGKILL' : 'SIGINT'); } catch { return; } await Promise.race([f, attesa(5000)]); try { process.kill(-w.pid, 'SIGKILL'); } catch { /* già spento */ } w = null; await attesa(500); };
+const chiama = async (che, corpo = {}, gettone) => { const r = await fetch(`${BASE}/accesso/${che}`, { method: 'POST', body: JSON.stringify(corpo), headers: { Origin: 'http://localhost:5173', ...(gettone && { Authorization: 'Bearer ' + gettone }) } }); return { stato: r.status, cors: r.headers.get('Access-Control-Allow-Origin'), ...(await r.json()) }; };
+const d = (n) => ({ id: n.padEnd(16, '0'), nome: n });
+function cliente(nome, gettone, zona = '/zona/valle_lumeria/1', classe = 'guerriero') {
+  const c = { nome, io: 0, stato: null, viste: new Map(), esiti: [], chat: [], legame: [], note: [] };
+  c.filo = creaTrasportoRete(`ws://127.0.0.1:${PORTA}${zona}`, { gettone, stato: (s, m) => c.legame.push(m ? s + ':' + m : s) });
+  c.filo.allaRicezione((e) => { if (e.t === 'benvenuto') { c.io = e.io; c.stato = e.stato; c.viste.clear(); } else if (e.t === 'foto') { for (const r of e.righe) if (r.id === c.io) c.qui = { x: r.x, z: r.z }; } else if (e.t === 'stato') Object.assign(c.stato, e.stato); else if (e.t === 'appare') c.viste.set(e.e.id, e.e); else if (e.t === 'sparisce') c.viste.delete(e.id); else if (e.t === 'esito') c.esiti.push(e); else if (e.t === 'chat') c.chat.push(e); else if (e.t === 'annuncio') c.note.push({ ...e.valori, che: e.chiave }); });
+  c.filo.invia({ t: 'entra', nome, classe, corpo: 'f', regno: 'solenne' }); return c;
+}
+const op = async (c, x) => { const o = 'm' + ++giro; c.filo.invia({ op: o, ...x }); return finche(() => c.esiti.find((e) => e.op === o)); }; let giro = 0;
+const quanti = (c, uid) => (c.stato?.borsa ?? []).filter((o) => o?.uid === uid).length, schegge = (c) => (c.stato?.borsa ?? []).reduce((s, o) => s + (o?.id === 'scheggia_mistica' ? o.quanti : 0), 0), aste = (c, azione, x = {}) => op(c, { t: 'aste', azione, ...x }), casella = (c, id) => c.stato.borsa.findIndex((o) => o?.id === id), detto = (c, che) => c.note.find((x) => x.che === 'aste.detto.' + che);
+try {
+  await accendi(); const g = []; for (const x of ['uno', 'due', 'tre']) g.push((await chiama('ospite', { dispositivo: d(x) })).gettone);
+  const a = cliente('Aria', g[0]), b = cliente('Boro', g[1], '/zona/valle_lumeria/2', 'ninja'), c = cliente('Ciro', g[2]); await finche(() => a.stato && b.stato && c.stato); a.filo.invia({ t: 'togli', posto: 'arma' }); await finche(() => !a.stato.indossato.arma); const arma = a.stato.borsa.find((o) => o && !o.id.startsWith('pozione') && o.id !== 'scheggia_mistica'); prova('si parte con 5.000 Aurei, 30 Schegge e un’arma', !!arma && schegge(a) === 30 && b.stato.aurei === 5000, arma?.id);
+  // ordini, da un canale all'altro
+  const or = await aste(b, 'ordina', { cosa: 'scheggia_mistica', quanti: 40, prezzo: 10 }); await finche(() => b.stato.aurei === 4600); prova('Boro ordina 40 Schegge a 10: 400 Aurei in deposito', or?.ok && b.stato.aurei === 4600, `${or?.motivo ?? ''} ${b.stato.aurei}`); const lo = (await aste(a, 'ordini'))?.dati?.righe; prova('Aria lo vede dall’altro canale', lo?.[0]?.di === 'Boro' && lo[0].restano === 40, JSON.stringify(lo));
+  const ve = await aste(a, 'vendi', { n: lo?.[0]?.n, casella: casella(a, 'scheggia_mistica'), quanti: 30, prezzo: 10 }); await finche(() => a.stato.aurei === 5285); prova('Aria vende 30 Schegge: 285 Aurei subito', ve?.ok && a.stato.aurei === 5285 && !schegge(a), `${ve?.motivo ?? ''} ${a.stato.aurei}`); prova('Boro lo sa', !!(await finche(() => detto(b, 'ordine'))), JSON.stringify(b.note));
+  const ri = await aste(b, 'ritira'); await finche(() => schegge(b) === 60); prova('Boro ritira le 30 Schegge', ri?.ok && schegge(b) === 60, `${ri?.motivo ?? ''} ${schegge(b)}`); const an = await aste(b, 'annulla', { n: lo?.[0]?.n }); await finche(() => b.stato.aurei === 4700); prova('annulla il resto: tornano 100 Aurei', an?.ok && b.stato.aurei === 4700, `${b.stato.aurei}`);
+  // asta: due rilanci nello stesso istante da due canali
+  const me = await aste(a, 'metti', { casella: a.stato.borsa.indexOf(a.stato.borsa.find((o) => o?.uid === arma.uid)), quanti: 1, prezzo: 1000 }), nata = Date.now(); await finche(() => !quanti(a, arma.uid)); prova('Aria mette all’asta la sua arma', me?.ok && !quanti(a, arma.uid), me?.motivo); const n = (await aste(b, 'aste'))?.dati?.righe?.[0]?.n;
+  const [x, y] = await Promise.all([aste(b, 'offri', { n, prezzo: 1000 }), aste(c, 'offri', { n, prezzo: 1000 })]); await attesa(600); prova('due offrono insieme: uno solo è primo, l’altro non perde niente', x?.ok !== y?.ok && b.stato.aurei + c.stato.aurei === 4700 + 5000 - 1000, `${x?.motivo ?? 'sì'} ${y?.motivo ?? 'sì'} ${b.stato.aurei} ${c.stato.aurei}`);
+  const [primo, altro] = x?.ok ? [b, c] : [c, b], r2 = await aste(altro, 'offri', { n, prezzo: 1200 }); prova('l’altro rilancia, e chi era primo lo sa subito', r2?.ok && !!(await finche(() => detto(primo, 'superato'))), `${r2?.motivo ?? ''} ${JSON.stringify(primo.note)}`); await attesa(1500);
+  // il server muore di colpo con l'asta aperta; poi non c'è più nessuno e l'asta scade
+  await spegni(true); for (const k of [a, b, c]) k.filo.chiudi(); await accendi(); const p2 = cliente(primo.nome, g[primo === b ? 1 : 2], primo === b ? '/zona/valle_lumeria/2' : undefined, primo === b ? 'ninja' : 'guerriero'); await finche(() => p2.stato, 15000); const dopo = (await aste(p2, 'aste'))?.dati?.righe?.[0]; prova('dopo un guasto l’asta è ancora aperta, con la stessa offerta', dopo?.offerta === 1200 && dopo.io === 'superato', JSON.stringify(dopo)?.slice(0, 300)); prova('entrando sa che gli Aurei lo aspettano', !!(await finche(() => detto(p2, 'aspettano_aurei'))), JSON.stringify(p2.note));
+  const base = primo === b ? 4700 : 5000, r3 = await aste(p2, 'ritira'); await finche(() => p2.stato.aurei === base); prova('ritira i suoi 1.000 Aurei, una volta sola', r3?.ok && p2.stato.aurei === base && (await aste(p2, 'ritira'))?.motivo === 'aste.niente_da_ritirare', `${p2.stato.aurei}`); p2.filo.chiudi();
+  await attesa(Math.max(0, nata + 125_000 - Date.now())); const v = cliente(altro.nome, g[altro === b ? 1 : 2], altro === b ? '/zona/valle_lumeria/2' : undefined, altro === b ? 'ninja' : 'guerriero'), a2 = cliente('Aria', g[0]); await finche(() => v.stato && a2.stato, 15000); prova('scaduta senza nessuno: chi ha vinto lo legge entrando', !!(await finche(() => detto(v, 'vinta'))) && detto(v, 'vinta').n === 1200, JSON.stringify(v.note)); prova('e chi ha venduto anche', !!(await finche(() => detto(a2, 'venduta'))) && detto(a2, 'venduta').n === 1140, JSON.stringify(a2.note));
+  await aste(v, 'ritira'); await aste(a2, 'ritira'); await finche(() => quanti(v, arma.uid) && a2.stato.aurei === 5285 + 1140); prova('l’arma è una sola, e i conti tornano fino all’ultimo Aureo', quanti(v, arma.uid) === 1 && !quanti(a2, arma.uid) && a2.stato.aurei === 6425 && v.stato.aurei === (altro === b ? 4700 : 5000) - 1200, `${a2.stato.aurei} ${v.stato.aurei}`);
+  for (const k of [v, a2]) k.filo.chiudi(); const errori = log.split('\n').filter((l) => /error|errore|Uncaught/i.test(l)); prova('nessun errore nel registro del server', !errori.length, errori.slice(0, 3).join(' | ').slice(0, 600));
+} catch (e) { sbagliate++; console.log('PROVA INTERROTTA', e, log.slice(-1500)); }
+finally { await spegni(); rmSync(stato, { recursive: true, force: true }); }
+console.log(sbagliate ? `\n${sbagliate} prove NON passate` : '\ntutte le prove passate'); process.exit(sbagliate ? 1 : 0);
