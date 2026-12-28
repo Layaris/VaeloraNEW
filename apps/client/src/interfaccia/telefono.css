@@ -41,7 +41,7 @@
 /* la missione seguita: il riquadro resta basso, ma il dito la prende in 44 pixel; la X ne ha 44 tutti suoi */
 .vi.tocco .seguita{min-height:max(30px,30u);padding-right:max(62px,60u)}.vi.tocco .seguita::before{content:'';position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%)}
 .vi.tocco .seguita .x{width:44px;height:44px;right:0;padding:14px;z-index:1}.vi.tocco .seguita .verso{right:42px}
-/* la modalità sul ritratto rimpicciolito: 44 pixel veri = 70 scritti */.vi.tocco .io .modo::after{inset:calc(50% - 36px)}.vi.tocco.mancino:not(.verticale) .seguite{top:calc(92u + var(--st))}
+/* la modalità sul ritratto rimpicciolito: 44 pixel veri = 70 scritti */.vi.tocco .io .modo::after{inset:calc(50% - 36px)}.vi.tocco.corto.mancino:not(.verticale) .seguite{top:calc(92u + var(--st))}/* la X più grande toglie posto al testo: il riquadro si allarga di altrettanto, così resta su una riga sopra alla levetta */.vi.tocco:not(.verticale):not(.corto) .seguite{max-width:292u}
 .tocco .bersaglio .barra{height:max(14px,14u)}
 .tocco :is(.dado,.invito){z-index:8}.vi.tocco .dado .pezzo{min-width:44px}
 /* nomi del bottino: interi, su due righe se serve */
@@ -73,3 +73,4 @@
 /* taschino: figura sopra, nome intero sotto */.vi.pc .taschino .capo-t{flex-direction:column;justify-content:center;gap:0;font:700 12u/1 'Alegreya Sans',sans-serif;letter-spacing:0;overflow:visible}.vi.pc .taschino .capo-t canvas{width:17u;height:17u}
 @media (max-width:1500px){.vi.pc .legenda{width:max(236u,232px)}.vi.pc .legenda .linguette.tre{gap:2px}.vi.pc .legenda .linguette.tre button{padding:0 1px;letter-spacing:-.02em}}
 /* mercato di lato: la testata più alta non toglie righe all'elenco */.vi.tocco:not(.verticale) .mc>.filtri-m{max-height:104px}
+/* la storia di lato sta ancora tutta senza scorrere, con la testata più alta */.vi.tocco:not(.verticale) .dal-capitano>.linguette{margin-bottom:4u}.vi.tocco:not(.verticale) .storia .tappa{min-height:31u}
