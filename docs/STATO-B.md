@@ -1,6 +1,6 @@
 # Stato della parte B (regole, mostri, oggetti, server, interfaccia, audio)
 
-Aggiornato il 27/12/2026. Il ramo è `claude/project-thread-gla908`, che contiene anche l'ultimo `claude/project-thread-wxorxm`. Niente è pubblicato; le pull request 1, 2 e 3 sono unite, la 4 aspetta l'ok di Daniele.
+Aggiornato il 28/12/2026, alla chiusura della parte B: **si riparte da `docs/PASSAGGIO-B.md`**. La pull request 4 è unita nel ramo principale; il lavoro nuovo è nella pull request 5, in bozza, ramo `claude/project-thread-gla908-giro4`. Niente è pubblicato.
 
 ## Fatto e provato
 | Pezzo | Che cosa funziona | Prova |
