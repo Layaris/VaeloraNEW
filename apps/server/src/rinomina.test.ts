@@ -2,11 +2,13 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import type { Comando, Evento, StatoCompagnia } from '@vaelora/protocol';
 import { DATI } from '@vaelora/shared';
-import { CHIUSURA } from '@vaelora/protocol';
-import { dai, dentro, eroe, regno, respira, tra } from './banco-prova.ts';
+import { CHIUSURA } from '@vaelora/sim/src/codifica/index.ts';
+import { accese, dai, dentro, regno, respira, tra } from './banco-prova.ts';
+import { impronta } from './impronte.ts';
 
 const R = DATI.regole.cambioNome, CANCELLA = DATI.regole.cancellazione, GIORNO = 86_400_000, V1 = 'valle_lumeria/1', V2 = 'valle_lumeria/2';
 afterEach(() => { R.approvato = false; CANCELLA.approvato = false; });
+/** in qualunque zona giochi */ const eroe = (nome: string) => accese.flatMap((s) => [...s.mondo.giocatori.values()]).find((g) => g.nome === nome)!;
 type Linea = Awaited<ReturnType<typeof dentro>>; type Sql = { sql(t: string, ...v: unknown[]): Record<string, any>[] };
 const esce = async (l: Linea) => { l.cade(CHIUSURA.esco); await respira(300); }, amici = (l: Linea) => l.eventi.flatMap((e) => (e.t === 'amici' ? [e] : [])).at(-1) as Extract<Evento, { t: 'amici' }> | undefined;
 /** Aria con roba e Aurei, uscita dal gioco */
@@ -19,7 +21,7 @@ function rompi(oggetto: object, metodo: string) { const o = oggetto as Record<st
 
 describe('cambiare nome', () => {
   test('spento: il server risponde come se non ci fosse, il conto non ne parla e nessuno viene svegliato', async () => {
-    expect(R.approvato).toBe(false); const d = await conAria(), p = d.r.env.PRESENZE as { m: Map<string, unknown> }; expect(await d.cambia('Alba')).toMatchObject({ stato: 404, motivo: 'niente_qui' }); expect(await d.r.conto(d.g).rinomina(d.g, 'Aria', 'Alba')).toMatchObject({ ok: false });
+    expect(R.approvato).toBe(false); const d = await conAria(), p = d.r.env.PRESENZE as { m: Map<string, unknown> }; expect(await d.cambia('Alba')).toMatchObject({ stato: 404, motivo: 'niente_qui' }); expect(await d.r.conto(d.g).rinomina(await impronta(d.g), 'Aria', 'Alba')).toMatchObject({ ok: false });
     const c = await d.conto(); expect(c.cambioNome).toBeUndefined(); expect(c.personaggi[0].rinominaFino).toBeUndefined(); const l = await dentro(d.z, 'Aria', d.g); await esce(l); expect([...p.m.keys()]).not.toContain('nomi'); expect(await d.quando()).toBeNull(); expect((d.r.conto(d.g) as unknown as Sql).sql('SELECT 1 FROM nascita')).toEqual([]);
   }, 30_000);
   test('cambia tutto insieme: entra col nome nuovo, con le sue cose, e il registro torna', async () => {
@@ -33,7 +35,7 @@ describe('cambiare nome', () => {
   }, 30_000);
   test('passa gli stessi controlli di chi nasce, e un no non costa niente', async () => {
     R.approvato = true; const d = await conAria(), b = await dentro(d.z, 'Bice', await d.r.ospite()); void b;
-    for (const [n, m] of [['Cazzone', 'nome_vietato'], ['GM Paolo', 'nome_riservato'], ['X', 'nome'], ['Un nome lungo davvero troppo', 'nome'], ['aria', 'nome_uguale'], ['bice', 'nome_preso']] as const) expect(await d.cambia(n), n).toMatchObject({ ok: false, motivo: m });
+    for (const [n, m] of [['Cazzone', 'nome_vietato'], ['GM Paolo', 'nome_riservato'], ['X', 'nome'], ['Un nome lungo davvero troppo', 'nome'], ['aria', 'nome_uguale'], ['bice', 'nome_preso']] as const) expect(await d.cambia(n), n).toMatchObject({ stato: 400, motivo: m });
     expect(await d.cambia('Alba', 'Bice')).toMatchObject({ motivo: 'richiesta' }); expect((await d.r.chiama('rinomina', { nome: 'Aria', nuovo: 'Alba' })).stato).toBe(401); expect(await d.nomi()).toBe('Aria'); expect((await d.cambia('Alba')).ok).toBe(true);
   }, 30_000);
   test('con la bancarella, compere o incasso da ritirare prima si chiude', async () => {
@@ -42,7 +44,7 @@ describe('cambiare nome', () => {
   }, 30_000);
   test('il nome vecchio resta riservato per i suoi giorni, anche per lui, poi è di chi lo prende', async () => {
     R.approvato = true; const d = await conAria(), altro = await d.r.ospite('altro'); await d.cambia('Alba'); expect((await dentro(d.z, 'Aria', altro)).chiuso?.motivo).toBe('nome_preso'); expect((await dentro(d.z, 'Aria', d.g)).chiuso?.motivo).toBe('nome_preso');
-    tra(R.riservatoGiorni * GIORNO + 1000); const l = await dentro(d.z, 'Aria', altro); expect(l.chiuso).toBeNull();
+    tra(R.riservatoGiorni * GIORNO - 1000); expect((await dentro(d.z, 'Aria', await d.r.ospite('dopo'))).chiuso?.motivo).toBe('nome_preso'); tra(2000); const l = await dentro(d.z, 'Aria', await d.r.ospite('ancora')); expect(l.chiuso).toBeNull();
   }, 30_000);
   test('due che vogliono lo stesso nome insieme: uno solo, e l’altro resta com’era', async () => {
     R.approvato = true; const d = await conAria(), g2 = await d.r.ospite('due'); await esce(await dentro(d.z, 'Bice', g2)); const e = await Promise.all([d.cambia('Alba'), d.cambia('Alba', 'Bice', g2)]); expect(e.filter((x) => x.ok)).toHaveLength(1); expect(e.find((x) => !x.ok)!.motivo).toBe('nome_preso'); expect(`${await d.nomi()},${(await d.r.chiama('conto', {}, g2)).personaggi[0].nome}`.split(',').filter((n) => n === 'Alba')).toHaveLength(1);
@@ -58,9 +60,9 @@ describe('cambiare nome', () => {
   test('gli amici lo ritrovano col nome nuovo: chi gioca subito, in tutti i canali, e chi era fuori quando rientra', async () => {
     R.approvato = true; const d = await conAria(), gb = await d.r.ospite('b'), gc = await d.r.ospite('c'), gd = await d.r.ospite('d'), z2 = d.r.zona(V2);
     const a = await dentro(d.z, 'Aria', d.g), b = await dentro(d.z, 'Bice', gb), c = await dentro(d.z, 'Cora', gc), i = await dentro(d.z, 'Dora', gd); for (const n of ['Bice', 'Cora']) eroe(n).g!.stato.amici = [{ nome: 'Aria', livello: 1, classe: 'ninja' }] as never; eroe('Aria').g!.stato.amici = [{ nome: 'Bice', livello: 1, classe: 'ninja' }] as never;
-    i.invia({ t: 'blocca', nome: 'Aria', si: true } as Comando); await respira(300); await esce(c); await esce(b); const b2 = await dentro(z2, 'Bice', gb); await esce(a); tra(31_000); await respira(600);
-    expect((await d.cambia('Alba')).ok).toBe(true); await respira(300); expect(eroe('Bice', undefined).g!.stato.amici!.map((x) => x.nome)).toEqual(['Alba']); expect(amici(b2)).toBeTruthy();
-    await dentro(d.z, 'Cora', gc); const trova = (n: string) => [...d.r.zone.values()].length && n; void trova; expect(eroe('Cora').g!.stato.amici!.map((x) => x.nome)).toEqual(['Alba']);
+    i.invia({ t: 'ignora', op: 'i1', nome: 'Aria', si: true }); await respira(300); await esce(c); await esce(b); const b2 = await dentro(z2, 'Bice', gb); await esce(a); tra(31_000); await respira(600);
+    expect((await d.cambia('Alba')).ok).toBe(true); await respira(300); expect(eroe('Bice').g!.stato.amici!.map((x) => x.nome)).toEqual(['Alba']); expect(amici(b2)).toBeTruthy();
+    await dentro(d.z, 'Cora', gc); expect(eroe('Cora').g!.stato.amici!.map((x) => x.nome)).toEqual(['Alba']);
     expect((await d.r.chiama('conto', {}, gd)).bloccati).toEqual(['alba']);                                      // cambiare nome non serve a farsi leggere da chi lo ignora
   }, 60_000);
   test('chi è stato segnalato e poi cambia nome si trova ancora col nome di allora', async () => {
@@ -80,13 +82,13 @@ describe('Compagnia', () => {
     await d.r.COMPAGNIE.getByName('tutto').rinominato('altra', 'Alba', 'Zeno', 'solenne'); expect(membri(d.r)).toContain('Zoe:0'); const z = await dentro(d.z, 'Zoe', d.g.Alba!); await respira(300); expect((mia(z).mia as StatoCompagnia)).toMatchObject({ grado: 0, sigla: 'LUPI' });
   }, 60_000);
   test('cancellato: il giorno giusto la sveglia lo toglie da Compagnia e amici anche se il padrone non torna più; prima si può tenere', async () => {
-    CANCELLA.approvato = true; const d = await conCompagnia(), conto = d.r.conto(d.g.Bruna!), q = conto as unknown as Sql & { ctx: { storage: { getAlarm(): Promise<number | null> } } }, sveglia = () => q.ctx.storage.getAlarm(), chiedi = async () => (await conto.cancella(d.g.Bruna!, 'Bruna')) as { ok: true; scade: number };
-    eroe('Cleto').g!.stato.amici = [{ nome: 'Bruna', livello: 1, classe: 'ninja' }, { nome: 'Dalia', livello: 1, classe: 'ninja' }] as never; await esce(d.l.Bruna!); const f = await chiedi(); expect(await sveglia()).toBe(f.scade); expect(await conto.tieni(d.g.Bruna!, 'Bruna')).toBe(true); expect(await sveglia()).toBeNull(); expect(membri(d.r)).toContain('Bruna');
+    CANCELLA.approvato = true; const d = await conCompagnia(), conto = d.r.conto(d.g.Bruna!), q = conto as unknown as Sql & { ctx: { storage: { getAlarm(): Promise<number | null> } } }, sveglia = () => q.ctx.storage.getAlarm(), chiedi = async () => (await conto.cancella(await impronta(d.g.Bruna!), 'Bruna')) as { ok: true; scade: number };
+    eroe('Cleto').g!.stato.amici = [{ nome: 'Bruna', livello: 1, classe: 'ninja' }, { nome: 'Dalia', livello: 1, classe: 'ninja' }] as never; await esce(d.l.Bruna!); const f = await chiedi(); expect(await sveglia()).toBe(f.scade); expect(await conto.tieni(await impronta(d.g.Bruna!), 'Bruna')).toBe(true); expect(await sveglia()).toBeNull(); expect(membri(d.r)).toContain('Bruna');
     const di = await chiedi(); tra(di.scade - Date.now() - 1000); await conto.alarm(); expect(membri(d.r)).toContain('Bruna'); expect(await sveglia()).toBe(di.scade); tra(1000); await respira(400); const g = rompi(d.r.COMPAGNIE.getByName('tutto'), 'cancellato'); await expect(conto.alarm()).rejects.toThrow(); expect(await sveglia()).toBeGreaterThan(Date.now());
     g.rotto = false; await conto.alarm(); await respira(300); expect(membri(d.r)).not.toContain('Bruna'); expect(membri(d.r)).toContain('Alba:0'); expect(await sveglia()).toBeNull(); expect(await conto.controlla()).toEqual([]); expect(eroe('Cleto').g!.stato.amici!.map((a) => a.nome)).toEqual(['Dalia']);
   }, 60_000);
   test('chi rinasce con quel nome non eredita gli amici né il posto di quello cancellato', async () => {
-    CANCELLA.approvato = true; const d = await conCompagnia(), conto = d.r.conto(d.g.Bruna!); await esce(d.l.Bruna!); const f = (await conto.cancella(d.g.Bruna!, 'Bruna')) as { scade: number }; tra(f.scade - Date.now()); await conto.alarm(); const nomi = (d.r.env.PRESENZE as { getByName(n: string): { nomi(l: string[]): Promise<unknown[]> } }).getByName('nomi'); expect(await nomi.nomi(['Bruna'])).toEqual([['Bruna', null]]);
+    CANCELLA.approvato = true; const d = await conCompagnia(), conto = d.r.conto(d.g.Bruna!); await esce(d.l.Bruna!); const f = (await conto.cancella(await impronta(d.g.Bruna!), 'Bruna')) as { scade: number }; tra(f.scade - Date.now()); await conto.alarm(); const nomi = (d.r.env.PRESENZE as { getByName(n: string): { nomi(l: string[]): Promise<unknown[]> } }).getByName('nomi'); expect(await nomi.nomi(['Bruna'])).toEqual([['Bruna', null]]);
     const l = await dentro(d.z, 'Bruna', d.g.Bruna!); await respira(300); expect(l.chiuso).toBeNull(); expect(await nomi.nomi(['Bruna'])).toEqual([]); expect(mia(l)?.mia ?? null).toBeNull(); expect(membri(d.r)).not.toContain('Bruna');
   }, 60_000);
 });

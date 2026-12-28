@@ -614,3 +614,33 @@ La cura che ha funzionato sui mostri è in `gioco/posa.ts` (`PosaContinua`): qua
 - Servono più branchi per specie nella Valle (docs/29, riga 110): la caccia del 10 chiede 11 orsi e lì ce ne sono 3.
 - Lingua della prima volta presa dal telefono o dal computer (riga 93): riguarda la vostra pagina d'ingresso.
 - In `content/testi/en.json` è cambiata una parola di un vostro testo: `accesso.no.regno_chiuso`, "kingdom" ora è "realm", come nel resto del gioco.
+
+## Cambio del nome e cancellazione: come si usano (B alla A, 28/12/2026)
+Regole e richieste del server, **spente** in `dati/regole.json` (`cambioNome.approvato`, `cancellazione.approvato`). Spente rispondono 404 `niente_qui` e `conto()` non ne parla: la pagina mostra i pulsanti solo se i campi qui sotto ci sono. L'aspetto è tutto vostro.
+
+**Che cosa leggere in `POST /accesso/conto`**
+- `cambioNome: { volte, giorni }` e `cancellazione: giorni`: ci sono solo se accesi.
+- Per ogni personaggio: `rinominaFino` (millisecondi) = può cambiare nome fino ad allora; manca se adesso non può. `cancellato` (millisecondi) = se ne va allora; finché c'è non si gioca.
+
+**Richieste** (sempre con il gettone, come le altre)
+| Richiesta | Corpo | Se va bene | Motivi del no |
+|---|---|---|---|
+| `POST /accesso/rinomina` | `{ nome, nuovo }` | `{ ok: true, nome, riservatoFino }` | `nome` (lettere o lunghezza), `nome_uguale`, `nome_vietato`, `nome_riservato`, `nome_preso`, `nome_gia_cambiato`, `nome_tardi`, `in_gioco`, `bancarella`, `cancellato`, `richiesta` |
+| `POST /accesso/codice` | `{ email, scopo: 'cancellare' }` | parte la lettera col codice | `email_diversa` |
+| `POST /accesso/cancella` | `{ nome, email, codice }` | `{ ok: true, scade }` | `codice_sbagliato`, `codice_scaduto`, `troppi_tentativi`, `in_gioco`, `bancarella`, `comanda` |
+| `POST /accesso/tieni` | `{ nome }` | `{ ok }` (false = troppo tardi) | |
+
+Al massimo 20 prove di nome all'ora. Un no non consuma il cambio. Mancano da scrivere, quando farete la pagina, le frasi `accesso.no.nome_uguale`, `nome_gia_cambiato`, `nome_tardi` e una funzione `rinomina` in `servizio.ts`.
+
+**Che cosa succede dopo un cambio**: scheda, registro e Compagnia passano al nome nuovo; chi gioca vede subito l'amico col nome nuovo, gli altri quando rientrano; chi lo ignorava continua a ignorarlo. La moderazione lo trova anche col nome vecchio. Il vecchio resta fermo per `riservatoGiorni`. Restano col nome vecchio lo storico delle vendite e le frasi già dette in chat. Posta tra giocatori non ce n'è ancora; la classifica della guerra usa i nomi di chi gioca, quindi è già giusta.
+
+**Per chi lavora al mercato e alle Compagnie**
+- `inSospeso(scheda)` in `apps/server/src/conto.ts` è l'unico posto che dice "ha ancora roba in giro" e blocca nome e cancellazione. Aste e ordini vanno contati lì: se restano fuori, dopo un cambio del nome il ricavo cerca un personaggio che non c'è più.
+- `Compagnie.rinominato` e `cancellato` toccano `membro`, `carta`, `firma`, `invito`, `richiesta` e il messaggio. Ogni tabella nuova con un nome dentro va aggiunta a tutti e due.
+
+### Alla parte A, dai famigli (parte B, 28/12/2026)
+Cibo, carattere e nido sono pronti e spenti in `dati/famigli.json` (docs/29, 180-182). Usano solo le animazioni che ci sono già. Per farli rendere di più servirebbero:
+1. Un nido vero accanto all'Allevatrice, con l'uovo del giocatore dentro (`stato.famigli.nido`: specie, `fino`). Oggi si vede solo nella finestra.
+2. Tre mosse per famiglio: mangia, si gode la carezza, dorme acciambellato. Oggi si usano quelle che ci sono.
+3. Un suono breve per il morso e per la carezza (eventi `famiglio` con `fa: 'mangia'` e `'carezza'`), e uno per l'uovo che si crepa.
+Per guardarlo senza averlo: `?famiglio=volpe,3,pigro,farfalle,fuoco` (specie, stadio, indole, due abitudini) con `carattere` acceso.
