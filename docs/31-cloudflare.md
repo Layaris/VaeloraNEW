@@ -11,7 +11,7 @@ Parole di Daniele (24/12/2026): "devi ottimizzarlo per nn far consumare tutto il
 | Voce | Gratis al giorno | Che cosa vuol dire per noi |
 |---|---|---|
 | Durata | 13.000 GB-s | una zona accesa 24 ore ne usa 0,128 x 86.400 = 11.059: **ci sta una sola zona sempre accesa** |
-| Richieste | 100.000, i messaggi in arrivo contano 1 ogni 20 | con 3,5 messaggi al secondo sono 630 richieste l'ora a testa, più circa 140 per salvare: circa 130 ore-giocatore al giorno |
+| Richieste | 100.000, i messaggi in arrivo contano 1 ogni 20 | con 4 messaggi al secondo sono 720 richieste l'ora a testa, più circa 140 per salvare: circa 115 ore-giocatore al giorno |
 | Messaggi in uscita | non si pagano | la vista può essere ricca, il limite è la rete del telefono |
 | Righe scritte | 100.000 | misurate circa 380 l'ora a testa: circa 260 ore-giocatore al giorno |
 
@@ -32,16 +32,25 @@ Rifatto il 27/12/2026 con `node tools/b/consumo.mjs <giocatori>`: il server vero
 
 Con dieci giocatori i due al mercato pesano il doppio, quindi le righe a testa sono di più. Con mille il nostro computer era al limite: i messaggi, in arrivo e in uscita, sono meno di quelli veri. Un ingresso con la sua uscita: 8-9 richieste e circa 42 righe, contando la nascita del personaggio. Memoria della stanza con 600-1.000 giocatori: 27-53 MB, misurata il 24/12 (il limite è 128).
 
-**STIMATO** (mai provato su un conto vero): i conti sui prezzi qui sopra. Le differenze dai numeri misurati sono tutte prudenti: 3,5 messaggi in arrivo al secondo invece di 1,7-1,8, perché chi caccia stretto con il client vero ne manda di più; due ingressi e uscite al giorno, contati come se il personaggio nascesse ogni volta; la durata dei conti presa dai tempi di questo computer con cento giocatori (con mille era ingolfato e i tempi non valgono).
+**STIMATO** (mai provato su un conto vero): i conti sui prezzi qui sopra. Le differenze dai numeri misurati sono tutte prudenti: 4 messaggi in arrivo al secondo (3,5 di comandi e mezzo di `eco`) invece dei circa 2 misurati, perché chi caccia stretto con il client vero ne manda di più; due ingressi e uscite al giorno, contati come se il personaggio nascesse ogni volta; la durata dei conti presa dai tempi di questo computer con cento giocatori (con mille era ingolfato e i tempi non valgono).
 
 | Uso | Richieste al mese | Righe scritte al mese, prima e dopo | Durata al mese | Costo al mese, prima e dopo |
 |---|---|---|---|---|
-| 10 amici, 2 ore al giorno | 0,5 milioni | 0,6 -> 0,4 milioni | 28.000 GB-s | piano gratuito (17.000 richieste e 13.000 righe al giorno) |
-| 100 insieme, 4 ore al giorno | 9,3 milioni | 7,1 -> 4,8 milioni | 59.000 GB-s | circa 6 $, uguale (5 più 1 di richieste) |
-| 1.000 insieme, 4 ore al giorno | 92 milioni | 75 -> 53 milioni | 92.000 GB-s | circa 44 $ -> **22 $** (5, 14 di richieste, 3 di righe) |
-| 1.000 insieme, sempre | 549 milioni | 436 -> 306 milioni | 553.000 GB-s | circa 475 $ -> **345 $** (5, 82 di richieste, 256 di righe, 2 di durata) |
+| 10 amici, 2 ore al giorno | 0,6 milioni | 0,6 -> 0,4 milioni | 28.000 GB-s | piano gratuito (18.000 richieste e 13.000 righe al giorno) |
+| 100 insieme, 4 ore al giorno | 10 milioni | 7,1 -> 4,8 milioni | 59.000 GB-s | circa 6 $, uguale (5 più 1 di richieste) |
+| 1.000 insieme, 4 ore al giorno | 103 milioni | 75 -> 53 milioni | 92.000 GB-s | circa 45 $ -> **23 $** (5, 15 di richieste, 3 di righe) |
+| 1.000 insieme, sempre | 614 milioni | 436 -> 306 milioni | 553.000 GB-s | circa 485 $ -> **354 $** (5, 92 di richieste, 256 di righe, 2 di durata) |
 
 I numeri di prima del 27/12 (17 $ e 160 $ per mille) erano troppo bassi: contavano 3 righe al minuto a testa; quelle vere sono tra 6 e 7 (9 o 10 prima delle riduzioni), perché un ritrovamento raro, uno scambio o una bancarella si scrivono subito e a caccia cambia sempre qualcosa.
+
+**Il messaggio `eco`** (dal 28/12: quattro all'ingresso, poi uno ogni 2 secondi solo mentre si combatte; serve al combattimento fluido). La tabella dei numeri misurati è di prima; rimisurato con 100 giocatori, 3 minuti:
+
+| Intervallo | `eco` al secondo a testa, misurati | Il massimo, se si combatte sempre | Quanto pesa al mese con mille per 4 ore | con mille sempre |
+|---|---|---|---|---|
+| 2 secondi (com'è) | 0,29 | 0,5 = 90 richieste l'ora | fino a 1,6 $ | fino a 9,7 $ |
+| 5 secondi | 0,12 | 0,2 = 36 richieste l'ora | fino a 0,6 $ | fino a 3,9 $ |
+
+Oggi non pesa: con dieci o cento giocatori non cambia il costo. **Proposta**: lasciarlo a 2 secondi e passare a 5 solo se i giocatori saranno centinaia per tutto il giorno; allora si tengono gli ultimi 4 al posto degli ultimi 8, così il ritardo di rete resta calcolato sugli ultimi 20 secondi circa.
 
 Come si conta: una zona accesa un'ora = 0,128 x 3.600 = 461 GB-s, con dieci giocatori o con mille: **conviene un canale pieno, non tanti mezzi vuoti**. La tabella vale per una zona sola; ogni altra zona accesa giorno e notte aggiunge circa 332.000 GB-s al mese (4 $, passati i 400.000 compresi).
 

@@ -7,14 +7,14 @@ const url = process.argv[2], dorme = (ms) => new Promise((r) => setTimeout(r, ms
 globalThis.WebSocket = class extends ReteLenta { constructor(u) { super(u); const f = new URL(u).searchParams.get('f'); fili.set(f, this); if ((fermi.get(f) ?? 0) > ora()) setTimeout(() => this.taglia(), 80); } };
 
 function nasce(o) {
-  const g = { ...o, eco: [], rientri: [], errori: 0, taglio: null, colpi: 0, scambi: 0, cacce: 0, affari: 0, negati: {}, patto: null, invito: null, fine: null, aspetta: new Map(), chiuso: '', ultimoColpo: 0 }, opz = { nome: o.nome, classe: o.classe, meta: o.meta, sopra: 6 };
+  const g = { ...o, eco: [], echi: 0, lottaFino: 0, rientri: [], errori: 0, taglio: null, colpi: 0, scambi: 0, cacce: 0, affari: 0, negati: {}, patto: null, invito: null, fine: null, aspetta: new Map(), chiuso: '', ultimoColpo: 0 }, opz = { nome: o.nome, classe: o.classe, meta: o.meta, sopra: 6 };
   g.gettone = randomBytes(32).toString('hex'); tutti.set(o.nome, g); g.f = creaFinto((c) => { if (c.t === 'attacca' || c.t === 'abilita') { g.colpi++; g.ultimoColpo = ora(); } g.t.invia(c); }, opz); g.opz = opz; collega(g); return g;
 }
 /** apre il collegamento, o lo riapre con lo stesso conto dopo un'uscita */
 function collega(g) {
   const o = g, f = g.f; g.chiuso = ''; const t = (g.t = creaTrasportoRete(`${url}?f=${encodeURIComponent(o.nome)}`, { gettone: g.gettone, stato: (s, m) => { if (s === 'chiuso') g.chiuso = m ?? 'chiuso'; if (s === 'riprovo' && !g.taglio) g.taglio = { che: 'caduta', quando: ora() }; } }));
   t.allaRicezione((e) => { try {
-    if (e.t === 'eco') g.eco.push(ora() - e.ms); else if (e.t === 'esito') { if (!e.ok) { const k = `${/-\w+-/.test(e.op) ? 'operazione' : e.op}: ${e.motivo}`; g.negati[k] = (g.negati[k] ?? 0) + 1; } g.aspetta.get(e.op)?.(e); g.aspetta.delete(e.op); }
+    if (e.t === 'colpo' && (e.a === f.io || e.da === f.io)) g.lottaFino = ora() + 5000; if (e.t === 'eco') { g.echi++; g.eco.push(ora() - e.ms); } else if (e.t === 'esito') { if (!e.ok) { const k = `${/-\w+-/.test(e.op) ? 'operazione' : e.op}: ${e.motivo}`; g.negati[k] = (g.negati[k] ?? 0) + 1; } g.aspetta.get(e.op)?.(e); g.aspetta.delete(e.op); }
     else if (e.t === 'scambio') { if (e.scambio) g.patto = e.scambio; else if (e.invito) g.invito = e.invito; else if (e.fine) { g.patto = null; g.fine = e.fine; if (e.fine === 'fatto') g.scambi++; } }
     else if (e.t === 'bancarella') g.guarda = e; else if (e.t === 'annuncio' && /^rete\.canale\./.test(e.chiave)) { g.note ??= {}; g.note[e.chiave] = (g.note[e.chiave] ?? 0) + 1; }
     f.evento(e); if (e.t === 'benvenuto') { g.entrato = ora(); g.patto = null; if (g.taglio) { g.rientri.push({ che: g.taglio.che, ms: ora() - g.taglio.quando }); g.taglio = null; } }
@@ -86,9 +86,10 @@ async function vita(g, ogni, canali) {
 }
 async function compagnia(l) { const capo = l[0]; for (let giro = 0; giro < 6 && (capo.f.gruppo?.membri.length ?? 1) < l.length; giro++) { for (const g of l.slice(1)) if (!capo.f.gruppo?.membri.some((m) => m.id === g.f.io)) { capo.t.invia({ t: 'gruppo', azione: 'invita', chi: g.f.io }); await dorme(150); } await dorme(1500); } }
 
-let echi = true;
+let echi = true, vero = 0; conta.eco = 0;
 setInterval(() => { for (const g of tutti.values()) if (g.f.stato && !g.dove && !g.taglio && !g.via) try { g.f.passo(ora() / 1000); } catch (x) { g.errori++; console.error(x); } }, 100);
 setInterval(() => { if (echi) for (const g of tutti.values()) if (!g.taglio && !g.via) g.t.invia({ t: 'eco', ms: ora() }); }, 2000);
+setInterval(() => { if (!vero) return; const q = ora(); for (const g of tutti.values()) if (g.f.stato && !g.taglio && !g.via && q - (g.ecoA ?? -1e9) >= (g.echi < 4 ? 300 : vero) && (g.echi < 4 || q < g.lottaFino)) { g.ecoA = q; conta.eco++; g.t.invia({ t: 'eco', ms: Math.round(q) }); } }, 50);
 const fai = {
   async nascono({ lista, alSecondo }) { for (const o of lista) { nasce(o); await dorme(1000 / alSecondo); } return finche(() => [...tutti.values()].every((g) => g.f.stato), 30_000); },
   /** già dotati dal server: si raggruppano e cominciano */
@@ -99,6 +100,7 @@ const fai = {
   /** prova lunga: i banchi aprono, e ognuno comincia ad andare e venire */
   /** chi non è ancora rientrato almeno una volta negli ultimi `ms` */ mancano({ ms }) { return [...tutti.values()].filter((g) => !((g.entrato ?? 0) > ora() - ms)).map((g) => g.nome); },
   senzaEco() { echi = false; return true; },
+  /** 'eco' come lo manda il client vero (apps/client/src/gioco/partita.ts): quattro appena entrati, poi ogni `ogni` secondi finché l'ultimo colpo dato o preso ha meno di 5 secondi */ ecoVero({ ogni }) { echi = false; vero = ogni * 1000; return true; },
   vivono({ ogni, canali }) { const l = [...tutti.values()], b = l.filter((g) => g.dove === 'banco'); for (const g of b) { g.vive = true; void mercante(g, b); } for (const g of l) void vita(g, ogni, canali); return true; },
   /** esce ognuno, ma il conto resta: poi `tornano` */ async escono() { for (const g of tutti.values()) { g.via = true; g.turno = (g.turno ?? 0) + 1; g.taglio = null; g.t.chiudi(); } return true; },
   async tornano({ alSecondo }) { for (const g of tutti.values()) { g.taglio = { che: 'tutti insieme', quando: ora() }; fermi.delete(g.nome); collega(g); await dorme(1000 / alSecondo); } const bene = await finche(() => [...tutti.values()].every((g) => !g.taglio), 90_000); for (const g of tutti.values()) g.via = false; return bene; },
