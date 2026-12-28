@@ -7,6 +7,7 @@ import { simbolo } from '../icone-oggetti.ts';
 import { alone, tela } from '../pennello.ts';
 import { iconaSegno, segno, type Segno, VENE } from '../segni.ts';
 import { missioniDi } from '../segno-missione.ts';
+import { obiettivi } from './storia.ts';
 import { inGuerra, torriSullaCarta } from './guerra.ts';
 import { mieiPosti, nomePosto, segnalibri, stile as stileSegnalibri } from './segnalibri.ts';
 import type { Costruttore } from './telaio.ts';
@@ -34,6 +35,7 @@ export const mappa: Costruttore = (cx, f) => {
     if (casa) v.unshift({ tipo: 'borgo', x: casa.x, z: casa.z, r: 25, nome: nomeCasa, colore: '#ffe2a0' });
     mieiPosti(cx).forEach((s, i) => { if (s) v.push({ tipo: 'posto', x: s.x, z: s.z, r: 15, nome: nomePosto(s, i), colore: '#f4b8ff' }); });
     if (!spenti.has('vene')) for (const q of M?.vene ?? []) v.push({ tipo: 'vena', x: q.x, z: q.z, r: 21, nome: t('png.vena_' + q.cosa), colore: VENE[q.cosa]?.[0] ?? '#dff4ff', cosa: q.cosa });   // docs/14.4
+    for (const o of obiettivi(cx.arch)) v.push({ tipo: 'meta', x: o.x, z: o.z, r: 17, nome: o.nome, colore: '#ffe48a' });
     v.push(...torriSullaCarta(cx));
     if (!spenti.has('pietra')) for (const e of cx.arch.enti.values()) if (e.e.tipo === 'pietra') v.push({ tipo: 'pietra', x: e.x, z: e.z, r: 21, nome: e.e.nome, colore: '#ffb868' });
     for (const q of cx.arch.segnalati()) if (!spenti.has(q.cosa === 'nome' ? 'mostri' : 'pietra')) v.push({ tipo: q.cosa, x: q.x, z: q.z, r: q.cosa === 'pietra' ? 21 : 15, nome: q.nome ?? t('mappa.segnalato_' + q.cosa), colore: q.cosa === 'nome' ? '#ffb09a' : q.cosa === 'pietra' ? '#ffb868' : '#bfeaff' });   // li sente il famiglio
@@ -67,15 +69,15 @@ export const mappa: Costruttore = (cx, f) => {
       if (!nelFoglio(a, o)) continue; const [a1, o1] = intero(a, o, r * 1.2 + 4), nome = `${tr(m.nome)} · ${m.livello}`, toccato = sopra?.tipo === 'branco' && sopra.nome === nome; tane.push([{ tipo: 'branco', x: b.x, z: b.z, r: 15, nome, colore: k }, a1, o1]); segno(x, 'branco', a1, o1, r, 0, false, k); messi.push([a1, o1, r * 2, r * 2]); /* da lontano solo l'impronta: il nome arriva ingrandendo, o toccandola */ if (acceso || toccato || zoom >= NOMI_PNG_DA) scritte.push({ a: a1, b: o1, testo: nome, colore: k, f: acceso || toccato ? 28 : 24, r, su: true, prima: acceso || toccato ? 0 : 5 + Math.abs(m.livello - mio) / 100 });
     }
     /* la freccia si disegna per ultima, ma il suo posto è preso da subito */ const mia = io && nelFoglio(ax(io.x), az(io.z)) ? [ax(io.x), az(io.z), IO * 1.9 * g, IO * 2.2 * g] : null; if (mia) messi.push(mia);
-    for (const [p, a, b] of posti) if (nelFoglio(a, b)) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp, 0, true, p.cosa); } for (const [p, a, b] of posti) { const guardato = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto, missione = p.tipo === 'nuova' || p.tipo === 'pronta';
-      /* a carta intera la pergamena basta da sola: il nome è quello del Borgo */ if (guardato || (missione && zoom >= PERSONE_DA) || p.tipo === 'borgo' || p.tipo === 'pietra' || p.tipo === 'torre' || (p.tipo === 'posto' && pagina === 'segnalibri') || ((p.tipo === 'png' || p.tipo === 'alta') && zoom >= NOMI_PNG_DA) || (p.cosa && zoom >= NOMI_VENE_DA)) scritte.push({ a, b, testo: p.nome, colore: p.colore, f: p.tipo === 'borgo' ? 31 : guardato ? 28 : 25, r: p.r * gp, prima: guardato ? 0 : missione ? 1 : p.tipo === 'borgo' ? 2 : p.tipo === 'pietra' ? 3 : 4 }); }
+    for (const [p, a, b] of posti) if (nelFoglio(a, b)) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp, 0, true, p.cosa); } for (const [p, a, b] of posti) { const guardato = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto, missione = p.tipo === 'nuova' || p.tipo === 'pronta' || (p.tipo === 'meta' && posti.find(([k]) => k.tipo === 'meta' && k.nome === p.nome)?.[0] === p);
+      /* a carta intera la pergamena basta da sola: il nome è quello del Borgo */ if (guardato || (missione && (zoom >= PERSONE_DA || p.tipo === 'meta')) || p.tipo === 'borgo' || p.tipo === 'pietra' || p.tipo === 'torre' || (p.tipo === 'posto' && pagina === 'segnalibri') || ((p.tipo === 'png' || p.tipo === 'alta') && zoom >= NOMI_PNG_DA) || (p.cosa && zoom >= NOMI_VENE_DA)) scritte.push({ a, b, testo: p.nome, colore: p.colore, f: p.tipo === 'borgo' ? 31 : guardato ? 28 : 25, r: p.r * gp, prima: guardato ? 0 : missione ? 1 : p.tipo === 'borgo' ? 2 : p.tipo === 'pietra' ? 3 : 4 }); }
     if (meta) { x.strokeStyle = '#ffe08a'; x.lineWidth = 4; for (const r of [10, 22]) { x.beginPath(); x.arc(ax(meta.x), az(meta.z), r * g, 0, 7); x.stroke(); } }
     x.fillStyle = alone(x, N / 2, N / 2, N * 0.74, '#00000000', '#00000000', '#1a0e0450', '#0a0502d0'); x.fillRect(0, 0, N, N);
     // i nomi delle zone sono scritti sulla carta, senza targhetta
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; for (const { a, b, h, f, righe } of nomiZone) righe.forEach((s1, i) => { const livelli = i === righe.length - 1, y = b - h / 2 + f * (0.62 + i * 1.08), m = livelli ? f * 0.86 : f; x.font = livelli ? `700 ${m}px 'Alegreya Sans',sans-serif` : `600 ${m}px Cinzel,serif`; x.shadowColor = '#000a'; x.shadowBlur = 8; x.strokeStyle = '#160c05e8'; x.lineWidth = m * 0.24; x.strokeText(s1, a, y); x.shadowBlur = 0; x.fillStyle = livelli ? '#ffd98a' : '#fff3d2'; x.fillText(s1, a, y); });
     // Le targhette, dalla più importante: mai una sull'altra. Chi non trova posto accanto al suo segno resta senza: il nome arriva ingrandendo, toccandolo o scegliendolo nell'elenco. Quella che si guarda e quella della missione possono coprire un'impronta, mai un nome né la freccia
     const targhe: Disegnata['targhe'] = nomiZone.map((k) => ({ x: k.a, y: k.b, w: k.w, h: k.h, testo: k.righe.join(' ') })), sgombro = (posti: number[][], X: number, Y: number, w: number, h: number) => !posti.some((k) => Math.abs(k[0]! - X) < (k[2]! + w) / 2 + 3 && Math.abs(k[1]! - Y) < (k[3]! + h) / 2 + 3);
-    /* questi segni non si coprono mai */ const cari = [...(mia ? [mia] : []), ...posti.filter(([p]) => ['borgo', 'nuova', 'pronta', 'gruppo'].includes(p.tipo)).map(([p, a, b]) => [a, b, p.r * 1.7 * gp, p.r * 2 * gp])];
+    /* questi segni non si coprono mai */ const cari = [...(mia ? [mia] : []), ...posti.filter(([p]) => ['borgo', 'nuova', 'pronta', 'gruppo', 'meta'].includes(p.tipo)).map(([p, a, b]) => [a, b, p.r * 1.7 * gp, p.r * 2 * gp])];
     x.textAlign = 'center'; x.textBaseline = 'middle';
     for (const { a, b, testo, colore, f: f0, r, su, prima } of scritte.sort((p, k) => p.prima - k.prima)) {
       if (!nelFoglio(a, b)) continue; const f = f0 * g * (cx.tocco ? 1 : 1.2); x.font = `700 ${f}px 'Alegreya Sans',sans-serif`; const w = x.measureText(testo).width + 26, h = f * 1.45, giu = r + h / 2 + 4, lato = r + w / 2 + 6;
