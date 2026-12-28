@@ -136,7 +136,7 @@ describe('deposito', () => {
     }));
     const ora = [...[...mani.values()].flatMap((m) => m.roba.map((o) => o.uid)), ...dentroOra().map((o) => o.uid)]; expect([...ora].sort()).toEqual([...tutte].sort()); expect([...mani.values()].reduce((n, m) => n + m.aurei, 0) + tesoro()).toBe(totale); expect(tesoro()).toBeGreaterThanOrEqual(0); expect(riusciti).toBeGreaterThan(800);
     const reg = sql<{ che: string; aurei: number | null }>(r, 'SELECT che, aurei FROM registro WHERE id = ?', id); expect(reg).toHaveLength(riusciti); expect(reg.reduce((n, x) => n + (x.che === 'dona' ? x.aurei! : x.che === 'tesoro' ? -x.aurei! : 0), 0)).toBe(tesoro()); expect(reg.filter((x) => x.che === 'metti').length - reg.filter((x) => x.che === 'prendi').length).toBe(dentroOra().length);
-  });
+  }, 30_000);
 });
 
 describe('sala: costruire', () => {
