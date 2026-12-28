@@ -42,8 +42,9 @@ export class ToccoScena {
     addEventListener('pointermove', (e) => { if (this.giu?.id === e.pointerId) { this.giu.x = e.clientX; this.giu.y = e.clientY; } else if (e.pointerType === 'mouse' && !e.buttons && performance.now() - this.passata > 90) { this.passata = performance.now(); const c = mondo(e) && this.sotto(e.clientX, e.clientY, MARGINE.mouse); q.tela.style.cursor = !c || c.che === 'terra' ? '' : c.che === 'nemico' ? 'crosshair' : 'pointer'; } }, true);
     addEventListener('pointerup', (e) => {
       if (this.giu?.id === e.pointerId && e.button === 0) this.lascia();
-      const f = this.diti.get(e.pointerId); this.diti.delete(e.pointerId); if (!f || f.molti || performance.now() - f.da > 300 || Math.hypot(e.clientX - f.x, e.clientY - f.y) > 12) return;
-      const c = this.sotto(e.clientX, e.clientY, MARGINE.tocco); if (c && c.che !== 'terra') this.scegli(c);
+      const f = this.diti.get(e.pointerId); this.diti.delete(e.pointerId); const guida = !!(q.levetta.x || q.levetta.y); if (!f || (f.molti && !guida) || performance.now() - f.da > 300 || Math.hypot(e.clientX - f.x, e.clientY - f.y) > 12) return;
+      // mentre un pollice corre con la levetta, l'altro dito può scegliere il nemico: lo prende di mira e basta, senza togliere i comandi
+      const c = this.sotto(e.clientX, e.clientY, MARGINE.tocco); if (c && c.che !== 'terra') if (!guida) this.scegli(c); else if (c.che === 'nemico' || c.che === 'giocatore') q.partita()?.scegli(c.id);
     }, true);
     addEventListener('pointercancel', (e) => { this.diti.delete(e.pointerId); }, true); addEventListener('blur', () => { this.diti.clear(); if (this.giu?.tenuto) this.ferma(); this.giu = null; });
   }

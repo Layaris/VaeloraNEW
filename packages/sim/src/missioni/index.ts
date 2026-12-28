@@ -105,9 +105,10 @@ export function creaMissioni(m: Mondo): SistemaMissioni {
   function libroPer(via: string | null | undefined): string { const suoi = [...CATALOGO.values()].filter((v) => v.abilita && VIA_DI.get(v.abilita) === via).map((v) => v.id); return suoi.length ? m.caso.scegli(suoi) : libroACaso(m.caso); }
   /** una persona ha scelto quale titolo portare */
   function titolo(e: Entita, id: string | null): Esito { const st = e.g!.stato; if (id !== null && !st.titoli?.includes(id)) return no('missione.titolo'); if (id) st.titolo = id; else delete st.titolo; e.titolo = id ?? undefined; m.sporca(e, 'titolo'); return { ok: true }; }
-  function fatto(e: Entita, fai: string, cosa: string, quanti = 1) {
+  /** nonScritte: solo cacce e bacheca. La Pietra di storia e incarichi si conta a parte, perché ha le sue condizioni (`vale`) */
+  function fatto(e: Entita, fai: string, cosa: string, quanti = 1, nonScritte = false) {
     let cambiata = false;
-    for (const s of e.g!.stato.missioni ?? []) { const q = MISSIONI.get(s.id); q?.passi.forEach((p, k) => {
+    for (const s of e.g!.stato.missioni ?? []) { const q = MISSIONI.get(s.id); if (nonScritte && q?.scritta) continue; q?.passi.forEach((p, k) => {
       const v = s.passi[k]; if (!v || (q.scritta?.fila && s.passi.slice(0, k).some((x) => x.fatti < x.quanti)) || p.fai !== fai || (p.cosa !== '*' && p.cosa !== cosa) || v.fatti >= v.quanti) return;
       v.fatti = Math.min(v.quanti, fai === 'grado' ? Math.max(v.fatti, quanti) : v.fatti + quanti); s.pronta = s.passi.every((x) => x.fatti >= x.quanti); cambiata = true;
     }); }
@@ -119,7 +120,7 @@ export function creaMissioni(m: Mondo): SistemaMissioni {
     const o = aperti(chi); if (cosa.m) {
       const dato = cosa.m.dato; fatto(chi, 'uccidi', dato);
       for (const x of o) if (x.p.mostri?.includes(dato)) { if (x.p.fai === 'uccidi') { if (x.p.cosa !== dato) avanza(x); } else trofeo(x); }
-    } else if (cosa.p) { const dato = cosa.p.dato; for (const s of chi.g!.stato.missioni ?? []) if (!missioneScritta(s.id)) { fatto(chi, 'pietra', dato); break; } for (const x of o) if (x.p.fai === 'pietra' && (x.p.cosa === '*' || x.p.cosa === dato) && vale(x, cosa)) avanza(x); }
+    } else if (cosa.p) { const dato = cosa.p.dato; fatto(chi, 'pietra', dato, 1, true); for (const x of o) if (x.p.fai === 'pietra' && (x.p.cosa === '*' || x.p.cosa === dato) && vale(x, cosa)) avanza(x); }
   });
   /** mai sotto il 10%, e ogni uccisione a vuoto alza la probabilità della metà di quella di partenza (docs/10.6) */
   function trofeo(o: Aperto) { const v = o.s.passi[o.k]!, prob = Math.max(0.1, o.p.prob ?? 0.5); if (m.caso.prova(Math.min(1, prob * (1 + (v.vuoti ?? 0) / 2)))) { v.vuoti = 0; avanza(o); } else { v.vuoti = (v.vuoti ?? 0) + 1; m.sporca(o.e, 'missioni'); } }

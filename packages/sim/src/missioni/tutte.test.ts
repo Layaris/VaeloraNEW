@@ -131,7 +131,9 @@ describe('le regole di ogni missione', () => {
     let mosse = 0, px = g.x; for (let i = 0; i < 200; i++) { e.x = g.x + 2; e.z = g.z; b.avanza(0.1); if (g.x !== px) mosse++; px = g.x; expect(Math.hypot(g.x - punto.x, g.z - punto.z)).toBeLessThan(8.3); } expect(mosse).toBeGreaterThan(20);
   });
   test('la Pietra del Borgo: in meno di cinque, o con qualcuno caduto lì vicino, non vale', () => {
-    const { b, e, passo } = pronto('borgo_pietra', 12); const rompi = (lavoro: object) => b.m.annuncia('abbattuto', { chi: e, cosa: { tipo: 'pietra', livello: 5, x: e.x, z: e.z, p: { dato: 'branco', lavoro } } as unknown as Entita }); rompi({}); expect(passo().fatti).toBe(0); expect(b.tipo('annuncio').at(-1)).toMatchObject({ chiave: 'missione.pochi' });
+    const { b, e, passo } = pronto('borgo_pietra', 12); const rompi = (lavoro: object) => b.m.annuncia('abbattuto', { chi: e, cosa: { tipo: 'pietra', livello: 5, x: e.x, z: e.z, p: { dato: 'branco', lavoro } } as unknown as Entita });
+    /* con una Caccia aperta, che è il caso di tutti, le condizioni valgono lo stesso */ e.g!.stato.missioni!.push({ id: 'caccia_13', tipo: 'caccia', livello: 13, passi: DATI.cacce.cacce[12]!.bersagli.map((x) => ({ cosa: x.mostro, fatti: 0, quanti: x.quanti })), pronta: false });
+    rompi({}); expect(passo().fatti).toBe(0); expect(b.tipo('annuncio').at(-1)).toMatchObject({ chiave: 'missione.pochi' });
     for (const x of ['A', 'B', 'C', 'D']) { const c = b.giocatore(e.x, e.z, 12, x); b.sim.comando(e.id, { t: 'gruppo', azione: 'invita', chi: c.id } as Comando); b.sim.comando(c.id, { t: 'gruppo', azione: 'accetta', chi: e.id } as Comando); } b.avanza(0.1); rompi({ mortiVicini: true }); expect(passo().fatti).toBe(0); expect(b.tipo('annuncio').at(-1)).toMatchObject({ chiave: 'missione.caduto' }); rompi({}); expect(passo().fatti).toBe(1);
   });
   test('il carro torna indietro se resta solo, e riparte; l\'ombra svanisce se ci si allontana, e si può risfidare', () => {
