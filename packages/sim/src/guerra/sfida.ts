@@ -21,7 +21,7 @@ export const meriti = (c: ContiGuerra) => Math.round(c.battuti * V.battuto + c.t
 interface Stendardo { x: number; z: number; chi: number | null; casa: boolean; /** ora del mondo in cui torna a casa da solo */ torna: number }
 
 export function creaSfida(m: Mondo): SistemaGuerra {
-  let pronta: NonNullable<Visita['sfida']> | null = null, id = '', fino = 0, fase: StatoGuerra['fase'] = 'attesa', fineA = 0, dettoStato = '', acceso = 0, base: FotoSfida | null = null, limite = 0; const punti: [number, number] = [0, 0], rientro: [number, number] = [0, 0], aTerra = new Map<number, number>(), vuotaDa: [number, number] = [0, 0];
+  let pronta: NonNullable<Visita['sfida']> | null = null, id = '', fino = 0, fase: StatoGuerra['fase'] = 'attesa', fineA = 0, dettoStato = '', /** è arrivato o uscito qualcuno: i presenti si dicono subito, non al secondo dopo */ cambiati = false, acceso = 0, base: FotoSfida | null = null, limite = 0; const punti: [number, number] = [0, 0], rientro: [number, number] = [0, 0], aTerra = new Map<number, number>(), vuotaDa: [number, number] = [0, 0];
   const stendardi: [Stendardo, Stendardo] = [{ ...POSTI_STENDARDO[0], chi: null, casa: true, torna: 0 }, { ...POSTI_STENDARDO[1], chi: null, casa: true, torna: 0 }], esconoATerra = new WeakSet<Entita>(), torre: Torre = { di: null, v: 0 }, nelCerchio: [number, number] = [0, 0];
   /** assedio. dal, fino: secondi dal via. meglio: quanto ci si è avvicinati, 0-1 */ const as = { turno: 0 as 0 | 1, dal: 0, pausa: false, presi: [null, null] as [number | null, number | null], meglio: [0, 0] as [number, number] };
   const tutti = () => [...m.giocatori.values()], S = (e: Entita) => visita(e)!.sfida!, conti = (e: Entita) => (S(e).conti ??= VUOTI()), dal = () => m.adesso() - pronta!.inizio, aOra = (vera: number) => m.ora + (vera - m.adesso()), regola = () => MODI_GUERRA.find((x) => x.id === pronta!.modo)!;
@@ -89,8 +89,8 @@ export function creaSfida(m: Mondo): SistemaGuerra {
     if (!chi.g || fase !== 'battaglia') return; conti(chi).cadute++; aTerra.set(chi.id, m.ora); S(chi).rialza = m.adesso() + Math.max(rientro[chi.squadra!] - m.ora, aTerraAlmeno()); for (const s of DUE) if (stendardi[s].chi === chi.id) { lascia(s, false); fatto({ cosa: 'stendardo', squadra: altra(s), nome: chi.nome, come: 'caduto' }); }
     if (!da?.g || da.squadra === chi.squadra) return; conti(da).battuti++; const s = da.squadra!; if (pronta!.modo === 'campo') punti[s] = Math.round((punti[s] + chi.livello / 10) * 10) / 10; else if (pronta!.modo === 'arena') { punti[s]++; if (punti[s] >= pronta!.misura) m.dopo(0.05, () => finita()); }
   });
-  m.quando('esce', ({ chi }) => { const q = visita(chi)?.sfida; if (!q) return; if (fase === 'battaglia') q.foto = foto(); for (const s of DUE) if (stendardi[s].chi === chi.id) lascia(s, false); aTerra.delete(chi.id); if (!chi.morto && !esconoATerra.has(chi)) delete q.rialza; });
-  m.quando('entrato', ({ chi }) => { const q = visita(chi)?.sfida; if (!q) return; chi.squadra = q.squadra; if (chi.morto) { aTerra.set(chi.id, m.ora); q.rialza = m.adesso() + attesa(); } else if (fase === 'attesa' && m.adesso() < q.inizio) { chi.vita = chi.vitaMax; chi.g!.stato.vita = Math.ceil(chi.vita); m.sporca(chi, 'vita'); } saluta(chi); });
+  m.quando('esce', ({ chi }) => { const q = visita(chi)?.sfida; if (!q) return; cambiati = true; if (fase === 'battaglia') q.foto = foto(); for (const s of DUE) if (stendardi[s].chi === chi.id) lascia(s, false); aTerra.delete(chi.id); if (!chi.morto && !esconoATerra.has(chi)) delete q.rialza; });
+  m.quando('entrato', ({ chi }) => { const q = visita(chi)?.sfida; if (!q) return; cambiati = true; chi.squadra = q.squadra; if (chi.morto) { aTerra.set(chi.id, m.ora); q.rialza = m.adesso() + attesa(); } else if (fase === 'attesa' && m.adesso() < q.inizio) { chi.vita = chi.vitaMax; chi.g!.stato.vita = Math.ceil(chi.vita); m.sporca(chi, 'vita'); } saluta(chi); });
   const saluta = (e: Entita) => m.manda({ t: 'guerra', tua: e.squadra!, stato: stato() }, { solo: e.id });
 
   const sistema: SistemaGuerra = {
@@ -114,8 +114,8 @@ export function creaSfida(m: Mondo): SistemaGuerra {
         confini(); if (pronta.modo === 'stendardo') ruba(); if (fase === 'battaglia' && pronta.modo === 'assedio' && m.passo % MEZZO === 0) assedia(); for (const s of DUE) if (fase === 'battaglia' && m.ora >= rientro[s]) { rialza(s); rientro[s] = m.ora + attesa(); }
       }
       if (fase !== 'fine' && m.adesso() >= manca()) finita();
-      if (m.passo % UNO) return; if (fase === 'battaglia') { const p = presenti(); for (const s of DUE) if (p[s]) vuotaDa[s] = m.ora; else if (m.ora - vuotaDa[s] >= VUOTA) { finita(altra(s)); break; } if (m.passo % (UNO * 5) === 0) { const f = foto(); for (const e of m.giocatori.values()) S(e).foto = f; } }
-      const s = stato(), chiave = JSON.stringify(s); if (chiave !== dettoStato) { dettoStato = chiave; m.manda({ t: 'guerra', stato: s }, 'tutti'); } if ((fase === 'fine' && m.adesso() >= fineA) || m.adesso() >= fino) for (const e of tutti()) fuori(e);
+      if (m.passo % UNO && !cambiati) return; if (fase === 'battaglia' && m.passo % UNO === 0) { const p = presenti(); for (const s of DUE) if (p[s]) vuotaDa[s] = m.ora; else if (m.ora - vuotaDa[s] >= VUOTA) { finita(altra(s)); break; } if (m.passo % (UNO * 5) === 0) { const f = foto(); for (const e of m.giocatori.values()) S(e).foto = f; } }
+      cambiati = false; const s = stato(), chiave = JSON.stringify(s); if (chiave !== dettoStato) { dettoStato = chiave; m.manda({ t: 'guerra', stato: s }, 'tutti'); } if ((fase === 'fine' && m.adesso() >= fineA) || m.adesso() >= fino) for (const e of tutti()) fuori(e);
     },
   };
   return sistema;
