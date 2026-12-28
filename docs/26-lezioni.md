@@ -445,3 +445,5 @@ Formato da usare:
 - **27/12/2026, fumo contro il cielo**: il fumo sottile prendeva il viola del cielo. **Il fumo del fuoco è bruno caldo; solo le nubi del temporale restano grigio blu.**
 - **27/12/2026, benedizioni**: il fumo scuro saliva sopra la testa, dove sta il nome. **Chi si benedice non brucia: niente fumo, solo luce dal basso e fiamme leggere dietro.**
 - **27/12/2026, foto dei regni**: un paesaggio vuoto non racconta nulla. **Ogni regno ha un volto**: chi lo serve, di spalle, davanti a casa sua.
+- **28/12/2026, il corpo aspettava**: anche con la lama in moto, dopo ogni colpo il corpo restava un quarto di secondo nella stessa posa, e da dietro si vedeva come uno scatto. **Finito un colpo il corpo si sta già caricando per quello dopo**: ogni colpo finisce dentro l'inizio del successivo, scelto perché parte dalla stessa posa. La guardia torna solo quando la serie si ferma.
+- **28/12/2026, colpi in catena**: caricando il colpo dopo, l'originale trascina indietro tutti e due i piedi. **Il piede con il peso sopra resta piantato** (`regge`), si muove solo l'altro.

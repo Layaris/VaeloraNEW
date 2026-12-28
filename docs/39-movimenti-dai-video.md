@@ -145,3 +145,18 @@ Nessuna mossa è registrata da una persona vera: vengono da un animatore (raccol
 **Frecce vere**: legno, punta e piume (`effetti/ninja.ts`), non più righe di luce.
 
 **Magie**: via aghi, croci, falci, comete e righe dritte da tutte le classi. Pezzi nuovi in `effetti/arte.ts`: `squarcio` (sbuffi lungo un taglio) e `corrono` (scintille da un punto all'altro). La Fenice è un uccello con le ali di fuoco che battono; il fulmine è uno solo, sottile, e trema due volte. Le benedizioni non fanno fumo.
+
+## Sesto giro (28/12/2026): i colpi in catena
+La misura "fermo" a 0,8 metri al secondo diceva che tutto andava bene, ma nel filmato il corpo aspettava. Alzata a 1,6 (`SOTTO=1.6` prima di `mosse.py`) il difetto si vede: da 0,12 a 0,30 s dopo quasi ogni colpo. Ora i colpi base di tutte le classi stanno entro 0,03 s, tranne l'ultimo dello spadone (0,08: la lama è piantata a terra).
+
+Come si fa, in ogni `vero*.py`: l'ultimo terzo di un colpo non è più il ritorno, è il caricamento del colpo dopo (`L1 … (.66, L2, .010), (1, L2, .175)`), e il ritorno in guardia comincia solo nella coda (oltre 1). `continua` fa ripartire il movimento nuovo da dove è arrivato il corpo; `regge=[(da, a, piede)]` pianta il piede con il peso.
+
+| Arma | Catena |
+|---|---|
+| Spada | L1, L2, L3, L2, giro |
+| Spadone | L1 (falciata), L2 (rovescio), C1 (dal basso fino sopra la testa), R (raccolto e taglio alla cintura), C2 (dall'alto a terra) |
+| Pugnali | A1, A2, A3, RA, H1 |
+| Eclissario | Regular_A, Regular_B, affondo, Sword_Attack, Regular_C (continua lo stesso giro) |
+
+Alito di Fuoco della Sciamana: due ventate larghe con tutto il corpo, prima restava tre quarti di secondo con il braccio teso. Tempi e istanti dei colpi non sono cambiati.
+
