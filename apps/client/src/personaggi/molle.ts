@@ -18,9 +18,11 @@ const CODA = [0.75, 1.0, 1.2, 1.2];
 const RITARDO = [1, 0.55, 0.36, 0.28];
 const STOFFA = /^(falda|tab_|str_|blu_|rosso|strac)/;
 interface Punto { osso: THREE.Bone; padre: number; /** angolo massimo dal riposo, radianti; 0 = libero */ apre: number; /** osso del corpo che regge la catena, e direzione di riposo vista da lui */ reggi: THREE.Bone; fila: THREE.Quaternion; dritto: THREE.Vector3; tar: Taratura; asse: THREE.Vector3; lung: number; /** seduti: quanto segue la coscia e quanto il polpaccio, e di quale gamba (0 tutte e due) */ stesa: [number, number, number]; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; fase: number; lim: number[] }
+/** un telo lungo di dietro: quanto scende la stoffa, le gambe che lo spingono o i teli che segue, e l'angolo di adesso */ interface Telo { lungo: number; gambe: number[]; di?: Telo[]; quota: number; su: number }
 interface Capsula { a: THREE.Bone; b: THREE.Bone; ra: number; rb: number; pa: THREE.Vector3; pb: THREE.Vector3 }
 const SECONDARIE = /^(falda|tab_|str_|blu_|rosso|strac|capo|capelli)/;
 const PASSO = 1 / 60;
+/** quanta parte della capsula è gamba vera (il resto è aria per la stoffa), e fin dove il tallone può alzare il telo di dietro, radianti */ const PELLE = 0.55, ALZA = 1.35;
 /** quanta parte della corsa l'aria attorno alla stoffa fa insieme al personaggio: il resto la trascina indietro. A 0 i teli si alzano quasi orizzontali e si gonfiano. */
 const SCIA = 0.72;
 /** Il grembo di chi siede: i teli davanti e di fianco si posano sulle cosce e oltre il ginocchio scendono con le gambe. */
@@ -31,6 +33,7 @@ export class Molle {
   private punti: Punto[] = []; private capsule: Capsula[] = []; private resto = 0; private t = Math.random() * 20; private fermo = true; private corsa = new THREE.Vector3(); private prima = new THREE.Vector3(); private ora = new THREE.Vector3();
   private radici = new Map<THREE.Bone, { q: THREE.Quaternion; p: THREE.Vector3; s: THREE.Vector3 }>();
   private bacino = { y: 0, v: 0, a: 0, osso: null as THREE.Bone | null, p: new THREE.Vector3() };
+  /** i teli lunghi di dietro: correndo il tallone sale e li solleva, come succede a una gonna vera. Prima il polpaccio li bucava a metà */ private dietro = new Map<Punto, Telo>(); private indietro = new THREE.Vector3(0, 0, -1);
   constructor(private radice: THREE.Object3D, ossa: Map<string, THREE.Bone>) {
     const indice = new Map<THREE.Object3D, number>();
     radice.traverse((o) => {
@@ -51,6 +54,16 @@ export class Molle {
     radice.updateMatrixWorld(true); const scala = radice.getWorldScale(s).x || 1;
     for (const c of this.capsule) { c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); }
     for (const k of this.punti) { meta.copy(k.asse).multiplyScalar(k.lung); k.osso.localToWorld(meta); k.lim = this.capsule.map((c) => { d.copy(c.pb).sub(c.pa); const u = THREE.MathUtils.clamp(e.copy(meta).sub(c.pa).dot(d) / d.lengthSq(), 0, 1); return e.copy(c.pa).addScaledVector(d, u).distanceTo(meta) * 0.97 / scala; }); }
+    // un telo di dietro è lungo se la sua stoffa scende sotto metà polpaccio: solo quello può essere bucato dal tallone che sale. Le ossa finiscono al ginocchio, la gonna no: si misura la stoffa
+    if (this.capsule.filter((c) => c.a.name.startsWith('calf')).length === 2) { const metà = this.capsule[1]!.pa.y * 0.6 + this.capsule[1]!.pb.y * 0.4 + 0.05, tele = lunghezze(radice), nuovo = (nome: string): Telo | undefined => { const k = this.punti.find((q) => q.osso.name === nome), lungo = tele.get(nome) ?? 0; if (!k || !lungo || meta.copy(k.asse).multiplyScalar(lungo).applyMatrix4(k.osso.matrixWorld).y > metà) return undefined; const t: Telo = { lungo: lungo * scala, gambe: [], quota: 1, su: 0 }; this.dietro.set(k, t); return t; };
+      const blu = (['l', 'r'] as const).flatMap((l, i) => { const t = nuovo('blu_3_' + l); if (!t) return []; t.gambe = [i * 2, i * 2 + 1]; const fianco = nuovo('strac_3_' + l); if (fianco) { fianco.di = [t]; fianco.quota = 0.55; } return [t]; }), mezzo = blu.length ? nuovo('rosso_3') : undefined; if (mezzo) mezzo.di = blu; }
+  }
+  /** Il telo di dietro si appoggia sulla gamba che gli sta sotto: di profilo il suo angolo non è mai minore di quello del polpaccio che lo spinge. Il polpaccio spinge il telo del suo lato; quello di mezzo sta fra i due e quello del fianco li segue a metà, così la gonna resta una stoffa sola. */
+  private solleva(k: Punto, telo: Telo) {
+    const f = this.indietro; e.copy(k.p).sub(testa); const b0 = e.dot(f), g0 = -e.y, lungo = Math.hypot(b0, g0), ora = Math.atan2(b0, g0); let su = ora;
+    if (telo.di) su = Math.max(ora, telo.di.reduce((a, q) => a + q.su, 0) / telo.di.length * telo.quota);
+    else for (const i of telo.gambe) { const c = this.capsule[i]; if (!c) continue; for (let j = 0; j <= 6; j++) { const u = j / 6; s.copy(c.pb).sub(c.pa).multiplyScalar(u).add(c.pa).sub(testa); const b = s.dot(f), g = -s.y, l = Math.hypot(b, g); if (l < 0.05 || l > telo.lungo) continue; su = Math.max(su, Math.atan2(b, g) + Math.asin(Math.min(0.9, ((c.ra + (c.rb - c.ra) * u) * PELLE) / l))); } }
+    telo.su = su = Math.min(su, ALZA); if (su <= ora) return; e.addScaledVector(f, -b0); e.y = 0; k.p.copy(testa).add(e).addScaledVector(f, Math.sin(su) * lungo); k.p.y -= Math.cos(su) * lungo;
   }
   /** Rimette tutto a riposo: dopo un teletrasporto o quando il personaggio torna vicino. */
   azzera() { this.fermo = true; for (const p of this.punti) p.osso.quaternion.copy(p.riposoQ); }
@@ -70,7 +83,7 @@ export class Molle {
   /** seduti su un ceppo con la gonna lunga: i teli davanti si stendono in grembo */
   siede(si: boolean, dt: number) { this.seduta += ((si ? 1 : 0) - this.seduta) * (1 - Math.exp(-6 * dt)); if (!si && this.seduta < 0.01) this.seduta = 0; }
   private passo(soloMira = false) {
-    if (!soloMira) this.t += PASSO;
+    if (!soloMira) this.t += PASSO; if (this.dietro.size) this.indietro.setFromMatrixColumn(this.radice.matrixWorld, 2).setY(0).normalize().negate();
     const raffica = 0.55 + 0.45 * Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1);
     for (const k of this.punti) {
       // dove sta la testa dell'osso e dove punterebbe a riposo, dato il padre
@@ -98,6 +111,7 @@ export class Molle {
         // si spinge verso il lato di riposo, così un telo non resta mai dall'altra parte della gamba
         if (l < r) { e.copy(meta).sub(e).normalize().multiplyScalar(0.35 * r).add(s); const h = e.length() || 1; k.p.addScaledVector(e, (r - l) / h); }
       }
+      const telo = this.dietro.get(k); if (telo && this.seduta < 0.01) this.solleva(k, telo);
       e.copy(k.p).sub(testa).normalize(); k.p.copy(testa).addScaledVector(e, k.lung);
       const qw = (k.osso.userData.qw ??= new THREE.Quaternion()) as THREE.Quaternion, pw = (k.osso.userData.pw ??= new THREE.Vector3()) as THREE.Vector3;
       qw.setFromUnitVectors(d, e).multiply(q1); pw.copy(testa); k.osso.quaternion.copy(q0.invert()).multiply(qw);
@@ -106,6 +120,15 @@ export class Molle {
   }
 }
 
+/** Quanto scende davvero la stoffa appesa a ogni ultimo osso dei teli di dietro, dalla sua testa, in metri dell'osso. Una volta sola per forma. */
+function lunghezze(radice: THREE.Object3D) {
+  const tutte = new Map<string, number>();
+  radice.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const g = m.geometry, B = m.skeleton.bones; let mie = g.userData.lunghezze as Map<string, number> | undefined;
+    if (!mie) { g.userData.lunghezze = mie = new Map(); const P = g.getAttribute('position'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), quali = new Map<number, THREE.Matrix4>(); B.forEach((b, i) => { if (/^(blu|rosso|strac)_3/.test(b.name)) quali.set(i, new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[i]!, m.bindMatrix)); });
+      if (quali.size && si && sw) for (let i = 0; i < P.count; i++) for (let j = 0; j < 4; j++) { const M = sw.getComponent(i, j) > 0.12 && quali.get(si.getComponent(i, j)); if (M) { const n = B[si.getComponent(i, j)]!.name; mie.set(n, Math.max(mie.get(n) ?? 0, d.fromBufferAttribute(P, i).applyMatrix4(M).y)); } } }
+    for (const [n, l] of mie) tutte.set(n, Math.max(tutte.get(n) ?? 0, l)); });
+  return tutte;
+}
 /** L'attaccatura dei teli blu sta sotto le falde di cuoio, a due centimetri: ognuno con le sue ossa, nei giri del ballo il telo bucava il cuoio e si vedeva la sua parte dipinta d'ombra. Finché è coperto il telo si muove con la falda, poi piano piano con le ossa sue. Una volta sola per forma. */
 export function cuciTeli(m: THREE.SkinnedMesh) {
   const g = m.geometry, si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), P = g.getAttribute('position'), B = m.skeleton.bones; if (g.userData.cucita || !si || !sw) return; g.userData.cucita = true; let mossi = 0;
