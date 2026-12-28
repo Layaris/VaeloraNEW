@@ -43,9 +43,9 @@ export class Partita {
   get puoAgire() { if (this.morto || !this.stato) return false; for (const [id, fine] of this.lento) if (fine > this.t && id !== 'blocco' && FERMANO.has(id)) return false; return true; }
   pronta(id: string) { const a = this.stato?.abilita.find((x) => x.id === id); return !!a && a.livello > 0 && a.prontaA <= this.ora + 0.25 && a.mana <= this.stato!.mana; }
 
-  mira(raggio: number, dir: number): Bersaglio | null {
+  /** fermo: chi gioca non sta andando da nessuna parte, quindi ci si gira anche verso chi sta alle spalle */ mira(raggio: number, dir: number, fermo = false): Bersaglio | null {
     const r = this.regista, da = this.dove, lontano = (q: { x: number; z: number }) => Math.hypot(q.x - da.x, q.z - da.z); let b = r.bersaglio !== null ? r.attori.get(r.bersaglio) : undefined; if (b && (b.azione === 'morto' || !r.nemico(b) || lontano(b) > raggio + 3)) b = undefined;
-    const a = b && lontano(b) <= raggio ? b : r.mira(da.x, da.z, dir, raggio) ?? b; // il bersaglio scelto, se ci si arriva; altrimenti chi è a tiro: mai un colpo al vuoto con un nemico accanto
+    const a = b && lontano(b) <= raggio ? b : r.mira(da.x, da.z, dir, raggio, undefined, fermo ? Math.min(raggio, 3.2) : undefined) ?? b; // il bersaglio scelto, se ci si arriva; altrimenti chi è a tiro: mai un colpo al vuoto con un nemico accanto
     if (!a) return null; if (r.bersaglio !== a.scheda.id) this.scegli(a.scheda.id);
     return { id: a.scheda.id, dir: Math.atan2(a.x - this.dove.x, a.z - this.dove.z), distanza: Math.hypot(a.x - this.dove.x, a.z - this.dove.z), raggio: a.scheda.tipo === 'pietra' ? 1.6 : 0.5, muso: this.regista.muso(a.scheda.id, this.dove.x, this.dove.z), vera: this.regista.lontano(a.scheda.id, this.dove.x, this.dove.z, this.viaggio) };
   }
