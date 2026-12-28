@@ -54,7 +54,7 @@ def pezzi(cam):
     return R
 def moneta(R, c, n, r, osso, tin='#aeb7c4'):
     """Moneta d'argento col buco quadrato."""
-    n = unita(np.array(n, float)); u = unita(np.cross(V(0, 1, 0), n)); v = np.cross(n, u); m = 16 if osso == 'cosa' else 8; a = np.arange(m) * 2 * np.pi / m; ce = lambda q, h: c + n * h * k_ + (np.outer(np.cos(a), u) + np.outer(np.sin(a), v)) * np.reshape(q, (-1, 1)) * k_; qu = .30 * r / np.maximum(np.abs(np.cos(a)), np.abs(np.sin(a))); s = .0017
+    n = unita(np.array(n, float)); u = unita(np.cross(V(0, 1, 0), n)); v = np.cross(n, u); m = 16 if osso == 'cosa' else 12; a = np.arange(m) * 2 * np.pi / m; ce = lambda q, h: c + n * h * k_ + (np.outer(np.cos(a), u) + np.outer(np.sin(a), v)) * np.reshape(q, (-1, 1)) * k_; qu = .30 * r / np.maximum(np.abs(np.cos(a)), np.abs(np.sin(a))); s = .0017
     P, F = anelli([ce(qu, -s * .6), ce(np.full(m, r * .80), -s * .6), ce(np.full(m, r * .86), -s), ce(np.full(m, r), -s), ce(np.full(m, r), s), ce(np.full(m, r * .86), s), ce(np.full(m, r * .80), s * .6), ce(qu, s * .6)], False); F = np.vstack([F, [(7 * m + i, 7 * m + (i + 1) % m, (i + 1) % m) for i in range(m)], [(7 * m + i, (i + 1) % m, i) for i in range(m)]]); R.append((P, F, osso, 6, tinta(tin), False))
 def collana(R, cam):
     """Filo d'argento al collo con il bottino: due monetine, un anello, una goccia di vetro azzurro."""
@@ -99,7 +99,8 @@ def colora(p, n, w, tp, ex, A, ao):
         i, L = ex[k][:, 0], ex[k][:, 1]; ce = ex[k][:, 3:6]; s = np.clip((-.100 * k_ - p[k][:, 2]) / (LUCODA * k_), 0, 1.05); xm = (.0035 + .0038 * i * 6 + .040 * i * 6 * s * LUCODA) * k_; xx = (np.abs(p[k][:, 0]) - xm) / (.0175 * k_); ba = .5 + .5 * np.sin((s * LUCODA * 1400 + np.abs(xx) * 5)); cc = mescola(np.tile(NERO, (k.sum(), 1)), irida(.12 + .62 * s + .10 * i * 6 * .3 + .06 * N1[k]), .78 * gradino(1.1, .5, np.abs(xx))); cc = cc * (.80 + .30 * ba)[:, None]; cc = mescola(cc, NERO * .5, gradino(.90, 1.05, s * 1. / np.maximum(L / (LUCODA * k_), .1)) * .5); cc = mescola(cc, ARGENTO * .55, gradino(.10, .04, np.abs(xx)) * .5); col[k] = cc; ruv[k] = .62
         if ST == 3: e = gradino(.80, .95, np.abs(xx)) * gradino(.35, .6, s); col[k] = mescola(cc, ARGENTO, e * .8)
     col = np.where((tp == 14)[:, None], col, col * (.80 + .36 * A[:, None])) * (1 + .10 * N2[:, None]); met = 0 * ruv; quanto = np.where((tp == 11), .10, np.where(f > .5, .9, .40)) * (1 - .9 * za) * (tp != 14); k = (tp >= 3) & (tp != 11) & (tp < 13); m_ = materia(p[k], n[k], tp[k], ex[k][:, :3], ao[k], .42 * k_); col[k], ruv[k], met[k] = m_; quanto[(tp > 0) & (tp != 11) & (tp != 2)] = 0
-    k = tp == 6; lum = col[k].mean(1, keepdims=True); ar_ = (ex[k][:, 2] > ex[k][:, 0])[:, None]; col[k] = np.where(ar_, lum * V(1.45, 1.52, 1.62) + .10, col[k]); k = tp == 13; col[k] = ex[k][:, :3]; met[k] = .5; ruv[k] = .15; k = tp == 1
+    k = tp == 6; lum = col[k].mean(1, keepdims=True); lum = lum.mean() + (lum - lum.mean()) * .35 if k.any() else lum; ar_ = (ex[k][:, 2] > ex[k][:, 0])[:, None]; col[k] = np.where(ar_, lum * V(1.24, 1.25, 1.26) + .05, col[k]); met[k] = .22; ruv[k] = .34;      # argento quasi opaco: del tutto metallo rifletteva il cielo e sembrava vetro
+    k = tp == 13; col[k] = ex[k][:, :3]; met[k] = .5; ruv[k] = .15; k = tp == 1
     if k.any(): col[k] = occhio_vero(p[k], OC, SG, tinta('#4a3018'), tinta('#140c08'), .52, .14); ruv[k] = .04
     return np.clip(col, 0, 1), np.clip(ruv, .05, 1), met, quanto
 def rilievo(p, n, w, tp, ex):

@@ -7,8 +7,8 @@ const VERTICE = 'varying vec2 vP; void main() { vP = position.xz; gl_Position = 
 const PIXEL = `varying vec2 vP; uniform vec3 uZampe[4]; uniform vec4 uCorpo; uniform float uRaggio; uniform float uSotto; uniform vec3 uTorce[2]; uniform vec3 uLuce; uniform float uLargo;
 void main() {
   vec2 ab = uCorpo.zw - uCorpo.xy, q = vP - uCorpo.xy; float t = clamp(dot(q, ab) / max(1e-5, dot(ab, ab)), 0., 1.), d = length(q - ab * t) / uRaggio;
-  float a = 1. - .46 * uSotto * exp(-d * d * 1.5);
-  for (int i = 0; i < 4; i++) { vec2 z = (vP - uZampe[i].xy) / (uRaggio * .36); a *= 1. - .72 * uZampe[i].z * exp(-dot(z, z)); }
+  float a = 1. - .62 * uSotto * exp(-d * d * 1.5);
+  for (int i = 0; i < 4; i++) { vec2 z = (vP - uZampe[i].xy) / (uRaggio * .36); a *= 1. - .86 * uZampe[i].z * exp(-dot(z, z)); }
   float bordo = 1. - smoothstep(.72, 1., length(vP) / uLargo), l = 0.; for (int i = 0; i < 2; i++) { vec2 z = (vP - uTorce[i].xy) / (uRaggio * 2.6); l += uTorce[i].z * exp(-dot(z, z)); }
   gl_FragColor = vec4(uLuce * l * bordo, (1. - a) * bordo);
   #include <colorspace_fragment>
