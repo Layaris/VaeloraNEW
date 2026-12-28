@@ -1,0 +1,37 @@
+/* ACCESSIBILITÀ (docs/04.11, 17.5): ogni regola vale solo con la sua classe, messa da accessibile.ts quando il giocatore la sceglie */
+
+/* ---- contrasto alto: fondi pieni, scritte chiare, bordi netti */
+.vi.contrasto{color:#fff}.contrasto .finestra{background:#0a0705}.contrasto .hud{text-shadow:0 0 2px #000,0 0 3px #000,0 1px 3px #000,0 0 5px #000}
+.contrasto :is(.finestra,.scheda-volante,.domanda,.chat,.menu-modo,.menu-persona,.dado,.invito) :is(small,p,li,td,th,label,.riga span,.spiega,.nota,.stato,.cosa,.trama,.perche,.capo,.capo span,.titoletto,.voce span,.posto small){color:#fff6e2!important;opacity:1}
+.contrasto :is(.finestra,.scheda-volante) :is(h3,h4,.capo b,.t){color:#ffe9b4!important}.contrasto :is(.linguette button,.filtri button){color:#fff6e2!important;background:#1a130c!important;border-color:#c9a665!important}.contrasto :is(.linguette .si,.filtri .si){background:#7a531c!important;color:#fff!important;outline:2px solid #ffe08a;outline-offset:-3px}
+.contrasto .bt{text-shadow:0 0 3px #000,0 1px 2px #000;color:#fff!important;box-shadow:0 0 0 1.5px #ffe0a0}.contrasto .bt:disabled{filter:saturate(.3) brightness(.9);box-shadow:0 0 0 1.5px #8a7a5c;color:#e2d8c4!important}
+.contrasto :is(.diario .d,.catena,.seguita,.mini .luogo,.mini .coord,.zona-sicura,.menu-modo,.chat:not(.quieta),.avviso,.targa,.riga-i,.tappa,.caccia){background-color:#050302!important}.contrasto :is(.seguita,.diario .d,.catena,.chat:not(.quieta)){border-color:#e8cf9a!important}.contrasto .annuncio{background:radial-gradient(closest-side,#000,#000e 65%,#0000)}
+.contrasto .pezzo,.contrasto .posto{outline:1px solid #d8c49a}.contrasto .barra{outline:1.5px solid #fff}.contrasto :is(.amico-r.scollegato,.lontano,.passo-m.dopo,.modo-r){opacity:1!important}
+/* con i nomi colorati per rarità il colore resta, ma più chiaro */.contrasto .scheda h4{color:color-mix(in srgb,var(--rar) 55%,#fff)!important}
+.contrasto .riga .giu,.contrasto .no{color:#ffc0b0!important}.contrasto .riga .su{color:#c4ffb4!important}
+
+/* ---- colori diversi: la rarità non si legge solo dal colore, ha anche i suoi segni (uno per il fine, fino a quattro per il leggendario) */
+.vi:not([data-colori=no]) .pezzo:is(.r-fine,.r-raro,.r-prezioso,.r-leggendario)::before{content:'◆';position:absolute;left:50%;bottom:1px;transform:translateX(-50%);z-index:2;font:700 9px/1 sans-serif;letter-spacing:.5px;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000;pointer-events:none;white-space:nowrap}
+.vi:not([data-colori=no]) .pezzo.r-raro::before{content:'◆◆'}.vi:not([data-colori=no]) .pezzo.r-prezioso::before{content:'◆◆◆'}.vi:not([data-colori=no]) .pezzo.r-leggendario::before{content:'◆◆◆◆'}
+/* meglio e peggio hanno già le frecce; il numero in peggio si sottolinea */.vi:not([data-colori=no]) .giu{text-decoration:underline dotted}
+
+/* ---- meno movimento */
+.vi.fermo *,.vi.fermo *::before,.vi.fermo *::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.vi.fermo .ferito::before{animation:none!important;opacity:.7}.vi.fermo .nuovo .segno{animation:none!important;opacity:1}
+/* ---- meno lampi: niente luci che battono */
+.pochi-lampi .ferito::before{animation:none;opacity:.55}.pochi-lampi .annuncio.livello-su h2,.pochi-lampi .casella.torna .bordo,.pochi-lampi .sfera.nuova .sopra::after,.pochi-lampi .tacche i.nuova{animation:none}.pochi-lampi .ruota .colpo{opacity:0!important}
+
+/* ---- una mano sola (telefono): la levetta nasce dove si appoggia il dito, la sua base si fa da parte */
+.una-mano.tocco .levetta:not(.viva){opacity:.18}.una-mano .ruota.sempre{filter:drop-shadow(0 0 7px #ffcf5a) brightness(1.2)}.una-mano .ruota.sempre::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px solid #ffd977;pointer-events:none}
+
+/* ---- sottotitoli dei suoni */
+.sottotitoli{position:absolute;left:50%;bottom:calc(214u + var(--sb));transform:translateX(-50%);z-index:55;display:grid;justify-items:center;gap:3px;max-width:min(560u,92vw);pointer-events:none}
+.sottotitoli p{margin:0;padding:2px 10px 3px;font-size:17u;font-weight:700;line-height:1.2;text-align:center;color:#fff;background:#000000d8;border-radius:4px;text-wrap:balance}.sottotitoli p.forte{color:#ffe08a}.sottotitoli p.via{opacity:.5}
+.tocco .sottotitoli{bottom:auto;top:calc(134u + var(--st));max-width:min(300u,60vw)}.tocco .sottotitoli p{font-size:15u}.verticale .sottotitoli{top:auto;bottom:calc(46.8% + 34u);left:calc(8u + var(--sl));transform:none;justify-items:start;max-width:64vw}.tocco.con-finestra .sottotitoli{left:50%;transform:translateX(-50%);top:calc(4px + var(--st));bottom:auto}
+.frecce-suoni{position:absolute;inset:calc(var(--st) + 4px) calc(var(--sr) + 4px) calc(var(--sb) + 4px) calc(var(--sl) + 4px);z-index:54;pointer-events:none}.con-finestra .frecce-suoni{display:none}
+.frecce-suoni i{position:absolute;width:26px;height:26px;margin:-13px;background:#fff;clip-path:polygon(50% 0,100% 90%,50% 68%,0 90%);filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 3px #000)}.frecce-suoni i.forte{background:#ffd23a;width:34px;height:34px;margin:-17px}
+
+/* ---- tastiera: si vede sempre dove si è */
+.con-tasti .finestre :focus,.con-tasti .scheda-volante :focus,.con-tasti .f-scambio :focus,.con-tasti :is(.invito,.dado,.menu-persona) :focus{outline:3px solid #ffe08a!important;outline-offset:1px;box-shadow:0 0 0 5px #000a!important;z-index:5}
+
+/* ---- da vicino i tasti che stanno davanti all'eroe si fanno trasparenti: si vede dove mette i piedi. Premuti tornano pieni (velo.ts) */
+.velato{transition:opacity .18s}.velato.davanti:not(:active,.giu,.torna,.preme){opacity:.46}
