@@ -28,7 +28,8 @@ def passo_moto(d, da, a, durata, coda, fps=240):
         else: v = max(0, v - 62 / fps)
         q += v / fps; x[i] = q
     return x
-SPOSTA = dict(attacco1=(.5, .2, .5), attacco2=(.5, .2, .5), attacco3=(.9, .2, .5), attacco4=(.6, .2, .5), attacco5=(1., .2, .5))
+# nella partita vera (azioni.ts, `intervallo`) i colpi base NON spingono avanti: con la spinta delle prove i piedi pattinavano indietro di mezzo metro a ogni colpo (28/12)
+SPOSTA = dict(attacco1=(0, .2, .5), attacco2=(0, .2, .5), attacco3=(0, .2, .5), attacco4=(0, .2, .5), attacco5=(0, .2, .5))
 
 def tratto(T, Y, t, m0, m1):
     """Curva per punti con la velocità voluta ai due capi."""

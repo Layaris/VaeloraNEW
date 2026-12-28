@@ -13,8 +13,8 @@ class Luna(Paio):
     def originale(s, sk, t):
         q = Vero.originale(s, sk, t)
         if s.guardia is None: return q
-        if s.entra and t < s.entra: q = fondi(s.prima.originale(sk, s.prima.durata + t) if s.prima else s.guardia, q, float(liscio(0, s.entra, t)))
-        return fondi(q, s.guardia, float(liscio(s.tot - s.esce, s.tot - .02, t))) if t > s.tot - s.esce else q
+        if s.entra and t < s.entra: q = fondi(s._da(sk, lambda t: s.prima.originale(sk, s.prima.durata + t) if s.prima else s.guardia, 0, t), q, float(liscio(0, s.entra, t)))
+        return fondi(q, s._da(sk, lambda t: s.guardia, s.tot - s.esce / 2, t), float(liscio(s.tot - s.esce, s.tot - .02, t))) if t > s.tot - s.esce else q
     def _braccia(s, sk, *a): Paio._braccia(s, sk, *a); Vero._braccia(s, sk, *a)
     def _posa(s, sk, q, bac, pl, pr, t):
         k = (1. if s.prima else float(liscio(0, .14, t))) * (1 - float(liscio(s.tot - s.esce, s.tot - .02, t))); pg, s.piega = s.piega, tuple(np.array(s.piega, float) * k)      # busto: raddrizza o piega l'originale solo durante il colpo

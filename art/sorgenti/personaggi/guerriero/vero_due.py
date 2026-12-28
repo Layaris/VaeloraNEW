@@ -5,7 +5,7 @@ import math
 import numpy as np
 import movimenti as mv
 from movimenti import V, norm, liscio
-from vero import Vero, Posa, fondi, A, DORSO
+from vero import Vero, Posa, fondi, porta_a, A, DORSO
 def da_mossa(sk, W, P, piedi):
     """Una posa delle nostre, scritta come se l'avesse data l'animatore: serve per partire dalla guardia e tornarci."""
     q = Posa(); H = sk.H; q.bac = P['pelvis'] - H('pelvis'); q.D = {n: W[n] for n in (*DORSO, *(a + l for l in 'lr' for a in ('clavicle_', 'upperarm_', 'thigh_', 'hand_', 'foot_', 'ball_')))}
@@ -19,8 +19,13 @@ class Due(Vero):
     due = True; continua = True; scelte = None
     def __init__(s, *a, capi=(None, None), guardia=None, entra=.0, esce=.42, terra=.05, pianta=None, filo=1., **k): s.filo = filo; super().__init__(*a, **k); s.capi, s.guardia, s.entra, s.esce, s.terra, s.pianta = capi, guardia, entra, esce, terra, pianta
     def originale(s, sk, t):
-        q = super().originale(sk, t); q = fondi(s.guardia, q, float(liscio(0, s.entra, t))) if s.entra and t < s.entra else q
-        return fondi(q, s.guardia, float(liscio(s.tot - s.esce, s.tot - .02, t))) if t > s.tot - s.esce else q
+        q = super().originale(sk, t); q = fondi(s._da(sk, lambda t: s.guardia, 0, 0), q, float(liscio(0, s.entra, t))) if s.entra and t < s.entra else q
+        return fondi(q, s._da(sk, lambda t: s.guardia, s.tot - s.esce / 2, t), float(liscio(s.tot - s.esce, s.tot - .02, t))) if t > s.tot - s.esce else q
+    def _da(s, sk, altra, quando, t):
+        """l'altra posa, messa dove il corpo si trova già in quell'istante: sfumare fra due posti diversi lo faceva saltare anche di mezzo metro"""
+        k = ('da', quando)
+        if k not in s.salti: s.salti[k] = ((Vero.originale(s, sk, quando).bac - altra(quando).bac) * V(1, 1, 0))[:2]
+        return porta_a(altra(t), s.salti[k])
     def campiona(s, sk):
         import due_mani as dm
         s.scelte = None; s.righe = [None] * s.n; super().campiona(sk); R = s.righe; b = np.array([r['b'] for r in R]); X = np.array([r['g_r'] for r in R]) + b * sk.lama * .8 - np.stack([0 * s.t, s.metri(s.t), 0 * s.t], 1); v = np.gradient(X, 1 / s.fps, axis=0); u = s.t / s.durata; w = np.zeros(s.n); ev = [e for e, n in s.eventi if n.startswith('scia')]
@@ -54,8 +59,8 @@ def serie(sk, D, G):
         re = k.pop('regge', ()); d, c = k.pop('ritmo', None) or RITMI[n]; coda = k.pop('coda', CODA); x = M[n] = Due(n, d, [(t * d, f, b, o) for t, b, o in pezzi], coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine'), *k.pop('poi', ())], inizio=prima and M[prima].dove(M[prima].durata), fine=fine, colpo=c * d, tiene=k.pop('tiene', .82) * d, guardia=g, capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), entra=0. if prima else .12, alto=k.pop('alto', .60), passo=k.pop('passo', .8), polso=k.pop('polso', 5), **k); x.regge = re; x.campiona(sk); return x
     L1, L2, C1, C2, R = 'SS_TH_Light_Attack_01', 'SS_TH_Light_Attack_02', 'SS_TH_Charge01_Heavy', 'SS_TH_Charge02_Heavy', 'SS_TH_Roll_Attack'
     # finito il taglio il ferro continua nel caricamento del colpo dopo, che nell'originale parte dalla stessa posa: niente attese (Daniele, 27/12: "a scatti")
-    colpo('attacco1', [(0, L1, .10), (.18, L1, .24), (.27, L1, .37), (.40, L1, .485), (.52, L1, .56), (.62, L1, .63), (.68, L2, .010), (1., L2, .17), (1.20, L1, .92), (2., L1, 1.10)], sfuma_s=.05, regge=[(.64, 1.05, 'l')])
-    colpo('attacco2', [(0, L2, .17), (.16, L2, .27), (.27, L2, .36), (.40, L2, .46), (.52, L2, .545), (.62, L2, .64), (.70, C1, .13), (1., C1, .27), (1.24, L2, .92), (2., L2, 1.08)], 'attacco1', sfuma_s=.09, regge=[(0, .22, 'l'), (.66, 1.05, 'r')])
+    colpo('attacco1', [(0, L1, .10), (.18, L1, .24), (.27, L1, .37), (.40, L1, .485), (.52, L1, .56), (.62, L1, .63), (.75, L2, .050), (1., L2, .235), (1.20, L1, .92), (2., L1, 1.10)], sfuma_s=.14, regge=[(.64, 1.05, 'l')])
+    colpo('attacco2', [(0, L2, .235), (.16, L2, .31), (.27, L2, .375), (.40, L2, .46), (.52, L2, .545), (.62, L2, .64), (.70, C1, .13), (1., C1, .27), (1.24, L2, .92), (2., L2, 1.08)], 'attacco1', sfuma_s=.09, regge=[(0, .22, 'l'), (.66, 1.05, 'r')])
     colpo('attacco3', [(0, C1, .27), (.16, C1, .37), (.27, C1, .43), (.40, C1, .50), (.50, C1, .57), (.62, C1, .68), (.72, R, .10), (1., R, .29), (1.20, C1, 1.00), (1.73, C1, 1.22)], 'attacco2', sfuma_s=.14, centro=(0, -.42), regge=[(0, .20, 'r')])
     colpo('attacco4', [(0, R, .29), (.16, R, .36), (.27, R, .41), (.40, R, .47), (.52, R, .535), (.62, R, .61), (.80, R, .78), (.86, C2, .02), (1., C2, .10), (1.26, R, .80), (1.84, R, .92)], 'attacco3', sfuma_s=.20, centro=(0, -.38))
     colpo('attacco5', [(0, C2, .10), (.20, C2, .29), (.32, C2, .365), (.45, C2, .455), (.54, C2, .53), (.66, C2, .655), (1., C2, .765), (1.58, C2, .91)], 'attacco4', sfuma_s=.20, centro=(0, -.42), scia=(.36, .56), pianta=(.38, .50, .70, .90, -.12))
