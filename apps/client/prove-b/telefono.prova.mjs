@@ -1,7 +1,7 @@
 // Ogni finestra e ogni riquadro del gioco sul telefono, con le dita: quattro formati (dritto e di lato, grande e piccolo, con la tacca), italiano e inglese, vuoto e pieno, con numeri e nomi lunghi.
 // In più un computer portatile comune (1366x768, con il mouse): lì si guardano solo i testi, tutti da 12 pixel; 11 per i numeri dentro le caselle.
 // Fallisce se trova: tasti sotto i 44 pixel, testi sotto i 12, testi tagliati o uno sull'altro, cose coperte o fuori dallo schermo, scorrimenti che non vanno con il dito, X che non chiude.
-// Uso: node apps/client/prove-b/telefono.prova.mjs [cartella per le foto]   FORMATI=390x844,667x375  LINGUE=it,en  SOLO=borsa,mappa  PORTA=5291
+// Uso: node apps/client/prove-b/telefono.prova.mjs [cartella per le foto]   FORMATI=390x844,667x375  LINGUE=it,en  SOLO=borsa,mappa  PORTA=5291  SCELTE='{"testi":1.3,"contrasto":true}' (le Impostazioni salvate)
 import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
 import { difettiTocco, scorreConIlDito } from './misura-telefono.mjs';
 const R = fileURLToPath(new URL('../../../', import.meta.url)), { chromium } = createRequire(R + 'tools/scatta.mjs')('playwright'), { createServer } = await import('vite');
@@ -49,7 +49,7 @@ const server = await createServer({ root: R + 'apps/client', server: { port: por
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let fatte = 0, male = 0; const tutti = new Map();
 try {
   for (const [w, h] of formati) for (const lingua of lingue) {
-    const pc = w > 1000, dove = `${w}x${h} ${lingua}`, c = await b.newContext({ viewport: { width: w, height: h }, ...(pc ? { deviceScaleFactor: 1 } : { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) }), p = await c.newPage(); p.setDefaultTimeout(20000); let errori = []; p.on('pageerror', (e) => errori.push('errore di pagina: ' + e.message)); await p.addInitScript(() => localStorage.setItem('vaelora.saltate', '1'));
+    const pc = w > 1000, dove = `${w}x${h} ${lingua}`, c = await b.newContext({ viewport: { width: w, height: h }, ...(pc ? { deviceScaleFactor: 1 } : { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) }), p = await c.newPage(); p.setDefaultTimeout(20000); let errori = []; p.on('pageerror', (e) => errori.push('errore di pagina: ' + e.message)); await p.addInitScript((s) => { localStorage.setItem('vaelora.saltate', '1'); if (s) localStorage.setItem('vaelora.interfaccia', s); }, process.env.SCELTE);
     const passo = (n = 3) => p.evaluate((n) => { for (let i = 0; i < n; i++) window.PASSO(0.05); }, n), ferma = () => p.evaluate(async () => { const m = document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)); await Promise.race([Promise.allSettled(m.map((a) => a.finished)), new Promise((f) => setTimeout(f, 1500))]); });
     for (const g of SCENE) {
       const scene = g.scene.filter(([n]) => !solo || solo.some((s) => n === s || (s.endsWith('*') && n.startsWith(s.slice(0, -1))))); if (!scene.length) continue;
@@ -62,7 +62,7 @@ try {
           const lista = k.linguette ? p.locator('.finestra .linguette').first().locator('>button') : null, quante = lista ? Math.max(1, await lista.count()) : 1;
           for (let i = 0; i < quante; i++) {
             if (quante > 1) { await lista.nth(i)[pc ? 'click' : 'tap']({ timeout: 6000 }).catch(() => difetti.push(`linguetta ${i} che non si preme`)); await passo(2); await p.locator(sel).first().waitFor({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(60); await ferma(); } const etichetta = quante > 1 ? `${nome}-${i}` : nome;
-            const d = [...(await p.evaluate(difettiTocco, { sel, minimo: pc ? 0 : 44, testo: 12, stretti: pc ? '.casella b,.pezzo b,.eff b,.taschino *,.striscia-v *' : '' })), ...(k.hud || pc ? [] : await scorreConIlDito(p, sel))]; difetti.push(...d.map((x) => (quante > 1 ? `[${i}] ` : '') + x)); if (foto) await p.screenshot({ path: `${foto}/${w}x${h}-${lingua}-${etichetta}.png` });
+            const barre = nome === 'impostazioni' && (await p.evaluate(() => [...document.querySelectorAll('.impostazioni .corsa b')].map((n) => n.textContent).join())), d = [...(await p.evaluate(difettiTocco, { sel, minimo: pc ? 0 : 44, testo: 12, stretti: pc ? '.casella b,.pezzo b,.eff b,.taschino *,.striscia-v *' : '' })), ...(k.hud || pc ? [] : await scorreConIlDito(p, sel)), ...(nome === 'impostazioni' && (await p.evaluate(() => [...document.querySelectorAll('.impostazioni .corsa b')].map((n) => n.textContent).join())) !== barre ? ['scorrendo la pagina una barra cambia valore'] : [])]; difetti.push(...d.map((x) => (quante > 1 ? `[${i}] ` : '') + x)); if (foto) await p.screenshot({ path: `${foto}/${w}x${h}-${lingua}-${etichetta}.png` });
           }
           if (k.chiude !== false) { const x = p.locator('.finestra .chiudi').first(); await x[pc ? 'click' : 'tap']({ timeout: 4000 }).catch(() => {}); await passo(1); if (await p.locator('.finestra').count()) { /* la borsa aperta dal Fabbro torna dal Fabbro */ await p.locator('.finestra .chiudi').first()[pc ? 'click' : 'tap']({ timeout: 4000 }).catch(() => {}); await passo(1); if (await p.locator('.finestra').count()) difetti.push('la X non chiude'); } }
           for (const q of k.dopo ?? []) await p.evaluate(q.fai, q.dati);

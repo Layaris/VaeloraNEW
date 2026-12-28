@@ -12,7 +12,7 @@
 /* dentro una finestra il dito scorre anche se parte da un pulsante o da una barra */.vi.tocco :is(.corpo,.scheda-volante,.domanda) :is(button,input,.voce){touch-action:pan-y}
 .vi.tocco .linguette button{height:max(45px,44u);min-width:44px;padding-inline:0}
 .vi.tocco .filtri button{height:max(44px,40u)}
-.vi.tocco :is(.variante,.aiuto,.ruolo,.ab,.posto-l,.via .capo[role=button],.via .bt,.modo-r){min-height:44px}.vi.tocco .posto-l{min-width:44px}.vi.tocco .componi-barra .casella{min-width:44px;min-height:44px}.vi.tocco .via>.capo{position:relative}.vi.tocco .via>.capo::before{content:'';position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%)}
+.vi.tocco :is(.variante,.aiuto,.ruolo,.ab,.posto-l,.via .capo[role=button],.via .bt,.modo-r){min-height:44px}.vi.tocco .posto-l{min-width:44px}.vi.tocco .componi-barra .casella{min-width:44px;min-height:44px}.vi.tocco .via>.capo{position:relative;z-index:1}.vi.tocco .via>.capo::before{content:'';position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%)}
 .tocco .corsa input{height:44px}.vi.tocco .spunta{min-height:44px}
 
 /* ---- borsa: caselle da 44 pixel. Di lato la colonna si stringe; dove non basta le due pagine vanno una sotto l'altra */
@@ -26,7 +26,7 @@
 .vi.tocco .f-scambio .sc-posti{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));overflow:hidden auto;touch-action:pan-y;align-content:start;scrollbar-width:none;gap:3px}.vi.tocco .f-scambio .sc-posti>*{aspect-ratio:1}.vi.tocco .f-scambio .sc-posti>.pezzo{order:-1}
 .vi.tocco .f-scambio .sc-lato{grid-template-rows:auto minmax(0,1fr) auto;min-height:0}.vi.verticale .f-scambio .sc-posti{max-height:max(214px,24vh)}.vi.verticale.corto .f-scambio .sc-posti{max-height:148px}.vi.tocco .sc-lato h4{flex-wrap:wrap}.vi.tocco .sc-lato h4 small{line-height:1.05}
 .vi.tocco .f-scambio .sc-tolti .pezzo{width:44px;height:44px}.tocco:not(.verticale) .f-scambio .sc-tolti{padding:0 9u}
-.tocco:has(>.f-scambio) .avvisi{top:auto;bottom:var(--sb);height:auto;left:0;right:0;width:auto;justify-items:center}
+.tocco:has(>.f-scambio) .avvisi{top:auto;bottom:calc(var(--sb) - 4px);height:auto;left:0;right:0;width:auto;justify-items:center}.tocco:has(>.f-scambio) .avviso{max-width:80vw;font-size:15u;line-height:1.1;padding:0 22u;border:0;background:linear-gradient(90deg,#0000,#2a1d0f 12%,#2a1d0f 88%,#0000)}
 
 /* ---- elenchi: i nomi interi, su due righe se serve */
 .tocco .riga-i .t,.tocco .amico-r small{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.1}.tocco .amico-r .chi{gap:1u 12u}
@@ -41,7 +41,7 @@
 /* la missione seguita: il riquadro resta basso, ma il dito la prende in 44 pixel; la X ne ha 44 tutti suoi */
 .vi.tocco .seguita{min-height:max(30px,30u);padding-right:max(62px,60u)}.vi.tocco .seguita::before{content:'';position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%)}
 .vi.tocco .seguita .x{width:44px;height:44px;right:0;padding:14px;z-index:1}.vi.tocco .seguita .verso{right:42px}
-/* la modalità sul ritratto rimpicciolito: 44 pixel veri = 70 scritti */.vi.tocco .io .modo::after{inset:calc(50% - 36px)}.vi.tocco.mancino:not(.verticale) .seguite{top:calc(92u + var(--st))}.tocco .io{z-index:1}
+/* la modalità sul ritratto rimpicciolito: 44 pixel veri = 70 scritti */.vi.tocco .io .modo::after{inset:calc(50% - 36px)}.vi.tocco.mancino:not(.verticale) .seguite{top:calc(92u + var(--st))}
 .tocco .bersaglio .barra{height:max(14px,14u)}
 .tocco :is(.dado,.invito){z-index:8}.vi.tocco .dado .pezzo{min-width:44px}
 /* nomi del bottino: interi, su due righe se serve */
@@ -54,7 +54,7 @@
 .verticale.corto :is(.dado,.invito){top:calc(263u + var(--st))}.verticale.corto .hud:has(.dado.si,.invito.si) .seguite{visibility:hidden}.verticale.corto .hud:has(.dado.si,.invito.si) .seguite *{visibility:hidden}
 .verticale.corto .hud:has(.dado.si,.invito.si) :is(.chat:not(.aperta),.catena){visibility:hidden}.verticale.corto .hud:has(.dado.si,.invito.si) .chat:not(.aperta) *{visibility:hidden}
 /* un annuncio sta sopra i tasti, al posto del gruppo e della missione */.verticale.corto .annuncio{top:calc(150u + var(--st));left:0;transform:none;width:66%}.verticale.corto .annuncio h2{font-size:22u}.verticale.corto .hud:has(.annuncio.si) :is(.catena,.gruppo){visibility:hidden}.verticale.corto .hud:has(.annuncio.si) .gruppo *{visibility:hidden}
-.tocco.corto:not(.verticale) .annuncio{width:252u!important}.tocco.corto:not(.verticale) .annuncio h2{font-size:21u}.tocco.corto:not(.verticale) .hud:has(.annuncio.si) .seguite{visibility:hidden}.tocco.corto:not(.verticale) .hud:has(.annuncio.si) .seguite *{visibility:hidden}.tocco.corto:not(.verticale) .diario{max-width:264u}
+.tocco.corto:not(.verticale) .annuncio{width:206u!important}.tocco.corto:not(.verticale) .annuncio h2{font-size:21u}.tocco.corto:not(.verticale) .hud:has(.annuncio.si) .seguite{visibility:hidden}.tocco.corto:not(.verticale) .hud:has(.annuncio.si) .seguite *{visibility:hidden}.tocco.corto:not(.verticale) .diario{max-width:264u}
 /* di lato e stretto: chi tira il dado o risponde a un invito lo fa al posto della missione, così le pozioni restano libere */
 .tocco.stretta-su:not(.verticale):not(.mancino) :is(.invito,.dado){left:calc(6u + var(--sl));top:calc(187u + var(--st))}.tocco.stretta-su .hud:has(.dado.si,.invito.si) .seguite{visibility:hidden}.tocco.stretta-su .hud:has(.dado.si,.invito.si) .seguite *{visibility:hidden}
 .tocco.stretta-su.mancino .seguite{max-width:226u}.tocco.stretta-su.mancino:not(.verticale) .catena{right:calc(162u + var(--sr));top:calc(130u + var(--st))}
@@ -64,3 +64,6 @@
 .vi.tocco:not(.verticale) .fabbro .costo{height:auto;min-height:27u}.vi.tocco .fabbro .costo span{line-height:1.05}
 .vi.tocco .posto-s>span{white-space:normal;overflow:visible;line-height:1.1}.vi.tocco.corto:not(.verticale) .posto-s{grid-template-columns:18px minmax(0,1fr) auto;gap:2px 5px}.vi.tocco.corto:not(.verticale) .posto-s .bt{padding:0 3px!important}
 .tocco.corto:not(.verticale) .cripta-premio .miniatura{width:62u;height:84u}.tocco .cripta-premio .uno{min-width:0;overflow:hidden}.tocco.corto:not(.verticale) .cripta-premio .uno .riga{gap:4u}
+/* la carta e la forgia di lato sono alte quanto la finestra: la testata adesso può essere più alta di 36u */.tocco:not(.verticale) .carta{width:calc(100vh - 57u - max(36u,42px))}.tocco:not(.verticale) .fabbro.sommo .incudine{height:calc(100vh - 48u - max(36u,42px))}
+/* dritto: mentre si tira un dado il bottino mostra solo l'ultima cosa, sotto al dado */.verticale:not(.corto) .hud:has(.dado.si,.invito.si) .diario{bottom:calc(280*var(--a) + var(--sb))}.verticale:not(.corto) .hud:has(.dado.si,.invito.si) .diario .d:nth-last-child(n+2){display:none}
+/* di lato e piccolo i sette pulsanti arrivavano sopra la barra della vita: l'impronta dei famigli scende nella riga sotto, e si fa da parte quando lì compare la serie di colpi */.tocco.corto:not(.verticale) .pulsanti .p-famigli{position:absolute!important;top:calc(100% + 1px);right:109px}.tocco.corto.mancino:not(.verticale) .pulsanti .p-famigli{right:58px}.tocco.corto:not(.verticale) .hud:has(.catena.si) .p-famigli{visibility:hidden}
