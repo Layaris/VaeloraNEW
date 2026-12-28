@@ -20,7 +20,7 @@ const FOGLIO = `
 .duello.finito .mezzo{grid-column:1/6;font-size:20u}.duello.finito :is(.nome,.vinti){display:none}.duello.vinto .mezzo{color:#9fe08a}.duello.perso .mezzo{color:#ff9a7a}
 /* a duello cominciato la scommessa la si sa gia': resta una riga sola, e sul campo si vede chi si ha davanti */
 .duello.gia .posta{display:none}
-.tocco .duello{gap:2u 7u;padding:4u 9u 5u;min-width:0;width:max-content;top:calc(104u + var(--st))}.tocco .duello .nome{display:none}.tocco .duello .bt{min-width:0;min-height:44px;padding:0 9u!important;font-size:15u}
+.tocco .duello{gap:2u 7u;padding:4u 9u 5u;min-width:0;width:max-content;top:calc(108u + var(--st))}.tocco .duello .nome{display:none}.tocco .duello .bt{min-width:0;min-height:44px;padding:0 9u!important;font-size:15u}
 .tocco .duello:not(.finito){grid-template-columns:auto auto auto;margin-left:-66u;height:40u;align-content:center}.tocco .duello:not(.finito) .vinti{grid-column:1}.tocco .duello:not(.finito) .mezzo{grid-column:2}.tocco .duello:not(.finito) .vinti.b{grid-column:3}.tocco .duello:not(.finito) .posta{grid-column:1/4}
 .verticale .duello{top:calc(278u + var(--st));left:12u;transform:none;margin-left:0!important;gap:2u 5u;padding:4u 6u 5u}.verticale .duello .mezzo{font-size:14.5u}.verticale .duello .bt{left:calc(100% + 3u);padding:0 5u!important;font-size:14u}`;
 
