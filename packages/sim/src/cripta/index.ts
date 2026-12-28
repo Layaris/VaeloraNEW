@@ -183,7 +183,7 @@ function creaDentro(m: Mondo): SistemaCripta {
       if (capo && !capo.morto) {
         const ia = mente(capo), lotta = ia.stato === 'insegue' || ia.stato === 'fugge';
         // la sala è rimasta vuota: chi è uscito vede quanto ha per rientrare; se non ce la fa, gli si dice perché il capo è di nuovo intero
-        const v = ia.stato === 'insegue' && ia.vuotaDa !== undefined ? ia.vuotaDa + attesaDi(ia) : 0; if (v !== vuota) { vuota = v; cambiato = true; }
+        const v = ia.stato === 'insegue' && ia.vuotaDa !== undefined && tutti().some((g) => !g.morto) /* a chi è a terra non si dice di rientrare */ ? ia.vuotaDa + attesaDi(ia) : 0; if (v !== vuota) { vuota = v; cambiato = true; }
         if (lottava && ia.stato === 'ritorno' && !ricomincia && tutti().some((g) => !g.morto)) m.manda({ t: 'annuncio', chiave: 'cripta.guarito' }, 'tutti'); lottava = lotta;
         if (sala === 1 && !colpi && (m.ora >= riforma || !lotta)) alza();
         if (sala === 2 && !lotta) { if (furia) { furia = false; delete ia.svelto; cambiato = true; } for (const x of mostri()) if (x !== capo) m.togli(x.id, 'uscito'); }   // a ogni ritorno a casa i servi spariscono: al prossimo scontro li richiama lui

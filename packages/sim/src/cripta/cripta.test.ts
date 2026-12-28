@@ -94,6 +94,10 @@ describe('le tre sale', () => {
       A = { x: 0, z: q.z1 - 1.5 }; p.vai(1, tieni); expect(stato(p).vuota).toBeUndefined(); expect([c.vita, note('cripta.guarito')]).toEqual([vita, 0]);
       A = { ...soglia }; p.vai(9, tieni); expect(c.vita).toBe(c.vitaMax); expect(note('cripta.guarito')).toBe(1); expect(note('cripta.da_fuori')).toBe(0); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(1, tieni); expect(note('cripta.da_fuori')).toBe(1); expect(c.vita).toBe(c.vitaMax); }
   });
+  it('a chi è a terra non si dice di rientrare: il conto della sala vuota è solo per chi è vivo fuori', () => {
+    for (const [sala] of SOGLIE) { const { p, e } = dentro('Aldo', { sala }), c = mostri(p)[0]!, q = R(sala); p.vai(1); delete c.difende; Object.assign(e, { x: 0, z: q.z1 - 1.5 }); sana(e); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(0.5, () => sana(e)); expect(mente(c).stato).toBe('insegue');
+      const da = p.eventi.length; p.sim.mondo.s.combattimento.infliggi(c, e, { coeff: 0, tipo: 'normale', fisso: 1e7 }); expect(e.morto).toBe(true); p.vai(5); expect(p.eventi.slice(da).filter((x) => x.t === 'cripta' && (x as any).stato?.vuota).length, `sala ${sala}`).toBe(0); }
+  });
   it('le proposte sulla Cripta sono spente: valgono i numeri di sempre', () => { expect(N.proposte.accese).toBe(false); expect([N.custode.vita, N.ossari.ondate]).toEqual([1, [4, 6, 8, 10]]); });
   it('i servi spariscono a ogni ritorno a casa del Re, anche senza furia, e al nuovo scontro ne chiama solo tre', () => {
     const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!; p.vai(1); let A = { x: 0, z: re.z + 4 }; const tieni = () => { sana(e); Object.assign(e, A); };
