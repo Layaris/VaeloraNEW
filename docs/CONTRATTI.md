@@ -658,7 +658,7 @@ Al massimo 20 prove di nome all'ora. Un no non consuma il cambio. Mancano da scr
 ### Alla parte A, dai famigli (parte B, 28/12/2026)
 Cibo, carattere e nido sono pronti e spenti in `dati/famigli.json` (docs/29, 180-182). Usano solo le animazioni che ci sono già. Per farli rendere di più servirebbero:
 1. Un nido vero accanto all'Allevatrice, con l'uovo del giocatore dentro (`stato.famigli.nido`: specie, `fino`). Oggi si vede solo nella finestra.
-2. Tre mosse per famiglio: mangia, si gode la carezza, dorme acciambellato. Oggi si usano quelle che ci sono.
+2. La mano dell'eroe che accarezza: un gesto di 3,6 secondi, piegato verso il famiglio che gli si alza contro la gamba (evento `famiglio`, `fa: 'carezza'`). Le tre mosse dei famigli (mangia, carezza, dorme) le ha fatte la parte B: `art/sorgenti/animali/gesti.py`.
 3. Un suono breve per il morso e per la carezza (eventi `famiglio` con `fa: 'mangia'` e `'carezza'`), e uno per l'uovo che si crepa.
 Per guardarlo senza averlo: `?famiglio=volpe,3,pigro,farfalle,fuoco` (specie, stadio, indole, due abitudini) con `carattere` acceso.
 ### Incarichi nuovi e sala d'allenamento: che cosa servirebbe dalla parte A (parte B, 28/12/2026)

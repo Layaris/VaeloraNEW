@@ -32,7 +32,7 @@ ${l ? 'float chiaro = dot(diffuseColor.rgb, vec3(.3, .55, .15)); totalEmissiveRa
 
 const VERTICE = 'attribute float misura; attribute vec4 tinta; varying vec4 vT; uniform float uAlto; void main() { vT = tinta; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = misura * projectionMatrix[1][1] * uAlto * .5 / max(.1, -p.z); }';
 const PIXEL = 'varying vec4 vT; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = pow(max(0., 1. - d), 2.2); if (a < .004) discard; gl_FragColor = vec4(vT.rgb * a * vT.a, 1.); \n#include <colorspace_fragment>\n}';
-const v = new THREE.Vector3(), dim = new THREE.Vector2();
+const v = new THREE.Vector3(), vista = new THREE.Vector4();
 /** l'aura e i granelli di un famiglio: seguono le sue ossa */
 export class Lume {
   readonly punti: THREE.Points; private n: number; private pos: Float32Array; private tin: Float32Array; private a: THREE.Color; private b: THREE.Color; private semi: number[];
@@ -41,7 +41,7 @@ export class Lume {
     for (let i = 0; i < this.n; i++) mis[i] = i < ossa.length ? alto * (0.62 + 0.18 * l.forza) : alto * 0.11;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('tinta', new THREE.BufferAttribute(this.tin, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('misura', new THREE.BufferAttribute(mis, 1));
     const m = new THREE.ShaderMaterial({ vertexShader: VERTICE, fragmentShader: PIXEL, uniforms: { uAlto: { value: 720 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); this.punti = new THREE.Points(g, m); this.punti.frustumCulled = false; this.punti.renderOrder = 2; this.punti.name = 'lume';
-    this.punti.onBeforeRender = (r) => { m.uniforms.uAlto!.value = r.getRenderTarget()?.height ?? r.getDrawingBufferSize(dim).y; };
+    this.punti.onBeforeRender = (r) => { m.uniforms.uAlto!.value = r.getCurrentViewport(vista).w; };
   }
   /** t: secondi; radice: il famiglio, perché le ossa sono nel mondo e i punti nel suo spazio */
   passo(t: number, radice: THREE.Object3D) {
