@@ -48,9 +48,9 @@ export class Famiglio implements Corpo {
     const c = new CiboATerra(tipo, limita(this.altezza * 2.1, 0.62, 1.05)), d = (this.dati.cibo ?? this.lungo / TAGLIA) * TAGLIA + (tipo === 'piatto' ? 0.02 : 0); c.radice.position.set(q.x + Math.sin(s) * d, 0, q.z + Math.cos(s) * d); c.radice.position.y = this.suolo?.(c.radice.position.x, c.radice.position.z) ?? q.y; c.radice.rotation.y = s; this.radice.parent?.add(c.radice); this.piatto = { c, da: 0, dura };
   }
   private sparecchia() { this.piatto?.c.libera(); this.piatto = null; this.guarda = null; }
-  /** Va dal padrone, si alza verso la sua mano e strofina la testa. */
-  coccola(p: { x: number; z: number }) {
-    if (this.nascosto) return; this.sparecchia(); const o = this.occhio, q = this.radice.position, w = o ? verso(p, o) : verso(p, q) + 1.2, lato = Math.sin(verso(p, q) - w) < 0 ? -1 : 1, g = w + lato * 1.25, d = this.lungo * 0.62 + 0.24; this.una = ''; this.meta = { x: p.x + Math.sin(g) * d, z: p.z + Math.cos(g) * d, fa: 'carezza', durata: 0, guarda: p };
+  /** Va dal padrone, si alza verso la sua mano e strofina la testa. Davanti a lui, un poco a sinistra: ai fianchi pendono le lame e gli passavano attraverso. */
+  coccola(p: { x: number; z: number; dir?: number }) {
+    if (this.nascosto) return; this.sparecchia(); const o = this.occhio, q = this.radice.position, w = o ? verso(p, o) : verso(p, q) + 1.2, lato = Math.sin(verso(p, q) - w) < 0 ? -1 : 1, g = p.dir === undefined ? w + lato * 1.25 : p.dir + 0.3, d = this.lungo * 0.62 + (p.dir === undefined ? 0.24 : 0.3); this.una = ''; this.meta = { x: p.x + Math.sin(g) * d, z: p.z + Math.cos(g) * d, fa: 'carezza', durata: 0, guarda: p };
   }
   /** di profilo per chi guarda, un poco girato verso di lui: così si vede il muso */
   private scena(q: { x: number; z: number }) { const o = this.occhio; if (!o) return this.gira; const w = verso(q, o), a = w + 1.05, b = w - 1.05; return Math.cos(a - this.gira) > Math.cos(b - this.gira) ? a : b; }
