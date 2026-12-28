@@ -7,10 +7,11 @@ import { bottone, classe, copia, el, LINGUA, num, t } from '../dom.ts';
 import { ritratto } from '../ritratti.ts';
 import { disegnaSimbolo, disegnaStendardo, tinta } from '../stendardo.ts';
 import { linguette, stilePersone } from './persone.ts';
+import type { Scheda2 } from './compagnia-seconda.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
 
 const C = DATI.compagnie, S = C.semplice, F = C.fondazione, B = C.stendardo, V = S.vetrina;
-type Azione = Extract<Comando, { t: 'compagnia' }>; type Pagina = 'inizio' | 'fonda' | 'vetrina'; type Scheda = 'membri' | 'richieste' | 'gradi' | 'gestione';
+type Azione = Extract<Comando, { t: 'compagnia' }>; type Pagina = 'inizio' | 'fonda' | 'vetrina'; type Scheda = 'membri' | 'richieste' | 'gradi' | 'gestione' | Scheda2; type Seconda = ReturnType<typeof import('./compagnia-seconda.ts')['creaSeconda']>;
 /** secondi: ogni quanto l'elenco aperto si chiede di nuovo, e quanto si aspetta almeno tra una volta e l'altra */ const RILEGGI = 15, ATTESA = 1.5;
 
 const FOGLIO = `
@@ -81,7 +82,7 @@ const bozza = { nome: '', sigla: '', motto: '', stendardo: null as Stendardo | n
 export const compagnia: Costruttore = (cx, f, dati) => {
   stile(); const nodo = el('div', 'cmp'), sotto = el('div', 'cmp'); nodo.append(linguette(cx, 'compagnia'), sotto); const larga = 660, fine = { titolo: t('compagnia.titolo'), larga, nodo };
   if (!cx.rete) { sotto.append(el('div', 'senza', treStendardi(cx), el('h4', '', t('compagnia.titolo')), el('p', '', t('compagnia.da_soli_lungo')))); return fine; }
-  let pagina: Pagina = dati === 'vetrina' ? 'vetrina' : 'inizio', scheda: Scheda = 'membri', dett: DettagliCompagnia | null = null, chiesto = -99, daChiedere = false, chiusa = false, daRifare = false; const vet = { testo: '', pagina: 0, dati: null as PaginaVetrina | null };
+  let pagina: Pagina = dati === 'vetrina' ? 'vetrina' : 'inizio', scheda: Scheda = dati === 'guerre' || dati === 'deposito' || dati === 'sala' || dati === 'crescita' ? dati : 'membri', due: Seconda | null = null, arriva = false, dett: DettagliCompagnia | null = null, chiesto = -99, daChiedere = false, chiusa = false, daRifare = false; const vet = { testo: '', pagina: 0, dati: null as PaginaVetrina | null };
   const ora = () => performance.now() / 1000, noi = () => cx.arch.compagnia?.mia ?? null, st = () => cx.arch.stato!, posso = (che: PermessoCompagnia) => { const m = noi(); return !!m && puo(m.gradi, m.grado, che); };
   const vai = (p: Pagina) => { pagina = p; if (p === 'vetrina') cerca(); disegna(); nodo.closest('.corpo')?.scrollTo(0, 0); };
   function rileggi() { if (!noi() || ora() - chiesto < ATTESA) { daChiedere = !!noi(); return; } chiesto = ora(); daChiedere = false; manda(cx, 'stato', {}, (e) => { if (e.ok && !chiusa) { dett = e.dati as DettagliCompagnia; rifai(); } }); }
@@ -166,14 +167,16 @@ export const compagnia: Costruttore = (cx, f, dati) => {
     if (capo) pezzi.push(el('div', 'capo', t('compagnia.stendardo_di')), el('div', 'due', bottone(t('compagnia.stendardo_cambia'), () => cambiaStendardo(m)), bottone(t('compagnia.motto_cambia'), () => scriviRiga(t('compagnia.motto_di'), S.motto, m.motto, t('compagnia.motto_vuoto'), (v) => manda(cx, 'motto', { testo: v })))));
     const sola = m.quanti === 1; pezzi.push(el('div', 'capo', t('compagnia.esci')), capo && !sola ? el('p', 'spiega', t('compagnia.prima_passa')) : null, el('div', 'due', capo ? bottone(t('compagnia.sciogli'), () => f.chiedi(t('compagnia.sciogli_sicuro', { nome: m.nome, costo: num(F.costo) }), t('compagnia.sciogli'), () => manda(cx, 'sciogli')), 'grave') : bottone(t('compagnia.esci'), () => f.chiedi(t('compagnia.esci_sicuro', { nome: m.nome }), t('compagnia.esci'), () => manda(cx, 'esci')), 'grave'))); return pezzi;
   }
+  /** livelli, deposito, guerre e sala stanno in un pezzo a parte, che arriva solo se il server li ha accesi */
+  function conSeconda(m: StatoCompagnia) { if (!m.seconda) return null; if (!due && !arriva) { arriva = true; void import('./compagnia-seconda.ts').then((q) => { due = q.creaSeconda({ cx, f, noi, rifai, chiusa: () => chiusa, insegna: (s, alto) => insegna(cx, s, alto), nomeGrado: (i) => nomeGrado(noi()!.gradi, i), campo, invio }); if (!chiusa) disegna(); }).catch((e) => { arriva = false; console.error('compagnia', e); }); } return due; }
   function dentro(m: StatoCompagnia) {
-    const voci: Scheda[] = ['membri', ...(posso('invitare') ? ['richieste'] as const : []), 'gradi', 'gestione']; if (!voci.includes(scheda)) scheda = 'membri';
-    const schede = el('div', 'linguette sotto-l', ...voci.map((k) => { const b = el('button', k === scheda ? 'si' : '', t('compagnia.' + k), k === 'richieste' && m.richieste ? el('i', 'quante', String(m.richieste)) : null); b.addEventListener('click', () => { scheda = k; if (k === 'membri' || k === 'richieste') rileggi(); disegna(); }); return b; }));
+    const q = conSeconda(m), altre = q?.voci() ?? [], voci: Scheda[] = ['membri', ...(posso('invitare') ? ['richieste'] as const : []), 'gradi', 'gestione']; if (!voci.includes(scheda) && !(m.seconda && !q) && !(altre as Scheda[]).includes(scheda)) scheda = 'membri';
+    const fila = (l: readonly Scheda[], cls = '') => el('div', 'linguette sotto-l' + cls, ...l.map((k) => { const b = el('button', k === scheda ? 'si' : '', t('compagnia.' + k), k === 'richieste' && m.richieste ? el('i', 'quante', String(m.richieste)) : k === 'guerre' && q?.daRispondere() ? el('i', 'quante', '!') : null); b.addEventListener('click', () => { scheda = k; if (k === 'membri' || k === 'richieste') rileggi(); if ((altre as Scheda[]).includes(k)) q!.apre(k as Scheda2); disegna(); }); return b; })), schede = fila(voci), sotto2 = altre.length ? fila(altre, ' due-righe') : null;
     /** il posto per invitare: sopra l'elenco, o sotto la testata se il telefono è di lato, così si vedono più membri */ const invita = scheda === 'membri' && posso('invitare') && m.quanti < m.massimo ? chiama('invita', 'compagnia.invita_corto') : [], diLato = cx.tocco && !inPiedi(cx);
-    return [el('div', 'cmp-d', el('div', 'col', ...testata(m), ...(diLato ? invita : [])), el('div', 'col', schede, ...(diLato ? [] : invita), ...{ membri, richieste, gradi, gestione }[scheda](m)))];
+    return [el('div', 'cmp-d', el('div', 'col', ...testata(m), ...(diLato && sotto2 ? [schede, sotto2] : []), ...(diLato ? invita : [])), el('div', 'col', ...(diLato && sotto2 ? [] : [schede, sotto2]), ...(diLato ? [] : invita), ...(scheda in vecchie ? vecchie[scheda as keyof typeof vecchie](m) : q ? q.disegna[scheda as Scheda2](m) : [el('p', 'spiega', t('compagnia.carica'))]), ...(scheda === 'gradi' && q ? q.gradi(m) : [])))];
   }
 
-  let com = '';
+  const vecchie = { membri, richieste, gradi, gestione }; let com = '';
   function disegna() {
     daRifare = false; const m = noi(), c = cx.arch.compagnia, che = m ? 'dentro' : c?.carta ? 'carta' : pagina; if (che !== com) { com = che; if (che === 'dentro') { dett = null; chiesto = -99; rileggi(); } }
     const corpo = nodo.closest<HTMLElement>('.corpo'), y = corpo?.scrollTop ?? 0; sotto.replaceChildren(...(!c ? [el('p', 'spiega', t('compagnia.carica'))] : m ? dentro(m) : c.carta ? carta() : pagina === 'fonda' ? modulo() : pagina === 'vetrina' ? vetrina() : inizio()).filter((n) => n !== null)); if (corpo) corpo.scrollTop = y;
@@ -181,7 +184,7 @@ export const compagnia: Costruttore = (cx, f, dati) => {
   /** chi sta scrivendo non perde quello che ha scritto: si ridisegna appena ha finito */
   const scrive = () => { const a = document.activeElement; return a instanceof HTMLInputElement && nodo.contains(a); }, rifai = () => { if (scrive()) daRifare = true; else disegna(); };
   disegna(); if (pagina === 'vetrina' && !noi()) cerca();
-  return { ...fine, aggiorna(k) { if (k.has('compagnia')) { if (noi()) rileggi(); if (!noi() && !cx.arch.compagnia?.carta && com === 'fonda' && pagina === 'fonda') return; rifai(); } else if (k.has('aurei') && com === 'carta') rifai(); }, ogni() { if (daRifare && !scrive()) disegna(); if (daChiedere) rileggi(); else if (com === 'dentro' && (scheda === 'membri' || scheda === 'richieste') && ora() - chiesto > RILEGGI) rileggi(); }, chiusa() { chiusa = true; }, gira() { if (!scrive()) disegna(); } };
+  return { ...fine, aggiorna(k) { if (due && (k.has('compagnia') || k.has('borsa'))) due.cambiata(scheda); if (due && scheda === 'deposito' && k.has('borsa')) rifai(); if (k.has('compagnia')) { if (noi()) rileggi(); if (!noi() && !cx.arch.compagnia?.carta && com === 'fonda' && pagina === 'fonda') return; rifai(); } else if (k.has('aurei') && com === 'carta') rifai(); }, ogni() { due?.ogni(scheda); if (daRifare && !scrive()) disegna(); if (daChiedere) rileggi(); else if (com === 'dentro' && (scheda === 'membri' || scheda === 'richieste') && ora() - chiesto > RILEGGI) rileggi(); }, chiusa() { chiusa = true; }, gira() { if (!scrive()) disegna(); } };
 };
 const treStendardi = (cx: Contesto) => el('div', 'tre', insegna(cx, [3, 1, 20, 9, 0, 1], 78), insegna(cx, [0, 4, 6, 3, 11, 1], 104), insegna(cx, [4, 2, 11, 6, 7, 0], 78));
 /** il Capitano non si vede da tanto (docs/12) */

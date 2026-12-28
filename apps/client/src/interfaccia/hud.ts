@@ -17,6 +17,7 @@ import { daSeguire, guidaCaccia, mancaPerIlGrado, obiettivi, parlaPer, passoAdes
 import { cripta as SALE_SOTTO } from '@vaelora/mappe';
 import { capoMostrato, inCripta } from './finestre/cripta.ts';
 import { fuoriValle, inGuerra, segnaGuerra } from './finestre/guerra.ts';
+import { stanzeChiuse } from './finestre/sala.ts';
 import { avversario } from '../guerra/squadra.ts';
 import { creaPremi, puoTornare } from './premi.ts';
 import { nomeTasto } from './impostazioni.ts';
@@ -127,6 +128,7 @@ export function creaHud(cx: Contesto) {
     /** il posto in cui restare, disegnato quanto è grande */ const cerchio = (o: { x: number; z: number; r: number }) => { const a = n / 2 + (o.x - x) * k, b = n / 2 + (o.z - z) * k; mx.fillStyle = '#ffd24a30'; mx.beginPath(); mx.arc(a, b, o.r * k, 0, 7); mx.fill(); mx.strokeStyle = '#ffe08ac0'; mx.lineWidth = 2; mx.stroke(); };
     const conMissione = missioniDi(arch);
     for (const [id, e] of arch.enti) if (id !== arch.io && e.azione !== 'morto') { const T = e.e.tipo; if (T === 'mostro') punto(e.x, e.z, id === v.bersaglio ? '#ffb020' : '#e2452c', id === v.bersaglio ? 7 : 4.4); else if (T === 'png') { if (!conMissione.has(e.e.modello)) punto(e.x, e.z, '', cx.tocco ? 13 : 9, 'png'); } else if (T === 'pietra') punto(e.x, e.z, '', cx.tocco ? 19 : 14, 'pietra'); else if (T === 'bottino') punto(e.x, e.z, coloreRarita({ rarita: e.e.rarita ?? 'comune' }), 3); else if (T === 'giocatore' && e.e.squadra === undefined) punto(e.x, e.z, '#e8f0ff', 4.4); }
+    for (const q of stanzeChiuse(cx)) { mx.fillStyle = '#120c08'; mx.fillRect(n / 2 + (q.x0 - x) * k, n / 2 + (q.z0 - z) * k, (q.x1 - q.x0) * k, (q.z1 - q.z0) * k); }
     segnaGuerra(cx, mx, x, z, k, n, cx.tocco ? 1.35 : 1);
     // quello che segnala il famiglio: resta sul bordo anche da lontano, come le Pietre
     for (const q of arch.segnalati()) punto(q.x, q.z, '', q.cosa === 'pietra' ? (cx.tocco ? 19 : 14) : cx.tocco ? 14 : 10, q.cosa);
@@ -179,7 +181,7 @@ export function creaHud(cx: Contesto) {
           else if (e.fase === 'ondata') { if (e.ondata !== 0) avviso(t('pietra.ondata', { n: e.ondata ?? 1 }), 'cattivo'); }   /* la 0 sono i mostri arrivati con la Pietra */  else if (e.fase === 'rotta') grande('pietra rotta', t('pietra.rotta'), nome, 3.5); break;
         }
         case 'gesto': { const s = rigaGesto(cx, e); if (s) riga('vicini', '', s); break; }
-        case 'annuncio': { if (CAMBIA_SALA.has(e.chiave)) { coda.length = 0; avvisoFino = 0; avvisi.replaceChildren(); avvisi.dataset.s = ''; } const q = e.valori, v = q && Object.fromEntries(Object.entries(q).map(([k, v]) => [k, typeof v === 'string' ? tr(v) : v])); if (v && q.id) v.cosa = nomeOggetto({ id: String(q.id), piu: +(q.piu ?? 0) }) + (+q.quanti! > 1 ? ` (${q.quanti})` : ''); const s = t(e.chiave, v); if (haTesto(e.chiave)) { const prima = ultimaChat; if (!DELLA_CADUTA.has(e.chiave)) avviso(s, BRUTTI.has(e.chiave) ? 'cattivo' : e.chiave === 'oggetto_vinto' ? 'buono' : undefined); riga('sistema', '', s); if (cx.tocco && inCripta(cx)) { righe.lastElementChild?.classList.add('gia-detta'); ultimaChat = prima; } } break; }
+        case 'annuncio': { if (CAMBIA_SALA.has(e.chiave)) { coda.length = 0; avvisoFino = 0; avvisi.replaceChildren(); avvisi.dataset.s = ''; } const q = e.valori, v = q && Object.fromEntries(Object.entries(q).map(([k, v]) => [k, typeof v === 'string' ? (haTesto(v) ? t(v) : tr(v)) : e.chiave === 'compagnia.misura_danno' ? num(v) : v])); if (v && q.id) v.cosa = nomeOggetto({ id: String(q.id), piu: +(q.piu ?? 0) }) + (+q.quanti! > 1 ? ` (${q.quanti})` : ''); const s = t(e.chiave, v); if (haTesto(e.chiave)) { const prima = ultimaChat; if (!DELLA_CADUTA.has(e.chiave)) avviso(s, BRUTTI.has(e.chiave) ? 'cattivo' : e.chiave === 'oggetto_vinto' ? 'buono' : undefined); riga('sistema', '', s); if (cx.tocco && inCripta(cx)) { righe.lastElementChild?.classList.add('gia-detta'); ultimaChat = prima; } } break; }
       }
     },
     aggiorna(dt: number, v: VistaMondo) {

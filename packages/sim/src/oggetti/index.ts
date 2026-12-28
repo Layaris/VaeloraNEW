@@ -7,6 +7,7 @@ import { type Borsa, borsaVuota, conta, copia, leva, metti, ordina, origine, spo
 import { cadute, personale } from './bottino.ts';
 import { creaDado, SECONDI } from './dado.ts';
 import { creaEchi } from './echi.ts';
+import { aiutoForgia } from '../guerra/sala.ts';
 import { battezza, type Esito, no, PROVVISORIO, unaVolta, vicinoA as presso } from './privato.ts';
 import { creaPreset } from './preset.ts';
 import { mostraFama } from './protezioni.ts';
@@ -277,7 +278,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     potenzia(e, c) {
       if (!vicinoA(e, ['fabbro'])) return no('lontano');
       const b = borsa(e), o = b[origine(b, c.casella)]; if (!o) return no('vuota');
-      const p = preventivo(o, Array.isArray(c.aiuti) ? c.aiuti : []); if (!p.si) return no(p.motivo!);
+      const p = preventivo(o, Array.isArray(c.aiuti) ? c.aiuti : [], undefined, aiutoForgia(m)); if (!p.si) return no(p.motivo!);
       if (e.g!.stato.aurei < p.aurei) return no('aurei');
       for (const x of p.materiali) if (conta(b, x.id, x.livelloMinimo) < x.quanti) return { ok: false, motivo: 'materiali', dati: { id: x.id } };
       if (!m.s.giocatore.aurei(e, -p.aurei)) return no('aurei');

@@ -1,5 +1,5 @@
 // Come si parlano gli oggetti del server. Le chiamate RPC sono promesse; ognuna costa una richiesta.
-import type { CassaPiazza, Classe, Comando, CosaMostrata, MiaPiazza, NovitaPiazza, Oggetto, PaginaAste, PaginaMercato, PaginaOrdini, Regno, StatoBancarella, ValorePiazza } from '@vaelora/protocol';
+import type { CassaPiazza, Classe, Comando, CosaMostrata, MiaPiazza, NovitaPiazza, Oggetto, PaginaAste, PaginaMercato, PaginaOrdini, Regno, RigaGuerra, StatoBancarella, ValorePiazza } from '@vaelora/protocol';
 import type { Evento, Salvataggio } from '@vaelora/sim';
 
 export type Esito = Extract<Evento, { t: 'esito' }>;
@@ -8,7 +8,12 @@ export interface Scheda { salvato: Salvataggio; operazioni: Esito[];
   /** la bancarella non ancora ripresa: la roba e gli Aurei veri li tiene quella zona, nel salvataggio c'è solo una copia da guardare. Assente = vale il salvataggio */ banco?: { zona: string; id: string };
   /** pagate al mercato da lontano e non ancora concluse: chi le trova le chiude, roba o Aurei indietro */ compere?: Compera[];
   /** una pratica di ordini e aste non ancora conclusa: quello che è uscito dalla borsa sta scritto qui finché il mercato non risponde */ pratica?: Pratica;
-  /** gli Aurei per fondare la Compagnia sono usciti: chi la trova chiede com'è finita */ fondazione?: Fondazione }
+  /** gli Aurei per fondare la Compagnia sono usciti: chi la trova chiede com'è finita */ fondazione?: Fondazione;
+  /** roba e Aurei in viaggio tra lui e la sua Compagnia: chi li trova richiede con lo stesso id e li conclude */ passaggi?: Passaggio[] }
+/** Una cosa sola in viaggio. dona_esp, dona_aurei, metti: è già uscita dal personaggio; se la Compagnia dice di no torna. tesoro, prendi: non ha ancora niente. arrivato: è già suo, ma l'oggetto non aveva posto in borsa. chiusi: risposte che la Compagnia può dimenticare */
+export interface Passaggio { id: string; op: string; compagnia: number; che: 'dona_esp' | 'dona_aurei' | 'metti' | 'prendi' | 'tesoro'; quanti: number; /** quello di chi dona, in quel momento */ livello: number; uid?: string; oggetto?: Oggetto; arrivato?: true }
+/** quello che i membri di una Compagnia hanno fatto in una zona. chi: le chiavi di chi ha cacciato */ export interface Conteggio { mostri: number; pietre: number; elite: number; chi: string[] }
+/** com'è finita una guerra tra Compagnie. squadra 0 = chi ha sfidato */ export interface EsitoCampo { annullata?: boolean; vince: 0 | 1 | null; punti: [number, number]; righe: RigaGuerra[] }
 export interface Fondazione { id: string; op: string; costo: number }
 /** Una compera da lontano: gli Aurei sono già usciti. `oggetto`: è già suo, ma non aveva posto in borsa. */
 export interface Compera { id: string; op: string; zona: string; di: string; uid: string; prezzo: number; costo: number; oggetto?: Oggetto }
@@ -71,6 +76,10 @@ export interface PortaCompagnie {
   parla(nome: string, regno: string, testo: string, mostra?: CosaMostrata): Promise<EsitoCompagnia>;
   /** comanda una Compagnia con altri dentro */ comanda(nome: string): Promise<boolean>;
   /** il personaggio non c'è più */ cancellato(nome: string, regno: string): Promise<void>;
+  /** roba e Aurei tra un giocatore e la sua Compagnia. Lo stesso id ha sempre la stessa risposta, finché non è `chiuso` */ passa(chi: ChiCompagnia, p: Passaggio): Promise<EsitoCompagnia & { vista?: VistaCompagnia }>;
+  chiuso(ids: string[]): Promise<void>;
+  /** per le missioni della settimana: Compagnia -> quello che ha fatto */ conta(l: [number, Conteggio][]): Promise<void>;
+  /** una guerra tra Compagnie è finita nel suo campo; ripetuto non paga due volte */ guerraFinita(zona: string, e: EsitoCampo): Promise<void>;
 }
 export interface PortaZona {
   fetch(r: Request): Promise<Response>;

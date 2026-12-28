@@ -118,7 +118,7 @@ export type Comando =
   | { t: 'amico'; azione: 'chiedi' | 'accetta' | 'rifiuta' | 'togli' | 'nota' | 'elenco'; chi?: IdEntita; nome?: string; nota?: string }
   /** da chi si accettano le richieste (docs/17.8). 'osserva' ammette solo 'tutti' e 'nessuno' */
   /** le Compagnie (docs/12), solo in rete: le tiene il server. Ogni azione ha il suo esito; lo stato nuovo arriva con l'evento 'compagnia'. Che cosa serve a ognuna: AzioneCompagnia */
-  | { t: 'compagnia'; op: string; azione: AzioneCompagnia; nome?: string; sigla?: string; testo?: string; id?: number; grado?: number; puo?: PermessoCompagnia[]; stendardo?: Stendardo; vetrina?: VetrinaCompagnia | null; pagina?: number }
+  | { t: 'compagnia'; op: string; azione: AzioneCompagnia; nome?: string; sigla?: string; testo?: string; id?: number; grado?: number; puo?: PermessoCompagnia[]; stendardo?: Stendardo; vetrina?: VetrinaCompagnia | null; pagina?: number; /** seconda parte */ quanti?: number; casella?: number; uid?: string; puo2?: PermessoCompagnia2[]; limite?: number; modo?: ModoGuerraCompagnie; misura?: number; posta?: number; stanza?: string }
   | { t: 'richieste'; cosa: CosaChiesta; da: 'tutti' | 'amici' | 'nessuno' }
   /** stato assente scelto da me (docs/16.2) */
   | { t: 'assente'; si: boolean }
@@ -160,7 +160,30 @@ export type CosaChiesta = 'scambio' | 'gruppo' | 'duello' | 'amicizia' | 'sussur
  * stato: esito.dati = DettagliCompagnia. prepara: la carta di fondazione (nome, sigla, testo = motto, stendardo). firma: chiede la firma a `nome`. strappa: la mia carta. fonda: con le firme al completo, paga.
  * invita: nome. accetta, rifiuta: id dell'invito. esci. espelli: nome. comando: lo passa a `nome`. sciogli. grado: nome e grado. gradi: grado, puo, testo (solo i tre liberi; vuoto = non si usa).
  * messaggio, motto: testo. stendardo. vetrina: null = si toglie. cerca: testo e pagina, esito.dati = PaginaVetrina. chiedi, ritira: id della Compagnia. accogli, respingi: nome di chi ha chiesto */
-export type AzioneCompagnia = 'stato' | 'prepara' | 'firma' | 'strappa' | 'fonda' | 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'comando' | 'sciogli' | 'grado' | 'gradi' | 'messaggio' | 'motto' | 'stendardo' | 'vetrina' | 'cerca' | 'chiedi' | 'ritira' | 'accogli' | 'respingi';
+export type AzioneCompagnia = 'stato' | 'prepara' | 'firma' | 'strappa' | 'fonda' | 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'comando' | 'sciogli' | 'grado' | 'gradi' | 'messaggio' | 'motto' | 'stendardo' | 'vetrina' | 'cerca' | 'chiedi' | 'ritira' | 'accogli' | 'respingi' | AzioneCompagnia2;
+/** La seconda parte (docs/12). Finché è spenta nei dati il server risponde di no e StatoCompagnia.seconda non c'è.
+ * dona_esp, dona_aurei: quanti. deposito: esito.dati = DepositoCompagnia. metti: casella della borsa e quanti (assente = tutti). prendi: uid e quanti. tesoro: quanti Aurei prendo dalla tesoreria. registro: pagina, esito.dati = RegistroCompagnia.
+ * gradi2: grado, puo2, limite. costruisci: stanza. sala: ci vado. sfida: nome (della Compagnia), modo, misura, posta. sfida_si, sfida_no, sfida_ritira: id. campo: entro in guerra. torna: esco dal campo o dalla sala. diario: esito.dati = DiarioGuerre */
+export type AzioneCompagnia2 = 'dona_esp' | 'dona_aurei' | 'deposito' | 'metti' | 'prendi' | 'tesoro' | 'registro' | 'gradi2' | 'costruisci' | 'sala' | 'sfida' | 'sfida_si' | 'sfida_no' | 'sfida_ritira' | 'campo' | 'diario';
+export type PermessoCompagnia2 = 'vedere' | 'prendere' | 'tesoro' | 'guerre' | 'costruire';
+export type ModoGuerraCompagnie = 'campo' | 'arena' | 'stendardo' | 'assedio';
+export interface MissioneSettimana { id: string; fatti: number; su: number; punti: number }
+/** Tutte le ore sono secondi dell'orologio vero. Un pezzo spento nei dati non c'è. */
+export interface SecondaCompagnia {
+  /** otto, come i gradi. limite: prese al giorno dal deposito, 0 = senza limite */ gradi: { puo: PermessoCompagnia2[]; limite: number }[];
+  livelli?: { livello: number; punti: number; /** 0 = è al massimo */ perSalire: number; missioni: MissioneSettimana[]; /** quando ricominciano */ finoA: number };
+  /** quello che posso donare ancora oggi; lo aggiunge la mia zona */ dono?: { esp: number; /** Aurei che danno ancora punti */ aurei: number };
+  /** Aurei di tutti */ tesoro?: number;
+  /** motivo: perché ancora non si apre */ deposito?: { aperto: boolean; pagine: number; /** quante volte posso prendere ancora oggi; null = quante voglio */ prese: number | null };
+  sala?: { stanze: string[] };
+  guerre?: { punteggio: number; vinte: number; perse: number; pari: number; sfida?: SfidaCompagnia };
+}
+export interface SfidaCompagnia { id: number; /** arrivata: ci hanno sfidato. mandata: aspettiamo la risposta. attesa: accettata, si comincia tra poco. guerra: si combatte */ fase: 'arrivata' | 'mandata' | 'attesa' | 'guerra'; altra: SegnoCompagnia & { nome: string; punteggio: number }; modo: ModoGuerraCompagnie; misura: number; posta: number; da: string; /** arrivata, mandata: quando scade. attesa, guerra: quando comincia */ quando: number }
+export interface DepositoCompagnia { /** come la borsa: 45 caselle a pagina */ caselle: (Oggetto | null)[]; /** quante volte posso prendere ancora oggi; null = quante voglio */ prese: number | null }
+export interface RigaRegistro { quando: number; chi: string; che: 'metti' | 'prendi' | 'dona' | 'tesoro' | 'costruisci' | 'posta' | 'premio' | 'posta_torna'; oggetto?: Oggetto; quanti?: number; aurei?: number; /** la stanza, o l'altra Compagnia */ testo?: string }
+export interface RegistroCompagnia { pagina: number; altre: boolean; righe: RigaRegistro[] }
+export interface GuerraFatta { quando: number; altra: string; sigla: string; stendardo: Stendardo; modo: ModoGuerraCompagnie; misura: number; posta: number; esito: 'vinta' | 'persa' | 'pari' | 'annullata'; punti: [number, number]; /** quanto è cambiato il nostro punteggio */ punteggio: number; migliori: { nome: string; mio: boolean; battuti: number; cadute: number; punti: number }[] }
+export interface DiarioGuerre { guerre: GuerraFatta[]; classifica: (SegnoCompagnia & { nome: string; punteggio: number; vinte: number; mia?: boolean })[] }
 export type PermessoCompagnia = 'invitare' | 'espellere' | 'annunci';
 /** sagoma, campo, simbolo, colore del campo, colore del disegno, colore del simbolo: posti negli elenchi di dati/compagnie.json */ export type Stendardo = number[];
 /** quello che si vede accanto al nome (docs/17.8) */ export interface SegnoCompagnia { id: number; sigla: string; stendardo: Stendardo }
@@ -168,7 +191,7 @@ export interface VetrinaCompagnia { testo: string; stile: string; orario: string
 export interface StatoCompagnia extends SegnoCompagnia {
   nome: string; motto: string; capo: string; quanti: number; massimo: number; /** quando è nata, e quando è stato scritto il messaggio: secondi dell'orologio vero */ nata: number; messaggio?: { testo: string; da: string; quando: number };
   /** il Capitano non si vede da tanto: da quanti giorni e, se c'è un Vice che gioca, a chi passa il comando e tra quanti giorni */ assenza?: { giorni: number; a?: string; tra?: number };
-  /** otto, dal più alto; nome: solo i tre liberi, quando il Capitano li usa */ gradi: { nome?: string; puo: PermessoCompagnia[] }[]; /** il mio */ grado: number; vetrina?: VetrinaCompagnia; /** quante persone chiedono di entrare: solo a chi può invitare */ richieste?: number;
+  /** otto, dal più alto; nome: solo i tre liberi, quando il Capitano li usa */ gradi: { nome?: string; puo: PermessoCompagnia[] }[]; /** il mio */ grado: number; vetrina?: VetrinaCompagnia; /** quante persone chiedono di entrare: solo a chi può invitare */ richieste?: number; /** livelli, deposito, guerre, sala: solo se accesi nei dati */ seconda?: SecondaCompagnia;
 }
 export interface CartaCompagnia { nome: string; sigla: string; motto: string; stendardo: Stendardo; firme: string[]; /** secondi dell'orologio vero */ scade: number }
 export interface InvitoCompagnia extends SegnoCompagnia { /** entra: in una Compagnia. firma: la carta di chi vuole fondarne una */ genere: 'entra' | 'firma'; /** dell'invito, non della Compagnia */ id: number; da: string; nome: string; motto: string; quanti?: number; scade: number }
@@ -276,6 +299,7 @@ export type Evento =
   /** la Cripta: ogni volta che cambia qualcosa. porta: risposta a 'guarda', davanti all'ingresso. stato: a chi è dentro. premio: il forziere che aspetta una scelta, null = presa */
   | { t: 'cripta'; porta?: PortaCripta; stato?: StatoCripta; premio?: PremioCripta | null }
   /** la guerra delle Tre Torri. invito: nella valle, quando cambia l'iscrizione. stato: nel campo, una volta al secondo se è cambiato qualcosa. tua: la mia squadra. fatto: è appena successo. classifica: alla fine */
+  | /** nella sala della Compagnia: che cosa è stato costruito */ { t: 'sala'; stanze: string[] }
   | { t: 'guerra'; invito?: InvitoGuerra; stato?: StatoGuerra; tua?: Squadra; fatto?: FattoGuerra; classifica?: ClassificaGuerra }
   | { t: 'annuncio'; chiave: string; valori?: Record<string, string | number> }
   | { t: 'eco'; ms: number; ora: number };
@@ -290,11 +314,13 @@ export interface StatoGuerra {
   fase: 'attesa' | 'battaglia' | 'fine'; inizio: number; fine: number; /** quando si torna tutti dov'eravamo */ chiude: number;
   punti: [number, number]; torri: TorreGuerra[]; presenti: [number, number]; /** quando si rialzano i caduti di ogni squadra */ rientro: [number, number];
   /** il braciere di ogni campo: accesa = si può prendere, chi = chi la sta portando */ fiaccole: { accesa: boolean; chi?: IdEntita }[];
-  pietra?: { id: IdEntita; torre: number; x: number; z: number }; /** la squadra con meno gente è più forte: quanto (0,15 = 15%) */ aiuto?: { squadra: Squadra; quanto: number }; /** i Razziatori vanno a questa torre */ razziatori?: number;
+  pietra?: { id: IdEntita; torre: number; x: number; z: number }; /** la squadra con meno gente è più forte: quanto (0,15 = 15%) */ aiuto?: { squadra: Squadra; quanto: number }; /** i Razziatori vanno a questa torre */ razziatori?: number; /** è una guerra tra Compagnie */ sfida?: StatoSfida;
 }
-export type FattoGuerra = { cosa: 'presa' | 'persa'; torre: number; squadra: Squadra } | { cosa: 'pietra' | 'fiaccola'; squadra: Squadra; torre: number; nome?: string } | { cosa: 'arriva_pietra' | 'razziatori'; torre: number } | { cosa: 'comincia' | 'finita' };
+export type FattoGuerra = { cosa: 'presa' | 'persa'; torre: number; squadra: Squadra } | { cosa: 'pietra' | 'fiaccola'; squadra: Squadra; torre: number; nome?: string } | { cosa: 'arriva_pietra' | 'razziatori'; torre: number } | { cosa: 'comincia' | 'finita' } | /** guerra tra Compagnie. squadra: chi lo ha portato, preso, perso; se è tornato, di chi è */ { cosa: 'stendardo'; squadra: Squadra; come: 'preso' | 'portato' | 'tornato' | 'caduto'; nome?: string } | /** assedio: squadra attacca adesso; cambio: pausa, poi tocca agli altri */ { cosa: 'turno'; squadra: Squadra } | { cosa: 'cambio' };
+/** Una guerra tra Compagnie sullo stesso campo: allora di StatoGuerra non valgono torri (tranne quella di mezzo nell'assedio), fiaccole, pietra, aiuto e razziatori */
+export interface StatoSfida { modo: ModoGuerraCompagnie; misura: number; /** squadra 0 = chi ha sfidato */ nomi: [{ nome: string; sigla: string; stendardo: Stendardo }, { nome: string; sigla: string; stendardo: Stendardo }]; /** di ogni squadra: dov'è, chi lo porta */ stendardi?: [{ x: number; z: number; casa: boolean; chi?: IdEntita }, { x: number; z: number; casa: boolean; chi?: IdEntita }]; /** fine: ora del server in cui finisce il turno (o la pausa). presi: secondi. meglio: fin dove si è arrivati, 0-100 */ assedio?: { turno: 0 | 1; attacca: Squadra; pausa: boolean; fine: number; presi: [number | null, number | null]; meglio: [number, number] } }
 export interface RigaGuerra { nome: string; livello: number; classe: Classe; squadra: Squadra; battuti: number; cadute: number; torri: number; fiaccole: number; pietre: number; punti: number }
-export interface ClassificaGuerra { punti: [number, number]; torri: [number, number]; /** null = pari */ vince: Squadra | null; righe: RigaGuerra[]; /** la mia riga e il mio posto tra tutti */ mia?: RigaGuerra; posto?: number; su: number }
+export interface ClassificaGuerra { punti: [number, number]; torri: [number, number]; /** null = pari */ vince: Squadra | null; righe: RigaGuerra[]; /** la mia riga e il mio posto tra tutti */ mia?: RigaGuerra; posto?: number; su: number; /** guerra tra Compagnie. abbandono: gli altri se ne sono andati */ sfida?: Pick<StatoSfida, 'modo' | 'nomi'> & { abbandono?: true } }
 
 /** Davanti alla porta della Cripta: chi c'è e se si può entrare. motivo: chiave dei testi (errore.<motivo>) */
 export interface PortaCripta { chi: { nome: string; livello: number; classe: Classe; pronto: boolean; motivo?: string }[]; capo: boolean; sigilli: number; puo: boolean; motivo?: string; /** ci si può tornare senza Sigillo: a che sala si era (0, 1, 2) e per quanti secondi ancora */ rientro?: { sala: number; resta: number } }
@@ -425,6 +451,7 @@ export interface Trasporto {
 
 /** La forma del mondo che serve alla simulazione. La costruisce il client dai suoi file e la riusa il server. */
 export interface MappaSim {
+  /** il campo delle Tre Torri usato per una guerra tra Compagnie (docs/12.5) */ sfida?: true;
   id: string; lato: number;
   /** altezza del terreno nel punto */
   altezza(x: number, z: number): number;
