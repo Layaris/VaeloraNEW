@@ -64,9 +64,9 @@ export class Morbido {
 
 /** Uno spostamento che è già successo e si deve ancora vedere: due molle in fila. Parte piano, corre, arriva piano; anche se se ne aggiunge un altro a metà. Con una molla sola quattro metri di spinta partivano di scatto. */
 export class Scarto {
-  private a: Morbido; private b: Morbido; constructor(/** quanto è rapido, fino a `metri` di strada */ private w = 18, private metri = 4) { this.a = new Morbido(w); this.b = new Morbido(w); } get x() { return this.b.x; } get fermo() { return !this.a.x && !this.b.x; }
-  /** da aggiungere a quello che resta */ metti(d: number) { const era = this.fermo; this.a.x += d; this.b.x += d; if (era) this.a.w = this.b.w = this.svelto(); } azzera() { this.a.metti(0); this.b.metti(0); }
-  private svelto() { return this.w * Math.min(1, Math.sqrt(this.metri / Math.max(0.01, Math.abs(this.a.x)))); }
+  private a: Morbido; private b: Morbido; constructor(/** quanto è rapido, fino a `metri` di strada */ private w = 18, private metri = 3) { this.a = new Morbido(w); this.b = new Morbido(w); } get x() { return this.b.x; } get fermo() { return !this.a.x && !this.b.x; }
+  /** da aggiungere a quello che resta */ metti(d: number) { const era = this.fermo; this.a.x += d; this.b.x += d; this.a.w = this.b.w = Math.min(era ? this.w : this.b.w, this.svelto(d)); } azzera() { this.a.metti(0); this.b.metti(0); }
+  private svelto(d = this.a.x) { return this.w * Math.min(1, Math.sqrt(this.metri / Math.max(0.01, Math.abs(d)))); }
   /** più è lunga la strada più tempo ci vuole: la spinta che si sente resta la stessa */ passo(dt: number) { const w = this.svelto(); this.a.w = this.b.w = this.b.w + (w - this.b.w) * (1 - Math.exp(-8 * dt)); this.b.passo(this.a.passo(0, dt), dt); if (Math.abs(this.a.x) + Math.abs(this.b.x) < 0.001 && Math.abs(this.b.v) < 0.01) this.azzera(); return this.b.x; }
 }
 
