@@ -7,7 +7,7 @@ import type { Contesto } from './contesto.ts';
 import { num, t } from './dom.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
 
-const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", MASSIMO = 48, MEMORIA = 300, /** s tra due numeri sulla stessa testa: chi colpisce tre volte insieme si legge tre volte, a cascata */ CASCATA = 0.07, /** pixel al secondo verso l'alto, uguale per tutti: chi nasce staccato resta staccato */ SALITA = 46;
+const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", MASSIMO = 48, /** numeri di colpi fra altri, insieme a schermo: in una guerra o in piazza coprivano tutto. I miei, dati e presi, non hanno limite */ TERZI = 4, MEMORIA = 300, /** s tra due numeri sulla stessa testa: chi colpisce tre volte insieme si legge tre volte, a cascata */ CASCATA = 0.07, /** pixel al secondo verso l'alto, uguale per tutti: chi nasce staccato resta staccato */ SALITA = 46;
 /** sinistra, alto, largo, alto */ export type Riquadro = readonly number[];
 export interface Attorno { /** nomi e barre già a schermo: x, y, largo, alto, chi */ nomi: readonly Riquadro[]; /** il viso del mio personaggio */ viso: Riquadro | null; suo(id: IdEntita): Riquadro | undefined }
 const NESSUNO: Attorno = { nomi: [], viso: null, suo: () => undefined }, /** quanta parte di a sta sopra b, da 0 a 1 */ sopra = (a: number, b: number, w: number, h: number, r: Riquadro) => { const o = Math.min(a + w, r[0] + r[2]) - Math.max(a, r[0]), v = Math.min(b + h, r[1] + r[3]) - Math.max(b, r[1]); return o > 0 && v > 0 ? 0.25 + (o * v) / (w * h) : 0; };
@@ -25,11 +25,11 @@ const STILI: Record<Stile, [number, string[], string, number]> = {
   parato: [27, ['#f2fbff', '#a6dcff', '#5aa2d8'], '#061625', 0.85],
 };
 interface Scritta { q: Tela; w: number; h: number }
-interface Numero { s: Scritta | null; stile: Stile; chi: IdEntita; /** pixel dalla testa di chi lo riceve al centro del numero */ dx: number; su: number; /** quanto sale al secondo */ passo: number; /** quanto lo ha spinto in su un numero nato dopo, se la visuale li ha avvicinati */ spinta: number; meta: number; t: number; alto: number; /** di quanto deve scostarsi di lato, e a che punto è */ di: number; fianco: number; /** scostamento dal mio viso */ lato: number; /** misure delle sole cifre, senza l'aria attorno */ bw: number; bh: number; /** ultimo posto a schermo: se il corpo sparisce il numero finisce lì */ px: number; py: number }
+interface Numero { s: Scritta | null; /** un colpo fra altri: né dato né preso da me */ terzi: boolean; stile: Stile; chi: IdEntita; /** pixel dalla testa di chi lo riceve al centro del numero */ dx: number; su: number; /** quanto sale al secondo */ passo: number; /** quanto lo ha spinto in su un numero nato dopo, se la visuale li ha avvicinati */ spinta: number; meta: number; t: number; alto: number; /** di quanto deve scostarsi di lato, e a che punto è */ di: number; fianco: number; /** scostamento dal mio viso */ lato: number; /** misure delle sole cifre, senza l'aria attorno */ bw: number; bh: number; /** ultimo posto a schermo: se il corpo sparisce il numero finisce lì */ px: number; py: number }
 
 export function creaNumeri(cx: Contesto) {
   const pronte = new Map<string, Scritta>(), vivi: Numero[] = [], serie = new Map<IdEntita, number>();
-  const inArrivo: { a: IdEntita; testo: string; stile: Stile }[] = [], libera = new Map<IdEntita, number>(); let ora = 0;
+  const inArrivo: { a: IdEntita; testo: string; stile: Stile; terzi: boolean }[] = [], libera = new Map<IdEntita, number>(); let ora = 0;
   let lampo: Tela | null = null;
 
   /** cifre piegate in avanti, grasse, con il bordo scuro: si leggono su erba, neve e fuoco */
@@ -54,10 +54,11 @@ export function creaNumeri(cx: Contesto) {
   /** sopra la testa vera quando si sa dov'è, altrimenti sopra il punto della mappa */ const dove = (vista: VistaMondo, id: IdEntita, alto: number) => (id === cx.arch.io && cx.arch.enti.get(id)?.azione !== 'morto' && vista.cima?.(id, false)) || vista.sulloSchermo(id, alto);
   return {
     svuota() { pronte.clear(); },
+    /** quanti numeri ci sono adesso, i miei e quelli fra altri */ quanti() { const tutti = [...inArrivo, ...vivi], terzi = tutti.filter((n) => n.terzi).length; return { miei: tutti.length - terzi, terzi }; },
     evento(e: Evento) {
-      if (e.t !== 'colpo' || !cx.imp.danni) return; const io = cx.arch.io, mio = e.a === io;
-      const stile: Stile = e.tipo === 'mancato' ? (e.parato ? 'parato' : 'mancato') : e.tipo === 'cura' ? 'cura' : mio ? (e.critico ? 'subitoCritico' : 'subito') : e.tipo === 'dot' ? 'dot' : e.da !== io ? 'altrui' : e.critico ? 'critico' : 'normale';
-      if (inArrivo.length < MASSIMO) inArrivo.push({ a: e.a, stile, testo: stile === 'mancato' || stile === 'parato' ? t(`danno.${stile}`) : (stile === 'cura' ? '+' : '') + num(e.pieno ?? e.danno) }); // sul colpo che uccide si mostra quanto valeva intero
+      if (e.t !== 'colpo' || !cx.imp.danni) return; const io = cx.arch.io, mio = e.a === io, terzi = !mio && e.da !== io; if (terzi && this.quanti().terzi >= TERZI) return;
+      const stile: Stile = e.tipo === 'mancato' ? (e.parato ? 'parato' : 'mancato') : e.tipo === 'cura' ? 'cura' : mio ? (e.critico ? 'subitoCritico' : 'subito') : terzi ? 'altrui' : e.tipo === 'dot' ? 'dot' : e.critico ? 'critico' : 'normale';
+      if (inArrivo.length < MASSIMO) inArrivo.push({ a: e.a, terzi, stile, testo: stile === 'mancato' || stile === 'parato' ? t(`danno.${stile}`) : (stile === 'cura' ? '+' : '') + num(e.pieno ?? e.danno) }); // sul colpo che uccide si mostra quanto valeva intero
       if (e.critico && e.da === io && cx.tocco && cx.imp.vibra) navigator.vibrate?.(18);
     },
     disegna(x: CanvasRenderingContext2D, d: number, W: number, H: number, dt: number, vista: VistaMondo, nascosti: boolean, /** pulsanti e finestre: lì sotto un numero non si legge */ vietati: readonly DOMRect[], sporca: (x: number, y: number, w: number, h: number) => void, attorno: Attorno = NESSUNO) {
@@ -88,7 +89,7 @@ export function creaNumeri(cx: Contesto) {
           if (costo < meglio) for (const r of attorno.nomi) costo += 130 * sopra(l, b - sale * 0.6, bw, bh + sale * 0.6, r);
           if (costo < meglio) { meglio = costo; dx = x0 + lato; su = p.y - cyn; }
         }
-        if (vivi.length >= MASSIMO) vivi.shift(); vivi.push({ s, stile: a.stile, chi: a.a, dx, su, passo, spinta: 0, meta: 0, t: 0, alto, di: 0, fianco: 0, lato: 0, bw, bh, px: p.x, py: p.y });
+        if (vivi.length >= MASSIMO) vivi.shift(); vivi.push({ s, terzi: a.terzi, stile: a.stile, chi: a.a, dx, su, passo, spinta: 0, meta: 0, t: 0, alto, di: 0, fianco: 0, lato: 0, bw, bh, px: p.x, py: p.y });
       }
       for (let i = vivi.length - 1; i >= 0; i--) if (vivi[i].t >= STILI[vivi[i].stile][3]) vivi.splice(i, 1);
       // la visuale gira e i nemici si muovono: se due numeri si avvicinano, il più vecchio sale quel tanto che basta
