@@ -73,12 +73,12 @@ export function creaNumeri(cx: Contesto) {
       for (const a of inArrivo.splice(0)) {
         const crit = a.stile === 'critico' || a.stile === 'subitoCritico', quando = libera.get(a.a) ?? 0; if (!crit && quando > ora + 1e-4) { inArrivo.push(a); continue; } // un critico non fa la fila
         const e = cx.arch.enti.get(a.a), alto = e ? sopraTesta(e.e) : 2, p = dove(vista, a.a, alto); if (!p || p.x < -60 || p.x > W + 60) continue;
-        const px = Math.round(STILI[a.stile][0] * u), s = dipinta(x, a.testo, px, a.stile, d, crit ? t('danno.critico') : ''), bw = s.w - px * 0.45, bh = crit ? px * 1.3 : px * 0.76;
+        const px = Math.round(STILI[a.stile][0] * u), s = dipinta(x, a.testo, px, a.stile, d, crit ? t('danno.critico') : ''), bw = s.w - px * 0.45, bh = crit ? px * 1.16 : px * 0.76;
         const n = (serie.get(a.a) ?? 0) + 1; serie.set(a.a, n); if (serie.size > 80) serie.clear(); const verso = n % 2 ? 1 : -1; libera.set(a.a, ora + CASCATA);
         const mio = a.a === cx.arch.io, piedi = mio ? vista.sulloSchermo(a.a, 0) : null, corpo = piedi ? Math.max(40, piedi.y - p.y) : 0, durata = STILI[a.stile][3], passo = mio ? Math.min(SALITA * u, (corpo * 0.3) / durata) : SALITA * u;
         // i miei colpi presi escono dalle spalle; quelli dei nemici appena sopra il loro nome, se c'è
         const nome = attorno.suo(a.a), cima = !mio && nome && nome[1] < p.y + 4 && nome[1] > p.y - 130 && Math.abs(nome[0] + nome[2] / 2 - p.x) < 60 ? nome[1] - 2 : p.y - 6;
-        const x0 = mio ? verso * Math.min(58 * u, 26 * u + bw / 2) : 0, y0 = mio ? p.y + corpo * 0.5 : cima - bh / 2, sale = passo * durata * 0.8; let meglio = Infinity, dx = x0, su = p.y - y0;
+        const x0 = mio ? verso * Math.min(58 * u, 26 * u + bw / 2) : 0, y0 = mio ? p.y + corpo * 0.58 : cima - bh / 2, sale = passo * durata * 0.8; let meglio = Infinity, dx = x0, su = p.y - y0;
         for (let i = mio ? -3 : crit ? -1 : -5; i <= (mio ? 0 : 7); i++) for (let j = -4; j <= 4; j++) {
           const lato = j * verso * bw * 0.27, cxn = p.x + x0 + lato, cyn = y0 - i * bh * 0.5, l = cxn - bw / 2, b = cyn - bh / 2; let costo = Math.abs(lato) * (crit ? 1.6 : 0.7) + Math.abs(cyn - y0) * (i < 0 ? 1.3 : 1) + (Math.abs(x0 + lato) > (mio ? 66 : 56) ? 90 : 0);
           if (l < 4 || l + bw > W - 4 || b - sale * 0.5 < 4 || b + bh > H - 4) costo += 900; if (costo >= meglio) continue;
@@ -104,7 +104,7 @@ export function creaNumeri(cx: Contesto) {
         const entra = Math.min(1, n.t / (crit ? 0.13 : 0.09)), k = (crit ? 1.9 - 0.9 * entra : 1.55 - 0.55 * entra) * (p > 0.72 ? 1 - ((p - 0.72) / 0.28) * 0.45 : 1), trema = crit && n.t < 0.32 ? Math.sin(n.t * 95) * 3.2 * u * (1 - n.t / 0.32) : 0;
         const w = s.w * k, h = s.h * k, a = Math.min(1, n.t / 0.03 + 0.35) * (p > 0.78 ? (1 - p) / 0.22 : 1); let cxn = Math.max(s.w / 2 + 6, Math.min(W - s.w / 2 - 6, n.px + n.dx + n.fianco + trema)), cyn = Math.max(s.h / 2 + 8, Math.min(H - s.h / 2 - 8, y(n, n.spinta)));
         const tocca = (r: Riquadro, a = cxn, b = cyn) => a + n.bw / 2 > r[0] && a - n.bw / 2 < r[0] + r[2] && b + n.bh / 2 > r[1] && b - n.bh / 2 < r[1] + r[3];
-        { const v = attorno.viso, meta = v && tocca(v, cxn, cyn) ? (n.dx + n.lato >= 0 ? v[0] + v[2] + n.bw / 2 + 2 : v[0] - n.bw / 2 - 2) - cxn : null; n.lato += ((meta ?? n.lato) - n.lato) * Math.min(1, dt * 40); cxn += n.lato; } // il mio viso resta libero: il numero scivola di lato
+        { const v = attorno.viso, meta = v && tocca(v, cxn, cyn) ? (n.dx + n.lato >= 0 ? v[0] + v[2] + n.bw / 2 + 2 : v[0] - n.bw / 2 - 2) - cxn : null; n.lato += ((meta ?? n.lato) - n.lato) * Math.min(1, dt * 60); cxn += n.lato; } // il mio viso resta libero: il numero scivola di lato
         for (let giro = 0; giro < 2; giro++) for (const r of zone) if (tocca(r)) { // si sposta fuori dal bordo più vicino, non sparisce mai
           const vie: [number, number][] = [[r[0] - n.bw / 2 - 3, cyn], [r[0] + r[2] + n.bw / 2 + 3, cyn], [cxn, r[1] - n.bh / 2 - 3], [cxn, r[1] + r[3] + n.bh / 2 + 3]]; const via = vie.filter(([a, b]) => a - n.bw / 2 > 0 && a + n.bw / 2 < W && b - n.bh / 2 > 0 && b + n.bh / 2 < H && !zone.some((q) => tocca(q, a, b))).sort((a, b) => Math.hypot(a[0] - cxn, a[1] - cyn) - Math.hypot(b[0] - cxn, b[1] - cyn))[0]; if (via) { cxn = via[0]; cyn = via[1]; }
         }
