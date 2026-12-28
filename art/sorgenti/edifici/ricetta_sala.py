@@ -12,7 +12,7 @@ SPECIE = ['lacca', 'legno', 'bronzo', 'pietra', 'paglia', 'stoffa', 'carta']
 def lin(h): c = np.array([int(h[i:i+2], 16) for i in (1, 3, 5)])/255; return np.where(c <= .04045, c/12.92, ((c+.055)/1.055)**2.4)
 # nome: (colore, specie, ruvidità, metallo 0..1 oppure -luce propria 0..1)
 MAT = dict(rosso=('#8f2015', 0, .30, 0), rosso_cupo=('#5e140f', 0, .36, 0), nero=('#1d1512', 0, .34, 0), verde=('#1f4a44', 0, .40, 0), legno=('#4a2c1a', 1, .62, 0), legno_chiaro=('#7a5230', 1, .66, 0), oro=('#c8923a', 2, .34, .92),
-           bronzo=('#7d5c30', 2, .46, .85), bronzo_vecchio=('#5b5138', 2, .62, .62), ferro=('#5a5652', 2, .48, .85), pietra=('#7d766a', 3, .86, 0), pietra_scura=('#5a554d', 3, .88, 0), paglia=('#b28b45', 4, .92, 0), corda=('#6b4c2a', 5, .95, 0),
+           bronzo=('#7d5c30', 2, .46, .85), bronzo_vecchio=('#5b5138', 2, .62, .62), ferro=('#5a5652', 2, .48, .85), pietra=('#7d766a', 3, .86, 0), pietra_scura=('#5a554d', 3, .88, 0), paglia=('#c29a50', 4, .92, 0), corda=('#6b4c2a', 5, .95, 0),
            seta=('#a3271b', 5, .74, 0), petrolio=('#1c4b55', 5, .80, 0), ocra=('#9c6a22', 5, .84, 0), carta_calda=('#e8c78e', 6, .92, -.30), carta_fredda=('#c9dcee', 6, .92, -.86), seta_accesa=('#c22a16', 6, .60, -.60), cuoio=('#4d2f1d', 5, .70, 0))
 
 class Arredo(Maglia):
@@ -125,7 +125,7 @@ def paravento(m):
         m.togli()
 def lanterna_rossa(m):
     """appesa: l'origine è il gancio. Seta a spicchi, coperchi di bronzo, nappa"""
-    n, L = 12, 48; t = np.linspace(-1, 1, 11); a = np.linspace(0, 2*np.pi, L+1); R = .30*(1-np.abs(t)**2.6*.55); P = np.stack([(R[:, None]*(1-.055*np.abs(np.sin(a*n/2))**.5*(1-.5*t[:, None]**2)*0-.05*(1-np.abs(np.sin(a*n/2)))))*np.sin(a), np.repeat((-.62+.25*t)[:, None], L+1, 1), (R[:, None]*(1-.05*(1-np.abs(np.sin(a*n/2)))))*np.cos(a)], -1); m.con('seta_accesa'); m.rete(P, np.zeros((11, L+1, 2)), 'legno')
+    n, L = 12, 48; t = np.linspace(-1, 1, 33); a = np.linspace(0, 2*np.pi, L+1); R = .30*(1-np.abs(t)**2.6*.55); P = np.stack([(R[:, None]*(1-.055*np.abs(np.sin(a*n/2))**.5*(1-.5*t[:, None]**2)*0-.05*(1-np.abs(np.sin(a*n/2)))))*np.sin(a), np.repeat((-.62+.25*t)[:, None], L+1, 1), (R[:, None]*(1-.05*(1-np.abs(np.sin(a*n/2)))))*np.cos(a)], -1); m.con('seta_accesa'); m.rete(P, np.zeros((33, L+1, 2)), 'legno'); r = np.arange(33); buio = np.where(r % 4 == 0, .30, 1.)*(1-.45*np.abs(t)**3); spic = np.where(np.arange(L+1) % 4 == 0, .62, 1.); m.Q[-1][:, :3] *= (buio[:, None]*spic[None]).reshape(-1, 1)   # stecche di bambù e spicchi cuciti
     m.con('oro'); tornito(m, [(.0, -.385), (.05, -.385), (.10, -.375), (.17, -.365), (.175, -.345), (.12, -.325), (.05, -.30), (.02, -.24), (0, -.24)][::-1][::-1], lati=16); tornito(m, [(0, -.925), (.05, -.915), (.12, -.895), (.175, -.88), (.17, -.86), (.0, -.86)], lati=16)
     [filo(m, np.stack([.012*np.sin(q)*0+q*0, q, q*0], -1), .008, 5, su=(1, 0, 0)) for q in (np.linspace(-.26, 0, 3),)]; tornito(m, [(0, -1.0), (.03, -.985), (.03, -.945), (.012, -.92)], lati=8); m.con('seta')
     for i in range(14): b = i*2.4; r = .022*np.sqrt((i+.5)/14); m.trave((np.sin(b)*r, -.99, np.cos(b)*r), (np.sin(b)*r*1.9, -1.26-.03*np.cos(i*1.7), np.cos(b)*r*1.9), .012, .012, smusso=0, passo=9, testa=False)
@@ -219,6 +219,7 @@ def bandiera_presa(m):
 def balla(m):
     """balla di paglia: corpo rigonfio, centinaia di fili che escono, due corde"""
     r = np.random.default_rng(31); a, b, c = .60, .40, .90; u = np.linspace(-1, 1, 15); base = lambda X, Y, Z: 1+0*X; m.varia = .10; m.con('paglia')
+    def gonfia(P): k = np.array([a, b, c]); q = P/k; w = np.maximum(np.linalg.norm(q, axis=-1, keepdims=True), 1e-6); return P*.80+q/w*k*.27
     def lato(o, e1, e2):
         n1, n2 = int(np.linalg.norm(e1)*9), int(np.linalg.norm(e2)*9); s, t = np.meshgrid(np.linspace(-1, 1, n1+1), np.linspace(-1, 1, n2+1), indexing='ij'); P = o+s[..., None]*e1+t[..., None]*e2; k = np.array([a, b, c]); q = P/k; w = np.maximum(np.linalg.norm(q, axis=-1, keepdims=True), 1e-6); tondo = P/w*1.0*np.maximum(np.abs(q).max(-1, keepdims=True), 0); P = P*.80+q/w*k*.27; h = 43758.5453*np.sin(np.round(P*40)@A3(12.9, 78.2, 37.7)); P = P*(1+.05*((h % 1)-.5))[..., None]; corda = np.exp(-((np.abs(P[..., 2])-.42)/.055)**2); P[..., :2] *= (1-.075*corda)[..., None]; m.rete(P, np.zeros((*s.shape, 2)), 'legno'); return P
     F = [lato(A3(0, 0, c), A3(a, 0, 0), A3(0, -b, 0)*-1), lato(A3(0, 0, -c), A3(-a, 0, 0), A3(0, b, 0)), lato(A3(a, 0, 0), A3(0, 0, -c), A3(0, b, 0)), lato(A3(-a, 0, 0), A3(0, 0, c), A3(0, b, 0)), lato(A3(0, b, 0), A3(a, 0, 0), A3(0, 0, -c)), lato(A3(0, -b, 0), A3(a, 0, 0), A3(0, 0, c))]
@@ -226,7 +227,7 @@ def balla(m):
     for i in range(420):
         p = tutti[r.integers(len(tutti))]+r.normal(0, .03, 3); fuori = unit(p/A3(a, b, c)**2); lungo = unit(np.cross(fuori, r.normal(size=3))+fuori*r.uniform(.05, .75)); l = r.uniform(.07, .22); s = unit(np.cross(lungo, fuori+r.normal(0, .2, 3)))*.0065; g = p+lungo*l+A3(0, -.25*l*r.random(), 0); m.grezzo([p-s, p+s, p+lungo*l*.5+s, p+lungo*l*.5-s, g], np.zeros((5, 2)), [[0, 1, 2], [0, 2, 3], [3, 2, 4]], 'legno'); m.grezzo([p-s, p+s, p+lungo*l*.5+s, p+lungo*l*.5-s, g], np.zeros((5, 2)), [[2, 1, 0], [3, 2, 0], [4, 2, 3]], 'legno')
     m.varia = .05; m.con('corda')
-    for z in (-.42, .42): v = np.linspace(0, 2*np.pi, 33); e = lambda q: np.sign(q)*np.abs(q)**.42; filo(m, np.stack([a*.985*e(np.cos(v)), b*.985*e(np.sin(v)), 0*v+z], -1), .017, 6, tappi=False)
+    for z in (-.42, .42): v = np.linspace(0, 2*np.pi, 33); e = lambda q: np.sign(q)*np.abs(q)**.42; quad = np.stack([np.cos(v), np.sin(v)], -1); quad /= np.abs(quad).max(-1, keepdims=True); via = gonfia(np.stack([a*quad[:, 0], b*quad[:, 1], 0*v+z], -1)); via[:, :2] *= .945; filo(m, via, .020, 6, tappi=False)
     for P in m.P: P[:, 1] += .39
 def attrezzi(m):
     """rastrelliera a muro della forgia: tre martelli, due tenaglie, una lima. Sporge verso +Z"""
