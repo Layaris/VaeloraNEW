@@ -20,6 +20,7 @@ export class Archivio {
   /** esperienza persa nella caduta di adesso (0 = niente): la dice l'annuncio dell'Eco */ ecoPersa = 0;
   /** battuto da un giocatore: che cosa è caduto, o l'anello che si è spezzato al suo posto */ perso: { chiave: string; valori: Record<string, string | number> } | null = null;
   /** chi mi ha battuto adesso: nome e livello, per la finestra della caduta */ battutoDa: { nome: string; livello: number; mostro: boolean } | null = null;
+  /** Vendetta (docs/11.10): nome → fino a quando posso colpirlo io, e fino a quando può colpirmi lui */ vendette = { mie: new Map<string, number>(), sue: new Map<string, number>() };
   effettiMiei = new Map<string, { finoA: number; durata: number }>();
   /** Pietre, vene, pesci e mostri con un nome che sente il famiglio di adesso. Quello che già si vede segue l'entità vera e non si ripete */ sentite: Extract<Evento, { t: 'segnalati' }>['cose'] = [];
   segnalati() {
@@ -43,7 +44,7 @@ export class Archivio {
   private sincronizza(ora: number) { const d = ora - this.ora; if (Math.abs(d) > 1) { this.ora = ora; this.scarto = 0; } else this.scarto = d; }
   evento(e: Evento) {
     switch (e.t) {
-      case 'benvenuto': this.forgia = null; this.perso = null; this.io = e.io; this.ora = e.ora; this.scarto = 0; this.mappa = e.mappa; this.stato = structuredClone(e.stato); this.gruppo = null; this.sporco.add('gruppo'); /* se c'è ancora, il server lo rimanda subito dopo */ this.enti.clear(); this.sentite = []; this.cadute.clear(); this.effettiMiei.clear(); for (const k in e.stato) this.sporco.add(k as Campo); this.compagnia = null; this.sporco.add('mappa').add('effetti').add('compagnia'); break;
+      case 'benvenuto': this.vendette.mie.clear(); this.vendette.sue.clear(); this.forgia = null; this.perso = null; this.io = e.io; this.ora = e.ora; this.scarto = 0; this.mappa = e.mappa; this.stato = structuredClone(e.stato); this.gruppo = null; this.sporco.add('gruppo'); /* se c'è ancora, il server lo rimanda subito dopo */ this.enti.clear(); this.sentite = []; this.cadute.clear(); this.effettiMiei.clear(); for (const k in e.stato) this.sporco.add(k as Campo); this.compagnia = null; this.sporco.add('mappa').add('effetti').add('compagnia'); break;
       case 'stato': if (this.stato) { Object.assign(this.stato, e.stato); for (const k in e.stato) this.sporco.add(k as Campo); } break;
       case 'foto': this.sincronizza(e.ora); for (const r of e.righe) { const n = this.enti.get(r.id); if (n) { n.x = r.x; n.z = r.z; n.dir = r.dir; n.vita = r.vita; n.azione = r.azione; } } break;
       // un secondo 'appare' per la stessa entità è un aggiornamento dell'aspetto
@@ -56,7 +57,7 @@ export class Archivio {
       case 'effetto': { const m = e.su === this.io ? this.effettiMiei : this.enti.get(e.su)?.effetti; if (!m) break; if (e.attivo) m.set(e.id, { finoA: this.ora + e.durata, durata: e.durata }); else m.delete(e.id); if (e.su === this.io) this.sporco.add('effetti'); break; }
       case 'caduto': { const n = this.enti.get(e.chi); if (n) { n.vita = 0; n.azione = 'morto'; } if (e.chi === this.io && this.stato) { const d = e.da === undefined ? undefined : this.enti.get(e.da)?.e; this.battutoDa = d ? { nome: tr(MOSTRI.get(d.modello)?.nome ?? d.nome), livello: d.livello, mostro: d.tipo === 'mostro' } : null; this.stato.vita = 0; this.sporco.add('vita'); } break; }
       case 'rialzato': { if (e.chi === this.io) { this.ecoPersa = 0; this.perso = null; } const n = this.enti.get(e.chi); if (n) { n.x = e.x; n.z = e.z; n.azione = 'fermo'; } break; }
-      case 'annuncio': if (e.chiave === 'eco_lasciata') { this.ecoPersa = Number(e.valori?.persa ?? 0); this.sporco.add('effetti'); } if (e.chiave === 'oggetto_perso' || e.chiave === 'anello_spezzato') { this.perso = { chiave: e.chiave, valori: e.valori ?? {} }; this.sporco.add('effetti'); } break;
+      case 'annuncio': if (e.chiave.startsWith('vendetta')) { const v = this.vendette[e.chiave.startsWith('vendetta_da') ? 'sue' : 'mie'], chi = String(e.valori?.chi); if (/_(fine|zitta)$/.test(e.chiave)) v.delete(chi); else v.set(chi, this.ora + Number(e.valori?.secondi ?? 0)); } if (e.chiave === 'eco_lasciata') { this.ecoPersa = Number(e.valori?.persa ?? 0); this.sporco.add('effetti'); } if (e.chiave === 'oggetto_perso' || e.chiave === 'anello_spezzato') { this.perso = { chiave: e.chiave, valori: e.valori ?? {} }; this.sporco.add('effetti'); } break;
       case 'livello': { const n = this.enti.get(e.chi); if (n) n.e.livello = e.livello; break; }
       case 'amici': if (e.amici) { this.amici = e.amici; this.sporco.add('amici'); } break;
       case 'compagnia': this.compagnia = e; this.sporco.add('compagnia'); break;

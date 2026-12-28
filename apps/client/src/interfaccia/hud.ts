@@ -141,7 +141,7 @@ export function creaHud(cx: Contesto) {
   function cambiati(c: Set<Campo>) {
     const s = arch.stato; if (!s) return; const uno = (...k: Campo[]) => k.some((q) => c.has(q));
     if (uno('regno')) regnoMio(s.regno); if (uno('classe', 'corpo')) faccia.replaceChildren(ritratto(s.classe, s.corpo));
-    if (uno('modo', 'livello')) medaglia.aggiorna(s); if (uno('livello')) scrivi(livello, String(s.livello)); if (uno('vita', 'vitaMax')) { vita.metti(s.vita, s.vitaMax); classe(io, 'pericolo', s.vita > 0 && s.vita < s.vitaMax * 0.25); classe(radice, 'ferito', s.vita > 0 && s.vita < s.vitaMax * 0.25); } if (uno('mana', 'manaMax')) mana.metti(s.mana, s.manaMax);
+    if (uno('modo', 'livello', 'vendetta')) medaglia.aggiorna(s); if (uno('livello')) scrivi(livello, String(s.livello)); if (uno('vita', 'vitaMax')) { vita.metti(s.vita, s.vitaMax); classe(io, 'pericolo', s.vita > 0 && s.vita < s.vitaMax * 0.25); classe(radice, 'ferito', s.vita > 0 && s.vita < s.vitaMax * 0.25); } if (uno('mana', 'manaMax')) mana.metti(s.mana, s.manaMax);
     if (uno('esp', 'espPerSalire')) { const p = s.esp / (s.espPerSalire || 1); scrivi(espN, perc(p, 2)); const pieni = Math.min(4, Math.floor(p * 4 + 1e-6));
       sfere.forEach((q, i) => { const v = Math.max(0, Math.min(1, p * 4 - i)); /* appena ce n'è un po' si deve vedere, e quasi piena non deve sembrare piena */ const h = v <= 0 ? 0 : v >= 1 - 1e-6 ? 1 : 0.1 + v * 0.78; variabile(q, '--h', h.toFixed(3)); variabile(q, '--c', Math.sqrt(Math.max(0, 1 - (2 * h - 1) ** 2)).toFixed(3)); classe(q, 'piena', i < pieni); classe(q, 'ora', i === pieni); if (quarti >= 0 && i < pieni && i >= quarti) { q.classList.remove('nuova'); void q.offsetWidth; q.classList.add('nuova'); } }); quarti = pieni;
       esp.title = t('barra.esperienza', { a: num(s.esp), b: num(s.espPerSalire), p: perc(p, 2) }); }
@@ -218,7 +218,7 @@ export function creaHud(cx: Contesto) {
     },
   };
 }
-/** le notizie che costano qualcosa a chi gioca */ const BRUTTI = new Set(['fama_persa', 'fama_aiuto', 'aste.detto.superato']), BELLE_ASTE = new Set(['vinta', 'venduta', 'ordine', 'ordine_finito'].map((k) => 'aste.detto.' + k)), /** le dice già la finestra della caduta */ DELLA_CADUTA = new Set(['eco_lasciata', 'oggetto_perso', 'anello_spezzato']);
+/** le notizie che costano qualcosa a chi gioca */ const BRUTTI = new Set(['fama_persa', 'vendetta_da', 'fama_aiuto', 'aste.detto.superato']), BELLE_ASTE = new Set(['vinta', 'venduta', 'ordine', 'ordine_finito'].map((k) => 'aste.detto.' + k)), /** le dice già la finestra della caduta */ DELLA_CADUTA = new Set(['eco_lasciata', 'oggetto_perso', 'anello_spezzato']);
 /** per quanti secondi dopo un colpo si sta ancora combattendo, come in partita.ts */ const LOTTA = 5;
 /** ogni quanti punti di Fama si scrive una riga: più spesso riempirebbe lo schermo */ const FAMA_OGNI = 10;
 /** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', eclissario: 'spada', sciamana: 'ventaglio' } as const;

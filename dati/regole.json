@@ -233,9 +233,9 @@
    "divario": 15
   },
   "vendetta": {
-   "nota": "docs/11.10: come Regno, più chi ti ha attaccato da poco. Da approvare: quanto dura 'da poco' (docs/35, 2). Finché approvato è false la modalità non si può scegliere.",
-   "approvato": false,
-   "minuti": 10
+   "nota": "docs/11.10, APPROVATO da Daniele il 28/12/2026: chi ti attacca, anche una volta sola, lo puoi attaccare per 5 minuti; finisce quando muore o quando passano i 5 minuti.",
+   "approvato": true,
+   "minuti": 5
   },
   "oggettoPerso": {
    "nota": "docs/11.6, APPROVATO da Daniele il 25/12/2026: 1% per tutti, livelliSopra, i cattivi rischiano sempre. cattivi: secondo il titolo, da Inquieto in giù; pezzi: il massimo di una pila.",

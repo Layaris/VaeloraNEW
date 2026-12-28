@@ -99,7 +99,7 @@ export type Comando =
   | { t: 'sella' }
   /** vicino allo Stalliere. prestito: il cavallo per un giorno, dal 10, una volta sola. prova: comincia quella dello stadio dopo (StatoCavalcatura.prova). compra: superata la prova, paga e prende la cavalcatura. nome: la rinomina */
   | { t: 'stalliere'; op: string; fai: 'prestito' | 'prova' | 'compra' | 'nome'; nome?: string }
-  /** chi si può attaccare tra i giocatori (docs/11.1). esito con op 'modo'; 'libera' può essere rifiutata: 'livello' o 'solo_neutrali'. Durante uno scontro non si cambia: 'in_combattimento'. 'vendetta' è spenta finché `pvp.vendetta.approvato` è false: 'spenta' */
+  /** chi si può attaccare tra i giocatori (docs/11.1). esito con op 'modo'; 'libera' può essere rifiutata: 'livello' o 'solo_neutrali'. Durante uno scontro non si cambia: 'in_combattimento'. 'vendetta' (accesa il 28/12): se `pvp.vendetta.approvato` torna false risponde 'spenta'. Chi si può vendicare lo dicono gli annunci 'vendetta' e 'vendetta_da' (valori: chi, minuti, secondi), '…_dura' per il solo tempo, '…_fine' e 'vendetta_zitta' per la fine */
   | { t: 'modo'; modo: ModoCombattimento | 'vendetta' }
   /** duello accettato (docs/11.3), dal 15 e fuori dalle zone sicure. proponi: chi e scommessa (0-100.000). accetta/rifiuta: chi. resa: ho perso */
   | { t: 'duello'; azione: 'proponi' | 'accetta' | 'rifiuta' | 'resa'; chi?: IdEntita; scommessa?: number }

@@ -89,13 +89,13 @@ Mappa speciale aperta il venerdì e il sabato per un'ora: tutti contro tutti, no
 - Dieci persone vere giocano una sera alle Torri e chiedono quando si rifà.
 
 ## 11.10 Le modalità di combattimento
-Richiesta di Daniele del 24/12/2026: la modalità pacifica, quella libera "che ti permette di uccidere tutti" e le zone sicure. I luoghi e il livello della Libera li ha approvati il 25/12/2026 (11.1). La Vendetta resta spenta finché non decide (`docs/35`, 2).
+Richiesta di Daniele del 24/12/2026: la modalità pacifica, quella libera "che ti permette di uccidere tutti" e le zone sicure. I luoghi e il livello della Libera li ha approvati il 25/12/2026 (11.1). La Vendetta l'ha approvata il 28/12/2026: "puoi attaccare chi ti attacca per 5 minuti, basta che l'altro ti attacca anche 1 sola volta e fino a che muore o che passano i 5 minuti".
 
 | Modalità | Chi puoi colpire |
 |---|---|
 | **Pace** | nessun giocatore, **tranne chi è cattivo** (Fama negativa oltre la soglia), i duelli e le arene |
 | **Regno** | come Pace, più i giocatori dell'altro regno. Non si mostra finché è aperto un regno solo |
-| **Vendetta** | come Regno, più chi ti ha attaccato da poco |
+| **Vendetta** | come Regno, più chi ti ha attaccato, anche una volta sola: per 5 minuti dall'ultimo attacco o finché muore, per mano di chiunque. Uscire dal gioco e rientrare non salva chi ha attaccato. Chi si vendica non apre un conto contro di sé. I due lo leggono sullo schermo e vedono il nome rosso |
 | **Compagnia** | come Regno, più la Compagnia con cui sei in guerra dichiarata |
 | **Libera** | tutti, anche del tuo regno, tranne il gruppo e la tua Compagnia. Uccidere chi non si difende costa Fama (11.6) |
 
