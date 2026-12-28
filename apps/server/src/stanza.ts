@@ -96,7 +96,7 @@ export function creaStanza(opz: OpzioniStanza) {
     esito: esitoDi,
   });
 
-  const compagnie = creaCompagnieZona<Presenza>({ nome: opz.nome, fine: () => opz.diario?.foglio('guerra', 'fine') ?? null, finita: () => { banchi.segna('guerra', 'fine', null); salvaInsieme([]); }, archivio: opz.compagnie, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi });
+  const compagnie = creaCompagnieZona<Presenza>({ nome: opz.nome, fine: () => opz.diario?.foglio('guerra', 'fine') ?? null, finita: () => { banchi.segna('guerra', 'fine', null); salvaInsieme([]); finita(); }, archivio: opz.compagnie, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi });
 
   const piazza = creaPiazzaZona<Presenza>({ archivio: opz.mercato, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi });
 
@@ -106,7 +106,7 @@ export function creaStanza(opz: OpzioniStanza) {
   /** Con centinaia di giocatori i messaggi in arrivo passano sempre davanti al timer, e il mondo si fermerebbe: se il giro è in ritardo lo fa partire il messaggio. */
   function puntuale(ora: number) { if (timer !== undefined && ora - dovuto >= RITARDO_TIMER_MS) { clearTimeout(timer); giro(); } }
   /** Una bancarella aperta non tiene acceso il mondo: sta scritta, si compra da lontano anche così, e torna al suo posto appena entra qualcuno. */
-  function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; if (banchi.sporche()) salvaInsieme([]); compagnie.racconta(); clearTimeout(timer); timer = undefined; sim = null; altrove?.spenta(); opz.cambia?.(false); }
+  function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; if (banchi.sporche()) salvaInsieme([]); compagnie.racconta(); clearTimeout(timer); timer = undefined; sim = null; altrove?.spenta(); opz.cambia?.(false); compagnie.esito(); }
 
   function finita() { if (propria && !sim && !presenze.size && !arrivi && !linee.size && !rimasti.size) opz.finita?.(); }
 
@@ -305,6 +305,7 @@ export function creaStanza(opz: OpzioniStanza) {
     if (c.t === 'chat') { const u = CHAT_MS[c.canale] ? c.canale : 'altri'; if (ora - (m.chat[u] ?? -1e12) < (CHAT_MS[c.canale] ?? CHAT_BASE_MS)) return false; m.chat[u] = ora; }
     return true;
   }
+  compagnie.esito();   // la zona era caduta prima di raccontare com'è finita la sua guerra
   return {
     /** auto: il canale l'ha scelto il server */
     aperta(filo: Filo, auto = false) {

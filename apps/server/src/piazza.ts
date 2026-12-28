@@ -137,6 +137,7 @@ export function creaPiazza(o: OpzioniPiazza) {
     const r = sql<Asta>(`SELECT * FROM asta WHERE ${f.dove.join(' AND ')} ORDER BY ${ORDINE_ASTE[q.ordine ?? 'finisce']} LIMIT ? OFFSET ?`, ...f.v, PER_PAGINA + 1, pagina * PER_PAGINA), mie = new Set(sql<{ asta: number }>('SELECT asta FROM offerente WHERE chi = ?', io).map((x) => x.asta)); return { righe: r.slice(0, PER_PAGINA).map(rigaAsta(io, medio, mie)), pagina, altre: r.length > PER_PAGINA, cassa: miaCassa(io) };
   }
 
+  /** le tabelle ci sono già? Con ordini e aste spenti non si creano per una domanda */ const nata = () => pronto || sql("SELECT 1 FROM sqlite_master WHERE name = 'asta'").length > 0;
   return {
     guarda,
     /** annulla: non si sa com'è andata la prima volta, quindi o è già fatta (e vale quella risposta) o non si fa più */
@@ -148,12 +149,15 @@ export function creaPiazza(o: OpzioniPiazza) {
     /** è appena entrato nel mondo: che cosa è successo mentre non c'era */
     saluta(nome: string): SalutoPiazza { pronta(); const io = chiave(nome); chiudiScadute(io); const l = sql<{ che: NovitaPiazza['che']; id: string; piu: number; quanti: number; aurei: number }>('SELECT che, id, piu, quanti, aurei FROM novita WHERE chi = ? AND letta = 0 ORDER BY n', io); if (l.length) sql('UPDATE novita SET letta = 1 WHERE chi = ? AND letta = 0', io); const c = cassa(io); return { novita: l.map((x) => ({ ...x })), aurei: c.aurei, cose: c.cose.length }; },
     /** queste gliele hanno dette */ dette(l: number[]) { for (const n of l) sql('UPDATE novita SET letta = 1 WHERE n = ?', n); },
-    /** la sveglia: chiude quello che è finito, poi punta la prossima */ svegliata() { if (!asteAccese() && !ordiniAccesi() && !sql("SELECT 1 FROM sqlite_master WHERE name = 'asta'").length) return; pronta(); chiudiScadute(); punta(); },
+    /** la sveglia: chiude quello che è finito, poi punta la prossima */ svegliata() { if (!asteAccese() && !ordiniAccesi() && !nata()) return; pronta(); chiudiScadute(); punta(); },
     /** ha ancora qualcosa qui? Finché è così il suo nome non può passare a un altro */
-    impegni(nome: string) { pronta(); chiudiScadute(); const io = chiave(nome); return sql('SELECT 1 FROM cassa WHERE chi = ? UNION ALL SELECT 1 FROM asta WHERE chi = ? OR di = ? UNION ALL SELECT 1 FROM ordine WHERE chi = ? LIMIT 1', io, io, io, io).length > 0; },
+    impegni(nome: string) { if (!nata()) return false; pronta(); chiudiScadute(); const io = chiave(nome); return sql('SELECT 1 FROM cassa WHERE chi = ? UNION ALL SELECT 1 FROM asta WHERE chi = ? OR di = ? UNION ALL SELECT 1 FROM ordine WHERE chi = ? LIMIT 1', io, io, io, io).length > 0; },
+    /** il personaggio non c'è più (e non aveva impegni): chi prenderà il suo nome non legge i suoi avvisi */ dimentica(nome: string) { if (!nata()) return; pronta(); for (const t of ['novita', 'offerente', 'pratica']) sql(`DELETE FROM ${t} WHERE chi = ?`, chiave(nome)); },
     /** il personaggio ha cambiato nome: le sue cose lo seguono. Da chiamare con il personaggio fuori dal mondo e senza pratiche aperte */
     rinomina(prima: string, dopo: string) {
-      pronta(); const a = chiave(prima), b = chiave(dopo); if (a === b) return; o.insieme(() => { sql('UPDATE asta SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); sql('UPDATE asta SET di = ?, di_nome = ? WHERE di = ?', b, dopo, a); sql('UPDATE ordine SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); for (const t of ['offerente', 'cassa', 'novita']) sql(`UPDATE ${t} SET chi = ? WHERE chi = ?`, b, a); sql('DELETE FROM pratica WHERE chi = ?', a); });
+      if (!nata()) return; pronta(); const a = chiave(prima), b = chiave(dopo); if (a === b) return; o.insieme(() => { sql('UPDATE asta SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); sql('UPDATE asta SET di = ?, di_nome = ? WHERE di = ?', b, dopo, a); sql('UPDATE ordine SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); sql('UPDATE novita SET chi = ? WHERE chi = ?', b, a);
+        // sotto il nome nuovo può esserci già qualcosa: si unisce. Ripeterlo non raddoppia: sotto il vecchio non resta niente
+        sql('INSERT OR IGNORE INTO offerente SELECT ?, asta FROM offerente WHERE chi = ?', b, a); sql('INSERT INTO cassa SELECT ?, k, quanti, cosa FROM cassa WHERE chi = ? ON CONFLICT (chi, k) DO UPDATE SET quanti = quanti + excluded.quanti', b, a); for (const t of ['offerente', 'cassa']) sql(`DELETE FROM ${t} WHERE chi = ?`, a); sql('DELETE FROM pratica WHERE chi = ?', a); });
     },
   };
 }

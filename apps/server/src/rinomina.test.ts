@@ -1,9 +1,9 @@
 // Cambiare nome e cancellare un personaggio visti dagli altri: Compagnia, amici, ignorati, nomi riservati, e la macchina che cade a metà (docs/29, 183 e 184). Spenti nei dati: qui si accendono solo per provarli.
 import { afterEach, describe, expect, test } from 'vitest';
 import type { Comando, Evento, StatoCompagnia } from '@vaelora/protocol';
-import { DATI } from '@vaelora/shared';
+import { accendiPiazza, DATI } from '@vaelora/shared';
 import { CHIUSURA } from '@vaelora/sim/src/codifica/index.ts';
-import { accese, dai, dentro, linea, regno, respira, tra } from './banco-prova.ts';
+import { accese, cosa, dai, dentro, linea, regno, respira, tra } from './banco-prova.ts';
 import { impronta } from './impronte.ts';
 
 const R = DATI.regole.cambioNome, CANCELLA = DATI.regole.cancellazione, GIORNO = 86_400_000, V1 = 'valle_lumeria/1', V2 = 'valle_lumeria/2';
@@ -92,3 +92,33 @@ describe('Compagnia', () => {
     const l = await dentro(d.z, 'Bruna', d.g.Bruna!); await respira(300); expect(l.chiuso).toBeNull(); expect(await nomi.nomi(['Bruna'])).toEqual([]); expect(mia(l)?.mia ?? null).toBeNull(); expect(membri(d.r)).not.toContain('Bruna');
   }, 60_000);
 });
+
+describe('ordini e aste', () => {
+  afterEach(() => accendiPiazza(false)); type M = { pratica(c: object, q: object, a: boolean): Promise<{ ok: boolean; motivo?: string }>; cassa(n: string): Promise<{ aurei: number; cose: unknown[] }>; impegni(n: string): Promise<boolean> } & Sql;
+  const mercato = (r: ReturnType<typeof regno>) => r.MERCATO.getByName('tutto') as unknown as M, io = (nome: string) => ({ nome, regno: 'solenne', conto: nome, qui: 'valle_lumeria' }); let n = 0; const fa = (m: M, nome: string, che: object, x: object = {}) => m.pratica(io(nome), { id: 'x' + ++n, n, op: 'x', fa: che, ...x }, false);
+  /** un'asta sua, un'offerta sua, un ordine suo e Aurei da ritirare */
+  async function impegnata() { accendiPiazza(); const d = await conAria(), m = mercato(d.r); expect(await fa(m, 'Aria', { azione: 'metti', partenza: 100, prezzo: 100 }, { oggetto: cosa('spada_10') })).toMatchObject({ ok: true }); expect(await fa(m, 'Aria', { azione: 'ordina', cosa: 'zanna_di_lupo', quanti: 3, prezzo: 10 }, { aurei: 30 })).toMatchObject({ ok: true }); m.sql("INSERT INTO cassa (chi, k, quanti, cosa) SELECT 'aria', '', 700, ''"); return { ...d, m }; }
+  test('con ordini, aste o cassa da ritirare il nome non cambia: prima si chiude tutto, e chi prende quel nome non eredita niente', async () => {
+    R.approvato = true; const d = await impegnata(); for (const t of ['asta', 'ordine', 'cassa']) { expect(await d.cambia('Alba')).toMatchObject({ motivo: 'bancarella' }); d.m.sql('DELETE FROM ' + t); } expect(await d.r.INDICE.getByName('nome/alba').chi()).toBeNull();
+    d.m.sql("INSERT INTO asta (chi, nome, conto, regno, mappa, oggetto, tipo, livello, piu, cosa, partenza, subito, fino, di) SELECT 'boro', 'Boro', 'b', 'solenne', 'valle_lumeria', 'spada_10', 'spada', 10, 0, '{}', 1, 0, ?, 'aria'", Date.now() + 9e6); expect(await d.cambia('Alba')).toMatchObject({ motivo: 'bancarella' }); d.m.sql('DELETE FROM asta'); expect((await d.cambia('Alba')).ok).toBe(true);
+  }, 30_000);
+  test('avvisi e resti seguono il nome nuovo: se il mercato non risponde ci pensa la sveglia, e ripeterlo non raddoppia', async () => {
+    R.approvato = true; accendiPiazza(); const d = await conAria(), m = mercato(d.r); await m.impegni('Aria'); m.sql("INSERT INTO novita (chi, quando, che, di, id, piu, quanti, aurei) VALUES ('aria', 1, 'venduta', 1, 'spada_10', 0, 1, 5)"); const g = rompi(m, 'rinomina'); expect((await d.cambia('Alba')).ok).toBe(true); expect(g.volte).toBeGreaterThan(0);
+    m.sql("INSERT INTO cassa VALUES ('aria', '', 700, ''), ('alba', '', 50, '')"); m.sql("INSERT INTO offerente VALUES ('aria', 7), ('alba', 7)"); await expect(d.sveglia()).rejects.toThrow(); g.rotto = false; await d.sveglia(); await (m as unknown as { rinomina(a: string, b: string): Promise<void> }).rinomina('Aria', 'Alba');
+    expect((await m.cassa('Alba')).aurei).toBe(750); expect(await m.impegni('Aria')).toBe(false); expect(m.sql('SELECT chi FROM novita')).toEqual([{ chi: 'alba' }]); expect(m.sql('SELECT chi, asta FROM offerente')).toEqual([{ chi: 'alba', asta: 7 }]); expect(await d.quando()).toBeNull();
+  }, 30_000);
+  test('cancellato: chi nasce poi con il suo nome non legge i suoi avvisi', async () => {
+    CANCELLA.approvato = true; accendiPiazza(); const d = await conAria(), m = mercato(d.r); await m.impegni('Aria'); m.sql("INSERT INTO novita (chi, quando, che, di, id, piu, quanti, aurei) VALUES ('aria', 1, 'venduta', 1, 'spada_10', 0, 1, 5)"); const f = (await d.r.conto(d.g).cancella(await impronta(d.g.slice(22)), 'Aria')) as { scade: number }; tra(f.scade - Date.now()); await d.sveglia(); expect(m.sql('SELECT chi FROM novita')).toEqual([]);
+  }, 30_000);
+  test('con il mercato spento cambiare nome non gli crea niente', async () => {
+    R.approvato = CANCELLA.approvato = true; const d = await conAria(); expect((await d.cambia('Alba')).ok).toBe(true); expect(await d.r.conto(d.g).ostacolo(await impronta(d.g.slice(22)), 'Alba')).toBeNull(); expect(mercato(d.r).sql("SELECT name FROM sqlite_master WHERE type = 'table'").map((x) => x.name).sort()).toEqual(['banco', 'merce', 'vendita']);
+  }, 30_000);
+  test('con ordini, aste o cassa non ci si cancella: prima si ritira tutto', async () => {
+    CANCELLA.approvato = true; const d = await impegnata(), segno = await impronta(d.g.slice(22)); for (const t of ['asta', 'ordine', 'cassa']) { expect(await d.r.conto(d.g).ostacolo(segno, 'Aria')).toBe('bancarella'); d.m.sql('DELETE FROM ' + t); } expect(await d.r.conto(d.g).ostacolo(segno, 'Aria')).toBeNull();
+  }, 30_000);
+});
+
+test('si cancella mentre sta entrando: o gioca o è in attesa di sparire, mai tutti e due', async () => {
+  CANCELLA.approvato = true; const d = await conAria(), c = d.r.conto(d.g), segno = await impronta(d.g.slice(22)), arch = d.r.COMPAGNIE.getByName('tutto') as unknown as Record<string, (n: string) => Promise<unknown>>, vero = arch.comanda!.bind(arch); let apri = () => {}; arch.comanda = async (n) => { await new Promise<void>((f) => (apri = f)); return vero(n); };
+  const l = linea(d.z), k = c.cancella(segno, 'Aria'); await respira(50); void l.entra('Aria', d.g); await respira(300); apri(); await k; await respira(400); const q = c as unknown as Sql; expect([q.sql('SELECT 1 FROM proprietario').length, q.sql('SELECT 1 FROM cancellato').length]).not.toEqual([1, 1]);
+}, 30_000);

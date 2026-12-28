@@ -43,6 +43,7 @@ export interface PortaMercato {
   /** ordini d'acquisto e aste */ piazza(chi: ChiPiazza, c: GuardaPiazza): Promise<PaginaAste | PaginaOrdini | MiaPiazza | ValorePiazza>;
   /** annulla: "se non l'hai già fatta non farla più" */ pratica(chi: ChiPiazza, q: Pratica, annulla: boolean): Promise<EsitoPratica>;
   cassa(nome: string): Promise<CassaPiazza & { chiavi: string[] }>; saluta(nome: string): Promise<SalutoPiazza>;
+  /** ha ordini, aste, offerte o cassa da ritirare? */ impegni(nome: string): Promise<boolean>; /** ha cambiato nome; ripeterlo non cambia niente */ rinomina(prima: string, dopo: string): Promise<void>; /** cancellato: via i suoi avvisi */ dimentica(nome: string): Promise<void>;
   /** chi di questi ha una bancarella aperta, e dove */ aperte(nomi: string[]): Promise<PostoBanco[]>;
   /** dove sta e quanto costa una cosa in vendita; null = non c'è più */ trova(di: string, uid: string): Promise<{ zona: string; oggetto: Oggetto; prezzo: number } | null>;
 }
@@ -74,7 +75,7 @@ export interface PortaCompagnie {
   comando(chi: ChiCompagnia, c: Extract<Comando, { t: 'compagnia' }>): Promise<EsitoCompagnia & { vista?: VistaCompagnia }>;
   /** gli Aurei sono già usciti; lo stesso id ha sempre la stessa risposta */ fonda(chi: ChiCompagnia, id: string): Promise<EsitoCompagnia>;
   parla(nome: string, regno: string, testo: string, mostra?: CosaMostrata): Promise<EsitoCompagnia>;
-  /** comanda una Compagnia con altri dentro */ comanda(nome: string): Promise<boolean>;
+  /** comanda una Compagnia con altri dentro */ comanda(nome: string): Promise<boolean>; /** perché la sua Compagnia non può restare senza di lui adesso; null = può */ trattiene(nome: string): Promise<'capitano' | 'compagnia_piena' | null>;
   /** il personaggio non c'è più */ cancellato(nome: string, regno: string): Promise<void>;
   /** roba e Aurei tra un giocatore e la sua Compagnia. Lo stesso id ha sempre la stessa risposta, finché non è `chiuso` */ passa(chi: ChiCompagnia, p: Passaggio): Promise<EsitoCompagnia & { vista?: VistaCompagnia }>;
   chiuso(ids: string[]): Promise<void>;

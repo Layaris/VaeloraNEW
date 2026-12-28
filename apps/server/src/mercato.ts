@@ -45,6 +45,7 @@ export class Mercato extends DurableObject<Ambiente> implements PortaMercato {
   async saluta(nome: string) { return this.laPiazza.saluta(nome); }
   async impegni(nome: string) { return this.laPiazza.impegni(nome); }
   async rinomina(prima: string, dopo: string) { this.laPiazza.rinomina(prima, dopo); }
+  async dimentica(nome: string) { this.laPiazza.dimentica(nome); }
   async alarm() { this.svegliaA = 0; this.laPiazza.svegliata(); }
 
   /** La stessa notizia può arrivare due volte: la seconda non cambia niente. */

@@ -179,6 +179,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     for (const { id, dati } of this.sql<{ id: number; dati: string }>('SELECT id, dati FROM da_dire ORDER BY id')) {
       const d = JSON.parse(dati) as Detto, compagnie = this.env.COMPAGNIE.getByName('tutto', DOVE); try {
         if (d.nuovo !== null) await this.indice(d.vecchio).riserva(this.io() + d.chiave, d.nuovo, d.fino); await this.env.PRESENZE.getByName(NOMI, DOVE).rinomina(d.vecchio, d.nuovo);
+        await (d.nuovo === null ? this.mercato().dimentica(d.vecchio) : this.mercato().rinomina(d.vecchio, d.nuovo));
         if (d.nuovo === null) await compagnie.cancellato(d.vecchio, d.regno); else await compagnie.rinominato(`nome/${this.io()}${id}`, d.vecchio, d.nuovo, d.regno);
         await Promise.all((await this.env.PRESENZE.getByName(d.regno, DOVE).zone()).map(async (z) => { try { await this.zona(z).rinominato(d.vecchio, d.nuovo); } catch (e) { console.error('rinominato', z, e); } }));   // chi è in una zona che non risponde lo saprà quando rientra
         this.sql('DELETE FROM da_dire WHERE id = ?', id);
@@ -186,6 +187,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     }
   }
   private io() { return this.ctx.id.name! + '/'; }
+  private mercato() { return this.env.MERCATO.getByName('tutto', DOVE); }
   private indice(nome: string) { return this.env.INDICE.getByName(chiaveNome(nome), DOVE); }
   /** amici e ignorati scritti con un nome che non c'è più: si guardano una volta, a ogni ingresso, tutti insieme */
   private async cambiati(chiave: string): Promise<Map<string, string | null>> {
@@ -210,7 +212,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
   rinomina(segno: string, nome: string, nuovo: string): Promise<{ ok: true; nome: string; riservatoFino: number } | { ok: false; motivo: string }> {
     return this.inFila(async () => {
       const no = (motivo: string) => ({ ok: false as const, motivo }), male = this.perchePerGiocare(segno); if (male) return no(male); if (!RINOMINA.approvato) return no('richiesta'); this.togliScaduti(true); const chiave = this.chiaveDi(nome); if (!chiave) return no('richiesta');
-      const ferma = this.nonRinomina(chiave) ?? (this.scheda(chiave)!.fondazione ? 'in_gioco' : null) ?? (!nomeValido(nuovo) ? 'nome' : chiaveNome(nuovo) === chiaveNome(chiave.split('/')[1]!) ? 'nome_uguale' : nomeNo(nuovo)); if (ferma) return no(ferma);
+      const ferma = this.nonRinomina(chiave) ?? (this.scheda(chiave)!.fondazione ? 'in_gioco' : null) ?? (!nomeValido(nuovo) ? 'nome' : chiaveNome(nuovo) === chiaveNome(chiave.split('/')[1]!) ? 'nome_uguale' : nomeNo(nuovo)) ?? ((await this.mercato().impegni(nome)) ? 'bancarella' : null); if (ferma) return no(ferma);   // ordini, aste e cassa stanno nel mercato col suo nome
       await this.sistema(); const nuova = `${chiave.split('/')[0]}/${nuovo.trim().toLowerCase()}`; this.sql('INSERT OR REPLACE INTO rinomina VALUES (?, ?)', chiave, nuova); await this.arma();
       if (!(await this.prendiNome(nuova))) { this.sql('DELETE FROM rinomina WHERE chiave = ?', chiave); await this.arma(); return no('nome_preso'); }
       const fino = Date.now() + RINOMINA.riservatoGiorni * 86_400_000, dice = this.ctx.storage.transactionSync(() => {
@@ -227,10 +229,12 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     const no = this.perche(segno); if (no) return no; const chiave = this.chiaveDi(nome); if (!CANCELLA.approvato || !chiave) return 'richiesta'; if (this.inAttesa(chiave)) return null;
     if (this.sql('SELECT 1 FROM proprietario WHERE chiave = ?', chiave).length) return 'in_gioco';
     const s = this.scheda(chiave)!, fuori = this.inSospeso(s); if (fuori) return fuori;   // roba e Aurei ancora fuori dalla sua borsa: prima se li riprende
-    return s.fondazione || (await this.env.COMPAGNIE.getByName('tutto', DOVE).comanda(s.salvato.stato.nome)) ? 'capitano' : null;   // docs/35.19: gli altri non restano senza
+    if (await this.mercato().impegni(s.salvato.stato.nome)) return 'bancarella';   // ordini, aste, offerte e cassa
+    return s.fondazione ? 'capitano' : this.env.COMPAGNIE.getByName('tutto', DOVE).trattiene(s.salvato.stato.nome);   // docs/35.19: gli altri non restano senza, e tesoreria, deposito e guerra non spariscono con lui
   }
   /** Il codice è già stato controllato. `scade`: fino a quando si può annullare */
-  async cancella(segno: string, nome: string): Promise<{ ok: true; scade: number } | { ok: false; motivo: string }> {
+  cancella(segno: string, nome: string): Promise<{ ok: true; scade: number } | { ok: false; motivo: string }> { return this.inFila(() => this.segnaDaCancellare(segno, nome)); }
+  private async segnaDaCancellare(segno: string, nome: string): Promise<{ ok: true; scade: number } | { ok: false; motivo: string }> {
     const no = await this.ostacolo(segno, nome); if (no) return { ok: false, motivo: no }; const chiave = this.chiaveDi(nome)!, gia = this.inAttesa(chiave); if (gia) return { ok: true, scade: gia.cancellato };
     const scade = Date.now() + CANCELLA.giorni * 86_400_000; this.sql('INSERT INTO cancellato VALUES (?, ?)', chiave, scade); await this.arma(); return { ok: true, scade };
   }
