@@ -25,9 +25,11 @@ async function canali(env: AmbienteAccesso, mappa: string) {
   elenchi.set(mappa, { quando: ora, canali: lista }); return lista;
 }
 /** Solo in locale, al posto del Banco di regia che verrà (docs/21.11): leggere le segnalazioni e scrivere la decisione di una persona. */
+/** il personaggio con questo nome. Chi è stato segnalato e poi ha cambiato nome si trova ancora, col nome di allora */
+async function contoCheHa(env: AmbienteAccesso, nome: string): Promise<string | null> { for (let i = 0; i < 5; i++) { const q = env.INDICE.getByName(chiaveNome(nome), DOVE), chi = await q.chi(); if (chi) return chi; const verso = await q.verso(); if (!verso) return null; nome = verso; } return null; }
 async function moderazione(r: Request, env: AmbienteAccesso): Promise<Response> {
   const m = env.MODERAZIONE.getByName('tutto', DOVE) as unknown as Moderazione; if (r.method === 'GET') return Response.json(await m.elenco(new URL(r.url).searchParams.has('tutte')));
-  const c = (await r.json()) as { id?: number; nome?: string; decisione?: string; motivo?: string }, chi = await env.INDICE.getByName(chiaveNome(String(c.nome ?? '')), DOVE).chi(); if (!chi) return Response.json({ ok: false, motivo: 'sconosciuto' }, { status: 404 });
+  const c = (await r.json()) as { id?: number; nome?: string; decisione?: string; motivo?: string }, chi = await contoCheHa(env, String(c.nome ?? '')); if (!chi) return Response.json({ ok: false, motivo: 'sconosciuto' }, { status: 404 });
   const conto = env.CONTO.getByName(chi.split('/')[0]!, DOVE) as unknown as Conto; if (c.decisione === 'perdona') await conto.perdona(); else if (SANZIONI.includes(c.decisione as Sanzione)) await conto.sanziona(c.decisione as Sanzione, String(c.motivo ?? '')); else if (c.decisione !== 'niente') return Response.json({ ok: false, motivo: 'decisione' }, { status: 400 });
   if (typeof c.id === 'number') await m.decidi(c.id, String(c.decisione)); return Response.json({ ok: true });
 }

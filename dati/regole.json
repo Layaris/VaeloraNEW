@@ -174,6 +174,13 @@
   "approvato": false,
   "giorni": 7
  },
+ "cambioNome": {
+  "nota": "docs/01.1 dice: una volta gratis nei primi 7 giorni. PROPOSTA, spenta (docs/29, 183): finché approvato è false non si può chiedere. volte: quante in tutto per personaggio. entroGiorni: dalla nascita. riservatoGiorni: per quanto nessuno può prendere il nome vecchio, così nessuno si fa passare per chi l'aveva.",
+  "approvato": false,
+  "volte": 1,
+  "entroGiorni": 7,
+  "riservatoGiorni": 30
+ },
  "protezioni": {
   "nota": "docs/11.6, APPROVATO da Daniele il 25/12/2026. taschino: caselle sicure, una cosa per casella. minuti: quanto vale in minuti di caccia al proprio livello (guadagno netto all'ora in dati/economia.json). Le probabilità con cui si trovano sono in dati/oggetti.json (cadute.anelloElite) e dati/pietre-mistiche.json (ricompense.lacrimaDellEco).",
   "taschino": 6,

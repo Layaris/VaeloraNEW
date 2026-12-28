@@ -214,6 +214,7 @@ export interface SistemaSociale extends Sistema {
   /** `e` accetta questa richiesta da `da`? (docs/17.8: da tutti, solo da amici, da nessuno; mai da chi ha bloccato) */ accetta(e: Entita, da: Entita, /** manca: basta che non l'abbia bloccato */ cosa?: CosaChiesta): boolean;
   /** true = il messaggio è già stato trattato (sussurro, o canale del regno prima del livello) */ chat(e: Entita, c: Extract<Comando, { t: 'chat' }>): boolean;
   /** la cosa che accompagna un messaggio (docs/16.1), come la vede il server; niente se non c'è o non è sua */ mostra(e: Entita, q: Extract<Comando, { t: 'chat' }>['mostra']): { mostra?: CosaMostrata };
+  /** dal server: uno che qui non c'è ha cambiato nome, o non esiste più (null): chi lo ha tra gli amici lo ritrova giusto */ rinominato(vecchio: string, nuovo: string | null): void;
   /** dal server: i nomi che questo giocatore ha bloccato, tutti, all'ingresso e a ogni cambio */ ignora(id: IdEntita, nomi: string[]): void;
   rientra(e: Entita): void;
 }

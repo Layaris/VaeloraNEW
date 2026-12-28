@@ -7,7 +7,7 @@ import { impronta, improntaCon, leggiGettone, nuovoConto, nuovoRecupero, pulisci
 import type { Freno, Posta, Scopo } from './indice.ts';
 
 /** Quante richieste da un indirizzo di rete: [massimo, finestra in millisecondi]. Oltre si risponde "troppe_prove" senza guardare altro. */
-export const FRENI = { ospite: [10, 3_600_000], codice: [10, 3_600_000], entra: [30, 600_000], recupero: [10, 3_600_000], conto: [240, 600_000] } as const;
+export const FRENI = { ospite: [10, 3_600_000], codice: [10, 3_600_000], entra: [30, 600_000], recupero: [10, 3_600_000], conto: [240, 600_000], nome: [20, 3_600_000] } as const;
 const CORPO_MASSIMO = 2048, EMAIL = /^[^\s@<>()",;:\\[\]]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 interface Spazio<P> { getByName(nome: string, opz?: { locationHint?: string }): P }
 export interface AmbienteAccesso extends Ambiente { FRENO: Spazio<Freno>; POSTA: Spazio<Posta> }
@@ -83,6 +83,9 @@ export async function accesso(r: Request, env: AmbienteAccesso, che: string): Pr
         const v = await (await posta(email)).conferma('cancellare', codice, m.id); if (!v.ok) throw new Rifiuto(v.motivo, 400, v.rimasti === undefined ? {} : { rimasti: v.rimasti }); const f = await m.conto.cancella(m.segno, nome); if (!f.ok) throw new Rifiuto(f.motivo); return rispondi(r, env, f);
       }
       case 'tieni': { if (!DATI.regole.cancellazione.approvato) throw new Rifiuto('niente_qui', 404); const nome = testo(c.nome, 40, /^\p{L}[\p{L}\p{N} '-]*$/u); await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.tieni(m.segno, nome) }); }
+      case 'rinomina': {                                                                                // docs/01.1: un nome nuovo nei primi giorni. Spenta = come se non ci fosse
+        if (!DATI.regole.cambioNome.approvato) throw new Rifiuto('niente_qui', 404); const nome = testo(c.nome, 40, /^\p{L}[\p{L}\p{N} '-]*$/u), nuovo = testo(c.nuovo, 40, /^[^\p{C}]+$/u).trim(); await frena('nome'); const m = await mio(), f = await m.conto.rinomina(m.segno, nome, nuovo); if (!f.ok) throw new Rifiuto(f.motivo); return rispondi(r, env, f);
+      }
       case 'letti': { await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.letti(m.segno) }); }
       case 'scollega': { await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.scollega(m.segno, c.id === undefined ? null : testo(c.id, 40, /^[\w-]+$/)) }); }
       case 'esci': { await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.esci(m.segno) }); }

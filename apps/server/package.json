@@ -7,6 +7,7 @@
     "avvio": "WRANGLER_SEND_METRICS=false X_LOCAL_OBSERVABILITY=false wrangler dev --local --port 8791 --var PROVA:1",
     "prova": "node prove/due-client.mjs",
     "prova:accesso": "node prove/accesso.mjs",
+    "prova:rinomina": "node prove/rinomina.mjs",
     "prova:mercato": "node prove/mercato.mjs",
     "prova:aste": "node prove/aste.mjs"
   },

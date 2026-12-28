@@ -361,6 +361,10 @@ export function creaStanza(opz: OpzioniStanza) {
     },
     /** il conto ha scollegato un dispositivo (null = tutti): se sta giocando con quello, esce */
     scollega(conto: string, segno: string | null) { const p = presenze.get(conto); if (!p || p.impronta === null || (segno !== null && p.impronta !== segno)) return; p.impronta = ''; /* chi rientra si controlla da capo */ if (p.linea) rifiuta(p.linea, CHIUSURA.rifiutato, 'gettone'); },
+    /** qualcuno che qui non gioca ha cambiato nome, o è stato cancellato (null). Chi lo ignorava continua a ignorarlo col nome nuovo: cambiare nome non serve a farsi leggere */
+    rinominato(vecchio: string, nuovo: string | null) {
+      sim?.mondo.s.sociale?.rinominato(vecchio, nuovo); const k = vecchio.trim().toLowerCase(), n = nuovo?.trim().toLowerCase(); if (n) for (const p of presenze.values()) if (p.bloccati.has(k)) { p.bloccati.delete(k); p.bloccati.add(n); sim?.ignora(p.id, [...p.bloccati]); const c = opz.conto(p.conto); void c.blocca(k, false).then(() => c.blocca(n, true)).catch((e) => console.error('blocca', e)); }
+    },
     silenzia(conto: string, fino: number) { const p = presenze.get(conto); if (p) p.mutoFino = fino; },
     rapporto() {
       const ora = adesso(), durata = { passo: durate(tempi.passo, tempi.p), giro: durate(tempi.giro, tempi.g) }; tempi.p = tempi.g = 0;

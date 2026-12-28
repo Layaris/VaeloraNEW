@@ -81,5 +81,5 @@ export function carattereDi(f: Pick<Famiglio, 'uid' | 'anima'>): { indole: strin
 /** secondi veri di cova di questa specie */ export const covaDi = (specie: string): number => (NIDO.ore as Record<string, number>)[SPECIE.get(specie)?.rarita ?? '']! * 3600;
 /** a che punto è l'uovo nel nido: fatta 0-1, manca in secondi veri; scalda = secondi prima della prossima carezza all'uovo, null = non ne servono più */
 export function covata(n: NidoFamigli, adesso: number): { fatta: number; manca: number; scalda: number | null } {
-  const S = NIDO.scalda, tutto = covaDi(n.specie), manca = Math.max(0, n.fino - adesso); return { fatta: tutto > 0 ? Math.min(1, Math.max(0, 1 - manca / tutto)) : 1, manca, scalda: manca <= 0 || n.scaldato >= S.volte ? null : Math.max(0, n.scaldatoA + S.minuti * 60 - adesso) };
+  const S = NIDO.scalda, tutto = covaDi(n.specie), manca = Math.max(0, n.fino - adesso); return { fatta: tutto > 0 ? Math.min(1, Math.max(0, 1 - manca / tutto)) : 1, manca, scalda: manca <= 0 || n.scaldato >= S.volte ? null : !n.scaldato ? 0 : Math.max(0, n.scaldatoA + S.minuti * 60 - adesso) };
 }

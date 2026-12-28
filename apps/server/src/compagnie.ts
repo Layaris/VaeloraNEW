@@ -134,6 +134,16 @@ export class Compagnie extends DurableObject<Ambiente> implements PortaCompagnie
     const k = chiave(nome); this.cambia(regno, (g) => { const m = this.membro(k); if (m) this.esceDavvero(m, g); for (const x of this.strappa(k)) if (x !== k) g.viste.add(x); for (const f of this.sql<{ carta: string }>('DELETE FROM firma WHERE chiave = ? RETURNING carta', k)) g.viste.add(f.carta); this.sql('DELETE FROM invito WHERE chi = ?', k); this.sql('DELETE FROM richiesta WHERE chi = ?', k); g.viste.delete(k); return { ok: true }; });
   }
   async cancellato(nome: string, regno: string) { this.dimenticato(nome, regno); }
+  /** Un nome nuovo, la stessa persona: grado, anzianità, carta, firme, inviti e richieste restano suoi, e i compagni leggono subito il nome nuovo. Se sotto quel nome era rimasto qualcosa di uno cancellato, se ne va prima. */
+  async rinominato(id: string, vecchio: string, nuovo: string, regno: string) {
+    const k = chiave(vecchio), n = chiave(nuovo); if (this.sql('SELECT 1 FROM fatta WHERE id = ?', id).length) return; if (n !== k) this.dimenticato(nuovo, regno);
+    this.cambia(regno, (g) => {
+      const m = this.membro(k), carte = [k, ...this.sql<{ carta: string }>('SELECT carta FROM firma WHERE chiave = ? OR carta = ?', k, k).map((f) => f.carta)]; this.sql('UPDATE membro SET chiave = ?, nome = ? WHERE chiave = ?', n, nuovo, k); this.sql('UPDATE carta SET chiave = ?, nome = ? WHERE chiave = ?', n, nuovo, k); this.sql('UPDATE firma SET carta = ? WHERE carta = ?', n, k); this.sql('UPDATE firma SET chiave = ?, nome = ? WHERE chiave = ?', n, nuovo, k);
+      this.sql("UPDATE invito SET da = ? WHERE lower(da) = ?", nuovo, k); this.sql("UPDATE invito SET di = ? WHERE genere = 'firma' AND di = ?", n, k); this.sql('UPDATE invito SET chi = ? WHERE chi = ?', n, k); this.sql('UPDATE richiesta SET chi = ?, nome = ? WHERE chi = ?', n, nuovo, k);
+      if (m) { const c = this.compagnia(m.id), scritto = c?.messaggio ? (JSON.parse(c.messaggio) as { da?: string }) : null; if (scritto?.da && chiave(scritto.da) === k) this.sql('UPDATE compagnia SET messaggio = ? WHERE id = ?', JSON.stringify({ ...scritto, da: nuovo }), m.id); for (const x of this.nomi(m.id)) g.viste.add(x); }
+      for (const x of carte) if (x !== k) g.viste.add(x); this.sql('INSERT OR REPLACE INTO fatta VALUES (?, ?, ?)', id, JSON.stringify({ ok: true }), Date.now()); return { ok: true };
+    });
+  }
   /** docs/35.19: chi comanda una Compagnia con altri dentro passa prima il comando */
   async comanda(nome: string) { const m = this.membro(nome); return !!m && m.grado === CAPO && this.quanti(m.id) > 1; }
 

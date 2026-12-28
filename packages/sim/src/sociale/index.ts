@@ -92,6 +92,7 @@ export function creaSociale(m: Mondo): SistemaSociale {
   return {
     accetta, mostra, ignora(id, nomi) { ignorati.set(id, new Set(nomi.map(chiave))); },
     rientra(e) { if (e.g!.stato.amici?.length) elenco(e); },
+    rinominato(vecchio, nuovo) { for (const e of m.giocatori.values()) { const a = e.g!.stato.amici?.find((k) => chiave(k.nome) === chiave(vecchio)); if (!a) continue; if (nuovo === null || eAmico(e, nuovo)) via(e, vecchio); else { a.nome = nuovo; m.sporca(e, 'amici'); } elenco(e); } },
     chat(e, c) {
       if (c.canale === 'privato') { risponde(e, 'chat', sussurra(e, c.testo.slice(0, 200), c.a, mostra(e, c.mostra))); return true; }
       if (c.canale === 'regno' && e.livello < S.regno.dalLivello) { m.manda({ t: 'esito', op: 'chat', ok: false, motivo: 'sociale.regno_livello', dati: { n: S.regno.dalLivello } }, { solo: e.id }); return true; }
