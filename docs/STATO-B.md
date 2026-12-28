@@ -141,3 +141,10 @@ Serie completa 1.308 su 1.308 alle 16:47 UTC; ripetuta alle 17:10 con gli ultimi
 - **Tre Torri, ultimi ritocchi (27/12)**: revisore 85. Il nemico scelto ha un bordo che si vede sempre, i nomi stanno sulla testa giusta, le magie degli altri in guerra sono al minimo. Folla al Guado e sparsa nei limiti (bassa fino a 228 mila su 230: margine poco). Restano: fuoco e fumo coprono ancora i corpi in mischia (parte A), sul telefono da vicino i tasti coprono le gambe.
 - **Voti di oggi**: fuoco 88, finestre della Cripta 92, rari della Cripta 87, Tre Torri 85.
 - **Controllo completo del 27/12 sera** (commit `10ee2f2`): 49 su 49. Dentro ci sono peso, folla, sette prove del server, tutte le schermate, giro giocato su computer e telefono finto, guerra 194 su 194. Ingresso 10,34-10,72 MB su 12. Piazza in alta 1,492 milioni di triangoli su 1,5: margine poco.
+
+## Lista del 28/12: punti chiusi
+- **Punti 11 e 13, bestie**: fatti e provati; difetti: vita della iena troppo sottile nel primo attacco, cinghiale che torna fermo dopo la carica ancora un po' di scatto.
+- **Punto 12**: fatto e provato (vedi la tabella in CONTRATTI).
+- **Punto 14**: folla nei tetti; la piazza in media una volta ha dato 554.053 su 550.000: ora il conto dei corpi veri è quello pieno e a quadro pieno prima si esce e poi si entra (`gioco/altri.ts`).
+- **Punto 5, Cripta**: quattro partite intere nel browser vinte (da soli 10,7-11,7 minuti, in due 5,5, in quattro 3,6). Rifarle: `node tools/b/cripta-giocata.mjs <cartella> --solo=computer|dritto|dilato`, `node tools/b/cripta.mjs`.
+- **Punto 21, mercato**: i prezzi non restano stabili, nascono 347 Aurei ogni 100 spariti. `node tools/b/mercato-30-giorni.mjs`. Aspettano Daniele le righe 57 e 94-99 di docs/29.

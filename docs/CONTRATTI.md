@@ -595,3 +595,17 @@ Lavoro del processore per fotogramma nel duello, qualità bassa (metà dei fotog
 La cura che ha funzionato sui mostri è in `gioco/posa.ts` (`PosaContinua`): quando cambia la mossa si ricorda la posa **vista** e la differenza si scioglie in due decimi, invece di dissolvere due animazioni. Si può riusare così com'è. Per controllare: `node tools/b/fluidita-lotta.mjs --scene=rissa,cammina --fps=60 --elenco=10` (righe `schiocco eroe`).
 
 **Per chi usa questi pezzi**: `Partita.viaggio` ora è il ritardo vero della rete (messaggio `eco`, all'ingresso e ogni 2 secondi solo durante la lotta).
+
+### Bestie, mosse rifatte (parte B, 27/12/2026)
+`attacca3` è il secondo morso normale (lo sceglie `colpo.altro` in `packages/sim/src/mostri/indole.ts`); `attacca2` è solo la mossa annunciata, con il contatto quando il server fa danno (orso 1,10 s, balzo 1,20 s, carica 0,80 s). I modelli portano negli extras `velocitaPasso`, `colpo`, `avanza`. Osso più veloce, gradi al secondo, prima e dopo:
+
+| | secondo morso | morso, poi fermo | mossa annunciata, poi fermo |
+|---|---|---|---|
+| lupo | 3662, 1696 | 2037, 192 | 1448, 566 |
+| volpe | 2163, 1462 | 1671, 123 | 855, 569 |
+| cinghiale | 1897, 1437 | 1686, 148 | 1076, 955 |
+| orso | 2895, 1347 | 133, 36 | 166, 43 |
+| iena | 3015, 1291 | 2242, 174 | 1251, 561 |
+
+### Cripta (parte B, 27/12/2026)
+`cripta/passaggio.ts` e `guerra/passaggio.ts` hanno `stato`, di sola lettura, per le prove. `StatoCripta` ha il campo `vuota` (secondi prima che il capo guarisca a sala vuota).
