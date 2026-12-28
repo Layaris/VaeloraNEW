@@ -22,6 +22,7 @@ const FOGLIO = `
 .mc .pezzi-m{font-size:16u;line-height:1.2;color:#d8cbab}.mc .pezzi-m span{white-space:nowrap}.mc .chi-m{grid-area:2/2;align-self:start}.mc .medio-m{grid-area:2/3;align-self:start;text-align:right}
 .mc .costo-m{grid-area:1/3;align-self:end;display:flex;align-items:center;justify-content:flex-end;gap:5u;font-weight:700;font-size:19u;line-height:1.16;color:#ffdf8a;font-variant-numeric:lining-nums;white-space:nowrap}.mc .costo-m .ic{width:21u;height:21u}.mc .caro{color:var(--giu)}.mc .fai-m{grid-area:1/4/3/5;display:grid}.mc .perche-m{font-size:16u;line-height:1.12;text-align:center;color:#e6d8b4;padding:4u 6px;border:1.5u dashed #6e5a38}.mc .perche-m.caro{color:#ffab97;border-color:#7d3f34}
 .mc .fondo-m{display:flex;gap:10u;align-items:center;justify-content:space-between;font-size:16.5u;color:#e8dcc0}.mc .fondo-m b{color:#ffdf8a}.mc .fondo-m div{display:flex;gap:8u;align-items:center;white-space:nowrap}.vi .mc .freccia-m{min-width:42u;min-height:36u;padding:0 0 3u!important;font-size:27u!important}.mc p.spiega{margin:0;padding:10u;font-size:16.5u}
+.guasto-m{display:flex;align-items:center;gap:14u;padding:6u 4u}.guasto-m .spiega{margin:0}.tocco .guasto-m .bt{min-height:44px}
 .pc .f-mercato .corpo{display:flex;flex-direction:column;overflow:hidden}.pc .mc{display:flex;flex-direction:column;flex:0 1 auto;min-height:0}.pc .mc>*{flex:none}.pc .mc>.lista-m{flex:0 1 auto;max-height:432u}.mc>.lista-m.scorre.altro{border-bottom-color:#0000}
 .tocco .f-mercato .corpo{display:flex;flex-direction:column;overflow:hidden}.tocco .mc{display:flex;flex-direction:column;flex:1;min-height:0;width:100%}.tocco .mc>*{flex:none}.tocco .mc>.lista-m{flex:0 1 auto;min-height:0}.tocco .mc>.filtri-m{max-height:250u;overflow-y:auto;scrollbar-width:none;touch-action:pan-y}
 .tocco .mc :is(input,select){height:max(44px,40u)!important;font-size:max(16px,16.5u)!important}.tocco .mc .bt,.tocco .mc .mini-m,.vi.tocco .mc :is(.freccia-m,.inc-m .bt){min-height:44px;min-width:44px}.tocco .mc .inc-m{padding:0 0 0 6u;border-width:1u}
@@ -71,14 +72,16 @@ export function creaRicerca(cx: Contesto, f: Finestre, m: Memoria, o: { nodo: HT
   };
 }
 
+/** al posto dell'elenco finché non c'è: si cerca, oppure la richiesta non è riuscita e si può rifare. Prima restava scritto «Cerco…» per sempre */
+export const attesa = (testo: string, guasto: boolean, riprova: () => void) => (guasto ? el('div', 'guasto-m', el('p', 'spiega', t('motivo.riprova')), bottone(t('accesso.riprova'), riprova, 'forte')) : el('p', 'spiega', t(testo)));
 const mia = memoria('prezzo');
 export const mercato: Costruttore = (cx, f): Corpo => {
-  stile(); const nodo = el('div', 'mc'), lista = el('div', 'lista-m scorre'), fondo = el('div', 'fondo-m'); let r: PaginaMercato | null = null, pagina = 0, giro = 0, comprando = false, /** le Incisioni dell'ultima ricerca: nelle righe si legge quanto valgono */ cercate: string[] = [];
+  stile(); const nodo = el('div', 'mc'), lista = el('div', 'lista-m scorre'), fondo = el('div', 'fondo-m'); let r: PaginaMercato | null = null, pagina = 0, giro = 0, guasto = false, comprando = false, /** le Incisioni dell'ultima ricerca: nelle righe si legge quanto valgono */ cercate: string[] = [];
   const ric = creaRicerca(cx, f, mia, { nodo, consegna: true, ordini: ['prezzo', 'prezzo_giu', 'livello'].map((k) => [k, t('mercato.ordine.' + k)]), cerca: (p) => cerca(p) }), { entro } = ric;
   function cerca(p: number) {
-    pagina = p; const mio = ++giro, c: Ricerca = { ordine: mia.ordine as Ricerca['ordine'], ...ric.domanda(p) };
+    pagina = p; guasto = false; if (!r) disegna(); const mio = ++giro, c: Ricerca = { ordine: mia.ordine as Ricerca['ordine'], ...ric.domanda(p) };
     const tipi = mia.incisioni.map((i) => i.tipo);
-    lista.classList.add('attende'); cx.operazione((op) => ({ t: 'mercato', op, azione: 'cerca', ...c }), (e) => { if (mio !== giro) return; lista.classList.remove('attende'); if (e.ok) { cercate = tipi; r = e.dati as PaginaMercato; lista.scrollTop = 0; } disegna(); });
+    lista.classList.add('attende'); cx.operazione((op) => ({ t: 'mercato', op, azione: 'cerca', ...c }), (e) => { if (mio !== giro) return; lista.classList.remove('attende'); guasto = !e.ok; if (e.ok) { cercate = tipi; r = e.dati as PaginaMercato; lista.scrollTop = 0; } disegna(); });
   }
   function compra(k: RigaMercato, nome: string) {
     const n = conCommissione(k.prezzo); f.chiedi(t('mercato.compri', { nome, n: num(n), p: decimali(M.commissione * 100) }), t('negozio.compra'), () => {
@@ -96,7 +99,7 @@ export const mercato: Costruttore = (cx, f): Corpo => {
       pezzi('medio-m', o.quanti > 1 && t('bancarella.uno_costa', { n: uno(paga / o.quanti) }), k.medio === undefined ? t('mercato.medio_no') : t('mercato.medio', { n: k.medio >= 1000 ? num(k.medio) : uno(k.medio) })), el('div', 'fai-m', mio ? el('div', 'perche-m', t('mercato.tua')) : caro ? el('div', 'perche-m caro', t('mercato.pochi_aurei')) : b));
   }
   function disegna() {
-    if (!cx.arch.stato) return; f.nascondiScheda(true); const alto = lista.scrollTop; lista.replaceChildren(...(r?.righe.length ? r.righe.map(riga) : [el('p', 'spiega', t(r ? 'mercato.niente' : 'mercato.cerco'))])); lista.scrollTop = alto;
+    if (!cx.arch.stato) return; f.nascondiScheda(true); const alto = lista.scrollTop; lista.replaceChildren(...(r?.righe.length ? r.righe.map(riga) : [r ? el('p', 'spiega', t('mercato.niente')) : attesa('mercato.cerco', guasto, () => cerca(pagina))])); lista.scrollTop = alto;
     const prima = bottone('‹', () => cerca(pagina - 1), 'freccia-m'), dopo = bottone('›', () => cerca(pagina + 1), 'freccia-m'); prima.disabled = !pagina; dopo.disabled = !r?.altre; prima.ariaLabel = t('mercato.prima'); dopo.ariaLabel = t('mercato.dopo');
     fondo.replaceChildren(el('span', '', t('mercato.hai') + ' ', el('b', '', num(cx.arch.stato.aurei))), el('span', 'dice-m', t('mercato.commissione', { p: decimali(M.commissione * 100) })), el('div', '', prima, el('span', '', t('mercato.pagina', { n: pagina + 1 })), dopo)); entro();
   }

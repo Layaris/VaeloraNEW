@@ -9,7 +9,7 @@ import { iconaOggetto } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeIncisione, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { conQuanti } from './bancarella.ts';
 import { pezzo } from './borsa.ts';
-import { creaRicerca, memoria, stile as stileMercato, trova } from './mercato.ts';
+import { attesa, creaRicerca, memoria, stile as stileMercato, trova } from './mercato.ts';
 import type { Corpo, Costruttore, Finestre } from './telaio.ts';
 
 const { ordini: O, aste: A, tassa: T } = DATI.commercio, /** ms: tanto basta premere un pezzo per leggere la sua scheda con il dito */ TIENI = 350, /** secondi: da qui il tempo corre e si colora */ CORRE = 300, /** ogni quanto si riguarda un'asta che sta per finire */ RIGUARDA = 20, /** quante volte la media (o quante volte meno) prima di dire che il prezzo è lontano */ LONTANO = 2;
@@ -141,17 +141,17 @@ const annulla = (cx: Contesto, f: Finestre, r: RigaOrdine, dopo: () => void) => 
 
 /** Aste e ordini: cercare, filtrare, trattare; il tasto in fondo apre la scelta di che cosa mettere o ordinare */
 function elenco(cx: Contesto, f: Finestre, che: 'aste' | 'ordini', ha: (k: CassaPiazza) => void, vai: (p: Parte) => void): Corpo {
-  const aste = che === 'aste', nodo = el('div', 'mc'), lista = el('div', 'lista-m scorre'), fondo = el('div', 'fondo-m'), mem = aste ? cercaAste : cercaOrdini; let r: PaginaAste | PaginaOrdini | null = null, pagina = 0, giro = 0, arrivata = 0, scelta: (() => void) | null = null, cercate: string[] = [];
+  const aste = che === 'aste', nodo = el('div', 'mc'), lista = el('div', 'lista-m scorre'), fondo = el('div', 'fondo-m'), mem = aste ? cercaAste : cercaOrdini; let r: PaginaAste | PaginaOrdini | null = null, pagina = 0, giro = 0, guasto = false, arrivata = 0, scelta: (() => void) | null = null, cercate: string[] = [];
   const cassa = barraCassa(cx, () => cerca(pagina, true)), ric = creaRicerca(cx, f, mem, { nodo, ordini: (aste ? ['finisce', 'nuove', 'prezzo', 'prezzo_giu', 'livello'] : ['prezzo_giu', 'prezzo', 'nuove', 'finisce', 'livello']).map((k) => [k, t('aste.ordine.' + (aste ? '' : 'o_') + k)]), ...(!aste && { pile: true, tipi: TIPI_PILE }), cerca: (p) => cerca(p) });
   const rifai = () => cerca(pagina, true), oro = orologi(() => { if (!scelta && !document.querySelector('.domanda')) rifai(); });
   function cerca(p: number, zitta = false) {
-    pagina = p; const mio = ++giro, tipi = mem.incisioni.map((i) => i.tipo); if (!zitta) lista.classList.add('attende');
-    manda(cx, { azione: che, ordine: mem.ordine as C['ordine'], ...ric.domanda(p) }, (e) => { if (mio !== giro) return; lista.classList.remove('attende'); if (e.ok) { r = e.dati as typeof r; arrivata = adesso(); cercate = tipi; if (!zitta) lista.scrollTop = 0; ha(r!.cassa); cassa.dice(r!.cassa); } disegna(); });
+    pagina = p; guasto = false; if (!r) disegna(); const mio = ++giro, tipi = mem.incisioni.map((i) => i.tipo); if (!zitta) lista.classList.add('attende');
+    manda(cx, { azione: che, ordine: mem.ordine as C['ordine'], ...ric.domanda(p) }, (e) => { if (mio !== giro) return; lista.classList.remove('attende'); guasto = !e.ok; if (e.ok) { r = e.dati as typeof r; arrivata = adesso(); cercate = tipi; if (!zitta) lista.scrollTop = 0; ha(r!.cassa); cassa.dice(r!.cassa); } disegna(); });
   }
   function disegna() {
     if (!cx.arch.stato || scelta) return; f.nascondiScheda(true); oro.azzera(); const alto = lista.scrollTop, via = r ? adesso() - arrivata : 0, dopo = rifai;
     const righe = !r ? [] : aste ? (r as PaginaAste).righe.map((k) => rigaAsta(cx, f, { ...k, resta: k.resta - via }, oro, { offri: () => offri(cx, f, k, dopo), compra: () => compraSubito(cx, f, k, dopo), lascia: () => lascia(cx, f, k, dopo) }, cercate)) : (r as PaginaOrdini).righe.map((k) => rigaOrdine(cx, f, { ...k, resta: k.resta - via }, oro, { vendi: () => vendiAllOrdine(cx, f, k, dopo), annulla: () => annulla(cx, f, k, dopo) }));
-    lista.replaceChildren(...(righe.length ? righe : [el('p', 'spiega', t(!r ? 'aste.cerco' : aste ? 'aste.niente_aste' : 'aste.niente_ordini'))])); lista.scrollTop = alto;
+    lista.replaceChildren(...(righe.length ? righe : [!r ? attesa('aste.cerco', guasto, () => cerca(pagina)) : el('p', 'spiega', t(aste ? 'aste.niente_aste' : 'aste.niente_ordini'))])); lista.scrollTop = alto;
     const prima = bottone('‹', () => cerca(pagina - 1), 'freccia-m'), poi = bottone('›', () => cerca(pagina + 1), 'freccia-m'); prima.disabled = !pagina; poi.disabled = !r?.altre; prima.ariaLabel = t('mercato.prima'); poi.ariaLabel = t('mercato.dopo');
     fondo.replaceChildren(el('div', '', el('span', '', t('mercato.hai')), soldi(cx.arch.stato.aurei)), bottone(t(aste ? 'aste.metti_una' : 'aste.nuovo_ordine'), () => { scelta = aste ? sceltaBorsa : sceltaCosa; scelta(); }, 'forte'), el('div', '', prima, el('span', '', t('mercato.pagina', { n: pagina + 1 })), poi)); ric.entro();
   }
@@ -176,11 +176,11 @@ function elenco(cx: Contesto, f: Finestre, che: 'aste' | 'ordini', ha: (k: Cassa
 const BELLE = new Set<NovitaPiazza['che']>(['vinta', 'comprata', 'venduta', 'ordine', 'ordine_finito']);
 /** Le mie cose: quello che aspetta, le mie aste, dove ho offerto, i miei ordini, e che cosa è successo */
 function leMie(cx: Contesto, f: Finestre, ha: (k: CassaPiazza) => void): Corpo {
-  const nodo = el('div', 'mc'), tutto = el('div', 'tutto-p'); let m: MiaPiazza | null = null, giro = 0, arrivata = 0; const cassa = barraCassa(cx, () => chiede()), oro = orologi(() => { if (!document.querySelector('.domanda')) chiede(); });
-  function chiede() { const mio = ++giro; manda(cx, { azione: 'mie' }, (e) => { if (mio !== giro || !e.ok) return; m = e.dati as MiaPiazza; arrivata = adesso(); ha(m.cassa); cassa.dice(m.cassa); disegna(); }); }
+  const nodo = el('div', 'mc'), tutto = el('div', 'tutto-p'); let m: MiaPiazza | null = null, giro = 0, guasto = false, arrivata = 0; const cassa = barraCassa(cx, () => chiede()), oro = orologi(() => { if (!document.querySelector('.domanda')) chiede(); });
+  function chiede() { const mio = ++giro; if (!m && guasto) { guasto = false; disegna(); } manda(cx, { azione: 'mie' }, (e) => { if (mio !== giro) return; if (!e.ok) { guasto = true; if (!m) disegna(); return; } m = e.dati as MiaPiazza; arrivata = adesso(); ha(m.cassa); cassa.dice(m.cassa); disegna(); }); }
   const gruppo = (titolo: string, conta: string, righe: HTMLElement[], vuoto: string) => [el('h4', '', t(titolo), el('small', '', conta)), el('div', 'gruppo-p', ...(righe.length ? righe : [el('p', 'spiega', t(vuoto))]))];
   function disegna() {
-    if (!cx.arch.stato) return; f.nascondiScheda(true); oro.azzera(); if (!m) return tutto.replaceChildren(el('p', 'spiega', t('aste.cerco'))); const via = adesso() - arrivata, col = [...tutto.children, tutto].map((n) => n.scrollTop), dopo = chiede, asta = (r: RigaAsta) => rigaAsta(cx, f, { ...r, resta: r.resta - via }, oro, { offri: () => offri(cx, f, r, dopo), compra: () => compraSubito(cx, f, r, dopo), lascia: () => lascia(cx, f, r, dopo) });
+    if (!cx.arch.stato) return; f.nascondiScheda(true); oro.azzera(); if (!m) return tutto.replaceChildren(attesa('aste.cerco', guasto, chiede)); const via = adesso() - arrivata, col = [...tutto.children, tutto].map((n) => n.scrollTop), dopo = chiede, asta = (r: RigaAsta) => rigaAsta(cx, f, { ...r, resta: r.resta - via }, oro, { offri: () => offri(cx, f, r, dopo), compra: () => compraSubito(cx, f, r, dopo), lascia: () => lascia(cx, f, r, dopo) });
     tutto.replaceChildren(el('div', 'colonna-p scorre', ...(asteAccese() ? [...gruppo('aste.mie_offerte', '', m.offerte.map(asta), 'aste.nessuna_mia_offerta'), ...gruppo('aste.mie_aste', t('aste.su', { n: m.aste.length, su: A.aTesta }), m.aste.map(asta), 'aste.nessuna_mia_asta')] : []), ...(ordiniAccesi() ? gruppo('aste.miei_ordini', t('aste.su', { n: m.ordini.length, su: O.aTesta }), m.ordini.map((r) => rigaOrdine(cx, f, { ...r, resta: r.resta - via }, oro, { vendi: () => {}, annulla: () => annulla(cx, f, r, dopo) })), 'aste.nessun_mio_ordine') : [])),
       el('div', 'colonna-p scorre', ...gruppo('aste.novita', '', m.novita.map((x) => el('div', 'novita-p' + (x.nuova ? ' nuova' : '') + (x.che === 'superato' ? ' brutta' : BELLE.has(x.che) ? ' bella' : ''), el('span', '', dettoDi(x)), el('small', '', passato(x.fa + via)))), 'aste.nessuna_novita')));
     [...tutto.children, tutto].forEach((n, i) => { n.scrollTop = col[i] ?? 0; });
