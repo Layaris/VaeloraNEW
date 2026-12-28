@@ -671,3 +671,6 @@ Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hann
 - In `gioco/regista.ts` è stata aggiunta una sola voce alla tabella `VIVI` (`manichino_prova`).
 
 **Chi tiene qualcosa col nome del personaggio come chiave** (parte B, 28/12): deve seguire la fila `da_dire` in `apps/server/src/conto.ts`. `PortaMercato` ha `impegni`, `rinomina`, `dimentica`; `PortaCompagnie` ha `trattiene` e `rinominato`. Comando nuovo `t:'aste'` (ordini e aste), campo `Scheda.pratica`; tutto spento in `dati/commercio.json`.
+### Campo delle Compagnie: due richieste alla parte A (parte B, 28/12/2026)
+1. Le colline dietro la palizzata delle Tre Torri sono lisce e gialle: si vedono in tutte le guerre tra Compagnie.
+2. Chi porta lo stendardo rubato lo ha sopra le spalle, non in mano (già chiesto sopra, punto 2).
