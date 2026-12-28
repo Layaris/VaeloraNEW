@@ -6,25 +6,27 @@ import type { CartaCompagnia, Comando, CosaMostrata, DettagliCompagnia, InvitoCo
 import { chiaveCompagnia, DATI, etichettaGrado, GRADI, membriMassimi, nomeCompagnia, PERMESSI, puo, siglaCompagnia, stendardoBuono } from '@vaelora/shared';
 import { nomeNo } from '@vaelora/shared/src/parole.ts';
 import { chiave } from './altrove.ts';
-import { DOVE, type Ambiente, type ChiCompagnia, type EsitoCompagnia, type NotiziaCompagnia, type PortaCompagnie, type RigaAltrove, type VistaCompagnia } from './ambiente.ts';
+import { Seconda } from './compagnie-seconda.ts';
+import { DOVE, type Ambiente, type ChiCompagnia, type Conteggio, type EsitoCampo, type EsitoCompagnia, type NotiziaCompagnia, type Passaggio, type PortaCompagnie, type RigaAltrove, type VistaCompagnia } from './ambiente.ts';
 
 const C = DATI.compagnie, S = C.semplice, ORA_MS = 3_600_000, GIORNO_MS = 24 * ORA_MS, CAPO = 0, VICE = 1;
 /** un no si ricorda per chi riprova dopo una caduta; poi si riguarda tutto da capo. Un sì non si dimentica mai: chi ha pagato e ha avuto la sua Compagnia non riceve indietro gli Aurei, nemmeno se intanto l'ha sciolta */ const FATTE_MS = 60 * GIORNO_MS;
 /** come per i gruppi: chi ha appena detto no non si richiama subito */ const DOPO_RIFIUTO_MS = 20_000;
-type Compagnia = { id: number; nome: string; sigla: string; regno: string; motto: string; stendardo: string; messaggio: string | null; gradi: string; vetrina: string | null; nata: number };
-type Membro = { chiave: string; id: number; nome: string; livello: number; classe: ChiCompagnia['classe']; grado: number; visto: number };
+export type Compagnia = { id: number; nome: string; sigla: string; regno: string; motto: string; stendardo: string; messaggio: string | null; gradi: string; vetrina: string | null; nata: number };
+export type Membro = { chiave: string; id: number; nome: string; livello: number; classe: ChiCompagnia['classe']; grado: number; visto: number };
 type Carta = { chiave: string; nome: string; regno: string; compagnia: string; sigla: string; motto: string; stendardo: string; scade: number };
 type Invito = { id: number; chi: string; genere: 'entra' | 'firma'; di: string; da: string; scade: number };
 type Gradi = StatoCompagnia['gradi'];
 type Chiede = Extract<Comando, { t: 'compagnia' }>;
 /** quello che succede dopo un cambio: a chi rimandare il suo stato, che cosa dire e a chi */
-interface Giro { viste: Set<string>; nuovi: Map<string, number>; detti: { a: string[]; chiave: string; valori: Record<string, string | number> }[] }
+export interface Giro { viste: Set<string>; nuovi: Map<string, number>; detti: { a: string[]; chiave: string; valori: Record<string, string | number> }[] }
 
 const no = (motivo: string, dati?: unknown): EsitoCompagnia => ({ ok: false, motivo, ...(dati !== undefined && { dati }) }), secondi = (ms: number) => Math.floor(ms / 1000);
 const GRADI_DI_BASE: Gradi = GRADI.map((g) => ({ puo: [...g.puo] as PermessoCompagnia[] }));
 
 export class Compagnie extends DurableObject<Ambiente> implements PortaCompagnie {
   private rifiuti = new Map<string, number>(); private ultimo = 0;
+  /** livelli, deposito, guerre, sala: compagnie-seconda.ts */ private due = new Seconda({ sql: (t, ...v) => this.sql(t, ...v), compagnia: (id) => this.compagnia(id), membro: (n) => this.membro(n), membri: (id) => this.membri(id), nomi: (id) => this.nomi(id), segno: (c) => this.segno(c), cambia: (r, f) => this.cambia(r, f), collegati: async (r, l) => (await this.online(r, l)).map((x) => chiave(x.nome)) });
   constructor(ctx: StatoOggetto, env: Ambiente) {
     super(ctx, env); const crea = (t: string) => ctx.storage.sql.exec('CREATE ' + t);
     crea('TABLE IF NOT EXISTS compagnia (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, chiave TEXT NOT NULL UNIQUE, sigla TEXT NOT NULL UNIQUE, regno TEXT NOT NULL, motto TEXT NOT NULL, stendardo TEXT NOT NULL, messaggio TEXT, gradi TEXT NOT NULL, vetrina TEXT, nata INTEGER NOT NULL)');
@@ -52,12 +54,12 @@ export class Compagnie extends DurableObject<Ambiente> implements PortaCompagnie
 
   /** il Capitano e, se ce n'è uno che gioca ancora, il Vice visto per ultimo: quello che riceve il comando (docs/12) */
   private comandanti(id: number) {
-    const l = this.membri(id), capo = l.find((x) => x.grado === CAPO), manca = capo ? (Date.now() - capo.visto) / GIORNO_MS : 0, vice = l.filter((x) => x.grado === VICE && x.visto > (capo?.visto ?? 0) && Date.now() - x.visto < S.capoAssente.passaGiorni * GIORNO_MS).sort((a, b) => b.visto - a.visto)[0]; return { capo, vice, manca };
+    const l = this.membri(id), capo = l.find((x) => x.grado === CAPO), manca = capo ? (Date.now() - Math.abs(capo.visto)) / GIORNO_MS : 0, vice = l.filter((x) => x.grado === VICE && x.visto > Math.abs(capo?.visto ?? 0) && Date.now() - x.visto < S.capoAssente.passaGiorni * GIORNO_MS).sort((a, b) => b.visto - a.visto)[0]; return { capo, vice, manca };
   }
   private stato(c: Compagnia, m: Membro): StatoCompagnia {
-    const gradi = JSON.parse(c.gradi) as Gradi, { manca, vice } = this.comandanti(c.id), A = S.capoAssente;
-    return { ...this.segno(c), nome: c.nome, motto: c.motto, capo: this.sql<{ nome: string }>('SELECT nome FROM membro WHERE id = ? AND grado = 0', c.id)[0]?.nome ?? '', quanti: this.quanti(c.id), massimo: membriMassimi(), nata: secondi(c.nata), gradi, grado: m.grado, ...(manca >= A.avvisoGiorni && { assenza: { giorni: Math.floor(manca), ...(vice && { a: vice.nome, tra: Math.max(1, Math.ceil(A.passaGiorni - manca)) }) } }),
-      ...(c.messaggio && { messaggio: JSON.parse(c.messaggio) as StatoCompagnia['messaggio'] }), ...(c.vetrina && { vetrina: JSON.parse(c.vetrina) as VetrinaCompagnia }), ...(puo(gradi, m.grado, 'invitare') && { richieste: this.sql<{ n: number }>('SELECT COUNT(*) AS n FROM richiesta WHERE id = ?', c.id)[0]!.n }) };
+    const gradi = JSON.parse(c.gradi) as Gradi, { manca, vice } = this.comandanti(c.id), A = S.capoAssente, seconda = this.due.stato(c, m);
+    return { ...this.segno(c), nome: c.nome, motto: c.motto, capo: this.sql<{ nome: string }>('SELECT nome FROM membro WHERE id = ? AND grado = 0', c.id)[0]?.nome ?? '', quanti: this.quanti(c.id), massimo: membriMassimi(this.due.livello(c.id)), nata: secondi(c.nata), gradi, grado: m.grado, ...(manca >= A.avvisoGiorni && { assenza: { giorni: Math.floor(manca), ...(vice && { a: vice.nome, tra: Math.max(1, Math.ceil(A.passaGiorni - manca)) }) } }),
+      ...(c.messaggio && { messaggio: JSON.parse(c.messaggio) as StatoCompagnia['messaggio'] }), ...(c.vetrina && { vetrina: JSON.parse(c.vetrina) as VetrinaCompagnia }), ...(puo(gradi, m.grado, 'invitare') && { richieste: this.sql<{ n: number }>('SELECT COUNT(*) AS n FROM richiesta WHERE id = ?', c.id)[0]!.n }), ...(seconda && { seconda }) };
   }
   private inviti(k: string): InvitoCompagnia[] {
     return this.sql<Invito>('SELECT * FROM invito WHERE chi = ? ORDER BY id', k).flatMap((i): InvitoCompagnia[] => {
@@ -73,7 +75,7 @@ export class Compagnie extends DurableObject<Ambiente> implements PortaCompagnie
   /** quello che è scaduto se ne va prima di guardare qualsiasi cosa */
   private pulisci() {
     const ora = Date.now(); if (this.sql('SELECT 1 FROM carta WHERE scade <= ? LIMIT 1', ora).length) for (const { chiave: k } of this.sql<Carta>('SELECT * FROM carta WHERE scade <= ?', ora)) this.strappa(k);
-    for (const t of ['invito', 'richiesta']) this.sql(`DELETE FROM ${t} WHERE scade <= ?`, ora); this.sql("DELETE FROM fatta WHERE quando <= ? AND esito LIKE '{\"ok\":false%'", ora - FATTE_MS); if (this.rifiuti.size > 1000) for (const [k, q] of this.rifiuti) if (q <= ora) this.rifiuti.delete(k);
+    for (const t of ['invito', 'richiesta']) this.sql(`DELETE FROM ${t} WHERE scade <= ?`, ora); this.sql("DELETE FROM fatta WHERE quando <= ? AND esito LIKE '{\"ok\":false%'", ora - FATTE_MS); if (this.rifiuti.size > 1000) for (const [k, q] of this.rifiuti) if (q <= ora) this.rifiuti.delete(k); this.due.pulisci();
   }
 
   // ---------------------------------------------------------------- dire
@@ -97,7 +99,7 @@ export class Compagnie extends DurableObject<Ambiente> implements PortaCompagnie
   // ---------------------------------------------------------------- cambiare
   /** toglie la carta di uno, con le firme e le domande di firma; ridà chi aspettava */
   private strappa(k: string) { const chi = [k, ...this.firme(k).map((f) => f.chiave), ...this.sql<Invito>("SELECT * FROM invito WHERE genere = 'firma' AND di = ?", k).map((i) => i.chi)]; this.sql('DELETE FROM carta WHERE chiave = ?', k); this.sql('DELETE FROM firma WHERE carta = ?', k); this.sql("DELETE FROM invito WHERE genere = 'firma' AND di = ?", k); return chi; }
-  private sciolta(id: number) { this.sql('DELETE FROM compagnia WHERE id = ?', id); this.sql('DELETE FROM membro WHERE id = ?', id); this.sql('DELETE FROM richiesta WHERE id = ?', id); const l = this.sql<Invito>("DELETE FROM invito WHERE genere = 'entra' AND di = ? RETURNING *", String(id)); return l.map((i) => i.chi); }
+  private sciolta(id: number) { const altri = this.due.sciolta(id); this.sql('DELETE FROM compagnia WHERE id = ?', id); this.sql('DELETE FROM membro WHERE id = ?', id); this.sql('DELETE FROM richiesta WHERE id = ?', id); const l = this.sql<Invito>("DELETE FROM invito WHERE genere = 'entra' AND di = ? RETURNING *", String(id)); return [...l.map((i) => i.chi), ...altri]; }
   /** uno diventa membro: le sue firme, richieste e inviti non servono più. Ridà chi deve saperlo oltre alla Compagnia */
   private aggiungi(id: number, p: { nome: string; livello: number; classe: string }, grado: number): string[] {
     const k = chiave(p.nome), ora = Date.now(); this.sql('INSERT INTO membro VALUES (?, ?, ?, ?, ?, ?, ?, ?)', k, id, p.nome, p.livello, p.classe, grado, ora, ora);
@@ -105,11 +107,11 @@ export class Compagnie extends DurableObject<Ambiente> implements PortaCompagnie
     return [...da, ...altre.filter((r) => r.id !== id).flatMap((r) => this.chiPuo(r.id, 'invitare'))];
   }
   /** si può entrare in questa Compagnia? */
-  private posto(c: Compagnia, nome: string, regno: string): string | null { if (c.regno !== regno) return 'sociale.altro_regno'; const m = this.membro(nome); if (m) return m.id === c.id ? 'compagnia.gia_dentro' : 'compagnia.gia_in_una'; if (this.carta(nome)) return 'compagnia.ha_una_carta'; return this.quanti(c.id) >= membriMassimi() ? 'compagnia.piena' : null; }
+  private posto(c: Compagnia, nome: string, regno: string): string | null { if (c.regno !== regno) return 'sociale.altro_regno'; const m = this.membro(nome); if (m) return m.id === c.id ? 'compagnia.gia_dentro' : 'compagnia.gia_in_una'; if (this.carta(nome)) return 'compagnia.ha_una_carta'; return this.quanti(c.id) >= membriMassimi(this.due.livello(c.id)) ? 'compagnia.piena' : null; }
   /** via dalla Compagnia, se il Capitano sparisce davvero (personaggio cancellato) il comando passa al più alto in grado, da più tempo */
   private esceDavvero(m: Membro, g: Giro) {
     const altri = this.membri(m.id).filter((x) => x.chiave !== m.chiave); if (!altri.length) { for (const k of this.sciolta(m.id)) g.viste.add(k); return; } this.sql('DELETE FROM membro WHERE chiave = ?', m.chiave);
-    if (m.grado === CAPO) { const n = altri[0]!; this.sql('UPDATE membro SET grado = 0 WHERE chiave = ?', n.chiave); g.detti.push({ a: altri.map((x) => x.chiave), chiave: 'compagnia.detto.comando', valori: { nome: n.nome } }); } else g.detti.push({ a: altri.map((x) => x.chiave), chiave: 'compagnia.detto.uscito', valori: { nome: m.nome } });
+    if (m.grado === CAPO) { const n = altri.find((x) => x.visto > 0) ?? altri[0]!; /* uno che sta per sparire solo se non c'è nessun altro */ this.sql('UPDATE membro SET grado = 0 WHERE chiave = ?', n.chiave); g.detti.push({ a: altri.map((x) => x.chiave), chiave: 'compagnia.detto.comando', valori: { nome: n.nome } }); } else g.detti.push({ a: altri.map((x) => x.chiave), chiave: 'compagnia.detto.uscito', valori: { nome: m.nome } });
     for (const x of altri) g.viste.add(x.chiave);
   }
 
@@ -132,8 +134,23 @@ export class Compagnie extends DurableObject<Ambiente> implements PortaCompagnie
     const k = chiave(nome); this.cambia(regno, (g) => { const m = this.membro(k); if (m) this.esceDavvero(m, g); for (const x of this.strappa(k)) if (x !== k) g.viste.add(x); for (const f of this.sql<{ carta: string }>('DELETE FROM firma WHERE chiave = ? RETURNING carta', k)) g.viste.add(f.carta); this.sql('DELETE FROM invito WHERE chi = ?', k); this.sql('DELETE FROM richiesta WHERE chi = ?', k); g.viste.delete(k); return { ok: true }; });
   }
   async cancellato(nome: string, regno: string) { this.dimenticato(nome, regno); }
+  /** Un nome nuovo, la stessa persona: grado, anzianità, carta, firme, inviti e richieste restano suoi, e i compagni leggono subito il nome nuovo. Se sotto quel nome era rimasto qualcosa di uno cancellato, se ne va prima. */
+  async rinominato(id: string, vecchio: string, nuovo: string, regno: string) {
+    const k = chiave(vecchio), n = chiave(nuovo); if (this.sql('SELECT 1 FROM fatta WHERE id = ?', id).length) return; if (n !== k) this.dimenticato(nuovo, regno);
+    this.cambia(regno, (g) => {
+      const m = this.membro(k), carte = [k, ...this.sql<{ carta: string }>('SELECT carta FROM firma WHERE chiave = ? OR carta = ?', k, k).map((f) => f.carta)]; this.sql('UPDATE membro SET chiave = ?, nome = ? WHERE chiave = ?', n, nuovo, k); this.sql('UPDATE carta SET chiave = ?, nome = ? WHERE chiave = ?', n, nuovo, k); this.sql('UPDATE firma SET carta = ? WHERE carta = ?', n, k); this.sql('UPDATE firma SET chiave = ?, nome = ? WHERE chiave = ?', n, nuovo, k);
+      this.sql("UPDATE invito SET da = ? WHERE lower(da) = ?", nuovo, k); this.sql("UPDATE invito SET di = ? WHERE genere = 'firma' AND di = ?", n, k); this.sql('UPDATE invito SET chi = ? WHERE chi = ?', n, k); this.sql('UPDATE richiesta SET chi = ?, nome = ? WHERE chi = ?', n, nuovo, k); this.due.rinominato(k, n, nuovo, m?.id);
+      if (m) { const c = this.compagnia(m.id), scritto = c?.messaggio ? (JSON.parse(c.messaggio) as { da?: string }) : null; if (scritto?.da && chiave(scritto.da) === k) this.sql('UPDATE compagnia SET messaggio = ? WHERE id = ?', JSON.stringify({ ...scritto, da: nuovo }), m.id); for (const x of this.nomi(m.id)) g.viste.add(x); }
+      for (const x of carte) if (x !== k) g.viste.add(x); this.sql('INSERT OR REPLACE INTO fatta VALUES (?, ?, ?)', id, JSON.stringify({ ok: true }), Date.now()); return { ok: true };
+    });
+  }
   /** docs/35.19: chi comanda una Compagnia con altri dentro passa prima il comando */
   async comanda(nome: string) { const m = this.membro(nome); return !!m && m.grado === CAPO && this.quanti(m.id) > 1; }
+  /** anche chi è rimasto solo: prima svuota la Compagnia o finisce la guerra, perché tesoreria, deposito e posta sparirebbero con lui */
+  async trattiene(nome: string) { const m = this.membro(nome); return !m ? null : (await this.comanda(nome)) ? 'capitano' as const : this.quanti(m.id) === 1 && this.due.vincolo(m.id) ? 'compagnia_piena' as const : null; }
+
+  /** Chi aspetta di essere cancellato ha `visto` con il segno meno: per il comando non c'è già più, e la data resta. Se rientra o ci ripensa torna come prima. */
+  async inPartenza(nome: string, si: boolean) { const p = si ? await this.trattiene(nome) : null; if (!p) this.sql('UPDATE membro SET visto = ? * abs(visto) WHERE chiave = ?', si ? -1 : 1, chiave(nome)); return p; }
 
   async parla(nome: string, regno: string, testo: string, mostra?: CosaMostrata): Promise<EsitoCompagnia> {
     const m = this.membro(nome); if (!m) return no('compagnia.nessuna'); await this.spedisci(regno, { viste: new Set(), nuovi: new Map(), detti: [] }, { a: this.nomi(m.id), da: m.nome, testo, ...(mostra && { mostra }) }); return { ok: true };
@@ -156,9 +173,13 @@ export class Compagnie extends DurableObject<Ambiente> implements PortaCompagnie
 
   /** Tutto quello che si chiede dalla finestra. Il livello e gli Aurei per fondare li guarda la zona, che ha la scheda. */
   async comando(chi: ChiCompagnia, c: Chiede): Promise<EsitoCompagnia & { vista?: VistaCompagnia }> {
-    const r = c.azione === 'invita' || c.azione === 'firma' ? await this.chiama(chi, c) : c.azione === 'stato' ? await this.dettagli(chi) : c.azione === 'cerca' ? this.cerca(chi, c) : this.cambia(chi.regno, (g) => this.fai(chi, c, g));
+    const r = c.azione === 'invita' || c.azione === 'firma' ? await this.chiama(chi, c) : c.azione === 'stato' ? await this.dettagli(chi) : c.azione === 'cerca' ? this.cerca(chi, c) : this.due.mia(c.azione) ? await this.due.comando(chi, c) : this.cambia(chi.regno, (g) => this.fai(chi, c, g));
     return c.azione === 'cerca' ? r : { ...r, vista: this.vista(chi.nome) };
   }
+  async passa(chi: ChiCompagnia, p: Passaggio) { const r = this.due.passa(chi, p); return { ...r, vista: this.vista(chi.nome) }; }
+  async chiuso(ids: string[]) { this.due.chiuso(ids); }
+  async conta(l: [number, Conteggio][], da?: { zona: string; n: number }) { this.ctx.storage.transactionSync(() => { if (!da || this.due.nuovo(da)) for (const [id, n] of l) this.due.conta(id, n); }); }
+  async guerraFinita(zona: string, e: EsitoCampo) { this.due.guerraFinita(zona, e); }
   private fai(chi: ChiCompagnia, c: Chiede, g: Giro): EsitoCompagnia {
     const k = chiave(chi.nome), m = this.membro(k), mia = m && this.compagnia(m.id), gradi = mia ? (JSON.parse(mia.gradi) as Gradi) : [], tutti = () => { for (const n of this.nomi(mia!.id)) g.viste.add(n); }, detto = (che: string, valori: Record<string, string | number>, a = this.nomi(mia!.id)) => { g.detti.push({ a, chiave: 'compagnia.detto.' + che, valori }); };
     switch (c.azione) {
@@ -189,10 +210,10 @@ export class Compagnie extends DurableObject<Ambiente> implements PortaCompagnie
     // da qui in poi serve una Compagnia
     if (!m || !mia) return no('compagnia.nessuna'); const capo = m.grado === CAPO, altro = c.nome !== undefined ? this.membro(c.nome) : undefined, suo = altro?.id === m.id ? altro : undefined;
     switch (c.azione) {
-      case 'esci': if (capo && this.quanti(m.id) > 1) return no('compagnia.passa_il_comando'); if (capo) { for (const x of this.sciolta(m.id)) g.viste.add(x); return { ok: true, motivo: 'compagnia.e_sciolta' }; } this.esceDavvero(m, g); return { ok: true, motivo: 'compagnia.sei_uscito' };
-      case 'sciogli': { if (!capo) return no('compagnia.non_puoi'); const l = this.nomi(m.id).filter((x) => x !== k); for (const x of [...l, ...this.sciolta(m.id)]) g.viste.add(x); detto('sciolta', { nome: mia.nome }, l); return { ok: true, motivo: 'compagnia.e_sciolta' }; }
+      case 'esci': if (capo && this.quanti(m.id) > 1) return no('compagnia.passa_il_comando'); if (capo) { const p = this.due.vincolo(m.id); if (p) return no(p); for (const x of this.sciolta(m.id)) g.viste.add(x); return { ok: true, motivo: 'compagnia.e_sciolta' }; } this.esceDavvero(m, g); return { ok: true, motivo: 'compagnia.sei_uscito' };
+      case 'sciogli': { if (!capo) return no('compagnia.non_puoi'); const p = this.due.vincolo(m.id); if (p) return no(p); const l = this.nomi(m.id).filter((x) => x !== k); for (const x of [...l, ...this.sciolta(m.id)]) g.viste.add(x); detto('sciolta', { nome: mia.nome }, l); return { ok: true, motivo: 'compagnia.e_sciolta' }; }
       case 'espelli': if (!puo(gradi, m.grado, 'espellere')) return no('compagnia.non_puoi'); if (!suo) return no('compagnia.non_membro'); if (suo.grado <= m.grado) return no('compagnia.grado_alto'); this.sql('DELETE FROM membro WHERE chiave = ?', suo.chiave); tutti(); g.viste.add(suo.chiave); detto('espulso', { nome: suo.nome }); detto('sei_fuori', { nome: mia.nome }, [suo.chiave]); return { ok: true };
-      case 'comando': if (!capo) return no('compagnia.non_puoi'); if (!suo || suo.chiave === k) return no('compagnia.non_membro'); this.sql('UPDATE membro SET grado = ? WHERE chiave = ?', VICE, k); this.sql('UPDATE membro SET grado = ? WHERE chiave = ?', CAPO, suo.chiave); tutti(); detto('comando', { nome: suo.nome }); return { ok: true };
+      case 'comando': if (!capo) return no('compagnia.non_puoi'); if (!suo || suo.chiave === k) return no('compagnia.non_membro'); if (suo.visto < 0) return no('compagnia.se_ne_va'); this.sql('UPDATE membro SET grado = ? WHERE chiave = ?', VICE, k); this.sql('UPDATE membro SET grado = ? WHERE chiave = ?', CAPO, suo.chiave); tutti(); detto('comando', { nome: suo.nome }); return { ok: true };
       case 'grado': { const n = c.grado ?? -1; if (!capo) return no('compagnia.non_puoi'); if (!suo || suo.chiave === k) return no('compagnia.non_membro'); if (n <= CAPO || n >= GRADI.length || (GRADI[n]!.libero && !gradi[n]!.nome)) return no('non_valida'); if (suo.grado === n) return { ok: true }; this.sql('UPDATE membro SET grado = ? WHERE chiave = ?', n, suo.chiave); tutti(); return { ok: true }; }
       case 'gradi': {
         const n = c.grado ?? -1, q = gradi[n]; if (!capo) return no('compagnia.non_puoi'); if (!q || n === CAPO || !c.puo) return no('non_valida'); let nome = q.nome;
@@ -231,13 +252,13 @@ export class Compagnie extends DurableObject<Ambiente> implements PortaCompagnie
   }
   private async dettagli(chi: ChiCompagnia): Promise<EsitoCompagnia> {
     this.pulisci(); await this.assenza(chi.nome, chi.regno); const m = this.membro(chi.nome); if (!m) return { ok: true, dati: { membri: [], richieste: [] } satisfies DettagliCompagnia }; const righe = new Map((await this.online(chi.regno, this.nomi(m.id)).catch(() => [])).map((r) => [chiave(r.nome), r])), io = this.membro(chi.nome); if (io?.id !== m.id) return { ok: true, dati: { membri: [], richieste: [] } satisfies DettagliCompagnia };
-    const membri = this.membri(m.id).map((x) => { const r = righe.get(x.chiave), [mappa, canale] = r?.zona.split('/') ?? []; return { nome: x.nome, livello: r?.livello ?? x.livello, classe: x.classe, grado: x.grado, collegato: !!r, visto: secondi(r ? Date.now() : x.visto), ...(r && { mappa, canale: +canale! }) }; });
+    const membri = this.membri(m.id).map((x) => { const r = righe.get(x.chiave), [mappa, canale] = r?.zona.split('/') ?? []; return { nome: x.nome, livello: r?.livello ?? x.livello, classe: x.classe, grado: x.grado, collegato: !!r, visto: secondi(r ? Date.now() : Math.abs(x.visto)), ...(r && { mappa, canale: +canale! }) }; });
     const dati: DettagliCompagnia = { membri, richieste: puo(JSON.parse(this.compagnia(m.id)!.gradi) as Gradi, io.grado, 'invitare') ? this.sql<{ nome: string; livello: number; classe: ChiCompagnia['classe']; quando: number }>('SELECT nome, livello, classe, quando FROM richiesta WHERE id = ? ORDER BY quando', m.id).map((r) => ({ ...r, quando: secondi(r.quando) })) : [] }; return { ok: true, dati };
   }
   /** la vetrina: le Compagnie che cercano gente, prima quelle con posto e più grandi */
   private cerca(chi: ChiCompagnia, c: Chiede): EsitoCompagnia {
     this.pulisci(); const P = S.vetrina.perPagina, pagina = c.pagina ?? 0, t = chiaveCompagnia((c.testo ?? '').slice(0, 40)), k = chiave(chi.nome);
     const l = this.sql<Compagnia & { quanti: number; chiesta: number }>(`SELECT c.*, (SELECT COUNT(*) FROM membro m WHERE m.id = c.id) AS quanti, EXISTS (SELECT 1 FROM richiesta r WHERE r.id = c.id AND r.chi = ?) AS chiesta FROM compagnia c WHERE c.vetrina IS NOT NULL AND c.regno = ? AND (? = '' OR instr(c.chiave, ?) OR instr(lower(c.sigla), ?)) ORDER BY quanti >= ?, quanti DESC, c.id LIMIT ? OFFSET ?`, k, chi.regno, t, t, t, membriMassimi(), P + 1, pagina * P);
-    return { ok: true, dati: { pagina, altre: l.length > P, righe: l.slice(0, P).map((x) => ({ ...this.segno(x), nome: x.nome, motto: x.motto, quanti: x.quanti, massimo: membriMassimi(), vetrina: JSON.parse(x.vetrina!) as VetrinaCompagnia, ...(x.chiesta && { chiesta: true }) })) } satisfies PaginaVetrina };
+    return { ok: true, dati: { pagina, altre: l.length > P, righe: l.slice(0, P).map((x) => ({ ...this.segno(x), nome: x.nome, motto: x.motto, quanti: x.quanti, massimo: membriMassimi(this.due.livello(x.id)), vetrina: JSON.parse(x.vetrina!) as VetrinaCompagnia, ...(x.chiesta && { chiesta: true }) })) } satisfies PaginaVetrina };
   }
 }

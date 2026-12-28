@@ -65,7 +65,7 @@ export function creaScritte(cx: Contesto) {
   const delGruppo = (e: Ente['e']) => !!cx.arch.gruppo?.membri.some((g) => g.id === e.id);
   let targhe = new WeakMap<Ente, Pick<Ente['e'], 'nome' | 'livello' | 'regno' | 'titolo' | 'coperto' | 'compagnia'> & { mia: boolean; corta: boolean } & { grado: Ente['e']['fama']; libera: boolean; colore: string; base: number; d: number; s: Scritta }>();
   function nomeDi(n: Ente, scelto: boolean, intero = true, inPiazza = false): Scritta {
-    const { e } = n, mio = cx.arch.stato?.livello ?? 1, base = (cx.tocco ? 14 : 16.5) * Math.max(0.9, Math.min(1.25, cx.u));
+    const { e } = n, mio = cx.arch.stato?.livello ?? 1, base = (cx.tocco ? 14 : 16.5) * Math.max(0.9, Math.min(1.25, cx.u)) * cx.imp.testi;
     if (e.tipo === 'bottino') return dipinta(e.nome, base * (e.rarita === 'raro' || e.rarita === 'leggendario' ? 1.12 : 0.92), [e.rarita === 'raro' ? /* a terra il viola degli oggetti rari si perde sul marrone: qui è più chiaro */ '#dcbcff' : RARITA.get(e.rarita ?? 'comune')?.colore ?? '#e6e6e6'], '#000');
     if (e.tipo === 'png') return dipinta(e.nome, base * 1.05, ['#ffe9a0', '#ffd866', '#f0b83a'], '#1c1204');
     if (e.tipo === 'giocatore' && e.squadra !== undefined) { const v = targhe.get(n), colore = COLORE_SQUADRA[e.squadra], fiamma = haFiaccola(e.id); if (v && v.libera === fiamma && v.colore === colore && v.livello === e.livello && v.base === base && v.d === d) return v.s; const s = targhetta({ ...e, compagnia: undefined, libera: false }, base, colore, '', '', false, false, fiamma); targhe.set(n, { nome: e.nome, livello: e.livello, regno: e.regno, titolo: e.titolo, grado: undefined, coperto: undefined, mia: false, corta: false, compagnia: undefined, /* qui vuol dire: con la fiamma accanto */ libera: fiamma, colore, base, d, s }); return s; }
@@ -100,7 +100,7 @@ export function creaScritte(cx: Contesto) {
     },
     disegna(dt: number, vista: VistaMondo, nascosti: boolean) {
       x.setTransform(d, 0, 0, d, 0, 0); for (const [a, b, w, h] of sporchi) x.clearRect(a - 3, b - 3, w + 6, h + 6); sporchi = [];
-      if (nascosti) { numeri.disegna(x, d, W, H, dt, vista, true, () => {}); return; }
+      if (nascosti) { numeri.disegna(x, d, W, H, dt, vista, true, vietati, () => {}); return; }
       const io = vista.io; nPresi = 0; for (const r of vietati) prendi(r.x, r.y, r.width, r.height);
       // la mia testa resta libera: nomi, barre e numeri le girano attorno; il nome del bersaglio non sta neanche sopra di me o sul petto, perché sembrerebbe il mio
       const cimaIo = vista.sulloSchermo(cx.arch.io, 1.9), piediIo = vista.sulloSchermo(cx.arch.io, 0), alta = cimaIo && piediIo ? Math.max(24, piediIo.y - cimaIo.y) : 0;
@@ -159,7 +159,7 @@ export function creaScritte(cx: Contesto) {
       }
       // il mio nome, sempre sopra di me: gli altri nomi gli girano attorno, i numeri non lo coprono
       // i numeri vengono per ultimi e stanno davanti a tutto: un colpo si legge sempre (numeri.ts)
-      numeri.disegna(x, d, W, H, dt, vista, false, (a, b, w, h) => { sporchi.push([a, b, w, h]); });
+      numeri.disegna(x, d, W, H, dt, vista, false, vietati, (a, b, w, h) => { sporchi.push([a, b, w, h]); });
       x.globalAlpha = 1;
     },
   };

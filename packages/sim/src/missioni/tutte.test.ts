@@ -1,6 +1,6 @@
 // TUTTE le missioni della prima mappa (docs/35.5), giocate davvero nella simulazione dal livello 1 al 26, su una mappa finta che ha tutte le persone, i luoghi e i branchi che servono.
 import { beforeEach, describe, expect, test } from 'vitest';
-import { accendiStoria, apparizioniDi, curvaDi, DATI, INCARICHI, incarichiDi, missioneScritta, MOSTRI, mostriDi, puntiDi, siPuoFare, STORIA, storiaDi, voceCatalogo, voceDi, voci, type MissioneStoria, type PassoStoria } from '@vaelora/shared';
+import { accendiStoria, apparizioniDi, curvaDi, DATI, dovCacciare, INCARICHI, incarichiDi, missioneScritta, MOSTRI, mostriDi, puntiDi, siPuoFare, STORIA, storiaDi, voceCatalogo, voceDi, voci, type MissioneStoria, type PassoStoria } from '@vaelora/shared';
 import type { Classe, MappaSim } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
 import type { Comando, Entita } from '../nucleo.ts';
@@ -10,7 +10,7 @@ import proposte from '../../../../dati/proposte/luoghi-missioni.json' with { typ
 
 beforeEach(() => accendiStoria());
 const CHI = ['capitano', 'fabbro', 'maestro_vie', 'saggio', 'stalliere', 'mercante_generale', 'mercante_stoffe', 'maestro_armi', 'custode', 'pescatore', 'guardia_lontana'];
-const TUTTE = [...STORIA, ...INCARICHI], SERVONO = [...new Set(TUTTE.flatMap((q) => q.passi.flatMap(mostriDi)))].filter((k) => MOSTRI.has(k) && k !== 'custode_cripta');
+const TUTTE = [...STORIA, ...INCARICHI], SERVONO = [...new Set([...TUTTE.flatMap((q) => q.passi.flatMap(mostriDi)), 'disertore_arciere'])] /* lui: la prova dello Stalliere */.filter((k) => MOSTRI.has(k) && k !== 'custode_cripta');
 /** una mappa finta: persone in fila a sud, luoghi al centro, un branco solo di ogni mostro lungo il bordo */
 export const mappaFinta = (): Partial<MappaSim> => ({
   png: CHI.map((id, i) => ({ id, x: -200 + i * 40, z: 200, dir: 0 })), luoghi: proposte.luoghi, sicure: [{ x: 0, z: 200, raggio: 230 }].map((s) => ({ ...s, raggio: 60 })), acque: [{ x: 300, z: 300, ambiente: 'lago' }], pietre: [{ x: 300, z: 0 }],
@@ -98,6 +98,14 @@ describe('quello che non c\'è ancora non si mostra', () => {
     for (const [id, luogo] of TUTTE.flatMap((q) => q.passi.filter((p) => p.luogo).map((p) => [q.id, p.luogo!] as const))) expect(siPuoFare(missioneScritta(id)!, mappa({ luoghi: proposte.luoghi.filter((l) => l.id !== luogo) })), id).toBe(false);
     const senza = mappa({ png: tutto.png.filter((p) => !['stalliere', 'pescatore', 'guardia_lontana'].includes(p.id)) }); expect(TUTTE.filter((q) => !siPuoFare(q, senza)).map((q) => q.id)).toEqual(['borgo_lettera', 'borgo_lenza', 'borgo_cavallo']);
     expect(siPuoFare(missioneScritta('borgo_frecce')!, mappa({ branchi: [] }))).toBe(false);
+  });
+  // il primo cavallo chiede venti Arcieri Disertori, che nella valle non ci sono: la missione si prendeva e non finiva mai
+  test('la prova del cavallo aspetta la mappa dei suoi mostri: nella valle né la missione né la prova cominciano', () => {
+    const vera = caricaMappa('valle_lumeria'), q = missioneScritta('borgo_cavallo')!; expect(siPuoFare(q, vera)).toBe(false); expect(siPuoFare(q, { ...vera, branchi: [...vera.branchi, { mostro: 'disertore_arciere', x: 0, z: 0, raggio: 5, quanti: 5 }] })).toBe(true);
+    const b = bancoVero({ png: [{ id: 'stalliere', x: 0, z: 0, dir: 0 }], branchi: [{ mostro: 'volpe_rossa', x: 300, z: 300, raggio: 2, quanti: 1 }] }), e = b.giocatore(1, 0, 25); expect(manda(b, e, { t: 'stalliere', fai: 'prova' })).toMatchObject({ ok: false, motivo: 'non_ancora' }); expect(e.g!.stato.cavalcatura?.prova).toBeUndefined();
+  }, 30000);   // la valle si carica qui: a macchina carica passa i 5 s
+  test('dove salire di livello: a ogni livello da 1 a 30 il gioco sa indicare un branco (al 14 non c\'è nessun mostro comune del 13 o del 14)', () => {
+    const vera = caricaMappa('valle_lumeria'); for (let l = 1; l <= 30; l++) { const k = dovCacciare(vera, l); expect(k, 'livello ' + l).toBeTruthy(); expect(MOSTRI.get(k!)!.livello).toBeLessThanOrEqual(l); } expect(dovCacciare(vera, 14)).toBe('ossuto_errante'); expect(dovCacciare(vera, 9)).toBe('lupo_nero'); expect(dovCacciare({ branchi: [] }, 5)).toBeUndefined();
   });
   test('nella valle vera di oggi: l\'Atto 1 si fa tutto, e chi manca non blocca nessuno', () => {
     const vera = caricaMappa('valle_lumeria'), st = { livello: 26, storia: 0 } as never; for (const q of STORIA.filter((x) => x.atto === 1)) expect(siPuoFare(q, vera), q.id).toBe(true); expect(voci(st, vera).length).toBeGreaterThan(2);

@@ -205,4 +205,15 @@ describe('sorprese, seconda parte', () => {
     b.avanza(20, () => { const l = b.mostri().filter((e) => !mente(e).corsa); for (const [i, e] of l.entries()) { casi++; if (capi(e).some((p) => dist(p, g) < largo + g.raggio - 0.05)) addosso++; if (l.some((f, j) => j > i && capi(e).some((p) => capi(f).some((q) => dist(p, q) < largo * 2 - 0.05)))) brutti++; } });
     expect(casi).toBeGreaterThan(1500); expect(brutti / casi).toBeLessThan(0.03); expect(addosso / casi).toBeLessThan(0.03);
   });
+
+  it('le bestie mostrano una clip per il secondo morso e un\'altra per la mossa annunciata, con i secondi di sempre', () => {
+    for (const id of ['lupo_grigio', 'volpe_famelica', 'cinghiale', 'orso_bruno', 'iena_cinerea']) {
+      const b = banco(), g = b.giocatore(0, 0, 10), e = b.m.s.mostri.crea(id, 0, 2.2); let n = 0; b.m.s.combattimento.infliggi(g, e, { coeff: 0, tipo: 'normale', fisso: 1 });
+      b.avanza(60, () => { g.vita = g.vitaMax; e.vita = e.vitaMax; if (++n % 200 === 0) { g.x = e.x; g.z = e.z - 8; } });   // ogni tanto si allontana: la carica vuole spazio
+      const mosse = b.tipo('mossa').filter((x) => x.chi === e.id), morsi = mosse.filter((x) => x.mossa !== 'attacca2'); expect(new Set(morsi.map((x) => x.mossa))).toEqual(new Set(['attacca1', 'attacca3']));
+      for (const x of morsi) { expect(x.durata).toBe(0.9); expect(x.impatti).toEqual([0.42]); }
+      for (const x of mosse) if (x.mossa === 'attacca2') expect(x.impatti[0]).toBeGreaterThanOrEqual(0.8);
+      expect(mosse.some((x) => x.mossa === 'attacca2')).toBe(id === 'cinghiale' || id === 'orso_bruno');
+    }
+  });
 });

@@ -57,9 +57,9 @@ export function creaNumeri(cx: Contesto) {
       if (inArrivo.length < MASSIMO) inArrivo.push({ a: e.a, stile, testo: stile === 'mancato' || stile === 'parato' ? t(`danno.${stile}`) : (stile === 'cura' ? '+' : '') + num(e.pieno ?? e.danno) }); // sul colpo che uccide si mostra quanto valeva intero
       if (e.critico && e.da === io && cx.tocco && cx.imp.vibra) navigator.vibrate?.(18);
     },
-    disegna(x: CanvasRenderingContext2D, d: number, W: number, H: number, dt: number, vista: VistaMondo, nascosti: boolean, sporca: (x: number, y: number, w: number, h: number) => void) {
+    disegna(x: CanvasRenderingContext2D, d: number, W: number, H: number, dt: number, vista: VistaMondo, nascosti: boolean, /** pulsanti e finestre: lì sotto un numero non si legge */ vietati: readonly DOMRect[], sporca: (x: number, y: number, w: number, h: number) => void) {
       if (nascosti) { inArrivo.length = 0; vivi.length = 0; return; }
-      const u = Math.max(0.78, Math.min(1.3, cx.u));
+      const u = Math.max(0.78, Math.min(1.3, cx.u)) * (1 + ((cx.imp.testi ?? 1) - 1) * 0.6); // chi vuole i testi grandi li ha grandi anche qui
       for (const a of inArrivo.splice(0)) {
         const e = cx.arch.enti.get(a.a), alto = e ? sopraTesta(e.e) : 2, p = dove(vista, a.a, alto); if (!p || p.x < -60 || p.x > W + 60) continue;
         const crit = a.stile === 'critico' || a.stile === 'subitoCritico', s = dipinta(x, a.testo, Math.round(STILI[a.stile][0] * u), a.stile, d, crit ? t('danno.critico') : '');
@@ -77,7 +77,10 @@ export function creaNumeri(cx: Contesto) {
         n.spinta += (n.meta - n.spinta) * Math.min(1, dt * 16);
         // salta fuori grande, si ferma, sale piano e alla fine rimpicciolisce: il critico scatta di più e trema appena
         const entra = Math.min(1, n.t / (crit ? 0.13 : 0.09)), k = (crit ? 1.9 - 0.9 * entra : 1.55 - 0.55 * entra) * (p > 0.72 ? 1 - ((p - 0.72) / 0.28) * 0.45 : 1), sale = (crit ? 34 : 52) * u * (1 - (1 - p) ** 2), trema = crit && n.t < 0.32 ? Math.sin(n.t * 95) * 3.2 * u * (1 - n.t / 0.32) : 0;
-        const w = s.w * k, h = s.h * k, a = Math.min(1, n.t / 0.03 + 0.35) * (p > 0.78 ? (1 - p) / 0.22 : 1), cxn = Math.max(s.w / 2 + 6, Math.min(W - s.w / 2 - 6, n.px + n.dx + n.verso * p * (crit ? 4 : 20) * u + trema)), cyn = Math.max(s.h / 2 + 8, Math.min(H - s.h / 2 - 8, n.py - s.h / 2 - n.su - n.spinta - sale));
+        const w = s.w * k, h = s.h * k, a = Math.min(1, n.t / 0.03 + 0.35) * (p > 0.78 ? (1 - p) / 0.22 : 1); let cxn = Math.max(s.w / 2 + 6, Math.min(W - s.w / 2 - 6, n.px + n.dx + n.verso * p * (crit ? 4 : 20) * u + trema)), cyn = Math.max(s.h / 2 + 8, Math.min(H - s.h / 2 - 8, n.py - s.h / 2 - n.su - n.spinta - sale));
+        for (const r of vietati) if (cxn + s.w / 2 > r.x && cxn - s.w / 2 < r.right && cyn + s.h / 2 > r.y && cyn - s.h / 2 < r.bottom) { // si sposta fuori dal bordo più vicino, non sparisce mai
+          const vie: [number, number][] = [[r.x - s.w / 2 - 3 - cxn, 0], [r.right + s.w / 2 + 3 - cxn, 0], [0, r.y - s.h / 2 - 3 - cyn], [0, r.bottom + s.h / 2 + 3 - cyn]]; const via = vie.filter(([a, b]) => cxn + a - s.w / 2 > 0 && cxn + a + s.w / 2 < W && cyn + b - s.h / 2 > 0 && cyn + b + s.h / 2 < H).sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]))[0]; if (via) { cxn += via[0]; cyn += via[1]; }
+        }
         n.t += dt;
         if (n.stile === 'critico' && n.t < 0.42) { lampo ??= faiLampo(); const f = n.t / 0.42, lw = s.w * (1.25 + f * 0.75), lh = s.h * (1.5 + f * 0.6); x.globalAlpha = (1 - f) ** 1.4; x.globalCompositeOperation = 'lighter'; x.drawImage(lampo, cxn - lw / 2, cyn - lh / 2, lw, lh); x.globalCompositeOperation = 'source-over'; sporca(cxn - lw / 2, cyn - lh / 2, lw, lh); }
         x.globalAlpha = Math.max(0, a); x.drawImage(s.q, cxn - w / 2, cyn - h / 2, w, h); sporca(cxn - w / 2, cyn - h / 2, w, h);

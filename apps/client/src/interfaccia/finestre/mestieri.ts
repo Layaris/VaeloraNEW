@@ -8,6 +8,7 @@ import { iconaOggetto } from '../icone-oggetti.ts';
 import { effettoOggetto, iconaDi } from '../oggetti-ui.ts';
 import { bagliore, C, type Colpo, cornice, erba, ferite, galleggiante, L, lotta, ombra, onde, polo, prepara, R, sfondo, tempo, ZONA } from './mano-disegni.ts';
 import type { Costruttore } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const FOGLIO = `
 /* mentre si pesca, si scava o si coglie restano la propria vita, il cerchio e Smetti: tutto il resto torna alla fine, o al primo colpo preso */
@@ -34,7 +35,7 @@ const FOGLIO = `
 .mestiere .pentola{min-height:76u;align-items:center;justify-content:center;padding:8u;border:1.5u solid #6e5a38;outline:1.5u solid #000;background:radial-gradient(ellipse at 50% 120%,#7a2c0a90,#0a0705 70%)}
 .tocco .mano{left:calc(6u + var(--sl));top:calc(76u + var(--st))}/* di lato lo schermo è basso: la barra e Smetti stanno sulla stessa riga */.tocco:not(.verticale) .mano.si{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3u 6u;width:232u}.tocco:not(.verticale) .mano canvas{width:212u;height:212u;margin:0 10u}.tocco:not(.verticale) .mano p{font-size:16u}.tocco:not(.verticale) .mano .presa{width:112u}.tocco:not(.verticale) .mano .bt{min-width:96u}/* dritto: il cerchio a sinistra, scritta e Smetti di fianco, così sotto resta libero */.verticale .mano.si{grid-template-columns:auto auto;column-gap:8u;align-content:start}.verticale .mano canvas{width:206u;height:206u;grid-row:1/6}.verticale .mano>:not(canvas){grid-column:2;align-self:center}.verticale .mano p{font-size:16u;padding:4u 6u;max-width:158u}.verticale .mano .presa{width:140u}.verticale .album canvas{width:62u;height:62u}
 .tocco:not(.verticale) .album{grid-template-columns:repeat(6,minmax(0,1fr))}`;
-const stile = () => { if (document.getElementById('stile-mestieri')) return; const s = document.createElement('style'); s.id = 'stile-mestieri'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => { if (document.getElementById('stile-mestieri')) return; const s = document.createElement('style'); s.id = 'stile-mestieri'; s.textContent = misure(FOGLIO); document.head.append(s); };
 const VUOTO: StatoMestieri = { canna: 0, piccone: 0, pescati: 0, scavati: 0, record: {}, ricette: [] };
 /** secondi in cui resta scritto che cosa si è preso */ const RESTA = 3.4;
 const nomeDi = (id: string) => tr(voceCatalogo(id).nome);

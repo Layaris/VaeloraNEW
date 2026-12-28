@@ -39,6 +39,9 @@ export const curvaDi = (livello: number): VoceCurva => CURVA[Math.min(CURVA.leng
 export const TIPI_MOSTRO = mostri.tipi as Record<string, TipoMostro>;
 export const MOSTRI = new Map((mostri.mostri as DatoMostro[]).map((m) => [m.id, m]));
 /** la Cripta di Lumeria (docs/09) e i suoi numeri */ export const CRIPTA_DATI = dungeon.dungeon.find((d) => d.id === 'cripta')!, NUMERI_CRIPTA = CRIPTA_DATI.numeri!;
+/** Le proposte della Cripta ancora da approvare (docs/29) prendono il posto dei numeri di oggi. Si chiama da sola se nei dati sono accese; le prove e tools/b/cripta.mjs la chiamano per misurarle */
+export function accendiProposteCripta(): void { const N = NUMERI_CRIPTA, P = N.proposte; P.accese = true; N.custode.vita = P.custodeVita; N.ossari.ondate = P.ondate; }
+if (NUMERI_CRIPTA.proposte.accese) accendiProposteCripta();
 /** la guerra delle Tre Torri tra due squadre (docs/11.4, dati/guerra.json); ore e durata dal calendario */ export const GUERRA = guerra, EVENTO_GUERRA = eventi.giornalieri.find((e) => e.nome === guerra.evento)!;
 /** i regni in cui oggi si può creare un personaggio (dati/regole.json) */ export const regnoAperto = (r: string) => regole.regni.aperti.includes(r);
 /** ce n'è uno solo: nessun nemico dell'altro regno, si gioca tra compagni */ export const unRegnoSolo = () => regole.regni.aperti.length < 2;

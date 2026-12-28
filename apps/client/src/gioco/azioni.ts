@@ -44,16 +44,19 @@ export const MEMORIA = 0.45;
 export const gesto = (id: string) => id === 'schegge_luce' ? 'attacco1' : ABILITA[id]?.id ?? id.replace(/^base/, 'attacco');
 
 export class Azioni {
-  ora: Mossa | null = null; nome = ''; private da = 0; private combo = 0; private ultimo = -9; private memoria: { nome: string; t: number } | null = null; tenuto = false; colpiCombo = 3; /** secondi tra un colpo base e l'altro decisi dalla simulazione; 0 = quelli di prova */ intervallo = 0; private fatti = 0;
+  ora: Mossa | null = null; nome = ''; private da = 0; private combo = 0; private ultimo = -9; private memoria: { nome: string; t: number } | null = null; tenuto = false; colpiCombo = 3; /** secondi tra un colpo base e l'altro decisi dalla simulazione; 0 = quelli di prova */ intervallo = 0; private fatti = 0; /** quando è finita la mossa di prima: quella dopo comincia lì, non al fotogramma dopo, o ogni colpo in fila perderebbe un pezzo di tempo */ private finita = -9; private visto = -9;
   constructor(private parte: (nome: string, m: Mossa, combo: number) => void, private impatto: (nome: string, m: Mossa, quale: number) => void) {}
   chiedi(nome: string, t: number) { this.memoria = { nome, t }; }
   interrompi() { this.ora = null; }
   avanzamento(t: number) { return this.ora ? (t - this.da) / this.ora.durata : 1; }
   aggiorna(t: number) {
+    this.prossima(t); this.visto = t;
+  }
+  private prossima(t: number) {
     if (this.ora) {
       const e = this.avanzamento(t);
       while (this.ora && this.fatti < this.ora.impatti.length && e >= this.ora.impatti[this.fatti]) this.impatto(this.nome, this.ora, this.fatti++);
-      if (this.ora && e >= 1) this.ora = null;
+      if (this.ora && e >= 1) { this.finita = this.da + this.ora.durata; this.ora = null; }
     }
     if (!this.memoria && this.tenuto && (!this.ora || this.nome !== 'attacco' || this.avanzamento(t) >= this.ora.libera)) this.memoria = { nome: 'attacco', t };
     if (this.memoria && t - this.memoria.t > MEMORIA) this.memoria = null;
@@ -61,7 +64,7 @@ export class Azioni {
       const nome = this.memoria.nome; this.memoria = null;
       if (nome === 'attacco') { this.combo = t - this.ultimo < 1.1 ? (this.combo + 1) % this.colpiCombo : 0; this.ora = this.intervallo ? { ...COLPI[this.combo], durata: this.intervallo, libera: 1, impatti: [0.4], spinta: undefined, velocita: 0.35 } : COLPI[this.combo]; this.ultimo = t + this.ora.durata; }
       else this.ora = ABILITA[nome] ?? { ...ABILITA.furia_guerriera, id: 'fendente_sole' };
-      this.nome = nome; this.da = t; this.fatti = 0; this.parte(nome, this.ora, this.combo + 1);
+      this.nome = nome; this.da = this.finita > this.visto && this.finita <= t ? this.finita : t; this.fatti = 0; this.parte(nome, this.ora, this.combo + 1);
     }
   }
 }

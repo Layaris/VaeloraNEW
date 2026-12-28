@@ -1,5 +1,5 @@
 // Worker d'ingresso: smista e basta. Una richiesta per collegamento, nessuna durante il gioco.
-import { esisteMappa, istanza } from '@vaelora/mappe';
+import { esisteMappa, istanza, MAPPA_SALA } from '@vaelora/mappe';
 import { accesso, rispondi, type AmbienteAccesso } from './accesso.ts';
 import { durataIstanza } from '@vaelora/sim/src/istanze.ts';
 import { DOVE, type PortaZona } from './ambiente.ts';
@@ -25,15 +25,17 @@ async function canali(env: AmbienteAccesso, mappa: string) {
   elenchi.set(mappa, { quando: ora, canali: lista }); return lista;
 }
 /** Solo in locale, al posto del Banco di regia che verrà (docs/21.11): leggere le segnalazioni e scrivere la decisione di una persona. */
+/** il personaggio con questo nome. Chi è stato segnalato e poi ha cambiato nome si trova ancora, col nome di allora */
+async function contoCheHa(env: AmbienteAccesso, nome: string): Promise<string | null> { for (let i = 0; i < 5; i++) { const q = env.INDICE.getByName(chiaveNome(nome), DOVE), chi = await q.chi(); if (chi) return chi; const verso = await q.verso(); if (!verso) return null; nome = verso; } return null; }
 async function moderazione(r: Request, env: AmbienteAccesso): Promise<Response> {
   const m = env.MODERAZIONE.getByName('tutto', DOVE) as unknown as Moderazione; if (r.method === 'GET') return Response.json(await m.elenco(new URL(r.url).searchParams.has('tutte')));
-  const c = (await r.json()) as { id?: number; nome?: string; decisione?: string; motivo?: string }, chi = await env.INDICE.getByName(chiaveNome(String(c.nome ?? '')), DOVE).chi(); if (!chi) return Response.json({ ok: false, motivo: 'sconosciuto' }, { status: 404 });
+  const c = (await r.json()) as { id?: number; nome?: string; decisione?: string; motivo?: string }, chi = await contoCheHa(env, String(c.nome ?? '')); if (!chi) return Response.json({ ok: false, motivo: 'sconosciuto' }, { status: 404 });
   const conto = env.CONTO.getByName(chi.split('/')[0]!, DOVE) as unknown as Conto; if (c.decisione === 'perdona') await conto.perdona(); else if (SANZIONI.includes(c.decisione as Sanzione)) await conto.sanziona(c.decisione as Sanzione, String(c.motivo ?? '')); else if (c.decisione !== 'niente') return Response.json({ ok: false, motivo: 'decisione' }, { status: 400 });
   if (typeof c.id === 'number') await m.decidi(c.id, String(c.decisione)); return Response.json({ ok: true });
 }
 
 /** Il numero di una Cripta o di una guerra comincia con il secondo in cui si è aperta (packages/sim/src/cripta e guerra): fuori dalla sua durata la zona non si crea nemmeno, così nessuno ne accende a caso. */
-const zonaValida = (mappa: string, canale: string | undefined, quanti: number) => { if (!istanza(mappa)) return canale === undefined || (/^\d{1,3}$/.test(canale) && +canale >= 1 && +canale <= quanti); const eta = canale && /^\d{15}$/.test(canale) ? Date.now() / 1000 - +canale.slice(0, 10) : NaN; return eta > -60 && eta < durataIstanza(mappa); };
+const zonaValida = (mappa: string, canale: string | undefined, quanti: number) => { if (!istanza(mappa)) return canale === undefined || (/^\d{1,3}$/.test(canale) && +canale >= 1 && +canale <= quanti); if (mappa === MAPPA_SALA) return /^[1-9]\d{0,8}$/.test(canale ?? ''); /* una per Compagnia, per sempre: chi può entrare lo dice il biglietto */ const eta = canale && /^\d{15}$/.test(canale) ? Date.now() / 1000 - +canale.slice(0, 10) : NaN; return eta > -60 && eta < durataIstanza(mappa); };
 
 export default {
   async fetch(r: Request, env: AmbienteAccesso): Promise<Response> {

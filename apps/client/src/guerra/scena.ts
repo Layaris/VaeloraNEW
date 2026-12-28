@@ -1,5 +1,6 @@
 // IL CAMPO DELLE TRE TORRI, provvisorio: prato, ruscello, torri, palizzate e ripari ai posti di packages/mappe/src/torri.ts, con i materiali e i modelli che ci sono già.
 // L'arte definitiva è della parte A: basta che tenga la stessa interfaccia (Mondo) e le funzioni in più qui sotto.
+import { primoUrto } from '../gioco/camera.ts';
 import * as THREE from 'three';
 import { torri as L } from '@vaelora/mappe';
 import type { Squadra, StatoGuerra } from '@vaelora/protocol';
@@ -50,7 +51,7 @@ class Mucchio {
   chiudi() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 4)); g.setIndex(this.ix); g.computeBoundingSphere(); return g; }
 }
 /** geometrie dei modelli del mondo per nome, in metri */
-async function pezzi(file: string, nomi: string[]): Promise<Map<string, THREE.BufferGeometry>> {
+export async function pezzi(file: string, nomi: string[]): Promise<Map<string, THREE.BufferGeometry>> {
   const { scene } = await caricaModello(file), m = new Map<string, THREE.BufferGeometry>(); scene.updateMatrixWorld(true);
   scene.traverse((o) => { const k = o as THREE.Mesh; if (!k.isMesh) return; const n = [k.name, k.parent?.name ?? ''].find((s) => nomi.includes(s)); if (!n || m.has(n)) return; const g = new THREE.BufferGeometry(), a = k.geometry.attributes, q = a.position!.count, pos = new Float32Array(q * 3), nor = new Float32Array(q * 3), uv = new Float32Array(q * 2), col = new Float32Array(q * 4), v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(k.matrixWorld);
     for (let i = 0; i < q; i++) { v.fromBufferAttribute(a.position!, i).applyMatrix4(k.matrixWorld).toArray(pos, i * 3); v.fromBufferAttribute(a.normal!, i).applyMatrix3(nm).normalize().toArray(nor, i * 3); uv[i * 2] = a.uv!.getX(i); uv[i * 2 + 1] = a.uv!.getY(i); col.set([a.color!.getX(i), a.color!.getY(i), a.color!.getZ(i), a.color!.getW(i)], i * 4); }
@@ -209,7 +210,7 @@ export async function creaScenaGuerra(scena: THREE.Scene, opz: { qualita: Qualit
       pv.multiplyMatrices((camera as THREE.PerspectiveCamera).projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pv); erba?.aggiorna(fr, g);
     },
     collisioniCamera(da, a) {
-      const tot = da.distanceTo(a), n = Math.ceil(tot / 0.3); for (let i = 1; i <= n; i++) { const k = i / n, x = da.x + (a.x - da.x) * k, y = da.y + (a.y - da.y) * k, z = da.z + (a.z - da.z) * k; if (y < H(x, z) + 0.35 || ripari.some((r) => y < H(r.x, r.z) + r.h && Math.hypot(r.x - x, r.z - z) < r.r) || L.BASI.some((b) => y < 3 && Math.abs(Math.hypot(b.x - x, b.z - z) - b.raggio) < 0.45)) return Math.max(1.2, (tot * (i - 1)) / n); } return tot;
+      return Math.max(1.2, primoUrto(da, a, 0.3, (x, y, z) => ripari.some((r) => y < H(r.x, r.z) + r.h && Math.hypot(r.x - x, r.z - z) < r.r) || L.BASI.some((b) => y < 3 && Math.abs(Math.hypot(b.x - x, b.z - z) - b.raggio) < 0.45)));
     },
     libera() { radice.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.name !== 'cielo') m.geometry.dispose(); }); for (const m of [mTerra, solido, verde, ombraV, ...panni, ...appesi]) m.dispose(); for (const t of [cPesi, cPesi2, cQuote, secco, foglie, ...tele]) t.dispose(); sole.shadow.map?.dispose(); scena.remove(radice); },
   };

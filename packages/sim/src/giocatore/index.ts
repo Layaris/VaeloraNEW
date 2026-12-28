@@ -137,7 +137,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     const riposo = dettaglio && st.riposo ? Math.min(Math.round(quanta * RIPOSO.bonus), Math.ceil(st.riposo * st.espPerSalire)) : 0;
     if (riposo > 0) { quanta += riposo; st.riposo = Math.max(0, st.riposo! - riposo / st.espPerSalire); m.sporca(e, 'riposo'); }
     m.manda({ t: 'esperienza', quanta, ...(riposo > 0 && { riposo }), base: dettaglio?.base ?? quanta, bonusGruppo: dettaglio?.bonusGruppo ?? 0, affiatamento: dettaglio?.affiatamento ?? 0, catena: dettaglio?.catena ?? 0 }, { solo: e.id });
-    st.esp += quanta; m.sporca(e, 'esp');
+    st.esp += quanta; m.sporca(e, 'esp'); m.annuncia('esperienza', { chi: e, quanta });
     while (st.livello < R.livelloMassimo && st.esp >= st.espPerSalire) {
       accendiLanterne(e, LANTERNE.length); l.lanterne = 0;
       st.esp -= st.espPerSalire; st.livello++; st.espPerSalire = curvaDi(st.livello).expPerSalire;
@@ -283,7 +283,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   }
 
   return {
-    crea, ricalcola, esperienza, salva, inPiedi: (e) => inPiedi(e, RITORNO.vitaQui),
+    crea, ricalcola, esperienza, salva, imparaBase, inPiedi: (e) => inPiedi(e, RITORNO.vitaQui),
     aurei(e, quanti) { const st = e.g!.stato; quanti = Math.round(quanti); if (!Number.isFinite(quanti) || st.aurei + quanti < 0) return false; st.aurei += quanti; m.sporca(e, 'aurei'); return true; },
     comando(e, c) {
       switch (c.t) {

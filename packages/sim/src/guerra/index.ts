@@ -1,6 +1,6 @@
 // LE TRE TORRI, guerra di prova tra due squadre dello stesso regno (docs/11.4, dati/guerra.json). Come la Cripta: nella valle questo sistema fa l'iscrizione e le squadre,
 // nel campo (una simulazione a parte) fa la battaglia. Tutto quello che deve sopravvivere sta nel biglietto (biglietto.ts). Nessuno perde oggetti né Fama, e il regno non conta: conta la squadra.
-import { istanza, MAPPA_TORRI, torri as L } from '@vaelora/mappe';
+import { istanza, MAPPA_SALA, MAPPA_TORRI, torri as L } from '@vaelora/mappe';
 import type { ClassificaGuerra, FattoGuerra, InvitoGuerra, RigaGuerra, Squadra, StatoGuerra } from '@vaelora/protocol';
 import { curvaDi, DATI, EVENTO_GUERRA, GUERRA, oraItaliana } from '@vaelora/shared';
 import type { Entita, GuerraPartita, Mondo, Salvataggio, SistemaGuerra } from '../nucleo.ts';
@@ -9,7 +9,10 @@ import { mente } from '../mostri/index.ts';
 import { type Esito, no, privato, unaVolta } from '../oggetti/privato.ts';
 import { type BigliettoGuerra, bigliettoGuerra, type ContiGuerra, type FotoGuerra, fuoriDalCampo, guerraAperta, zonaGuerra } from './biglietto.ts';
 import { dividi, faiSquadre } from './squadre.ts';
+import { creaSala } from './sala.ts';
+import { creaSfida } from './sfida.ts';
 import { avanza, type Torre } from './torre.ts';
+import { tornaDallaVisita } from './visita.ts';
 export * from './biglietto.ts';
 
 const R = GUERRA.regole, P = GUERRA.proposte, LIVELLO = DATI.regole.pvp.livelloMinimo, DURATA = EVENTO_GUERRA.durata * 60, INTERO = R.massimoPerSquadra * 2;
@@ -17,7 +20,7 @@ const R = GUERRA.regole, P = GUERRA.proposte, LIVELLO = DATI.regole.pvp.livelloM
 export const DUE: readonly Squadra[] = [0, 1];
 const altra = (s: Squadra): Squadra => (s ? 0 : 1);
 
-export function creaGuerra(m: Mondo, canale?: number): SistemaGuerra { return m.mappa.id === MAPPA_TORRI ? creaCampo(m) : creaIscrizione(m, canale); }
+export function creaGuerra(m: Mondo, canale?: number): SistemaGuerra { return m.mappa.sfida ? creaSfida(m) : m.mappa.id === MAPPA_SALA ? creaSala(m) : m.mappa.id === MAPPA_TORRI ? creaCampo(m) : creaIscrizione(m, canale); }
 const vaiA = (m: Mondo, e: Entita, verso: string) => m.annuncia('passa', { chi: e, verso });
 
 // ------------------------------------------------------------------ nella valle: chi partecipa
@@ -71,7 +74,7 @@ function creaIscrizione(m: Mondo, canale?: number): SistemaGuerra {
     ferma: false,
     /** la guerra di quell'ora è già partita: non se ne fa una seconda con chi è rimasto */ riprendi(l) { mie = l.filter((g) => m.adesso() < g.inizio + DURATA); for (const g of mie) chiuso = Math.max(chiuso, g.inizio); },
     arriva(s: Salvataggio) {
-      const b = bigliettoGuerra(s); if (!b?.dentro) return s; const r = structuredClone(s), q = bigliettoGuerra(r)!, eco = (r.extra.eco ?? null) as { x: number; z: number } | null;
+      s = tornaDallaVisita(s); const b = bigliettoGuerra(s); if (!b?.dentro) return s; const r = structuredClone(s), q = bigliettoGuerra(r)!, eco = (r.extra.eco ?? null) as { x: number; z: number } | null;
       r.x = q.da.x; r.z = q.da.z; q.dentro = false; if (eco) { eco.x = q.da.x; eco.z = q.da.z; } else if (q.eco) r.extra.eco = q.eco; delete q.eco; return r;   // la foto resta nel biglietto: se il campo si svuota e si spegne, chi torna lo ritrova com'era
     },
     rientra(e) { if (quando() || privato(e).guerra) dillo(e); },

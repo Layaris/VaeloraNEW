@@ -7,6 +7,7 @@ import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { pezzo } from './borsa.ts';
 import type { Finestre } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 type C = Omit<Extract<Comando, { t: 'scambio' }>, 't'>;
 /** millisecondi: tanto basta premere un pezzo per leggere la sua scheda con il dito */ const TIENI = 350;
@@ -33,7 +34,7 @@ const FOGLIO = `
 .sc-quanti{width:120u;height:44u;text-align:center;font:700 20u 'Alegreya Sans',sans-serif;color:#ffe2a0;background:#17110c;border:1.5u solid #6e5a38;user-select:text;-webkit-user-select:text}`;
 
 export function creaScambi(cx: Contesto, f: Finestre) {
-  if (!document.getElementById('stile-scambio')) { const s = document.createElement('style'); s.id = 'stile-scambio'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  if (!document.getElementById('stile-scambio')) { const s = document.createElement('style'); s.id = 'stile-scambio'; s.textContent = misure(FOGLIO); document.head.append(s); }
   const chiede = el('div', 'invito targa sc-chiede'); cx.radice.append(chiede);
   let s: StatoScambio | null = null, liberoA = 0, q: ReturnType<typeof monta> | null = null, visto: unknown = null;
   const invia = (c: C) => cx.invia({ t: 'scambio', ...c }), via = () => classe(chiede, 'si', false);

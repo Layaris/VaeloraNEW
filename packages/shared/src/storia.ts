@@ -4,12 +4,13 @@ import type { Classe, MappaSim, StatoGiocatore } from '@vaelora/protocol';
 import borgo from '../../../dati/missioni-borgo.json' with { type: 'json' };
 import luoghi from '../../../dati/cose-missioni.json' with { type: 'json' };
 import storia from '../../../dati/missioni-storia.json' with { type: 'json' };
-import { MOSTRI } from './dati.ts';
+import { DATI, MOSTRI } from './dati.ts';
 import type { PremioPezzo } from './missioni.ts';
 
 /** fai: 'caccia' (cosa = livello della Caccia del Capitano consegnata), 'indossa', 'grado' (un pezzo portato a +quanti dal Fabbro; cosa = posto), 'via', 'parla' (cosa = la persona), 'pietra', 'prestito', 'sella', 'uccidi' (cosa = il mostro),
  *  'raccogli' (cosa per terra o qualcuno da raggiungere, nei punti di `luogo`), 'segui' (uguale, ma un punto dopo l'altro), 'trofeo' (cosa = quello che si stacca dai mostri di `mostri`), 'scorta' (un carro lungo i punti di `luogo`),
- *  'ombra' (duello con l'ombra di un maestro), 'cura' (dalla persona, una volta al giorno), 'incidi' (una Incisione riuscita), 'stadio' (cavalcatura propria), 'nome' (della cavalcatura), 'pesca'. '*' = qualunque */
+ *  'ombra' (duello con l'ombra di un maestro), 'cura' (dalla persona, una volta al giorno), 'incidi' (una Incisione riuscita), 'stadio' (cavalcatura propria), 'nome' (della cavalcatura), 'pesca',
+ *  'attendi' (quanti = secondi da passare nel punto di `luogo`: fermi in ascolto, o a difenderlo da `agguato`), 'posa' (come 'raccogli', ma quello che si posa resta lì; con `entro`, tutto in quei secondi). '*' = qualunque */
 export interface PassoStoria {
   fai: string; cosa: string; quanti: number; /** fino a questo grado il Fabbro riesce sempre */ sicuroFino?: number;
   /** l'id dei punti nella mappa (MappaSim.luoghi) */ luogo?: string;
@@ -18,7 +19,7 @@ export interface PassoStoria {
   /** soldati del Borgo che arrivano quando comincia lo scontro */ aiuto?: number;
   /** 'pietra': quanti compagni vicini servono, e nessuno deve cadere */ insieme?: number; illesi?: boolean;
   /** chi viene colpito, sale in sella o cade rifà il passo di prima */ fragile?: boolean;
-  /** 'scorta': chi attacca il carro. 'ombra': di quale mostro ha la forma, per classe */ agguato?: string[]; ombre?: Record<Classe, string>;
+  /** 'scorta': chi attacca il carro. 'ombra': di quale mostro ha la forma, per classe */ agguato?: string[]; /** 'attendi': chi si muove ricomincia */ fermo?: boolean; /** 'posa': secondi dalla prima all'ultima, poi si ricomincia */ entro?: number; ombre?: Record<Classe, string>;
 }
 export interface PremioStoria {
   /** quota del livello della missione */ esperienza?: number; aurei?: number; puntiAbilita?: number; oggetti?: { id: string; quanti: number }[]; /** più di uno: se ne sceglie uno alla consegna */ pezzi?: PremioPezzo[];
@@ -35,9 +36,16 @@ type Scritta = Omit<MissioneStoria, 'atto' | 'numero' | 'premio'> & { premio?: P
 interface AttoDati { n: number; /** la storia di questo atto è stata letta e accettata: finché è false nessuno la vede giocando */ approvato?: boolean; missioni?: Scritta[] }
 const ATTI = storia.atti as unknown as AttoDati[];
 export const STORIA: readonly MissioneStoria[] = ATTI.flatMap((a) => (a.missioni ?? []).map((q) => ({ ...q, id: 'storia_' + q.id, atto: a.n, premio: q.premio ?? {} }))).map((q, i) => ({ ...q, numero: i + 1 }));
-export const INCARICHI: readonly MissioneStoria[] = (borgo.incarichi as unknown as Scritta[]).map((q) => ({ ...q, id: 'borgo_' + q.id, atto: 0, numero: 0, premio: q.premio ?? {} }));
+const delBorgo = (v: unknown): MissioneStoria[] => (v as Scritta[]).map((q) => ({ ...q, id: 'borgo_' + q.id, atto: 0, numero: 0, premio: q.premio ?? {} }));
+const SUOI = delBorgo(borgo.incarichi), QUANTI = SUOI.length;
+export const INCARICHI: readonly MissioneStoria[] = SUOI;
 /** soldati, carro e ombra: i numeri di dati/missioni-borgo.json */ export const NUMERI_MISSIONI = borgo.numeri;
 const SCRITTE = new Map([...STORIA, ...INCARICHI].map((q) => [q.id, q]));
+/** gli incarichi nuovi, che aspettano il sì (docs/29, dal 140): fuori dall'elenco finché `nuovi.accesi` è false nei dati. Le prove li accendono con accendiIncarichiNuovi, che nel gioco non chiama nessuno: va chiamata prima di aprire un mondo */
+export const INCARICHI_NUOVI: readonly MissioneStoria[] = delBorgo(borgo.nuovi.incarichi), NUMERI_NUOVI = borgo.nuovi.numeri;
+export const incarichiNuovi = (): boolean => SUOI.length > QUANTI;
+export function accendiIncarichiNuovi(si = true) { SUOI.length = QUANTI; for (const q of INCARICHI_NUOVI) if (si) { SUOI.push(q); SCRITTE.set(q.id, q); } else SCRITTE.delete(q.id); }
+if (borgo.nuovi.accesi) accendiIncarichiNuovi();
 export const missioneScritta = (id: string): MissioneStoria | undefined => SCRITTE.get(id);
 /** dove stanno i suoi testi in content/testi */ export const testiMissione = (id: string): string => (id.startsWith('storia_') ? 'storia.' + id.slice(7) : 'incarico.' + id.slice(6));
 
@@ -49,13 +57,15 @@ export const storiaAccesa = (q?: { atto: number }): boolean => (q ? ACCESI.has(q
 // ------------------------------------------------------------------ dove si fanno
 export interface Punto { x: number; z: number }
 export type Apparizione = NonNullable<MappaSim['apparizioni']>[number];
-export interface Cosa { /** scappa da chi si avvicina, metri dal suo punto */ gira?: number; /** resta anche dopo: è una porta, un cerchio */ resta?: boolean; /** prese tutte, si rimettono in piedi: i punti possono essere meno dei passi */ torna?: boolean }
+export interface Cosa { /** scappa da chi si avvicina, metri dal suo punto */ gira?: number; /** resta anche dopo: è una porta, un cerchio */ resta?: boolean; /** prese tutte, si rimettono in piedi: i punti possono essere meno dei passi */ torna?: boolean; /** posata, al suo posto resta quest'altra */ poi?: string; /** si vede e basta: non si tocca */ guarda?: boolean; /** il modello che la disegna, se non è il suo nome */ corpo?: string }
 /** la parte della mappa che serve per sapere che cosa si può fare qui */ export type Qui = Pick<MappaSim, 'id' | 'lato' | 'png' | 'branchi'> & Partial<Pick<MappaSim, 'acque' | 'luoghi' | 'apparizioni'>>;
-const APPARIZIONI = luoghi.apparizioni as unknown as Record<string, { lato: number; mostri: Apparizione[] } | undefined>, PRONTI = new Set<string>(luoghi.pronti);
+const LUOGHI = luoghi.luoghi as Record<string, { lato: number; punti: NonNullable<MappaSim['luoghi']> } | undefined>, APPARIZIONI = luoghi.apparizioni as unknown as Record<string, { lato: number; mostri: Apparizione[] } | undefined>, PRONTI = new Set<string>(luoghi.pronti);
 export const COSE = luoghi.cose as Record<string, Cosa | undefined>;
+/** quel luogo nella mappa; se lei non ce l'ha, quello scritto accanto agli incarichi nuovi */
+const luogoDi = (mappa: Pick<Qui, 'luoghi'> & Partial<Pick<Qui, 'id' | 'lato'>>, id: string) => { const v = (mappa.luoghi ?? []).filter((l) => l.id === id), d = v.length || !mappa.id ? undefined : LUOGHI[mappa.id]; return d && d.lato === mappa.lato ? d.punti.filter((l) => l.id === id) : v; };
 /** i punti di un passo, nell'ordine della mappa. Con un punto solo e abbastanza largo le cose si mettono da sole attorno al centro */
-export function puntiDi(mappa: Pick<Qui, 'luoghi'>, p: Pick<PassoStoria, 'luogo' | 'quanti' | 'cosa'>): readonly Punto[] {
-  const v = p.luogo ? (mappa.luoghi ?? []).filter((l) => l.id === p.luogo) : [], c = v[0]; if (!c || v.length !== 1 || p.quanti < 2 || c.raggio < 4 || COSE[p.cosa]?.torna) return v;
+export function puntiDi(mappa: Pick<Qui, 'luoghi'> & Partial<Pick<Qui, 'id' | 'lato'>>, p: Pick<PassoStoria, 'luogo' | 'quanti' | 'cosa'> & { fai?: string }): readonly Punto[] {
+  const v = p.luogo ? luogoDi(mappa, p.luogo) : [], c = v[0]; if (!c || p.fai === 'attendi' || v.length !== 1 || p.quanti < 2 || c.raggio < 4 || COSE[p.cosa]?.torna) return v;
   return Array.from({ length: p.quanti }, (_, i) => ({ x: c.x + Math.sin((i / p.quanti) * Math.PI * 2) * 2, z: c.z + Math.cos((i / p.quanti) * Math.PI * 2) * 2 }));
 }
 /** i mostri che compaiono solo per chi ha la missione: appena la mappa ne ha un branco vero, non servono più */
@@ -63,11 +73,18 @@ export const apparizioniDi = (mappa: Qui): Apparizione[] => { const d = APPARIZI
 /** i mostri che vanno bene per questo passo */ export const mostriDi = (p: PassoStoria): readonly string[] => p.mostri ?? (p.fai === 'uccidi' ? [p.cosa] : []);
 /** chi sta dentro la Cripta si trova passando dalla sua porta */
 const siTrova = (mappa: Qui, mostro: string) => mappa.branchi.some((b) => b.mostro === mostro) || apparizioniDi(mappa).some((c) => c.mostro === mostro) || (MOSTRI.get(mostro)?.zona === 'cripta' && !!mappa.luoghi?.some((l) => l.id === 'porta_cripta'));
-const CON_LUOGO = new Set(['raccogli', 'segui', 'scorta', 'ombra']);
+/** la prova dello Stalliere per questo stadio si può fare qui: i mostri che chiede ci sono. Quella del Puledro chiede gli Arcieri Disertori, che stanno nella seconda mappa (docs/35, 14): finché non c'è, nessuno la comincia per niente */
+export const provaCavallo = (mappa: Pick<Qui, 'branchi'>, stadio: number): boolean => { const p = (DATI.cavalcature.cavalcatura.stadi[stadio - 1] as { provaUccidi?: { mostro: string } } | undefined)?.provaUccidi; return !!p && mappa.branchi.some((b) => b.mostro === p.mostro); };
+/** Dove si sale di livello: tra i mostri comuni del proprio livello, o di uno sotto, il branco più numeroso (in un branco da tre si passerebbe il tempo ad aspettare che tornino). Se a quel livello non ce n'è nessuno, come al 14, si guarda un livello più in basso alla volta: chi gioca non resta mai senza una strada */
+export function dovCacciare(M: Pick<MappaSim, 'branchi'>, livello: number): string | undefined {
+  const comuni = M.branchi.flatMap((b) => { const d = MOSTRI.get(b.mostro); return d && d.livello <= livello && (d.tipo === 'normale' || d.tipo === 'veloce') ? [{ b, d }] : []; }).sort((x, y) => y.b.quanti - x.b.quanti || y.d.livello - x.d.livello);
+  for (let sotto = livello - 1; sotto >= 0; sotto--) { const k = comuni.find(({ d }) => d.livello >= sotto); if (k) return k.b.mostro; } return undefined;
+}
+const CON_LUOGO = new Set(['raccogli', 'segui', 'scorta', 'ombra', 'attendi', 'posa']);
 /** in questa mappa si può fare tutta, dall'inizio alla fine. Se manca solo una persona le si parla dal diario, tranne quando è scritta in `serve` */
 export function siPuoFare(q: MissioneStoria, mappa: Qui): boolean {
   if (q.serve?.some((s) => (s.startsWith('persona:') ? !mappa.png.some((p) => p.id === s.slice(8)) : !PRONTI.has(s)))) return false;
-  return q.passi.every((p) => (CON_LUOGO.has(p.fai) ? puntiDi(mappa, p).length >= (p.fai === 'scorta' ? 2 : p.fai === 'ombra' || COSE[p.cosa]?.torna ? 1 : p.quanti) : p.fai === 'uccidi' || p.fai === 'trofeo' ? mostriDi(p).some((k) => siTrova(mappa, k)) : p.fai !== 'pesca' || !!mappa.acque?.length));
+  return q.passi.every((p) => (p.fai === 'stadio' ? provaCavallo(mappa, +p.cosa) : CON_LUOGO.has(p.fai) ? puntiDi(mappa, p).length >= (p.fai === 'scorta' ? 2 : p.fai === 'ombra' || p.fai === 'attendi' || COSE[p.cosa]?.torna ? 1 : p.quanti) : p.fai === 'uccidi' || p.fai === 'trofeo' ? mostriDi(p).some((k) => siTrova(mappa, k)) : p.fai !== 'pesca' || !!mappa.acque?.length));
 }
 
 // ------------------------------------------------------------------ a che punto è chi gioca

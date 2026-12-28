@@ -5,7 +5,7 @@ import type { Oggetto, PortaCripta, StatoCripta } from '@vaelora/protocol';
 import { CRIPTA_DATI, curvaDi, MOSTRI, NUMERI_CRIPTA as N, RARI_CRIPTA, SIGILLO_CRIPTA, TIPI_MOSTRO, voceCatalogo } from '@vaelora/shared';
 import type { Entita, Mondo, Salvataggio, SistemaCripta } from '../nucleo.ts';
 import { aria, dist } from '../mostri/comune.ts';
-import { mente } from '../mostri/index.ts';
+import { attesaDi, mente } from '../mostri/index.ts';
 import { conta, leva } from '../oggetti/borsa.ts';
 import { tiraIncisioni } from '../oggetti/bottino.ts';
 import { battezza, type Esito, no, privato, unaVolta } from '../oggetti/privato.ts';
@@ -76,19 +76,19 @@ function creaPorta(m: Mondo, canale?: number): SistemaCripta {
 interface Gruppo { x: number; z: number; ondata: number; ondate: number; vivi: Entita[]; fatto: boolean; prossimaA: number }
 function creaDentro(m: Mondo): SistemaCripta {
   const { SALE, FORZIERE, ostacoliCripta, chiuse } = LUOGO;
-  let sala = 0, aperte = 0, fino = 0, fatta = false, accesa = false, pronta = false, gruppi: Gruppo[] = [], capo: Entita | null = null, colpi = 0, riforma = 0, furia = false, ricomincia = 0, cambiato = true, presenti = 1;
+  let sala = 0, aperte = 0, fino = 0, fatta = false, accesa = false, pronta = false, gruppi: Gruppo[] = [], capo: Entita | null = null, colpi = 0, riforma = 0, furia = false, ricomincia = 0, cambiato = true, presenti = 1, vuota = 0, lottava = false;
   const tutti = () => [...m.giocatori.values()], combattono = () => tutti().some((g) => !g.morto && m.s.combattimento.inCombattimento(g));
   const aOra = (vera: number) => m.ora + (vera - m.adesso());
   const stato = (): StatoCripta => ({
     sala, aperte, finoA: aOra(fino), ...(fatta && { fatta }), ...(sala === 0 && { gruppi: gruppi.map((g) => ({ fatto: g.fatto, restano: g.vivi.length, ondata: g.ondata, ondate: g.ondate })) }),
-    ...(capo && { capo: capo.id }), ...(sala === 1 && capo && { scudo: { colpi, su: N.custode.colpi, ...(!colpi && { riforma }) } }), ...(furia && { furia }), ...(ricomincia && { ricomincia }),
+    ...(capo && { capo: capo.id }), ...(sala === 1 && capo && { scudo: { colpi, su: N.custode.colpi, ...(!colpi && { riforma }) } }), ...(furia && { furia }), ...(vuota && { vuota }), ...(ricomincia && { ricomincia }),
   });
   function porte() { const o = m.mappa.ostacoli; o.length = 0; o.push(...ostacoliCripta(chiuse(aperte))); }
   const inizio = (i: number) => { const p = SALE[Math.min(sala, 2)]!.inizio, l = (i % 4) - 1.5; return { x: p.x + l * 1.1, z: p.z, dir: Math.PI }; };
 
   // ---------------------------------------------------------------- chi c'è nella sala
   const mostri = () => m.elenco.filter((e) => e.tipo === 'mostro');
-  function sgombra() { for (const e of [...mostri()]) m.togli(e.id, 'uscito'); gruppi = []; capo = null; colpi = 0; riforma = 0; furia = false; }
+  function sgombra() { for (const e of [...mostri()]) m.togli(e.id, 'uscito'); gruppi = []; capo = null; colpi = 0; riforma = 0; furia = false; vuota = 0; lottava = false; }
   function ondata(g: Gruppo, contro?: Entita) {
     g.ondata++; cambiato = true; const S = N.ossari.schiera;
     g.vivi = S.map((dato, i) => { const a = (i / S.length) * Math.PI * 2 + g.ondata, tiratore = MOSTRI.get(dato)!.tipo === 'tiratore', r = tiratore ? 0.5 : LARGO; return m.s.mostri.crea(dato, g.x + Math.sin(a) * r, g.z + Math.cos(a) * r, { branco: gruppi.indexOf(g) + 1, ...(contro && { bersaglio: contro.id }) }); });
@@ -99,7 +99,7 @@ function creaDentro(m: Mondo): SistemaCripta {
   function popola() {
     sgombra(); cambiato = true; if (fatta) return; presenti = Math.max(1, m.giocatori.size);
     if (sala === 0) { gruppi = SALE[0].gruppi.map((p) => ({ ...p, ondata: 0, ondate: quanteOndate(), vivi: [], fatto: false, prossimaA: 0 })); for (const g of gruppi) ondata(g); return; }
-    const chi = sala === 1 ? N.custode.chi : N.re.chi, p = SALE[sala as 1 | 2].capo; capo = m.s.mostri.crea(chi, p.x, p.z); capo.dir = 0; mente(capo).stato = 'riposo'; mente(capo).stanza = SALE[sala as 1 | 2].stanza; if (sala === 2) mente(capo).sottile = SOTTILE; vita(scala(presenti)); capo.vita = capo.vitaMax;
+    const chi = sala === 1 ? N.custode.chi : N.re.chi, p = SALE[sala as 1 | 2].capo; capo = m.s.mostri.crea(chi, p.x, p.z); capo.dir = 0; mente(capo).stato = 'riposo'; mente(capo).stanza = SALE[sala as 1 | 2].stanza; if (N.proposte.accese) mente(capo).attesa = N.proposte.attesaVuota; if (sala === 2) mente(capo).sottile = SOTTILE; vita(scala(presenti)); capo.vita = capo.vitaMax;
     if (sala === 1) { alza(); capo.difende = (da, tipo) => { if (!colpi) return 1; if (da.g && tipo !== 'dot') { colpi--; cambiato = true; if (!colpi) rotto(); } return 0; }; }
   }
   function vita(nuova: number) { const c = capo!, q = c.vita / c.vitaMax; c.vitaMax = Math.round(vitaPiena(c.m!.dato) * nuova); c.vita = Math.max(1, Math.round(c.vitaMax * q)); }
@@ -182,6 +182,9 @@ function creaDentro(m: Mondo): SistemaCripta {
       for (const g of gruppi) if (g.prossimaA && m.ora >= g.prossimaA) { g.prossimaA = 0; const contro = tutti().filter((x) => !x.morto && dist(x, g) < 25).sort((a, b) => dist(a, g) - dist(b, g))[0]; ondata(g, contro); }
       if (capo && !capo.morto) {
         const ia = mente(capo), lotta = ia.stato === 'insegue' || ia.stato === 'fugge';
+        // la sala è rimasta vuota: chi è uscito vede quanto ha per rientrare; se non ce la fa, gli si dice perché il capo è di nuovo intero
+        const v = ia.stato === 'insegue' && ia.vuotaDa !== undefined && tutti().some((g) => !g.morto) /* a chi è a terra non si dice di rientrare */ ? ia.vuotaDa + attesaDi(ia) : 0; if (v !== vuota) { vuota = v; cambiato = true; }
+        if (lottava && ia.stato === 'ritorno' && !ricomincia && tutti().some((g) => !g.morto)) m.manda({ t: 'annuncio', chiave: 'cripta.guarito' }, 'tutti'); lottava = lotta;
         if (sala === 1 && !colpi && (m.ora >= riforma || !lotta)) alza();
         if (sala === 2 && !lotta) { if (furia) { furia = false; delete ia.svelto; cambiato = true; } for (const x of mostri()) if (x !== capo) m.togli(x.id, 'uscito'); }   // a ogni ritorno a casa i servi spariscono: al prossimo scontro li richiama lui
       }

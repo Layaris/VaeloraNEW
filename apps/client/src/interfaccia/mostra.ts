@@ -7,13 +7,14 @@ import { bottone, el, t, tr } from './dom.ts';
 import type { Finestre } from './finestre/telaio.ts';
 import { scegliGesto } from './gesti.ts';
 import { coloreRarita, iconaDi, nomeOggetto, schedaOggetto } from './oggetti-ui.ts';
+import { misure } from './misure.ts';
 
 const FOGLIO = `
 .scrivi .piu-chat{width:28u;flex:none;border-left:1u solid #57493a;font:600 19u/1 Cinzel,serif;color:#e8c98a}.tocco .scrivi .piu-chat{width:44px;height:44px;margin:-1px 0}.righe .cosa-m{display:inline;padding:0 2u;font-weight:700;color:#8fd0ff;pointer-events:auto;cursor:pointer;text-align:left}.righe .cosa-m::before{content:'['}.righe .cosa-m::after{content:']'}.righe .cosa-m:hover{text-decoration:underline}
 .scelte-m{display:grid;gap:7u;width:min(320u,100%)}.scelte-m .bt{width:100%;min-height:max(44px,38u);height:auto;white-space:normal}.oggetti-m{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(48px,50u),1fr));gap:5u;width:min(360u,100%);max-height:46vh;overflow:auto}.vi .oggetti-m button{position:relative;aspect-ratio:1;padding:3u;border:1.5u solid var(--rar,#57482f);background:#0a0806}.oggetti-m canvas{width:100%;height:100%}`;
 type Mostra = NonNullable<Extract<Comando, { t: 'chat' }>['mostra']>;
 let finestre: Finestre | null = null, scrivi: (tag: string) => void = () => {}, pronta: { tag: string; mostra: Mostra } | null = null;
-export function creaMostra(f: Finestre) { finestre = f; if (document.getElementById('stile-mostra')) return; const s = document.createElement('style'); s.id = 'stile-mostra'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+export function creaMostra(f: Finestre) { finestre = f; if (document.getElementById('stile-mostra')) return; const s = document.createElement('style'); s.id = 'stile-mostra'; s.textContent = misure(FOGLIO); document.head.append(s); }
 /** la chat dice come si aggiunge un pezzo a quello che si sta scrivendo */ export const preparaMostra = (f: (tag: string) => void) => { scrivi = f; };
 function metti(nome: string, mostra: Mostra) { pronta = { tag: `[${nome.replace(/[[\]]/g, '')}]`, mostra }; scrivi(pronta.tag); }
 export const mostraOggetto = (o: Oggetto) => metti(nomeOggetto(o), { cosa: 'oggetto', uid: o.uid });

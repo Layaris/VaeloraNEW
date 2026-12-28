@@ -1,5 +1,6 @@
 // IL NUCLEO: tipi comuni ai sistemi della simulazione. Ogni sistema sta nella sua cartella e parla con gli altri SOLO da qui.
 // Si può AGGIUNGERE (campi facoltativi, funzioni nuove), mai togliere o rinominare.
+import type { FineSfida } from './guerra/visita.ts';
 import type { AspettoFamiglio, Azione, Classe, Comando, CosaChiesta, CosaMostrata, Evento, Fattezze, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, SegnoCompagnia, StatoBancarella, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
 import type { Caso } from '@vaelora/shared';
 
@@ -26,6 +27,7 @@ export interface Entita {
   /** nel campo delle Tre Torri: 0 o 1. Conta solo questa per dire chi è nemico (guerra/index.ts) */ squadra?: 0 | 1;
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
   /** la prova della Via può stare dentro il Borgo: in questo cerchio il giocatore e la sua Ombra combattono tra loro, e con nessun altro */ sfida?: { con: IdEntita; x: number; z: number; raggio: number };
+  /** un manichino d'allenamento: di chi è. Solo lui lo colpisce, non cade e non vale niente */ finto?: IdEntita; /** si sta allenando: quello che fa non tocca nessun altro */ prova?: boolean;
   /** se c'è, infliggi moltiplica il danno subito per questo valore (scudo alzato, guscio, luna piena...) */ difende?: (da: Entita, /** com'è il colpo: chi conta i colpi non conta veleni e bruciature */ tipo?: Colpo['tipo']) => number;
   /** posto privato della vista: qui sta quello che ha già preparato di questa entità (un simbolo: non si copia e non si salva) */ [VISTA]?: unknown;
   /** dove sta nella griglia (griglia.ts) */ [POSTO]?: unknown;
@@ -67,11 +69,13 @@ export interface FattiInterni {
   /** battuto da un giocatore: qualcosa è caduto o l'anello si è spezzato. Chi ha perso va salvato prima che un altro raccolga */ perduto: { chi: Entita; da: Entita };
   /** duello finito: per il registro e per salvare insieme tutti e due */ duello: { vince: Entita; perde: Entita; scommessa: number };
   livello: { chi: Entita };
+  /** esperienza guadagnata, tutto compreso */ esperienza: { chi: Entita; quanta: number };
   /** a chi vale la caduta di un mostro o di una Pietra: chi l'ha abbattuto o aiutato abbastanza, e tutti i suoi compagni vicini e attivi */ abbattuto: { chi: Entita; cosa: Entita };
   /** scambio diretto riuscito: per il registro e per salvare insieme tutti e due (docs/13.4) */ scambio: { da: Entita; a: Entita; aureiDa: number; aureiA: number; daDa: PezzoScambiato[]; daA: PezzoScambiato[] };
   /** la bancarella di `nome` è cambiata: `stato` è quella vera e va salvata subito, anche se il padrone non è qui. vendita: chi ha comprato va salvato insieme (docs/13.4) */ bancarella: { nome: string; padrone?: Entita; stato: StatoBancarella; vendita?: { /** assente = ha comprato da lontano */ a?: Entita; nome: string; cosa: PezzoScambiato; prezzo: number; tassa: number } };
   /** guerre partite da questa valle: chi ospita la simulazione le tiene scritte e le ridà con `riprendi` quando la valle si riaccende. chi: quelli a cui è cambiato il biglietto, da salvare nella stessa scrittura */ guerre_partite: { chi: Entita[]; guerre: GuerraPartita[] };
   /** cambia zona: chi ospita la simulazione lo fa uscire da qui (salvato) ed entrare in `verso`, 'mappa' o 'mappa/canale' */ passa: { chi: Entita; verso: string };
+  /** una guerra tra Compagnie è finita: chi ospita la simulazione lo dice all'archivio, una volta sola, insieme alle schede di chi c'era */ sfida_finita: { chi: Entita[]; fine: FineSfida };
   /** vita davvero ridata: per la minaccia (0,5 a punto) */ cura: { da: Entita; a: Entita; quanta: number };
 }
 
@@ -150,7 +154,9 @@ export interface SistemaGiocatore extends Sistema {
   esperienza(e: Entita, quanta: number, dettaglio?: { base: number; bonusGruppo: number; affiatamento: number; catena: number }): void;
   aurei(e: Entita, quanti: number): boolean;
   salva(e: Entita): Salvataggio;
+  /** l'abilità di base al livello giusto, se intanto si è saliti */ imparaBase?(e: Entita): void;
 }
+export interface SistemaAllenamento extends Sistema { /** esegue f con le abilità vere al loro posto: per salvare */ comePrima<T>(e: Entita, f: () => T): T; rientra(e: Entita): void }
 /** 'ladro' esce dalla Pietra d'Oro, le altre si incontrano tra i branchi */
 export type Sorpresa = 'dorato' | 'antico' | 'portatore' | 'smarrito' | 'ladro';
 export interface SistemaMostri extends Sistema {
@@ -211,6 +217,7 @@ export interface SistemaSociale extends Sistema {
   /** `e` accetta questa richiesta da `da`? (docs/17.8: da tutti, solo da amici, da nessuno; mai da chi ha bloccato) */ accetta(e: Entita, da: Entita, /** manca: basta che non l'abbia bloccato */ cosa?: CosaChiesta): boolean;
   /** true = il messaggio è già stato trattato (sussurro, o canale del regno prima del livello) */ chat(e: Entita, c: Extract<Comando, { t: 'chat' }>): boolean;
   /** la cosa che accompagna un messaggio (docs/16.1), come la vede il server; niente se non c'è o non è sua */ mostra(e: Entita, q: Extract<Comando, { t: 'chat' }>['mostra']): { mostra?: CosaMostrata };
+  /** dal server: uno che qui non c'è ha cambiato nome, o non esiste più (null): chi lo ha tra gli amici lo ritrova giusto */ rinominato(vecchio: string, nuovo: string | null): void;
   /** dal server: i nomi che questo giocatore ha bloccato, tutti, all'ingresso e a ogni cambio */ ignora(id: IdEntita, nomi: string[]): void;
   rientra(e: Entita): void;
 }
@@ -219,6 +226,7 @@ export interface SistemaBancarelle extends Sistema {
   /** dove sta la bancarella aperta di questo giocatore, anche se lui non c'è */ aperta(nome: string): { x: number; z: number } | null;
   /** di chi è la bancarella con questo numero */ padrone(id: IdEntita): string | undefined;
   /** dal server: rimette al suo posto una bancarella rimasta aperta (il canale è ripartito) o dice al padrone, che è qui, com'è quella che ha in un altro canale */ metti(nome: string, stato: StatoBancarella): void;
+  /** toglie dalla borsa una cosa da vendere, tutta o una parte, con le stesse regole di una bancarella: chi chiama la mette al sicuro nella stessa scrittura */ stacca(e: Entita, casella: number, quanti?: number): Oggetto | { motivo: string };
   /** il client è ripartito da capo */ rientra(e: Entita): void;
 }
 /** fermento: per quanto si moltiplica `cosa` di questo mostro se è nato in una zona in fermento (docs/30.7), altrimenti 1 */
@@ -235,9 +243,10 @@ export interface SistemaGuerra extends Sistema {
   /** solo nella valle: le guerre partite da qui prima che si spegnesse o cadesse */ riprendi?(guerre: GuerraPartita[]): void;
   arriva(s: Salvataggio): Salvataggio; rientra(e: Entita): void;
   /** nel campo nessuno si può colpire: non è ancora cominciata, o è finita */ ferma: boolean;
+  /** solo nella sala di una Compagnia. stanze: quelle costruite; caccia: non è più dei loro, esce */ sala?: { stanze(l: readonly string[]): void; caccia(e: Entita): void };
   /** SOLO per provarla da soli: apre l'iscrizione adesso, comincia tra tanti secondi, basta un giocatore. Il server non la chiama mai */ prova?(o: { iscrizione: number; attesa: number }): void;
 }
-export interface Sistemi { canti: SistemaCanti; combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle; famigli?: SistemaFamigli; cripta?: SistemaCripta; guerra?: SistemaGuerra }
+export interface Sistemi { allenamento?: SistemaAllenamento; canti: SistemaCanti; combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle; famigli?: SistemaFamigli; cripta?: SistemaCripta; guerra?: SistemaGuerra }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };
