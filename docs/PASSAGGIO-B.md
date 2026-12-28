@@ -24,9 +24,9 @@ La parte B si ferma qui: Daniele fa continuare l'altro Claude. Qui c'è tutto pe
 Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 
 ## Da fare, in ordine
-1. Finire i pezzi a metà elencati in "Ultimo giro".
-2. Rilettura indipendente di incarichi, famigli e telefono (Compagnie, incroci, aste e server già letti: più di 20 errori veri trovati e corretti).
-3. Giro completo: `npm run tipi`, `npx vitest run`, `npm run controlli`, `npm run peso`, `npm run folla`, ogni `apps/client/prove-b/*.prova.mjs`, `apps/server/prove/*.mjs`. Una alla volta, a macchina libera: con più lavori insieme alcune scadono per tempo.
+1. ~~Pezzi a metà~~ **fatto il 28/12**. Finire i pezzi a metà elencati in "Ultimo giro".
+2. ~~Rilettura~~ **fatta il 28/12**. Rilettura indipendente di incarichi, famigli e telefono (Compagnie, incroci, aste e server già letti: più di 20 errori veri trovati e corretti).
+3. ~~Giro completo~~ **fatto il 28/12, tutto verde** (1.914 prove, server 10, folla 6, browser 45 su 45). Attenzione: `incarichi-nuovi` dura più di un'ora e usa la stessa porta di `telefono` (5291), quindi mai insieme; tutto il giro va lanciato con un limite di tempo largo. Il giro era: `npm run tipi`, `npx vitest run`, `npm run controlli`, `npm run peso`, `npm run folla`, ogni `apps/client/prove-b/*.prova.mjs`, `apps/server/prove/*.mjs`. Una alla volta, a macchina libera: con più lavori insieme alcune scadono per tempo.
 4. ~~Peso al livello 26~~ **fatto il 28/12**: 11,82-11,98 MB, limite 12. Prima: 12,6-12,8 MB per la Guerriera. Ferro e mosse vanno caricati dopo l'ingresso (parte A), poi si tolgono da `apps/client/src/gioco/bagaglio.ts`.
 5. Dire a Daniele com'è andata e chiedere il sì per la 5.
 
@@ -42,7 +42,7 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 
 ## Scelte che aspettano Daniele, con la proposta
 1. ~~Modalità Vendetta~~ **decisa il 28/12**: accesa, 5 minuti o finché chi ha attaccato muore.
-2. Durata della Cripta: capi più lunghi, e 8 secondi al posto di 3 prima che il capo guarisca (docs/29, 57 e 94).
+2. (scheda mandata il 28/12, risposta in attesa) Durata della Cripta: capi più lunghi, e 8 secondi al posto di 3 prima che il capo guarisca (docs/29, 57 e 94).
 3. Più branchi per specie nella Valle: sì (docs/29, 110).
 4. Una nuova uscita di Aurei: serve una spesa grande, la sola tassa più alta non basta (docs/29, 95-96).
 5. Compagnie: accendere prima livelli e deposito, poi guerre, poi sala (120-133).
