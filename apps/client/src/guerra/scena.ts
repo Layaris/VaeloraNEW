@@ -50,7 +50,7 @@ class Mucchio {
   chiudi() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 4)); g.setIndex(this.ix); g.computeBoundingSphere(); return g; }
 }
 /** geometrie dei modelli del mondo per nome, in metri */
-async function pezzi(file: string, nomi: string[]): Promise<Map<string, THREE.BufferGeometry>> {
+export async function pezzi(file: string, nomi: string[]): Promise<Map<string, THREE.BufferGeometry>> {
   const { scene } = await caricaModello(file), m = new Map<string, THREE.BufferGeometry>(); scene.updateMatrixWorld(true);
   scene.traverse((o) => { const k = o as THREE.Mesh; if (!k.isMesh) return; const n = [k.name, k.parent?.name ?? ''].find((s) => nomi.includes(s)); if (!n || m.has(n)) return; const g = new THREE.BufferGeometry(), a = k.geometry.attributes, q = a.position!.count, pos = new Float32Array(q * 3), nor = new Float32Array(q * 3), uv = new Float32Array(q * 2), col = new Float32Array(q * 4), v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(k.matrixWorld);
     for (let i = 0; i < q; i++) { v.fromBufferAttribute(a.position!, i).applyMatrix4(k.matrixWorld).toArray(pos, i * 3); v.fromBufferAttribute(a.normal!, i).applyMatrix3(nm).normalize().toArray(nor, i * 3); uv[i * 2] = a.uv!.getX(i); uv[i * 2 + 1] = a.uv!.getY(i); col.set([a.color!.getX(i), a.color!.getY(i), a.color!.getZ(i), a.color!.getW(i)], i * 4); }

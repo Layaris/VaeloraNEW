@@ -13,7 +13,7 @@ export const STANZE_SALA = [
 /** colonne del salone: raggio 0,55 */ export const COLONNE_SALA = [-6.5, 6.5].flatMap((x) => [-8, -1, 6].map((z) => ({ x, z })));
 /** chi lavora in una stanza: arriva quando la stanza c'è */ export const GENTE_SALA = [{ stanza: 'magazzino', id: 'custode', x: -20.6, z: 5.5, dir: Math.PI / 2 }, { stanza: 'forgia', id: 'fabbro', x: 20.4, z: -13, dir: -Math.PI / 2 }] as const;
 /** il tavolo lungo del salone, il pannello dei trofei, le casse, l'incudine: [x, z, metà x, metà z] */
-export const ARREDI_SALA = { tavolo: [0, -2, 1.3, 5], trono: [0, -12.6, 1.2, 0.8] } as const, ARREDI_STANZE = { magazzino: [[-22.8, 2.6, 0.9, 1.9], [-22.8, 8.6, 0.9, 1.7]], trofei: [[-23.4, -7.5, 0.5, 4]], forgia: [[22.9, -13, 1, 2.6], [18.4, -14.6, 0.5, 0.35]], addestramento: [[26.9, 3, 0.7, 5]] } as const;
+export const ARREDI_SALA = { tavolo: [0, -2, 1.3, 5], trono: [0, -12.6, 1.2, 0.8], braciere_a: [-3.6, -12.4, 0.5, 0.5], braciere_b: [3.6, -12.4, 0.5, 0.5] } as const, ARREDI_STANZE = { magazzino: [[-22.8, 2.6, 0.9, 1.9], [-22.8, 8.6, 0.9, 1.7], [-13.2, 9.8, 0.9, 0.9], [-13.2, 1, 0.9, 0.7]], trofei: [[-23.4, -7.5, 0.5, 4]], forgia: [[22.9, -13, 1, 2.6], [19.5, -13, 0.35, 0.5], [13.2, -16.9, 0.9, 0.8]], addestramento: [[26.9, 3, 0.7, 5], [20, -4.4, 3.8, 0.5]] } as const;
 /** la porta verso la valle: chi le sta vicino esce */ export const USCITA_SALA = { x: 0, z: 13 } as const;
 
 const rett = (x0: number, x1: number, z0: number, z1: number): Ostacolo => ({ f: 'rett', x: (x0 + x1) / 2, z: (z0 + z1) / 2, mx: (x1 - x0) / 2, mz: (z1 - z0) / 2, giro: 0 }), arredo = ([x, z, mx, mz]: readonly [number, number, number, number]): Ostacolo => ({ f: 'rett', x, z, mx, mz, giro: 0 });
@@ -25,7 +25,7 @@ export function ostacoliSala(stanze: readonly string[]): Ostacolo[] {
     if (!stanze.includes(q.id)) continue; const est = q.x0 > 0; o.push(rett(q.x0 - (est ? 0 : S), q.x1 + (est ? S : 0), q.z0 - S, q.z0), rett(q.x0 - (est ? 0 : S), q.x1 + (est ? S : 0), q.z1, q.z1 + S), est ? rett(q.x1, q.x1 + S, q.z0, q.z1) : rett(q.x0 - S, q.x0, q.z0, q.z1));
     if (q.z0 < salone.z0) o.push(est ? rett(q.x0 - S, q.x0, q.z0, salone.z0) : rett(q.x1, q.x1 + S, q.z0, salone.z0)); for (const a of ARREDI_STANZE[q.id]) o.push(arredo(a));
   }
-  for (const c of COLONNE_SALA) o.push({ f: 'cerchio', x: c.x, z: c.z, r: 0.55 }); o.push(arredo(ARREDI_SALA.tavolo), arredo(ARREDI_SALA.trono)); return o;
+  for (const c of COLONNE_SALA) o.push({ f: 'cerchio', x: c.x, z: c.z, r: 0.55 }); o.push(...Object.values(ARREDI_SALA).map(arredo)); return o;
 }
 /** dappertutto ci si riposa in pace, tranne dove ci si allena: da un posto sicuro non si colpisce nemmeno un manichino */
 const SICURE = [{ x: 0, z: -7, raggio: 12.2 }, { x: 0, z: 7, raggio: 12.2 }, { x: -18, z: 5.5, raggio: 8.2 }, { x: -18, z: -7.5, raggio: 8.2 }, { x: 18, z: -13, raggio: 7.8 }];

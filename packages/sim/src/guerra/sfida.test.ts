@@ -50,7 +50,7 @@ describe('campo aperto', () => {
 
 describe('arena a punti', () => {
   it('ogni battuto vale uno, ci si rialza subito, e finisce appena uno ci arriva', () => {
-    const { p, f, o } = campo('arena', 30, 1); for (let i = 0; i < 29; i++) { uccidi(p, f[0]!, o[0]!); p.vai(4.5); /* tre secondi protetto, come sempre */ expect(o[0]!.morto).toBe(false); metti(p, o[0]!, 30, 0); } expect(stato(p).punti).toEqual([29, 0]); expect(p.fine).toHaveLength(0); uccidi(p, f[0]!, o[0]!); p.vai(0.2); expect(p.fine[0].fine).toMatchObject({ vince: 0, punti: [30, 0] });
+    const { p, f, o } = campo('arena', 30, 1); for (let i = 0; i < 29; i++) { uccidi(p, f[0]!, o[0]!); p.vai(6); /* due per rialzarsi e tre protetto, come sempre */ expect(o[0]!.morto).toBe(false); metti(p, o[0]!, 30, 0); } expect(stato(p).punti).toEqual([29, 0]); expect(p.fine).toHaveLength(0); uccidi(p, f[0]!, o[0]!); p.vai(0.2); expect(p.fine[0].fine).toMatchObject({ vince: 0, punti: [30, 0] });
   });
 });
 

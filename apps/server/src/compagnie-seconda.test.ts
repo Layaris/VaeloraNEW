@@ -4,7 +4,7 @@ import type { Comando, DepositoCompagnia, Evento, Oggetto, RegistroCompagnia, St
 import { curvaDi, DATI, livelloCompagnia, membriMassimi, missioniDellaSettimana, puntiDaAurei, puntiDaEsperienza, puntiPerLivello, STANZE, type PezzoCompagnie } from '@vaelora/shared';
 import { privato } from '@vaelora/sim/src/oggetti/privato.ts';
 import type { Passaggio, Scheda } from './ambiente.ts';
-import { accese, cosa, dentro, eroe, regno, respira, tra } from './banco-prova.ts';
+import { accese, cosa, dentro, eroe, linea, regno, respira, tra } from './banco-prova.ts';
 
 const V1 = 'valle_lumeria/1', V2 = 'valle_lumeria/2', F = DATI.compagnie.fondazione, RICCO = 5_000_000, D2 = DATI.compagnie.seconda, S1 = [0, 1, 0, 3, 1, 0], SOCI = ['Bruna', 'Cleto', 'Dalia', 'Ennio'];
 type C = Extract<Comando, { t: 'compagnia' }>; type Linea = Awaited<ReturnType<typeof dentro>> & { gettone: string }; type R = ReturnType<typeof regno>;
@@ -115,7 +115,7 @@ describe('deposito', () => {
   });
   test('cambia canale con una cosa in viaggio: la conclude il canale nuovo', async () => {
     let rompi = false; const mai = new Promise<void>(() => {}), { r, alba, id } = await pronta({ rete: (c, z) => (rompi && z === V1 && c === 'compagnie.passa:risposta' ? mai : undefined) }), s = cosa(); await fa(alba, { azione: 'metti', casella: roba('Alba', s) }); rompi = true; chiede(alba, { azione: 'prendi', uid: s.uid, quanti: 1 }); await respira(400); expect(dove(r, id, s.uid)).toEqual([]);
-    tra(70_000); await respira(200); const l = await dentro(r.zone.get(V2)!, 'Alba', alba.gettone); tra(2000); await respira(900); expect(l.chiuso).toBeNull(); expect(dove(r, id, s.uid)).toEqual(['Alba']); expect(eroe('Alba', accese.at(-1)!)).toBeDefined();
+    tra(70_000); await respira(200); const l = linea(r.zone.get(V2)!); void l.entra('Alba', alba.gettone); /* un cambio canale dura tre secondi: li fa passare chi prova */ await respira(3600); tra(2000); await respira(900); expect(l.chiuso).toBeNull(); expect(dove(r, id, s.uid)).toEqual(['Alba']); expect(eroe('Alba', accese.at(-1)!)).toBeDefined();
   });
   test('borsa piena: quello che ha preso è suo, scritto, e arriva appena c’è posto', async () => {
     const { r, alba, id } = await pronta(), s = cosa(); await fa(alba, { azione: 'metti', casella: roba('Alba', s) }); const b = st('Alba').borsa; for (let i = 0; i < 180; i++) b[i] ??= cosa('scheggia_mistica', { quanti: 1, livello: 1 }); expect(await fa(alba, { azione: 'prendi', uid: s.uid, quanti: 1 })).toMatchObject({ ok: true, dati: { attende: true } }); expect(dove(r, id, s.uid)).toEqual([]);
