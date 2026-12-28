@@ -54,9 +54,11 @@ import { creaVeloce } from './veloce.ts';
 import { creaTocco } from './tocco.ts';
 import { postoFabbro } from '@vaelora/mappe';
 import foglio from './stile.css?raw';
+import telefono from './telefono.css?raw';
 import cinzel from './caratteri/cinzel-600.woff2?url';
 import alegreya5 from './caratteri/alegreya-sans-500.woff2?url';
 import alegreya7 from './caratteri/alegreya-sans-700.woff2?url';
+import { misure } from './misure.ts';
 
 /** La bozza di Daniele è 1672 x 941; il telefono si disegna su 844 x 390 (o 390 x 844). Le misure nel CSS sono in "u" (IN12). */
 const BOZZA = { pc: [1672, 941], orizzontale: [844, 390], verticale: [390, 780] } as const;
@@ -65,7 +67,7 @@ const ATTESA_OP = 8; // secondi: se l'esito non arriva l'operazione si dà per p
 export function stile() {
   if (document.getElementById('stile-vaelora')) return;
   const s = document.createElement('style'); s.id = 'stile-vaelora'; const car = (n: string, p: number, u: string) => `@font-face{font-family:'${n}';font-weight:${p};font-display:swap;src:url(${u}) format('woff2')}`;
-  s.textContent = car('Cinzel', 600, cinzel) + car('Alegreya Sans', 500, alegreya5) + car('Alegreya Sans', 700, alegreya7) + `.vi{${Object.entries(cornici()).map(([k, v]) => `${k}:${v}`).join(';')}}` + foglio.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))');
+  s.textContent = car('Cinzel', 600, cinzel) + car('Alegreya Sans', 500, alegreya5) + car('Alegreya Sans', 700, alegreya7) + `.vi{${Object.entries(cornici()).map(([k, v]) => `${k}:${v}`).join(';')}}` + misure(foglio + telefono);
   document.head.append(s);
 }
 
@@ -127,7 +129,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   function cambiata() { const a = finestre.aperta(); classe(vi, 'con-finestra', a); classe(vi, 'con-mappa', finestre.aperta('mappa')); if (a) tocco?.ferma(); ingombriVecchi = 0; }
   function misura() {
     const w = vi.clientWidth || innerWidth, h = vi.clientHeight || innerHeight, verticale = opz.tocco && h > w, [bw, bh] = opz.tocco ? (verticale ? BOZZA.verticale : BOZZA.orizzontale) : BOZZA.pc;
-    cx.u = Math.max(opz.tocco ? 0.82 : 0.7, Math.min(opz.tocco ? 1.5 : 2.2, Math.min(w / bw, h / bh))) * imp.scala; vi.style.setProperty('--u', cx.u.toFixed(4) + 'px'); classe(vi, 'verticale', verticale); classe(vi, 'mancino', imp.mancino); { const k = getComputedStyle(vi), tacca = (n: string) => parseFloat(k.getPropertyValue(n)) || 0; classe(vi, 'stretta-su', opz.tocco && !verticale && w - tacca('--sl') - tacca('--sr') < 572 * cx.u + 6 * Math.max(44, 45 * cx.u)); } /* con la tacca il bersaglio scende sotto i pulsanti */ vi.dataset.colori = imp.daltonici;
+    cx.u = Math.max(opz.tocco ? 0.82 : 0.7, Math.min(opz.tocco ? 1.5 : 2.2, Math.min(w / bw, h / bh))) * imp.scala; vi.style.setProperty('--u', cx.u.toFixed(4) + 'px'); classe(vi, 'verticale', verticale); classe(vi, 'corto', opz.tocco && (verticale ? h < 700 : w < 740)); classe(vi, 'mancino', imp.mancino); { const k = getComputedStyle(vi), tacca = (n: string) => parseFloat(k.getPropertyValue(n)) || 0; classe(vi, 'stretta-su', opz.tocco && !verticale && w - tacca('--sl') - tacca('--sr') < 572 * cx.u + 6 * Math.max(44, 45 * cx.u)); } /* con la tacca il bersaglio scende sotto i pulsanti */ vi.dataset.colori = imp.daltonici;
     scritte.misura(w, h, devicePixelRatio || 1); finestre.disponi(); ingombriVecchi = 0;
   }
   misura(); new ResizeObserver(() => requestAnimationFrame(misura)).observe(vi); opz.volumi?.({ ...imp.volumi }); void document.fonts?.ready.then(misura);

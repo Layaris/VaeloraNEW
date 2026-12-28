@@ -1,5 +1,6 @@
 // Le Tre Torri (docs/11.4), tra due squadre: l'invito e l'iscrizione nella valle; nel campo il riquadro con punti, tempo, torri e che cosa fare adesso; alla fine la classifica.
 // Decide tutto la simulazione: qui si mostra quello che manda e si chiede. Le squadre si riconoscono sempre da colore e forma insieme (../../guerra/squadra.ts).
+import { misure } from '../misure.ts';
 import type { ClassificaGuerra, Comando, Evento, FattoGuerra, InvitoGuerra, Squadra, StatoGuerra } from '@vaelora/protocol';
 import { MAPPA_TORRI, torri as L } from '@vaelora/mappe';
 import { DATI, EVENTO_GUERRA, GUERRA } from '@vaelora/shared';
@@ -92,7 +93,7 @@ const esci = (cx: Contesto) => cx.operazione((op) => ({ t: 'guerra', op, azione:
 
 // ------------------------------------------------------------------ nel campo
 export function creaGuerra(cx: Contesto, f: Finestre) {
-  if (!document.getElementById('stile-guerra')) { const s = document.createElement('style'); s.id = 'stile-guerra'; s.textContent = /* k = come u, ma nel riquadro del computer è un quinto più grande */ FOGLIO.replace(/(-?\d*\.?\d+)k\b/g, 'calc($1*var(--u)*var(--piu,1))').replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  if (!document.getElementById('stile-guerra')) { const s = document.createElement('style'); s.id = 'stile-guerra'; s.textContent = /* k = come u, ma nel riquadro del computer è un quinto più grande */ misure(FOGLIO.replace(/(font-size:\s*|font:[^;{}]*?\s)(-?\d*\.?\d+)k\b/g, '$1max(var(--minimo,12px),calc($2*var(--u)*var(--piu,1)*var(--testo,1)))').replace(/(-?\d*\.?\d+)k\b/g, 'calc($1*var(--u)*var(--piu,1))')); document.head.append(s); }
   const lati = DUE.map((s) => { const n = el('b', '', '0'), quanti = el('small'); return { n, quanti, nodo: el('div', `sq sq-${s}` + (s ? ' b' : ''), figura(s), n, quanti) }; }), tempo = el('span', 'ora-g'), cosa = el('p', 'cosa'), nota = el('p', 'nota'), esce = bottone(t('guerra.esci'), () => f.chiedi(t('guerra.esci_sicuro'), t('guerra.esci'), () => esci(cx)), 'piccolo');
   const tre = L.TORRI.map((q, i) => { const di = el('i'), a = el('i', 'a'), b = el('i', 'b'), n = el('small'); return { di, a, b, n, era: undefined as Squadra | null | undefined, nodo: el('div', 'to', el('div', 'n', di, el('span', '', t('guerra.torre_breve.' + q.id)), n), el('div', 'va', a, b)), i }; });
   const riq = el('section', 'riq-guerra', el('div', 'punti', lati[0]!.nodo, tempo, lati[1]!.nodo), el('div', 'torri', ...tre.map((q) => q.nodo)), cosa, nota, esce), pillola = el('button', 'pillola-guerra'), pt = el('span'), chiama = el('div', 'invito targa chiama-guerra'), grida = el('div', 'annuncio grida-guerra'); pillola.append(figura(0), pt, figura(1)); pillola.addEventListener('click', () => cx.apri('guerra')); cx.radice.append(chiama); let messo = false, prossimo = 0, chiamato = -1, gridaFino = 0, salutato = false, finito = false;

@@ -8,6 +8,7 @@ import { simbolo } from '../icone-oggetti.ts';
 import { iconaDi } from '../oggetti-ui.ts';
 import { ritrattoFamiglio } from '../ritratti-famigli.ts';
 import type { Costruttore } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const D = DATI.famigli, F = D.fusione, TIENI = F.tieniSecondi * 1000;
 const FOGLIO = `
@@ -26,7 +27,7 @@ const FOGLIO = `
 .pulsanti .p-famigli{display:none}.pulsanti .p-famigli.si{display:block}
 /* telefono dritto: a fianco delle due colonne, così la colonna non si allunga fin sopra le richieste */.verticale .pulsanti .p-famigli{position:absolute;right:calc(100% + 4u);top:calc(max(44px,45u) + 4u)}.tocco .fam .f-uno{min-height:max(84u,44px)}.verticale .fam{grid-template-columns:minmax(0,1fr);gap:13u}.verticale .fam>.uno-f{order:-1}.verticale .fam .griglia-f{grid-template-columns:repeat(4,minmax(0,1fr))}.tocco:not(.verticale) .fam{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 13u}.tocco:not(.verticale) .fam .uno-f{padding:9u;gap:7u}.tocco:not(.verticale) .fam .chi-f{grid-template-columns:78u minmax(0,1fr);gap:0 11u}.tocco:not(.verticale) .fam .chi-f>.ic{width:78u;height:78u}.tocco:not(.verticale) .fam .chi-f h4{font-size:20u}
 .mc-si .fam .esito-f .ic{animation:none}@media (prefers-reduced-motion:reduce){.fam .esito-f .ic{animation:none!important}}`;
-const stile = () => { if (document.getElementById('stile-famigli')) return; const s = document.createElement('style'); s.id = 'stile-famigli'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => { if (document.getElementById('stile-famigli')) return; const s = document.createElement('style'); s.id = 'stile-famigli'; s.textContent = misure(FOGLIO); document.head.append(s); };
 
 type C = Omit<Extract<Comando, { t: 'famiglio' }>, 't' | 'op'>;
 const nomeSpecie = (f: Pick<Famiglio, 'specie'>) => tr(SPECIE.get(f.specie)?.nome ?? f.specie), nomeDi = (f: Pick<Famiglio, 'specie' | 'nome'>) => f.nome ?? nomeSpecie(f), nomeIntero = (f: Pick<Famiglio, 'specie' | 'nome'>) => (f.nome ? `${f.nome}, ${nomeSpecie(f)}` : nomeSpecie(f)), faccia = (specie: string) => copia(ritrattoFamiglio(specie));

@@ -9,6 +9,7 @@ import type { Finestre } from './finestre/telaio.ts';
 import { simbolo } from './icone-oggetti.ts';
 import { nomeTasto } from './impostazioni.ts';
 import { effettoOggetto, iconaDi } from './oggetti-ui.ts';
+import { misure } from './misure.ts';
 
 const { caselle: CASELLE, pagine: PAGINE } = DATI.regole.barraVeloce, ROMANI = ['I', 'II', 'III', 'IV'];
 const FOGLIO = `
@@ -21,7 +22,7 @@ const FOGLIO = `
 .striscia-v{margin-top:7u;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3u}.vi .striscia-v .vc{width:100%;height:33u}.striscia-v .vc .k{font-size:11.5u}.striscia-v .vc .n{font-size:12.5u}.vi.pc .f-borsa{max-height:calc(100% - 84u)}.tocco .borsa .apre-v{width:min(100%,340u);margin:7u 0 0}.file-v{display:grid;grid-template-columns:repeat(4,auto);gap:8u;justify-content:center}.vi .file-v .vc{width:max(48px,54u);height:max(48px,54u)}
 .vi.trascina-v .striscia-v .vc{border-color:#ffc85a}.tocco:has(.doppia) .fai:has(.bt:nth-child(4)){flex-wrap:wrap}.vel-scegli{display:grid;grid-auto-rows:max-content;gap:5u;max-height:46vh;overflow:auto;width:min(340u,100%)}.vi .vel-scegli button{display:grid;grid-template-columns:40u minmax(0,1fr) auto;gap:0 9u;align-items:center;min-height:max(44px,46u);padding:3u 8u;text-align:left;border:1.5u solid #57482f;background:#120d09;color:#e8dcc0}.vel-scegli canvas{width:38u;height:38u;grid-row:1/3}.vel-scegli small{grid-column:2;color:#a8d8ff}.vel-scegli b{grid-row:1/3;grid-column:3}
 .dividi-p{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4u 10u;align-items:center;width:min(300u,100%)}.dividi-p .quanti-d{grid-column:1/4;display:flex;justify-content:space-between;font-size:17u;color:#e8dcc0}.dividi-p .quanti-d b{color:#ffe2a0;font-size:20u}.vi .dividi-p .bt{width:max(44px,44u);padding:0!important}.dividi-p input{width:100%;height:44u;accent-color:#d9952f}`;
-const stile = () => { if (document.getElementById('stile-veloce')) return; const s = document.createElement('style'); s.id = 'stile-veloce'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => { if (document.getElementById('stile-veloce')) return; const s = document.createElement('style'); s.id = 'stile-veloce'; s.textContent = misure(FOGLIO); document.head.append(s); };
 const quanti = (cx: Contesto, id: string) => cx.arch.stato!.borsa.reduce((n, o) => n + (o?.id === id && !o.bloccato ? o.quanti : 0), 0);
 export const vaInVeloce = (id: string) => VELOCI.has(voceCatalogo(id).categoria);
 const nomeDi = (id: string) => (id === SELLA_VELOCE ? t('sella.fischia') : tr(voceCatalogo(id).nome)), figura = (id: string) => (id === SELLA_VELOCE ? copia(simbolo('sella')) : iconaDi(id, 0, 64));

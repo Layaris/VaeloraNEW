@@ -9,6 +9,7 @@ import { nomeOggetto, iconaDi } from '../oggetti-ui.ts';
 import { pezziDi, premioDi, schedaScelta, sceltaPezzi } from './incarichi.ts';
 import { FINESTRA_DI, parolePasso, titoloStoria, voceAdesso } from './storia.ts';
 import type { Costruttore } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const FOGLIO = `
 .vi .f-dialogo{left:50%!important;top:auto!important;bottom:112u;transform:translateX(-50%);animation:sale .2s ease-out;max-height:none}.f-dialogo>header{cursor:default}@keyframes sale{from{opacity:0;transform:translate(-50%,14u)}}
@@ -24,7 +25,7 @@ const FOGLIO = `
 .tocco:not(.verticale) .dialogo .scheda-p.vuota,.tocco:not(.verticale) .dialogo.col-pezzo .battuta{display:none}.tocco:not(.verticale) .dialogo.a-scelta .volto{grid-row:1/4}.tocco:not(.verticale) .dialogo.col-pezzo .compiti{order:1}.tocco:not(.verticale) .dialogo.col-pezzo .risposte{order:2}
 .tocco:not(.verticale) .dialogo .scheda-p.intera{max-height:calc(100vh - 232u)}.tocco:not(.verticale) .aperta-p :is(.esp-p,.pezzo-p .premio-o){display:none}.tocco:not(.verticale) .aperta-p .pezzo-p{min-height:44px;align-content:center}.tocco:not(.verticale) .aperta-p .scheda .miniatura{width:34u;height:34u}.tocco:not(.verticale) .dialogo .scheda-p.intera .scheda{grid-template-columns:1fr 1fr;column-gap:22u}.tocco:not(.verticale) .dialogo .scheda-p.intera .scheda>:is(.testa,p){grid-column:1/3}
 @media(prefers-reduced-motion:reduce){.vi .f-dialogo,.vi .dialogo .battuta{animation:none}}`;
-const stile = () => { if (document.getElementById('stile-dialogo')) return; const s = document.createElement('style'); s.id = 'stile-dialogo'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => { if (document.getElementById('stile-dialogo')) return; const s = document.createElement('style'); s.id = 'stile-dialogo'; s.textContent = misure(FOGLIO); document.head.append(s); };
 /** che cosa dice: le battute, la risposta di chi gioca, il comando */ const PARTI = { da: ['inizio', 'si', 'prendi'], parla: ['mezzo', 'mezzo_si', 'parla'], a: ['fine', 'grazie', 'consegna'] } as const;
 /** il passo che si fa proprio da chi sta parlando: accettata la missione si apre la sua finestra */ const DA_LUI: Record<string, string> = { capitano: 'caccia', fabbro: 'grado', maestro_vie: 'via', stalliere: 'prestito' };
 

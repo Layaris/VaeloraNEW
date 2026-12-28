@@ -7,6 +7,7 @@ import { iconaOggetto } from '../icone-oggetti.ts';
 import { effettoOggetto, iconaDi, schedaOggetto } from '../oggetti-ui.ts';
 import { pezzo } from './borsa.ts';
 import type { Corpo, Costruttore, Finestre } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const FOGLIO = `
 .dal-fabbro>.linguette{margin-bottom:8u;padding:0}.tocco .dal-fabbro>.linguette{width:100%}@media(max-height:760px){.verticale .dal-fabbro .incudine{height:112u}}
@@ -22,7 +23,7 @@ const FOGLIO = `
 .echi .bt.grande{width:100%}.echi .spesa{display:flex;gap:6u;align-items:center;justify-content:center;font-weight:700;font-size:17u;color:#ffe2a0}.echi .spesa canvas{width:24u;height:24u}.echi .spesa.manca{color:#ff9d86}
 .tocco:not(.verticale) .dal-fabbro{display:grid;grid-template-columns:104u minmax(0,1fr);gap:0 14u;align-items:start}.tocco:not(.verticale) .dal-fabbro>.linguette{display:grid;gap:7u;margin:0}.tocco:not(.verticale) .dal-fabbro>.linguette button{border:1.5u solid #57482f;border-radius:4u;height:max(46px,50u);line-height:1.1}
 .tocco:not(.verticale) .echi{grid-template-columns:repeat(2,minmax(0,1fr));gap:7u 18u;align-items:start}.tocco:not(.verticale) .echi .parte{align-content:start}.echi .parte{display:grid;gap:9u;min-width:0}`;
-const stile = () => { if (document.getElementById('stile-echi')) return; const s = document.createElement('style'); s.id = 'stile-echi'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => { if (document.getElementById('stile-echi')) return; const s = document.createElement('style'); s.id = 'stile-echi'; s.textContent = misure(FOGLIO); document.head.append(s); };
 const effetto = (id: string) => effettoOggetto(voceCatalogo(id));
 
 function echi(cx: Contesto, f: Finestre): Corpo {

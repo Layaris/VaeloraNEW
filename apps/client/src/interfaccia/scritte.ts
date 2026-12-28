@@ -226,6 +226,14 @@ export function creaScritte(cx: Contesto) {
         const [a, b, l, m] = sotto, vie = [[n.x, b - h / 2 - 1], [a + l + w / 2 + 1, n.y], [a - w / 2 - 1, n.y], [n.x, b + m + h / 2 + 1]].map(([u, v]) => [u, v, Math.hypot(u - n.x, v - n.y)]).filter(([u, v, quanto]) => quanto < 46 && !nomiQui.some((r) => tocca(r, u, v)) && !numeri.some((q) => q !== n && q.s && Math.abs(q.x - u) < (q.s.w * 0.84 + w) / 2 && Math.abs(q.y - v) < (q.s.h * 0.72 + h) / 2)).sort((p, q) => p[2] - q[2]);
         if (vie.length) { n.x = vie[0][0]; n.fine += vie[0][1] - n.y; n.y = vie[0][1]; } else if (!n.subito || n.t > 0.35) n.s = null;
       }
+      // e mai dietro a un pulsante: chi ci finisce (sale, o segue un nemico che si muove) si sposta al bordo più vicino; se lì attorno è tutto occupato un numero normale se ne va, uno importante cerca più lontano
+      for (const n of numeri) if (n.s && n.t < n.durata) {
+        const w = n.s.w * n.k * 0.86, h = n.s.h * n.k * 0.7, libero = (u: number, v: number) => u - w / 2 > 2 && u + w / 2 < W - 2 && v - h / 2 > 2 && v + h / 2 < H - 2 && vietati.every((r) => fuori(u - w / 2, v - h / 2, w, h, [r.x, r.y, r.width, r.height]));
+        const sopra = vietati.filter((r) => !fuori(n.x - w / 2, n.y - h / 2, w, h, [r.x, r.y, r.width, r.height])); if (!sopra.length) continue;
+        const l = Math.min(...sopra.map((r) => r.x)), d = Math.max(...sopra.map((r) => r.right)), su = Math.min(...sopra.map((r) => r.y)), giu = Math.max(...sopra.map((r) => r.bottom)), orli = [[l - w / 2 - 2, n.y], [d + w / 2 + 2, n.y], [n.x, giu + h / 2 + 2], [n.x, su - h / 2 - 2]], largo = n.conta || n.subito ? 170 : 60;
+        const via = orli.map(([u, v]) => [u, v, Math.hypot(u - n.x, v - n.y)]).filter(([u, v, q]) => q < largo && libero(u, v)).sort((p, q) => p[2] - q[2])[0];
+        if (via) { n.x = via[0]; n.fine += via[1] - n.y; n.y = via[1]; } else n.s = null;
+      }
       for (const n of numeri) if (n.s) {
         if (n.t < 0) { n.t = 0; continue; } n.t += dt; const p = n.t / n.durata; if (p >= 1) { n.s = null; continue; } n.x += n.vx * dt; n.y += n.vy * dt * (1 - p); const k = n.k * (p < 0.12 ? 1.45 - (p / 0.12) * 0.45 : 1);
         metti(n.s, n.x - (n.s.w * k) / 2, n.y - (n.s.h * k) / 2, k, Math.min(p > 0.65 ? (1 - p) / 0.35 : 1, cx.tocco ? Math.max(0, Math.min(1, (n.y / cx.u - 66) / 12)) : 1));

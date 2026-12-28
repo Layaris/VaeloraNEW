@@ -9,6 +9,7 @@ import { bottone, classe, el, num, scrivi, t, variabile } from '../dom.ts';
 import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { ritratto } from '../ritratti.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 /** metri entro cui compare il pulsante: la porta è larga, il forziere e l'uscita no */ const DALLA_PORTA = 9, DAL_FORZIERE = 5;
 /** ogni quanti millisecondi la finestra davanti alla porta si aggiorna */ const RIGUARDA = 1000;
@@ -88,7 +89,7 @@ export const cripta_premio: Costruttore = (cx) => {
 
 // ------------------------------------------------------------------ dentro
 export function creaCripta(cx: Contesto, f: Finestre) {
-  if (!document.getElementById('stile-cripta')) { const s = document.createElement('style'); s.id = 'stile-cripta'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  if (!document.getElementById('stile-cripta')) { const s = document.createElement('style'); s.id = 'stile-cripta'; s.textContent = misure(FOGLIO); document.head.append(s); }
   const SCUDO = NUMERI_CRIPTA.custode.colpi, sala = el('b'), tempo = el('span', 'quanto-resta'), cosa = el('p'), ossari = el('div', 'ossari', ...L.SALE[0].gruppi.map(() => el('i'))), sotto = el('small'), esci = bottone(cx.tocco ? t('cripta.esci_breve') : t('cripta.esci'), () => chiediUscita(), 'piccolo'), riq = el('section', 'riq-cripta', el('header', '', sala, tempo), cosa, ossari, sotto, esci);
   const nome = el('span', 'nome'), liv = el('b', 'lv'), scia = el('i', 'scia'), pieno = el('i', 'pieno'), quanta = el('b'), tacche = Array.from({ length: SCUDO }, () => el('i')), dice = el('div', 'dice'), barra = el('div', 'bersaglio capo targa barra-capo', el('div', 'su', liv, nome), el('div', 'barra vita', scia, pieno, quanta), el('div', 'scudo', ...tacche), dice); let messo = false, prossimo = 0;
   function chiediUscita() { f.chiedi(stato?.fatta ? t(premio ? 'cripta.esci_forziere' : 'cripta.esci_finita') : t('cripta.esci_sicuro', { n: NUMERI_CRIPTA.rientroMinuti }), t('cripta.esci'), () => cx.operazione((op) => ({ t: 'cripta', op, azione: 'esci' }) as Comando)); }
