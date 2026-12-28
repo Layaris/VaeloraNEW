@@ -24,7 +24,7 @@ const AZIONI = new Set(['deposito', 'registro', 'gradi2', 'costruisci', 'sala', 
 export function durataGuerra(modo: string, misura: number) { const m = MODI_GUERRA.find((x) => x.id === modo)!; return 60 * (modo === 'campo' ? misura : modo === 'assedio' ? misura * 2 + 1 : m.minuti!); }
 
 export class Seconda {
-  private fatta = false; private pulito = 0; private rifiutate = new Map<string, number>();
+  private fatta = false; private pulito = 0; private pulendo = false; private rifiutate = new Map<string, number>();
   constructor(private p: Prima) {}
   /** le tabelle nascono la prima volta che servono */
   private pronta() {
@@ -33,6 +33,7 @@ export class Seconda {
     crea('TABLE IF NOT EXISTS deposito (id INTEGER NOT NULL, pagina INTEGER NOT NULL, caselle TEXT NOT NULL, PRIMARY KEY (id, pagina)) WITHOUT ROWID');
     crea('TABLE IF NOT EXISTS registro (n INTEGER PRIMARY KEY AUTOINCREMENT, id INTEGER NOT NULL, quando INTEGER NOT NULL, giorno INTEGER NOT NULL, chiave TEXT NOT NULL, chi TEXT NOT NULL, che TEXT NOT NULL, oggetto TEXT, quanti INTEGER, aurei INTEGER, testo TEXT)'); crea('INDEX IF NOT EXISTS registro_id ON registro (id, n)'); crea('INDEX IF NOT EXISTS registro_giorno ON registro (chiave, giorno)');
     crea('TABLE IF NOT EXISTS passato (id TEXT PRIMARY KEY, esito TEXT NOT NULL, quando INTEGER NOT NULL) WITHOUT ROWID');
+    crea('TABLE IF NOT EXISTS contato (zona TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID');   // l'ultimo conteggio arrivato da ogni zona
     crea("TABLE IF NOT EXISTS sfida (id INTEGER PRIMARY KEY AUTOINCREMENT, da INTEGER NOT NULL, a INTEGER NOT NULL, chi TEXT NOT NULL, modo TEXT NOT NULL, misura INTEGER NOT NULL, posta INTEGER NOT NULL, fase TEXT NOT NULL, quando INTEGER NOT NULL, zona TEXT UNIQUE, dentro TEXT NOT NULL DEFAULT '[[],[]]')");
     crea('TABLE IF NOT EXISTS guerra (n INTEGER PRIMARY KEY AUTOINCREMENT, zona TEXT NOT NULL UNIQUE, da INTEGER NOT NULL, a INTEGER NOT NULL, dati_da TEXT NOT NULL, dati_a TEXT NOT NULL)');
   }
@@ -76,6 +77,8 @@ export class Seconda {
     if (!accesa('livelli') || !(quanti > 0)) return; const r = this.riga(c.id), prima = livelloCompagnia(r.punti).livello, dopo = livelloCompagnia(r.punti + quanti).livello; this.p.sql('UPDATE seconda SET punti = punti + ? WHERE id = ?', quanti, c.id);
     if (dopo > prima) { const tutti = this.p.nomi(c.id); for (const k of tutti) g.viste.add(k); g.detti.push({ a: tutti, chiave: 'compagnia.detto.livello', valori: { n: dopo } }); }
   }
+  /** questo conteggio non è ancora arrivato? I numeri di una zona crescono sempre: basta ricordare l'ultimo */
+  nuovo(da: { zona: string; n: number }) { this.pronta(); return this.p.sql('INSERT INTO contato VALUES (?, ?) ON CONFLICT (zona) DO UPDATE SET n = excluded.n WHERE excluded.n > n RETURNING n', da.zona, da.n).length > 0; }
   /** quello che i membri hanno fatto in una zona dall'ultima volta: per le missioni della settimana */
   conta(id: number, n: Conteggio): void {
     if (!accesa('livelli')) return; const c = this.p.compagnia(id); if (!c) return;
@@ -152,8 +155,8 @@ export class Seconda {
   private annulla(s: Sfida) { if (s.fase === 'accettata' && s.posta) for (const [id, altra] of [[s.da, s.a], [s.a, s.da]] as const) { if (!this.p.compagnia(id)) continue; this.riga(id); this.p.sql('UPDATE seconda SET tesoro = tesoro + ? WHERE id = ?', s.posta, id); this.scrive(id, null, 'posta_torna', { aurei: s.posta, testo: this.p.compagnia(altra)?.nome ?? '' }); } this.p.sql('DELETE FROM sfida WHERE id = ?', s.id); }
   /** sfide scadute, guerre senza risultato, registro vecchio */
   pulisci() {
-    if (!this.fatta) return; const ora = Date.now(); this.p.sql("DELETE FROM sfida WHERE fase = 'chiesta' AND quando <= ?", ora); for (const s of this.p.sql<Sfida>("SELECT * FROM sfida WHERE fase = 'accettata' AND quando <= ?", ora)) if (ora > s.quando + durataGuerra(s.modo, s.misura) * 1000 + TOLLERANZA_MS) this.annulla(s);
-    for (const [k, q] of this.rifiutate) if (q <= ora) this.rifiutate.delete(k); if (ora - this.pulito > GIORNO_MS) { this.pulito = ora; this.p.sql('DELETE FROM registro WHERE quando <= ?', ora - D.registroGiorni * GIORNO_MS); }
+    if (!this.fatta || this.pulendo) return; const ora = Date.now(); this.p.sql("DELETE FROM sfida WHERE fase = 'chiesta' AND quando <= ?", ora); for (const s of this.p.sql<Sfida>("SELECT * FROM sfida WHERE fase = 'accettata' AND quando <= ?", ora)) if (ora > s.quando + durataGuerra(s.modo, s.misura) * 1000 + TOLLERANZA_MS) this.mai(s);
+    for (const [k, q] of this.rifiutate) if (q <= ora) this.rifiutate.delete(k); if (ora - this.pulito > GIORNO_MS) { this.pulito = ora; this.p.sql('DELETE FROM registro WHERE quando <= ?', ora - D.registroGiorni * GIORNO_MS); this.p.sql('DELETE FROM contato WHERE n <= ?', ora - D.registroGiorni * GIORNO_MS); }
   }
   private async guerra(chi: ChiCompagnia, c: Chiede, m: Membro, mia: Compagnia, posso: boolean): Promise<EsitoCompagnia> {
     if (c.azione === 'campo') {
@@ -198,6 +201,8 @@ export class Seconda {
       if (e.annullata) this.segna(s, A, B, e, [0, 0]); for (const [io, c, altra] of [[0, A, B], [1, B, A]] as const) { const l = this.p.nomi(c.id); for (const k of l) g.viste.add(k); g.detti.push({ a: l, chiave: 'compagnia.detto.guerra_' + (e.annullata ? 'annullata' : e.vince === null ? 'pari' : e.vince === io ? 'vinta' : 'persa'), valori: { nome: altra.nome, a: e.punti[io], b: e.punti[1 - io]! } }); } return { ok: true };
     });
   }
+  /** Aspettata troppo: non si è fatta. Lo sanno tutte e due, come quando lo dice il campo */
+  private mai(s: Sfida) { const [a, b] = [s.da, s.a].map((x) => this.p.compagnia(x)); if (!s.zona || !a || !b) return this.annulla(s); this.pulendo = true; try { this.guerraFinita(s.zona, { annullata: true, vince: null, punti: [0, 0], righe: [] }); } finally { this.pulendo = false; } }
   private segna(s: Sfida, A: Compagnia, B: Compagnia, e: EsitoCampo, d: [number, number]) {
     const vista = (io: 0 | 1): GuerraFatta => { const q = io ? A : B; return { quando: secondi(Date.now()), altra: q.nome, sigla: q.sigla, stendardo: JSON.parse(q.stendardo) as Stendardo, modo: s.modo, misura: s.misura, posta: s.posta, esito: e.annullata ? 'annullata' : e.vince === null ? 'pari' : e.vince === io ? 'vinta' : 'persa', punti: [e.punti[io], e.punti[io ? 0 : 1]], punteggio: d[io], migliori: e.righe.slice(0, 5).map((r) => ({ nome: r.nome, mio: r.squadra === io, battuti: r.battuti, cadute: r.cadute, punti: r.punti })) }; };
     this.p.sql('INSERT OR IGNORE INTO guerra (zona, da, a, dati_da, dati_a) VALUES (?, ?, ?, ?, ?)', s.zona, A.id, B.id, JSON.stringify(vista(0)), JSON.stringify(vista(1)));

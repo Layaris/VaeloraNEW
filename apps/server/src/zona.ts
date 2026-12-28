@@ -22,7 +22,7 @@ export class Zona extends DurableObject<Ambiente> {
   /** Il nome dell'oggetto è "mappa/canale". */
   private apri(): Stanza {
     const nome = this.ctx.id.name ?? 'valle_lumeria/1';
-    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, mercato: () => this.env.MERCATO.getByName('tutto', DOVE), compagnie: () => this.env.COMPAGNIE.getByName('tutto', DOVE), prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`), finita: () => this.butta() }));
+    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, mercato: () => this.env.MERCATO.getByName('tutto', DOVE), compagnie: () => this.env.COMPAGNIE.getByName('tutto', DOVE), prova: this.env.PROVA === '1', sveglia: (q) => { this.ctx.waitUntil((q === null ? this.ctx.storage.deleteAlarm() : this.ctx.storage.setAlarm(q)).catch((e) => console.error('sveglia', e))); }, cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`), finita: () => this.butta() }));
   }
   /** in SQLite, dentro alla zona: le scritture diventano vere prima che partano i messaggi verso chi gioca */
   private diario(): Diario {
@@ -80,6 +80,8 @@ export class Zona extends DurableObject<Ambiente> {
   async bancoPreso(nome: string, id: string) { this.apri().banchi.preso(nome, id); }
   async ordine(o: Ordine) { return this.apri().banchi.ordine(o); }
   async ordineChiuso(id: string) { this.apri().banchi.ordineChiuso(id); }
+  /** Suona solo se la zona ha ancora qualcosa da raccontare all'archivio delle Compagnie: com'è finita una guerra, che cosa si è cacciato. Non accende il mondo. */
+  async alarm() { await this.apri().svegliata(); }
   async presenti() { return this.stanza?.occupati() ?? 0; }
   async rapporto() { return this.stanza?.rapporto() ?? { accesa: false, giocatori: 0 }; }
 }

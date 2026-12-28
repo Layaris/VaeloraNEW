@@ -13,8 +13,8 @@ import type { ChiCompagnia, Conteggio, Esito, EsitoCampo, EsitoCompagnia, Fondaz
 
 /** quello che la zona ricorda di chi gioca */
 export interface Socio { id: IdEntita; legato: boolean; mutoFino: number; /** gli Aurei sono usciti e la Compagnia non si sa ancora se c'è */ fondazione?: Fondazione; fondando?: boolean; /** l'ultimo stato mandato, e se l'archivio ha già risposto */ compagnia?: VistaCompagnia; chiedeA?: number; /** roba e Aurei in viaggio con la Compagnia */ passaggi?: Passaggio[]; /** gli id che sto già chiedendo */ passando?: Set<string> }
-export interface OpzioniCompagnie<P extends Socio> { /** 'campo_compagnie/123' */ nome: string; /** com'è finita la guerra di questa zona, se l'archivio non lo sa ancora */ fine(): string | null; /** adesso lo sa */ finita(): void; archivio?(): PortaCompagnie; adesso(): number; sim(): Simulazione | null; persone(): Iterable<P>; qui(p: P): boolean; /** scrive adesso le schede legate */ scrivi(): void; ragione(p: P, che: string): void; esito(p: P, e: Esito, ricorda?: boolean): void }
-const F = DATI.compagnie.fondazione, errore = (e: unknown) => { console.error('compagnie', e); }, /** se l'archivio non risponde si richiede, ma piano */ RICHIEDI_MS = 30_000, /** ogni quanto si racconta che cosa hanno cacciato i membri */ CONTA_MS = 60_000;
+export interface OpzioniCompagnie<P extends Socio> { /** 'campo_compagnie/123' */ nome: string; /** quello che la zona deve ancora raccontare all'archivio, scritto nel suo database: com'è finita la guerra, che cosa hanno cacciato i membri */ carta(che: 'fine' | 'conta'): string | null; scriviCarta(che: 'fine' | 'conta', testo: string | null): void; /** l'ora in cui chiamarmi anche se intanto la zona non è più in memoria; null = non serve più */ sveglia(quando: number | null): void; archivio?(): PortaCompagnie; adesso(): number; sim(): Simulazione | null; persone(): Iterable<P>; qui(p: P): boolean; /** scrive adesso le schede legate */ scrivi(): void; ragione(p: P, che: string): void; esito(p: P, e: Esito, ricorda?: boolean): void }
+const F = DATI.compagnie.fondazione, errore = (e: unknown) => { console.error('compagnie', e); }, /** se l'archivio non risponde si richiede, ma piano */ RICHIEDI_MS = 30_000, /** ogni quanto si racconta che cosa hanno cacciato i membri */ CONTA_MS = 60_000, /** quanto si aspetta al massimo prima di riprovare da spenti */ SVEGLIA_MS = 60_000;
 /** roba e Aurei: prima si scrive nella scheda, poi si chiede */ const IN_VIAGGIO: Partial<Record<C['azione'], Passaggio['che']>> = { dona_esp: 'dona_esp', dona_aurei: 'dona_aurei', metti: 'metti', prendi: 'prendi', tesoro: 'tesoro' }, LETTURE = new Set(['stato', 'cerca', 'deposito', 'registro', 'diario']);
 /** le azioni che scrivono parole per gli altri: chi è in silenzio non le fa */ const PAROLE = new Set(['prepara', 'messaggio', 'motto', 'vetrina', 'gradi']);
 
@@ -33,8 +33,13 @@ export function creaCompagnieZona<P extends Socio>(o: OpzioniCompagnie<P>) {
     const sala = o.sim()!.mondo.s.guerra?.sala; if (sala) { if (m?.id === qui) sala.stanze(m.seconda?.sala?.stanze ?? []); else sala.caccia(e); }   // cacciato, uscito o sciolta: la sala non è più sua
   }
   /** la sala in cui siamo, o NaN */ const qui = o.nome.startsWith(MAPPA_SALA + '/') ? +o.nome.split('/')[1]! : NaN; let dicendo = false;
-  /** Il campo racconta all'archivio com'è finita, finché non risponde: anche da spento, quando sono usciti tutti e nessuno lo fa più battere. */
-  let attesa = 1000; async function esito() { const f = o.fine(); if (!f || dicendo || !o.archivio) return; dicendo = true; try { await o.archivio().guerraFinita(o.nome, JSON.parse(f) as EsitoCampo); o.finita(); } catch (x) { errore(x); if (!o.sim()) setTimeout(() => void esito(), (attesa = Math.min(attesa * 2, 60_000))); } finally { dicendo = false; } }
+  /** Quello che resta da raccontare si racconta finché l'archivio non risponde: anche da spento, quando nessuno fa più battere la zona, e anche se la zona è uscita dalla memoria. La sveglia si mette solo se serve e si toglie appena non serve più. */
+  let attesa = 1000, svegliaA: number | null = null; const sveglia = (q: number | null) => { if (q === null && svegliaA === null) return; svegliaA = q; o.sveglia(q); };
+  async function esito(): Promise<void> {
+    const f = o.carta('fine'); if (f && !dicendo && o.archivio) { dicendo = true; if (svegliaA === null) sveglia(o.adesso() + SVEGLIA_MS); try { await o.archivio().guerraFinita(o.nome, JSON.parse(f) as EsitoCampo); o.scriviCarta('fine', null); } catch (x) { errore(x); } finally { dicendo = false; } }
+    if (!o.sim()) await racconta(); if (dicendo || contando) return;
+    if (!o.carta('fine') && !(pacchi.length && !o.sim())) sveglia(null); else if (!o.sim()) sveglia(o.adesso() + (attesa = Math.min(attesa * 2, SVEGLIA_MS)));
+  }
   /** Campo e sala: l'archivio ha detto di sì, si scrive il biglietto e si parte. */
   function parte(p: P, d: Verso, sala: boolean): string | null {
     const e = entita(p), M = o.sim()?.mondo; if (!e || !M) return 'riprova'; const v = puoPartire(e); if (v) return v; const canale = +(o.nome.split('/')[1] ?? 1), da = { x: e.x, z: e.z, canale }, s = 'zona' in d ? d : null, io = privato(e);
@@ -55,7 +60,9 @@ export function creaCompagnieZona<P extends Socio>(o: OpzioniCompagnie<P>) {
   }
   // ---- roba e Aurei con la Compagnia (compagnie-seconda.ts)
   /** la roba si muove solo in un posto tranquillo: villaggi e sala */ const alSicuro = (e: Entita) => { const m = o.sim()!.mondo; return m.mappa.sicure.some((z) => Math.hypot(z.x - e.x, z.z - e.z) <= z.raggio) && !m.s.combattimento.inCombattimento(e); };
-  const gira = new Map<number, Conteggio>(); let ridando = false, contatoA = 0;
+  const gira = new Map<number, Conteggio>(); let ridando = false, contatoA = 0, contando = false;
+  /** Quello che è già partito, o sta per partire. Ogni pacco ha un numero che cresce sempre: se si perde la risposta si rimanda uguale, e l'archivio lo conta una volta sola. */
+  const pacchi = JSON.parse(o.carta('conta') ?? '[]') as { n: number; l: [number, Conteggio][] }[]; let scritti = pacchi.length > 0;
   /** quello che esce o si chiede, scritto nella scheda prima di ogni altra cosa. Una stringa = perché no */
   function prepara(p: P, e: Entita, c: C): Passaggio | string {
     const che = IN_VIAGGIO[c.azione]!, st = e.g!.stato, mia = p.compagnia?.mia, s = mia?.seconda, G = o.sim()!.mondo.s.giocatore; if (!mia) return 'compagnia.nessuna'; if (!s) return 'compagnia.spenta'; if (e.morto) return 'morto'; const x: Passaggio = { id: crypto.randomUUID(), op: c.op, compagnia: mia.id, che, quanti: c.quanti ?? 0, livello: e.livello };
@@ -91,7 +98,13 @@ export function creaCompagnieZona<P extends Socio>(o: OpzioniCompagnie<P>) {
     s.mondo.quando('esperienza', ({ chi: e, quanta }) => { if (ridando || !e.compagnia || !accesa('livelli')) return; giornata(e).esp += quanta; const q = di(e), k = chiave(e.nome); if (!q.chi.includes(k)) q.chi.push(k); });
     s.mondo.quando('abbattuto', ({ chi: e, cosa }) => { if (!e.compagnia || !accesa('livelli') || visti.get(e.compagnia.id) === cosa.id) return; visti.set(e.compagnia.id, cosa.id); const q = di(e), tipo = MOSTRI.get(cosa.m?.dato ?? '')?.tipo; if (cosa.tipo === 'pietra') q.pietre++; else { q.mostri++; if (tipo === 'elite' || tipo === 'capo' || tipo === 'boss_dungeon') q.elite++; } });
   }
-  function racconta() { if (!gira.size || !o.archivio) return; const l = [...gira]; gira.clear(); contatoA = o.adesso(); void o.archivio().conta(l).catch((x) => { errore(x); for (const [id, q] of l) { const r = gira.get(id); if (r) { r.mostri += q.mostri; r.pietre += q.pietre; r.elite += q.elite; r.chi = [...new Set([...r.chi, ...q.chi])]; } else gira.set(id, q); } }); }
+  let ultimo = pacchi.at(-1)?.n ?? 0;
+  /** il conteggio nuovo aspetta che sia arrivato quello di prima, così in attesa ce n'è uno solo; da spenta parte tutto */
+  async function racconta() {
+    if (!o.archivio) return; if (gira.size && (!pacchi.length || !o.sim())) { pacchi.push({ n: (ultimo = Math.max(ultimo + 1, o.adesso())), l: [...gira] }); gira.clear(); if (scritti) o.scriviCarta('conta', JSON.stringify(pacchi)); } if (contando || !pacchi.length) return; contando = true; contatoA = o.adesso();
+    try { while (pacchi.length) { await o.archivio().conta(pacchi[0]!.l, { zona: o.nome, n: pacchi[0]!.n }); pacchi.shift(); if (scritti) { scritti = pacchi.length > 0; o.scriviCarta('conta', scritti ? JSON.stringify(pacchi) : null); } } }
+    catch (x) { errore(x); scritti = true; o.scriviCarta('conta', JSON.stringify(pacchi)); } finally { contando = false; }   // si scrive solo se non è andata: di solito non costa niente
+  }
 
   async function esegui(p: P, c: Extract<Comando, { t: 'compagnia' }>) {
     const e = entita(p)!, risponde = (r: EsitoCompagnia, ricorda = true) => o.esito(p, { t: 'esito', op: c.op, ok: r.ok, ...(r.motivo && { motivo: r.motivo }), ...(r.dati !== undefined && { dati: r.dati }) }, ricorda), fonda = c.azione === 'prepara' || c.azione === 'fonda';
@@ -107,7 +120,7 @@ export function creaCompagnieZona<P extends Socio>(o: OpzioniCompagnie<P>) {
     } catch (x) { errore(x); risponde({ ok: false, motivo: 'riprova' }, false); }
   }
   return {
-    segui, racconta, esito: () => void esito(),
+    segui, esito, /** la sveglia è suonata: da qui in poi non c'è più */ suona: () => { svegliaA = null; return esito(); },
     /** dopo che le altre zone sanno che è qui: una notizia di adesso lo trova */ entrato: (p: P, nato: boolean) => { void chiedi(p, nato).then(() => { for (const x of p.passaggi ?? []) void porta(p, x); return concludi(p); }); },
     /** con il personaggio già fuori dal mondo */ uscito(e: Entita) { if (e.compagnia && o.archivio) void o.archivio().esce(e.nome, e.livello).catch(errore); },
     /** il client è ripartito da capo */ rientra(p: P) { const e = entita(p); if (e && p.compagnia) manda(e, { t: 'compagnia', ...conDono(e, p.compagnia) }); },
@@ -128,6 +141,6 @@ export function creaCompagnieZona<P extends Socio>(o: OpzioniCompagnie<P>) {
     /** questa persona, che gioca qui, vuole inviti da `da`? */
     accetta(a: string, da: string): boolean { const s = o.sim(); if (s) for (const g of s.mondo.giocatori.values()) if (chiave(g.nome) === a) return s.mondo.s.sociale!.accetta(g, { nome: da } as Entita, 'compagnia'); return false; },
     /** ogni pochi secondi: le fondazioni rimaste a metà, e chi non ha ancora avuto risposta */
-    batte() { void esito(); if (gira.size && o.adesso() - contatoA > CONTA_MS) racconta(); for (const p of o.persone()) for (const x of p.passaggi ?? []) void porta(p, x); for (const p of o.persone()) if (p.fondazione) void concludi(p); else if (!p.compagnia && o.archivio && p.chiedeA !== undefined && o.adesso() - p.chiedeA > RICHIEDI_MS) void chiedi(p); },
+    batte() { void esito(); if ((gira.size || pacchi.length) && o.adesso() - contatoA > CONTA_MS) void racconta(); for (const p of o.persone()) for (const x of p.passaggi ?? []) void porta(p, x); for (const p of o.persone()) if (p.fondazione) void concludi(p); else if (!p.compagnia && o.archivio && p.chiedeA !== undefined && o.adesso() - p.chiedeA > RICHIEDI_MS) void chiedi(p); },
   };
 }

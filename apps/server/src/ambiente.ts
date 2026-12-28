@@ -75,11 +75,11 @@ export interface PortaCompagnie {
   comando(chi: ChiCompagnia, c: Extract<Comando, { t: 'compagnia' }>): Promise<EsitoCompagnia & { vista?: VistaCompagnia }>;
   /** gli Aurei sono già usciti; lo stesso id ha sempre la stessa risposta */ fonda(chi: ChiCompagnia, id: string): Promise<EsitoCompagnia>;
   parla(nome: string, regno: string, testo: string, mostra?: CosaMostrata): Promise<EsitoCompagnia>;
-  /** comanda una Compagnia con altri dentro */ comanda(nome: string): Promise<boolean>; /** perché la sua Compagnia non può restare senza di lui adesso; null = può */ trattiene(nome: string): Promise<'capitano' | 'compagnia_piena' | null>;
+  /** comanda una Compagnia con altri dentro */ comanda(nome: string): Promise<boolean>; /** perché la sua Compagnia non può restare senza di lui adesso; null = può */ trattiene(nome: string): Promise<'capitano' | 'compagnia_piena' | null>; /** ha chiesto di essere cancellato (si) o ci ha ripensato: finché aspetta non riceve il comando di nessuno. Ridà quello che direbbe `trattiene`, e se non è null non segna niente */ inPartenza(nome: string, si: boolean): Promise<'capitano' | 'compagnia_piena' | null>;
   /** il personaggio non c'è più */ cancellato(nome: string, regno: string): Promise<void>;
   /** roba e Aurei tra un giocatore e la sua Compagnia. Lo stesso id ha sempre la stessa risposta, finché non è `chiuso` */ passa(chi: ChiCompagnia, p: Passaggio): Promise<EsitoCompagnia & { vista?: VistaCompagnia }>;
   chiuso(ids: string[]): Promise<void>;
-  /** per le missioni della settimana: Compagnia -> quello che ha fatto */ conta(l: [number, Conteggio][]): Promise<void>;
+  /** per le missioni della settimana: Compagnia -> quello che ha fatto. `da`: la zona e il numero del pacco, che cresce sempre: ripetuto non conta due volte */ conta(l: [number, Conteggio][], da?: { zona: string; n: number }): Promise<void>;
   /** una guerra tra Compagnie è finita nel suo campo; ripetuto non paga due volte */ guerraFinita(zona: string, e: EsitoCampo): Promise<void>;
   /** ha cambiato nome: resta membro, col suo grado. Lo stesso id lo fa una volta sola */ rinominato(id: string, vecchio: string, nuovo: string, regno: string): Promise<void>;
 }
