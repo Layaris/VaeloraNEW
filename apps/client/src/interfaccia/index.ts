@@ -39,6 +39,7 @@ import { personaggio } from './finestre/personaggio.ts';
 import { Finestre } from './finestre/telaio.ts';
 import { creaCanto } from './canto.ts';
 import { creaFumetti } from './fumetti.ts';
+import { creaVoceFamiglio } from './voce-famiglio.ts';
 import { creaHud } from './hud.ts';
 import { nomeFigura } from './icone-oggetti.ts';
 import { precarica } from './immagini.ts';
@@ -109,7 +110,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, famigli, mestieri, gruppo: conLinguette(gruppo), cerca, compagnia, amici, osservato, bancarella, banco, cripta, cripta_premio, guerra, guerra_fine, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, famigli, mestieri, gruppo: conLinguette(gruppo), cerca, compagnia, amici, osservato, bancarella, banco, cripta, cripta_premio, guerra, guerra_fine, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), voceF = creaVoceFamiglio(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
   const tomba = creaCripta(cx, finestre), torri = creaGuerra(cx, finestre); cx.punto = (x, z) => torri.punto(x, z) ?? tomba.punto(x, z);
   const pulsanteF = creaFamigli(cx), compagni = creaCompagni(cx), segnoM = creaSegnoMissione(cx), segniC = creaSegniCose(cx), gesti = creaGesti(cx); creaMostra(finestre);
   const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: () => hud.interagisci(), chatta: hud.chatta, indietro, veloce });
@@ -135,7 +136,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   return {
     evento(e: Evento) {
       if (e.t === 'annuncio' && e.chiave.startsWith('rete.chiusa.')) return chiuso(haTesto(e.chiave) ? e.chiave : 'rete.chiusa.rifiutato');
-      arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e); scambi.evento(e); duelli.evento(e); tomba.evento(e); torri.evento(e); persone.evento(e); compagni.evento(e); gesti.evento(e); bancarelle.evento(e); fumetti.evento(e); mani.evento(e);
+      arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e); scambi.evento(e); duelli.evento(e); tomba.evento(e); torri.evento(e); persone.evento(e); compagni.evento(e); gesti.evento(e); bancarelle.evento(e); fumetti.evento(e); voceF.evento(e); mani.evento(e);
       if (e.t === 'esito') {
         const a = attese.get(e.op); if (a) { attese.delete(e.op); a.f?.(e); }
         const k = e.motivo && (haTesto(e.motivo) ? e.motivo : 'motivo.' + e.motivo); if (e.motivo === 'attesa' && (e.dati as { manca?: number })?.manca) { const m = (e.dati as { manca: number }).manca; hud.avviso(t(m >= 3600 ? 'motivo.attesa_ore' : 'motivo.attesa_minuti', { n: Math.ceil(m >= 3600 ? m / 3600 : m / 60) }), 'cattivo'); }
@@ -151,7 +152,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       hud.aggiorna(dt, vista); passi.ogni(vista); dado.aggiorna(); scambi.ogni(); duelli.ogni(); tomba.ogni(); torri.ogni(); persone.ogni(); compagni.ogni(); gesti.ogni(); mani.ogni(); sella.ogni(); pulsanteF.ogni(); canto.ogni(); veloce.ogni(); finestre.ogni();
       const quanti = accesi.length + aperti.length * 1000; if (quanti !== quantiPrima) { quantiPrima = quanti; ingombriVecchi = 0; } // si è aperto o chiuso qualcosa: si misura subito
       if (arch.ora - ingombriVecchi > 0.35 || !ingombriVecchi) { ingombriVecchi = arch.ora || 1; scritte.vieta(pieni = hud.ingombri()); } // tre misure al secondo, non a ogni fotogramma
-      scritte.disegna(dt, vista, finestre.aperta()); scritte.fumetti(fumetti.aggiorna(vista, pieni, scritte.cima)); segnoM.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi); segniC.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi);
+      scritte.disegna(dt, vista, finestre.aperta()); scritte.fumetti(fumetti.aggiorna(vista, pieni, scritte.cima)); voceF.aggiorna(vista, pieni); segnoM.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi); segniC.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi);
     },
     get finestraAperta() { return finestre.aperta(); }, get stato() { return arch.stato; }, get gruppo() { return arch.gruppo; },
     apri: (id, dati) => cx.apri(id, dati), interagisci: (id) => hud.interagisci(id), nomeDi: scritte.cima,

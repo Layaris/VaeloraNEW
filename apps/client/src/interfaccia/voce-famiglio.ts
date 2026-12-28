@@ -1,0 +1,37 @@
+// I pensieri del proprio famiglio, in un fumetto sopra la sua testa (docs/14.2, "carattere" in dati/famigli.json): cambiano con l'indole e con quello che succede. Li legge solo il padrone.
+// Pochi e brevi: mai in battaglia, mai sopra una finestra, mai due di fila uguali. Spento nei dati = niente.
+import type { Evento } from '@vaelora/protocol';
+import { carattereDi, conCarattere, conCibo, DATI } from '@vaelora/shared';
+import type { VistaMondo } from '../contratti.ts';
+import type { Contesto } from './contesto.ts';
+import { el, haTesto, scrivi, t } from './dom.ts';
+
+/** secondi che resta, in più per lettera; quanto si aspetta tra un pensiero e l'altro qualunque cosa succeda; ogni quanto si lamenta della fame */ const RESTA = 3, PER_LETTERA = 0.045, RESPIRO = 7, FAME = 60, /** dopo un gesto parla una volta su tre */ PARLA = 0.35;
+/** queste passano sempre avanti: le ha chieste il giocatore o sono momenti che contano */ const SUBITO = new Set(['mangia', 'preferito', 'carezza', 'cresce', 'ritorno', 'caduto']);
+export function creaVoceFamiglio(cx: Contesto, caso: () => number = Math.random) {
+  if (!document.getElementById('stile-voce-f')) { const s = document.createElement('style'); s.id = 'stile-voce-f'; s.textContent = `.voce-f{position:absolute;left:0;top:0;max-width:190u;padding:4u 10u;font-size:max(15u,13px);line-height:1.18;font-style:italic;color:#3a2410;background:#fff4dcf2;border:1.5u solid #b98a4a;border-radius:12u;box-shadow:0 2u 7u #0008;pointer-events:none;visibility:hidden;will-change:transform;text-align:center}.voce-f::after{content:'';position:absolute;left:50%;bottom:-5u;width:8u;height:8u;margin-left:-4u;background:#fff4dc;border:solid #b98a4a;border-width:0 1.5u 1.5u 0;transform:rotate(45deg)}.verticale .voce-f{max-width:150u}.con-finestra .voce-f{display:none}`.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  const n = el('div', 'voce-f'); let largo = 0, alto = 0, fino = 0, ultimo = 0, ultimaFame = -FAME, poi = 20, detta = '', saluta = false; const testo = el('span'); n.append(testo); cx.radice.prepend(n);
+  const mio = () => { const s = cx.arch.stato; return s?.famigli?.lista.find((f) => f.uid === s.famiglio?.uid); };
+  function di(chiave: string, subito = false): boolean {
+    if (!conCarattere() || (!subito && cx.arch.ora - ultimo < RESPIRO)) return false; let k = 0; while (haTesto(`${chiave}.${k}`)) k++; if (!k) return false; let i = Math.floor(caso() * k); if (k > 1 && `${chiave}.${i}` === detta) i = (i + 1) % k;
+    detta = `${chiave}.${i}`; const s = t(detta); scrivi(testo, s); largo = n.offsetWidth; alto = n.offsetHeight; ultimo = cx.arch.ora; fino = ultimo + RESTA + s.length * PER_LETTERA; return true;
+  }
+  const voce = (occasione: string) => { const f = mio(); return !!f && di(`famiglio.voce.${carattereDi(f).indole}.${occasione}`, SUBITO.has(occasione)); };
+  return {
+    evento(e: Evento) {
+      if (!conCarattere()) return; if (e.t === 'benvenuto') { fino = 0; saluta = true; return; }
+      if (e.t === 'famiglio' && e.chi === cx.arch.io) { if (e.fa === 'mangia') voce(e.gusto ? 'preferito' : 'mangia'); else if (e.fa === 'carezza' || e.fa === 'cresce') voce(e.fa); } else if (e.t === 'caduto' && e.chi === cx.arch.io) voce('caduto');
+    },
+    /** pieni: i rettangoli dell'interfaccia, dove non si scrive */ aggiorna(v: VistaMondo, pieni: DOMRect[]) {
+      if (!conCarattere()) return; const ora = cx.arch.ora, q = v.famiglio?.(), f = mio();
+      if (q && f && !v.lotta) {
+        if (saluta) { saluta = false; if (f.visto !== undefined || f.nato !== undefined) voce('ritorno'); poi = ora + DATI.famigli.carattere.frasi; }
+        if (q.gesto && caso() < PARLA) di('famiglio.gesto.' + q.gesto);
+        const fame = conCibo() && (f.pancia ?? 1) <= DATI.famigli.cibo.fame; if (fame && ora - ultimaFame > FAME && voce('fame')) ultimaFame = ora;
+        if (ora > poi) { poi = ora + DATI.famigli.carattere.frasi * (0.7 + caso() * 0.6); if (!fame) voce('ozio'); }
+      }
+      let si = false; if (q && ora < fino) { const x = Math.round(q.x - largo / 2), y = Math.round(q.y - alto - 8 * cx.u); si = x > 2 && y > 2 && x + largo < cx.radice.clientWidth - 2 && pieni.every((r) => x > r.right || x + largo < r.x || y > r.bottom || y + alto < r.y); if (si) n.style.transform = `translate(${x}px,${y}px)`; }
+      n.style.visibility = si ? 'visible' : 'hidden';
+    },
+  };
+}

@@ -2,30 +2,36 @@
 // Il proprio c'è sempre; degli altri si disegnano i più vicini, perché una piazza piena non raddoppi il lavoro.
 import * as THREE from 'three';
 import type { AspettoFamiglio, Evento, IdEntita, SchedaEntita } from '@vaelora/protocol';
+import { type Attorno, Indole, QUIETE } from './indole.ts';
 import { creaFamiglio, FAMIGLI_PRONTI, type Famiglio } from '../personaggi/famiglio.ts';
 
 /** metri dalla camera: oltre non si vede; chi è già in scena resta qualche metro in più, così non va e viene */
-const VISTA = 26, RESTA = 32, CONTROLLO = 0.25, MORSO = 2;
+const VISTA = 26, RESTA = 32, CONTROLLO = 0.25, MORSO = 2, /** s dopo un colpo dato o preso: prima non gioca */ LOTTA = 6;
 interface Padrone { x: number; z: number; dir: number; si: boolean }
-interface Voce { chiave: string; corpo: Famiglio | null; via: boolean; x: number; z: number; v: number; morso: number; aspetta?: () => void }
+interface Voce { chiave: string; corpo: Famiglio | null; via: boolean; x: number; z: number; v: number; morso: number; aspetta?: () => void; f: AspettoFamiglio; /** solo se nei dati il carattere è acceso */ indole?: Indole; lotta: number }
 export interface Mondo {
   attori: ReadonlyMap<IdEntita, { scheda: SchedaEntita; x: number; z: number; dir: number; azione: string; via: number; corpo: { radice: THREE.Object3D } | null }>;
   io(): { id: IdEntita; x: number; z: number; dir: number }; altezza(x: number, z: number): number;
   /** oro che sale (nasce, cresce, si fonde) o fumo (fusione fallita) */ luce?(x: number, y: number, z: number, riuscito: boolean, quanto: number): void;
+  /** che cosa succede attorno: lampi, notte, fuochi. Si chiede solo se qualcuno ha un carattere */ qui?(): Attorno;
   prepara?(o: THREE.Object3D): Promise<unknown>; crea?: typeof creaFamiglio;
 }
 export class Famigli {
   /** quello del proprio eroe */ mio: AspettoFamiglio | undefined; private voci = new Map<IdEntita, Voce>(); private t = 0; private poi = 0; private crea: typeof creaFamiglio;
   constructor(private scena: THREE.Object3D, private mondo: Mondo, private quanti: number) { this.crea = mondo.crea ?? creaFamiglio; }
+  /** il corpo del proprio, se si vede */ get suo(): Famiglio | null { const c = this.voci.get(this.mondo.io().id)?.corpo; return c && !c.nascosto && c.radice.visible ? c : null; }
+  /** l'ultimo gesto che il proprio ha fatto da sé, una volta sola */ gesto(): string { const i = this.voci.get(this.mondo.io().id)?.indole, g = i?.gesto ?? ''; if (i) i.gesto = ''; return g; }
   /** quanti sono in scena adesso */ get vivi() { let n = 0; for (const v of this.voci.values()) if (v.corpo) n++; return n; }
 
   evento(e: Evento) {
     const io = this.mondo.io();
     if (e.t === 'benvenuto') { for (const id of [...this.voci.keys()]) this.togli(id); this.mio = undefined; }
     else if (e.t === 'appare' && e.e.id === io.id) { this.mio = e.e.famiglio; this.poi = 0; }
-    else if (e.t === 'colpo' && e.mossa === 'famiglio') { const v = this.voci.get(e.da), a = e.a === io.id ? io : this.mondo.attori.get(e.a); if (v?.corpo && a && this.t - v.morso >= MORSO) { v.morso = this.t; v.corpo.vai(a.x, a.z, 'attacca'); } }
+    else if (e.t === 'colpo' && e.mossa !== 'famiglio') { for (const id of [e.da, e.a]) { const v = this.voci.get(id); if (v) v.lotta = this.t; } }
+    else if (e.t === 'colpo') { const v = this.voci.get(e.da), a = e.a === io.id ? io : this.mondo.attori.get(e.a); if (v?.corpo && a && this.t - v.morso >= MORSO) { v.morso = this.t; v.corpo.vai(a.x, a.z, 'attacca'); } }
     else if (e.t === 'famiglio') {
       if (e.fa === 'raccoglie') { if (e.x !== undefined && e.z !== undefined) this.voci.get(e.chi)?.corpo?.vai(e.x, e.z, 'raccoglie'); return; }
+      if (e.fa === 'mangia' || e.fa === 'carezza') { const c = this.voci.get(e.chi)?.corpo; if (c && !c.nascosto) c.mossa(e.fa === 'mangia' ? 'mangia' : 'esulta', e.gusto ? 4 : 2.5); return; }
       const p = this.dove(e.chi); if (!p) return; const ok = e.fa !== 'fallita', festa = () => { const q = this.voci.get(e.chi)?.corpo, r = q && !q.nascosto ? q.radice.position : p; this.mondo.luce?.(r.x, this.mondo.altezza(r.x, r.z), r.z, ok, e.fa === 'fuso' ? 4 : e.fa === 'cresce' ? 3 : 2); if (ok) q?.mossa('esulta'); };
       if (e.fa === 'cresce') { const v = this.voci.get(e.chi); if (v) v.aspetta = festa; else festa(); this.poi = 0; } else festa(); // quando cresce la luce copre il cambio di corpo
     }
@@ -45,9 +51,9 @@ export class Famigli {
     const scelti = this.scegli(camera), tieni = new Set(scelti.map((s) => s.id));
     for (const [id, v] of this.voci) { if (tieni.has(id) || v.via) continue; if (!v.corpo || !this.dove(id)?.si) { this.togli(id); continue; } v.via = true; v.corpo.via(() => { if (this.voci.get(id) === v && v.via) this.togli(id); }); }
     for (const { id, f } of scelti) {
-      const chiave = f.specie + '_' + f.stadio, gia = this.voci.get(id); if (gia && !gia.via && gia.chiave === chiave) { if (gia.corpo) gia.corpo.paura = !!f.paura; continue; }
+      const chiave = f.specie + '_' + f.stadio, gia = this.voci.get(id); if (gia && !gia.via && gia.chiave === chiave) { gia.f = f; if (gia.corpo) gia.corpo.paura = !!f.paura; if (!(f.indole || f.fame) !== !gia.indole) gia.indole = f.indole || f.fame ? new Indole() : undefined; continue; }
       const p = this.dove(id); if (!p) continue; const cresce = gia?.aspetta, da = gia?.corpo?.radice.position.clone(); if (gia && !cresce) this.togli(id);
-      const v: Voce = { chiave, corpo: null, via: false, x: p.x, z: p.z, v: 0, morso: -9 }; // finché il corpo nuovo non è pronto resta quello di prima
+      const v: Voce = { chiave, corpo: null, via: false, x: p.x, z: p.z, v: 0, morso: -9, f, lotta: -99, ...((f.indole || f.fame) && { indole: new Indole() }) }; // finché il corpo nuovo non è pronto resta quello di prima
       const prima = cresce ? gia : undefined; this.voci.set(id, v);
       void this.crea(f.specie, f.stadio).then(async (c) => {
         await this.mondo.prepara?.(c.radice); if (prima?.corpo) { da?.copy(prima.corpo.radice.position); this.scena.remove(prima.corpo.radice); prima.corpo.libera(); prima.corpo = null; }
@@ -59,10 +65,11 @@ export class Famigli {
   /** dopo che ognuno è al suo posto; t: secondi di gioco */
   aggiorna(dt: number, t: number, camera: { x: number; z: number }) {
     this.t = t; if (t >= this.poi || this.poi - t > CONTROLLO) { this.poi = t + CONTROLLO; this.controlla(camera); }
+    let qui: Attorno | undefined;
     for (const [id, v] of this.voci) {
       if (!v.corpo) continue; const p = this.dove(id); if (!p) { this.togli(id); continue; }
       const passo = Math.hypot(p.x - v.x, p.z - v.z), va = dt > 0 ? Math.min(20, passo / dt) : 0; v.x = p.x; v.z = p.z; v.v += (va - v.v) * (1 - Math.exp(-dt * 12)); // la velocità vera di chi è disegnato, senza scatti
-      const r = v.corpo.radice.position, d = Math.hypot(r.x - camera.x, r.z - camera.z); if (v.via) v.corpo.aggiorna(dt, d); else v.corpo.accompagna(dt, p, p.dir, v.v, d);
+      const r = v.corpo.radice.position, d = Math.hypot(r.x - camera.x, r.z - camera.z); if (v.indole && !v.via) v.indole.passo(dt, v.corpo, v.f, p, v.v, (qui ??= this.mondo.qui?.() ?? QUIETE), t - v.lotta < LOTTA); if (v.via) v.corpo.aggiorna(dt, d); else v.corpo.accompagna(dt, p, p.dir, v.v, d);
     }
   }
 }

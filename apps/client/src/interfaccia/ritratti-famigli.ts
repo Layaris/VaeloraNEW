@@ -142,3 +142,29 @@ function uovo(x: C2, specie: string) {
 /** aggancio delle icone degli oggetti (icone-oggetti.ts): le uova, 'uovo_<specie>' */
 export const formaUovo = (id: string): [number, number, (x: C2) => void] | undefined => { const s = specieUovo(id); return s && [1, 1, (x) => uovo(x, s.id)]; };
 export const formeUova = () => [...SPECIE.keys()].map(uovoDi);
+
+// ---------------------------------------------------------------- il nido
+const LEGNI = [M('#b98a54', '#7a5430', '#2e1a0a'), M('#d8b070', '#9a7038', '#3e260e'), M('#8e6a48', '#573a22', '#1e1008')], PAGLIA = ['#f0d890', '#d8b45c', '#b98a3c', '#fff0b8'];
+/** rametti intrecciati lungo un arco d'ellisse. Sempre gli stessi: il nido non cambia ogni volta che si ridisegna */
+function rametti(x: C2, cy: number, rx: number, ry: number, da: number, a: number, giri: number, seme: number) {
+  let s = seme; const caso = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let g = 0; g < giri; g++) for (let i = 0; i < 15; i++) {
+    const t = da + ((a - da) * (i + caso() * 0.7)) / 15, k = 1 - g * 0.055, px = 60 + Math.cos(t) * rx * k, py = cy + Math.sin(t) * ry * k + g * 2.4 - caso() * 2, v = Math.atan2(Math.cos(t) * ry, -Math.sin(t) * rx) + (caso() - 0.5) * 0.7, l = 9 + caso() * 7, w = 1.3 + caso() * 1.1, c = Math.cos(v), n = Math.sin(v);
+    V(x, `M${px - c * l} ${py - n * l} Q${px - n * w * 2} ${py + c * w * 2 - 1.5} ${px + c * l} ${py + n * l} Q${px + n * w} ${py - c * w - 1.5} ${px - c * l} ${py - n * l}Z`, LEGNI[Math.floor(caso() * 3)]!, [px - l, py - l, l * 2, l * 2], 0.8, 0.25, 0.2);
+    if (caso() > 0.45) pelo(x, PAGLIA[Math.floor(caso() * 4)]!, 0.9, `M${px - c * l * 0.8} ${py - n * l * 0.8} q${c * l * 0.7 + n * 3} ${n * l * 0.7 - c * 3} ${c * l * 1.7} ${n * l * 1.5 + 1}`);
+  }
+}
+let conca: [Tela, Tela] | null = null;
+/** Il nido con dentro l'uovo di questa specie: dietro, uovo, davanti, uno sull'altro (l'uovo si muove da solo, nel foglio di stile). crepe: 0 intero, 1 un filo, 2 si vede, 3 si apre */
+export function quadroNido(specie: string, crepe: 0 | 1 | 2 | 3): [Tela, Tela, Tela] {
+  const nuova = () => { const [q, x] = tela(300, 250); x.scale(2.5, 2.5); return [q, x] as const; };
+  if (!conca) {
+    const [d, x] = nuova(), [f, y] = nuova(); x.fillStyle = alone(x, 60, 62, 52, '#ffd98a50', '#ffd98a00'); x.fillRect(0, 0, 120, 100); x.save(); x.translate(60, 70); x.scale(1, 0.42); x.fillStyle = alone(x, 0, 0, 48, '#1a0e06', '#2a180cd0', '#2a180c00'); x.beginPath(); x.arc(0, 0, 48, 0, 7); x.fill(); x.restore();
+    rametti(x, 66, 43, 13, Math.PI, Math.PI * 2, 2, 41); for (let i = 0; i < 26; i++) pelo(x, PAGLIA[i % 4]!, 1, `M${24 + i * 2.8} ${66 + (i % 3) * 3} q${(i % 5) - 2} -${5 + (i % 4)} ${((i * 7) % 11) - 5} -${8 + ((i * 5) % 6)}`);
+    rametti(y, 70, 45, 17, 0, Math.PI, 4, 97); for (let i = 0; i < 18; i++) pelo(y, PAGLIA[(i * 3) % 4]!, 1, `M${20 + i * 4.6} ${77 + ((i * 7) % 9)} q${((i * 5) % 9) - 4} -4 ${((i * 11) % 15) - 7} -${3 + ((i * 3) % 6)}`);
+    for (const [a, b, g] of [[22, 72, -0.7], [98, 74, 0.6]] as const) { y.save(); y.translate(a, b); y.rotate(g); V(y, 'M0 -11 Q5 -3 0 6 Q-5 -3 0 -11Z', M('#c4dc8c', '#6c9444', '#22380f'), [-5, -11, 10, 17], 0.9, 0.4); pelo(y, '#e8f4c0a0', 0.6, 'M0 -8 V5'); y.restore(); } conca = [d, f];
+  }
+  const [q, x] = nuova(); x.save(); x.translate(32, 8); x.scale(0.56, 0.7); uovo(x, specie);
+  if (crepe) { const c = ['M50 34 L45 42 L53 49 L47 57', 'M53 49 L63 53 L68 47 M45 42 L35 45 L31 40', 'M47 57 L54 65 L49 72 M63 53 L70 60 M35 45 L30 54 M31 40 L22 42 M68 47 L78 49']; for (let i = 0; i < crepe; i++) { if (crepe === 3) { x.save(); x.shadowColor = '#fff0a0'; x.shadowBlur = 18; pelo(x, '#ffe89a', 4.2, c[i]!); x.restore(); } pelo(x, crepe === 3 ? '#fffbe0' : '#241208', crepe === 3 ? 1.8 : 2.4, c[i]!); if (crepe < 3) pelo(x, '#ffffff70', 0.8, c[i]!.replace(/M(\d+) (\d+)/g, (_, a, b) => `M${+a + 1.6} ${+b + 1}`)); } }
+  x.restore(); return [conca[0], q, conca[1]];
+}

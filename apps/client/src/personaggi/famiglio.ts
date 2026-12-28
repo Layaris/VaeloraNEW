@@ -19,7 +19,7 @@ export class Famiglio implements Corpo {
   readonly radice = new THREE.Group(); readonly altezza: number; readonly lungo: number; /** quota del terreno: chi lo mette in scena la dà, così resta coi piedi a terra */ suolo?: (x: number, z: number) => number;
   /** Dal momento in cui è nascosto (padrone troppo veloce o lontano) non si disegna. */ nascosto = false;
   private mix: THREE.AnimationMixer; private clip = new Map<string, THREE.AnimationAction>(); private ora: THREE.AnimationAction | null = null; private nome = ''; private una = ''; private resta = 0; private livello = 0; private resto = 0; private ferma = 0; private prossima = 5; private velVista = 0;
-  private maglie: THREE.SkinnedMesh[] = []; private dati: Dati = {}; private veloce: string; private poi: (() => void) | null = null; private meta: { x: number; z: number; fa: string } | null = null; private lato = 1; private spavento = false; private gira = 0; private casa = Math.random() * 0.6 - 0.3;
+  private maglie: THREE.SkinnedMesh[] = []; private dati: Dati = {}; private veloce: string; private poi: (() => void) | null = null; private meta: { x: number; z: number; fa: string; durata: number } | null = null; private lato = 1; private spavento = false; private gira = 0; private casa = Math.random() * 0.6 - 0.3;
   constructor(modello: THREE.Object3D, moti: THREE.AnimationClip[], readonly specie: string, readonly stadio: number) {
     const c = clone(modello); c.scale.multiplyScalar(TAGLIA); this.radice.name = 'famiglio'; this.radice.add(c); c.traverse((n) => { if (n.userData.velocita) this.dati = n.userData as Dati; const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh) this.maglie.push(m); });
     this.altezza = (this.dati.alto ?? 0.4) * TAGLIA; this.lungo = (this.dati.lungo ?? 0.25) * TAGLIA; this.mix = new THREE.AnimationMixer(c); this.veloce = moti.some((m) => m.name === 'vola') ? 'vola' : 'corre';
@@ -30,6 +30,7 @@ export class Famiglio implements Corpo {
     }
     this.suona('fermo', 0); this.mix.update(Math.random() * 2);
   }
+  /** secondi fermo prima di addormentarsi: chi è pigro o ha la pancia vuota ci mette meno */ sonno = SONNO;
   readonly sa = (id: string) => this.clip.has(id);
   /** passa a un'altra mossa sfumando; ritmo: 1 = come disegnata */
   private suona(nome: string, sfuma = SFUMA) {
@@ -46,15 +47,18 @@ export class Famiglio implements Corpo {
       const v = this.velVista / TAGLIA, V = this.dati.velocita ?? {}, cam = V.cammina ?? 0.3, cor = V[this.veloce] ?? 1.5;
       if (v > 0.05) { const svelto = v > cam * 2.4 || (this.nome === this.veloce && v > cam * 1.8); this.suona(svelto ? this.veloce : 'cammina'); this.ora!.timeScale = limita(v / (svelto ? cor : cam), 0.6, svelto ? 2.1 : 2.6); this.ferma = 0; }
       else if (this.spavento) this.suona('paura');
-      else { this.ferma += dt; if (this.ferma > SONNO) this.suona('dorme', 0.5); else { this.suona('fermo', 0.25); if ((this.prossima -= dt) < 0) { this.prossima = 6 + Math.random() * 8; const f = this.ferma; this.mossa('fermo2'); this.ferma = f; } } }
+      else { this.ferma += dt; if (this.ferma > this.sonno) this.suona('dorme', 0.5); else { this.suona('fermo', 0.25); if ((this.prossima -= dt) < 0) { this.prossima = 6 + Math.random() * 8; const f = this.ferma; this.mossa('fermo2'); this.ferma = f; } } }
     }
     this.resto += dt; if (this.resto < (distanza < 14 ? 0 : distanza < 28 ? 0.033 : 0.08)) return; this.mix.update(this.resto); this.resto = 0;
   }
 
   /** Si nasconde dietro il padrone finché dura. */
   set paura(si: boolean) { this.spavento = si; } get paura() { return this.spavento; }
-  /** Corre fin lì, fa la sua mossa ('raccoglie' o 'attacca') e poi torna dal padrone. */
-  vai(x: number, z: number, fa: string) { if (!this.nascosto) this.meta = { x, z, fa }; }
+  /** Corre fin lì, fa la sua mossa ('raccoglie', 'attacca', o una qualunque delle dodici) e poi torna dal padrone. durata: solo per quelle che girano in tondo */
+  vai(x: number, z: number, fa: string, durata = 0) { if (!this.nascosto) this.meta = { x, z, fa, durata }; }
+  /** non sta facendo niente: si può chiedergli un gesto */ get libero() { return !this.nascosto && !this.una && !this.meta && !this.spavento; }
+  /** smette quello che faceva e torna dal padrone, se era una mossa che gira in tondo (un sonnellino) o una passeggiata */
+  lascia() { this.meta = null; if (this.una && CICLI.has(this.una)) this.resta = 0; }
   /** Compare accanto al padrone. */
   arriva(p: { x: number; z: number }, dir: number) { const [x, z] = this.posto(p, dir); this.radice.position.set(x, 0, z); this.gira = this.radice.rotation.y = dir; this.nascosto = false; this.poggia(1); this.poi = null; this.mossa('arriva'); }
   /** Saluta e sparisce; alla fine chiama `fatto`. */
@@ -73,7 +77,7 @@ export class Famiglio implements Corpo {
     let va = 0; if ((!this.una || this.una === 'fermo2') && d > vicino) { // rincorre in fretta se resta indietro, trotterella se è vicino
       const cam = (this.dati.velocita?.cammina ?? 0.3) * TAGLIA, cor = (this.dati.velocita?.[this.veloce] ?? 1.5) * TAGLIA; va = piu ? cor * 2 : d < 0.9 && v < 0.5 ? cam * 1.5 : limita(v * 0.9 + (d - 0.3) * 1.8, cam * 1.5, Math.max(9, v * 1.8)); va = Math.min(va, d / Math.max(dt, 1e-3)); if (this.una) this.una = '';
       const verso = Math.atan2(dx, dz); this.volta(verso, dt, 11); const k = Math.max(0.15, Math.cos(verso - this.gira)); q.x += (dx / d) * va * k * dt; q.z += (dz / d) * va * k * dt;
-    } else if (piu && !this.una) { this.meta = null; this.gira = r.rotation.y = d > 0.02 ? Math.atan2(dx, dz) : this.gira; this.mossa(piu.fa); }
+    } else if (piu && !this.una) { this.meta = null; this.gira = r.rotation.y = d > 0.02 ? Math.atan2(dx, dz) : this.gira; this.mossa(piu.fa, piu.durata); }
     else if (!this.una && !this.spavento && this.ferma > 0.3 && this.ferma < 1.6) this.volta(Math.atan2(p.x - q.x, p.z - q.z) - this.lato * 0.35, dt, 4); // fermo, si gira verso chi ama
     if (v > 1 && Math.random() < dt * 0.05) this.lato = -this.lato; this.poggia(1 - Math.exp(-dt * 18)); this.velVista = va; this.aggiorna(dt, distanza);
   }
