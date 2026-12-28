@@ -44,5 +44,12 @@ def serie(sk, D):
     colpo('globo_vuoto', [(0, U1, SP, .02), (.24, U1, SP, .14), (.50, U1, SP, .34), (.75, U1, SP, .44), (1.2, U1, SP, .50), (2.2, U1, SP, .54)], ritmo=(.5, .50), scia=None, esce=.56, **K)
     colpo('fuoco_vuoto', [(0, U2, 'OverhandThrow', .05), (.22, U2, 'OverhandThrow', .18), (.38, U2, 'OverhandThrow', .28), (.50, U2, 'OverhandThrow', .36), (.62, U2, 'OverhandThrow', .43), (1, U2, 'OverhandThrow', .62), (1.8, U2, 'OverhandThrow', 1.0)], ritmo=(.7, .50), scia=(.40, .64), **K)
     colpo('spiriti_vendicativi', [(0, U1, SA, .10), (.24, U1, SA, .26), (.40, U1, SA, .36), (.50, U1, SA, .42), (.62, U1, SA, .50), (.80, U1, SA, .72), (1.2, U1, SA, .88), (2., U1, SA, 1.12)], ritmo=(.6, .50), scia=(.36, .66), **K)
+    # i potenziamenti: la lama sale con due mani e il palmo l'accende; il guscio si apre da raccolto; il velo scende dalle braccia larghe; l'alba si prende dal cielo (prima erano pose nostre)
+    TS, T2, D3, DR = 'SS_TH_Charge02_Start', 'SS_TH_Charge02_Heavy', 'SS_DW_Light_Attack_03', 'SS_DW_Roll_Attack'; B = dict(coda=.74, tiene=.95, ritmo=(.5, .75), scia=None, posto=1.2, entra=.16, sfuma_s=.14, esce=.5, alto=.85, centro=(0, -.12))
+    scende = [(1.10, A, T2, .34), (1.30, A, T2, .425), (1.50, A, T2, .52), (1.9, A, T2, .72), (2.5, A, T2, .90)]; larghe = lambda c: [(0, A, c, .06), (.26, A, c, .17), (.54, A, c, .28), (.75, A, c, .345), (1.02, A, c, .41), (1.24, A, c, .49), (1.5, A, c, .58), (1.9, A, c, .80), (2.5, A, c, 1.06)]
+    colpo('lama_vorace', [(0, A, TS, .02), (.24, A, TS, .085), (.50, A, TS, .115), (.80, A, TS, .14), (1.08, A, TS, .165), (1.34, A, T2, .455), (1.6, A, T2, .54), (1.95, A, T2, .74), (2.5, A, T2, .90)], piega=(-8, 0, 0), **B)
+    colpo('guscio_ombra', [(0, A, DR, .04), (.30, A, DR, .13), (.56, A, DR, .24), (.75, A, DR, .31), (.98, A, DR, .39), (1.24, A, DR, .46), (1.6, A, DR, .56), (2., A, DR, .70), (2.5, A, DR, .84)], piega=(-6, 0, 0), **B)
+    colpo('velo_cinereo', larghe(D3 + '~'), piega=(-20, 0, 0), **B)
+    colpo('patto_sangue', [(0, A, D3, .08), (.28, A, D3, .20), (.56, A, D3, .32), (.80, A, T2, .28), *scende], piega=(-14, 0, 0), **B)
     return M
 def passi(sk, D, mosse): return passi_(sk, D, mosse)

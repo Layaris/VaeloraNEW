@@ -39,8 +39,8 @@ export const MOSSE_ECLISSARIO: Record<string, DatiMossa> = {
   globo_vuoto: {"durata":0.5,"ciclo":false,"eventi":[[0.5,"colpo"]],"vera":true,"coda":0.62,"appoggi":{"l":[[0.6,0.85],[0.867,1.117]],"r":[[0.1,0.85],[0.867,1.117]]}},
   fuoco_vuoto: {"durata":0.7,"ciclo":false,"eventi":[[0.4,"scia_inizio"],[0.5,"colpo"],[0.64,"scia_fine"]],"vera":true,"coda":0.62,"appoggi":{"l":[[0.217,0.283],[0.317,1.017],[1.217,1.317]],"r":[[0.283,0.95],[1.267,1.317]]}},
   spiriti_vendicativi: {"durata":0.6,"ciclo":false,"eventi":[[0.36,"scia_inizio"],[0.5,"colpo"],[0.66,"scia_fine"]],"vera":true,"coda":0.62,"appoggi":{"l":[[0.1,0.167],[0.317,0.517],[1.167,1.217]],"r":[[0.1,0.167],[0.25,0.5],[1.183,1.217]]}},
-  lama_vorace: {"durata":0.5,"ciclo":false,"eventi":[[0.75,"colpo"]],"coda":0.74,"appoggi":{"l":[[0,0.083],[0.25,0.917],[1.067,1.233]],"r":[[0,0.1],[0.283,1.05],[1.2,1.233]]}},
-  guscio_ombra: {"durata":0.5,"ciclo":false,"eventi":[[0.75,"colpo"]],"coda":0.74,"appoggi":{"l":[[0,0.083],[0.25,0.917],[1.067,1.233]],"r":[[0,0.1],[0.283,1.05],[1.2,1.233]]}},
-  velo_cinereo: {"durata":0.5,"ciclo":false,"eventi":[[0.75,"colpo"]],"coda":0.74,"appoggi":{"l":[[0,0.083],[0.25,0.917],[1.067,1.233]],"r":[[0,0.1],[0.283,1.05],[1.2,1.233]]}},
-  patto_sangue: {"durata":0.5,"ciclo":false,"eventi":[[0.75,"colpo"]],"coda":0.74,"appoggi":{"l":[[0,0.083],[0.25,0.917],[1.067,1.233]],"r":[[0,0.1],[0.283,1.05],[1.2,1.233]]}},
+  lama_vorace: {"durata":0.5,"ciclo":false,"eventi":[[0.75,"colpo"]],"vera":true,"coda":0.74,"appoggi":{"l":[[0.167,0.433],[0.45,0.583],[0.733,0.817],[1.2,1.233]],"r":[[0.167,0.6],[1.2,1.233]]}},
+  guscio_ombra: {"durata":0.5,"ciclo":false,"eventi":[[0.75,"colpo"]],"vera":true,"coda":0.74,"appoggi":{"l":[[1.2,1.233]],"r":[[0.167,0.233],[1.2,1.233]]}},
+  velo_cinereo: {"durata":0.5,"ciclo":false,"eventi":[[0.75,"colpo"]],"vera":true,"coda":0.74,"appoggi":{"l":[[0,0.033],[0.3,0.35],[1.167,1.233]],"r":[[0.2,0.35],[1.183,1.233]]}},
+  patto_sangue: {"durata":0.5,"ciclo":false,"eventi":[[0.75,"colpo"]],"vera":true,"coda":0.74,"appoggi":{"l":[[0.167,0.283],[0.733,0.817],[1.2,1.233]],"r":[[0.167,0.3],[0.717,0.767],[1.2,1.233]]}},
 };
