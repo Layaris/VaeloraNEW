@@ -29,7 +29,7 @@ const FOGLIO = `
 .pc:has(.pillola-guerra.si) .catena{top:340u}
 .chiama-guerra{z-index:18;pointer-events:auto}.chiama-guerra b{color:#ffd98a}
 .grida-guerra{pointer-events:none;z-index:15}.grida-guerra .segno-sq{width:44u;height:44u;display:block;margin:0 auto 2u}.grida-guerra.sq-0 h2{color:#a8dcff;text-shadow:0 2u 0 #0a2a4a,0 0 24u #3a9ae0b0,0 3u 8u #000}.grida-guerra.sq-1 h2{color:#ffc48a;text-shadow:0 2u 0 #4a2004,0 0 24u #ff8a2ab0,0 3u 8u #000}
-.gu{display:grid;gap:9u}.gu .fatti{display:flex;flex-wrap:wrap;gap:4u 8u;justify-content:center}.gu .fatti span{padding:2u 10u;border:1u solid #57482f;background:#0e0a08;font-weight:700;font-size:15u;color:#e4cf9c}
+.con-grida .avvisi{visibility:hidden}.gu{display:grid;gap:9u}.gu .fatti{display:flex;flex-wrap:wrap;gap:4u 8u;justify-content:center}.gu .fatti span{padding:2u 10u;border:1u solid #57482f;background:#0e0a08;font-weight:700;font-size:15u;color:#e4cf9c}
 .gu .contro{display:flex;justify-content:center;align-items:center;gap:16u;font:600 20u Cinzel,serif}.gu .contro span{display:flex;align-items:center;gap:7u}.gu .contro .segno-sq{width:26u;height:26u}.gu .contro em{font:700 15u 'Alegreya Sans',sans-serif;color:#d9ccb0}
 .gu ol{margin:0;padding:0;list-style:none;display:grid;gap:6u;counter-reset:r}.gu ol li{counter-increment:r;position:relative;padding:6u 10u 6u 40u;border:1.5u solid #57482f;background:#120d0a;font-size:16u;line-height:1.25}.gu ol li::before{content:counter(r);position:absolute;left:12u;top:50%;transform:translateY(-50%);font:600 20u Cinzel,serif;color:#ffd98a}
 .gu .stato{text-align:center;font-weight:700;font-size:17u;color:#ffe2a0;font-variant-numeric:lining-nums tabular-nums}.gu .stato.si{color:#a8e08a}.gu .manca{color:#ff9a7a;font-weight:700;text-align:center;font-size:15.5u}.gu .spiega{margin:0!important;text-align:center}
@@ -103,7 +103,8 @@ export function creaGuerra(cx: Contesto, f: Finestre) {
   const hud = () => cx.radice.querySelector('.hud')!; hud().append(pillola, grida);
   const misura = new ResizeObserver(() => { if (riq.offsetHeight) variabile(cx.radice, '--riq', riq.offsetHeight + 'px'); });
   function monta(si: boolean) { if (si === messo) return; messo = si; classe(cx.radice, 'in-guerra', si); if (si) { hud().append(riq); misura.observe(riq); } else { misura.disconnect(); riq.remove(); } }
-  function grande(s: Squadra | null, sopra: string, sotto: string) { grida.className = 'annuncio grida-guerra si' + (s === null ? '' : ' sq-' + s); grida.replaceChildren(...(s === null ? [] : [figura(s)]), el('h2', '', sopra), el('p', '', sotto)); gridaFino = cx.arch.ora + GRANDE; }
+  function grande(s: Squadra | null, sopra: string, sotto: string) { grida.className = 'annuncio grida-guerra si' + (s === null ? '' : ' sq-' + s); grida.replaceChildren(...(s === null ? [] : [figura(s)]), el('h2', '', sopra), el('p', '', sotto)); gridaFino = cx.arch.ora + GRANDE; classe(cx.radice, 'con-grida', true); }
+  const zitto = () => { gridaFino = 0; classe(grida, 'si', false); classe(cx.radice, 'con-grida', false); };
   function via() { classe(chiama, 'si', false); }
   function chiamata() {
     const i = invito; if (!i || i.fase !== 'aperta' || i.iscritto || !i.puo) return via(); if (chiamato === i.inizio || messo) return; chiamato = i.inizio!;
@@ -128,9 +129,9 @@ export function creaGuerra(cx: Contesto, f: Finestre) {
   }
   function fatto(q: FattoGuerra) {
     const mia = miaSquadra(); if (finito) return; /* a battaglia finita non si annuncia più niente */ switch (q.cosa) {
-      case 'comincia': return grande(null, t('guerra.via'), stato?.sfida ? t('guerra.c.via.' + stato.sfida.modo, { n: stato.sfida.misura }) : t('guerra.via_sotto')); case 'finita': finito = true; cx.scorda('di-guerra'); gridaFino = 0; classe(grida, 'si', false); return;
+      case 'comincia': cx.scorda('di-guerra'); /* quello che è successo prima non conta più */ return grande(null, t('guerra.via'), stato?.sfida ? t('guerra.c.via.' + stato.sfida.modo, { n: stato.sfida.misura }) : t('guerra.via_sotto')); case 'finita': finito = true; cx.scorda('di-guerra'); zitto(); return;
       case 'arriva_pietra': return cx.avviso(t('guerra.fatto.arriva_pietra', { torre: torre(q.torre), n: R.puntiPietra }), 'normale di-guerra'); case 'razziatori': return cx.avviso(t('guerra.fatto.razziatori', { torre: torre(q.torre) }), stato?.torri[q.torre]?.di === mia ? 'cattivo di-guerra' : 'normale di-guerra');
-      case 'stendardo': case 'turno': case 'cambio': { const d = fraseSfida(q, mia, stato?.sfida); if (d) { if (d.grande) grande('squadra' in q ? q.squadra : null, d.grande, d.testo); else cx.avviso(d.testo, d.bene ? 'buono di-guerra' : 'cattivo di-guerra'); } return; }
+      case 'stendardo': case 'turno': case 'cambio': { const d = fraseSfida(q, mia, stato?.sfida); if (d) { if (d.grande) { /* il titolo dice già com'è finita: chi lo portava, chi è caduto sono notizie vecchie */ cx.scorda('di-guerra'); grande('squadra' in q ? q.squadra : null, d.grande, d.testo); } else cx.avviso(d.testo, d.bene ? 'buono di-guerra' : 'cattivo di-guerra'); } return; }
       case 'presa': if (stato?.sfida) return grande(q.squadra, t('guerra.c.fatto.preso_g'), t('guerra.c.fatto.preso', { squadra: nome(q.squadra) }));
       default: { const bene = (q.squadra === mia) !== (q.cosa === 'persa'), v = { squadra: nome(q.squadra), torre: torre(q.torre), nome: 'nome' in q ? q.nome ?? '' : '', n: q.cosa === 'pietra' ? R.puntiPietra : R.puntiFiaccola }; cx.avviso(t('guerra.fatto.' + q.cosa, v), bene ? 'buono di-guerra' : 'cattivo di-guerra'); }
     }
@@ -138,13 +139,13 @@ export function creaGuerra(cx: Contesto, f: Finestre) {
   return {
     evento(e: Evento) {
       if (e.t === 'caduto' && e.chi === cx.arch.io) cadutoA = cx.arch.ora;
-      if (e.t === 'benvenuto') { stato = null; portano([]); finale = null; invito = null; salutato = finito = false; for (const k of ['guerra', 'guerra_fine']) cx.chiudi(k); via(); classe(pillola, 'si', false); classe(grida, 'si', false); monta(e.mappa === MAPPA_TORRI); return; } if (e.t !== 'guerra') return;
+      if (e.t === 'benvenuto') { /* un altro posto, un'altra battaglia: le notizie di quella di prima restano là */ cx.scorda('di-guerra'); zitto(); stato = null; portano([]); finale = null; invito = null; salutato = finito = false; for (const k of ['guerra', 'guerra_fine']) cx.chiudi(k); via(); classe(pillola, 'si', false); monta(e.mappa === MAPPA_TORRI); return; } if (e.t !== 'guerra') return;
       if (e.invito) { invito = e.invito; chiamata(); }
       if (e.stato) { const c = carta(MAPPA_TORRI), chiuso = e.stato.fase === 'attesa'; if (c.mappa && stato?.fase !== e.stato.fase) c.mappa = { ...c.mappa, ostacoli: L.ostacoliCampo(chiuso) }; /* il cammino automatico sa se le porte sono aperte */ stato = e.stato; portano(stato.fase === 'battaglia' ? stato.fiaccole.flatMap((q) => (q.chi != null ? [q.chi] : [])) : []); if (messo) disegna(); }
       if (e.fatto) { if (e.fatto.cosa === 'pietra' && stato?.pietra) { stato = { ...stato, pietra: undefined }; if (messo) disegna(); } /* rotta: il consiglio e la mappa la dimenticano subito */ fatto(e.fatto); } if (e.tua !== undefined && messo && !salutato) { if ((cx.arch.stato?.vita ?? 1) <= 0) cadutoA = cx.arch.ora; /* si rientra ancora a terra */  salutato = true; grande(e.tua, nome(e.tua), t(stato?.sfida ? 'guerra.c.tua' : 'guerra.tua_squadra')); } if (e.classifica) { finale = e.classifica; cx.chiudi('guerra_fine'); cx.apri('guerra_fine'); }
     },
     ogni() {
-      if (gridaFino && cx.arch.ora > gridaFino) { gridaFino = 0; classe(grida, 'si', false); } if (cx.arch.ora < prossimo && prossimo - cx.arch.ora < 1) return; prossimo = cx.arch.ora + 0.1; if (messo) return disegna();
+      if (gridaFino && cx.arch.ora > gridaFino) zitto(); if (cx.arch.ora < prossimo && prossimo - cx.arch.ora < 1) return; prossimo = cx.arch.ora + 0.1; if (messo) return disegna();
       const i = invito, si = !!i && (i.fase === 'aperta' || !!i.entra) && (i.puo || i.iscritto); classe(pillola, 'si', si); classe(pillola, 'dentro', !!i?.iscritto); if (si) scrivi(pt, i!.fase === 'aperta' ? t(cx.tocco ? 'guerra.pillola_breve' : i!.iscritto ? 'guerra.pillola_si' : 'guerra.pillola', { tempo: minuti(i!.chiude! - cx.arch.ora) }) : t('guerra.pillola_entra')); if (i?.fase === 'aperta' && i.chiude! < cx.arch.ora) via();
     },
     /** nel campo: il braciere da cui si prende la fiaccola */
