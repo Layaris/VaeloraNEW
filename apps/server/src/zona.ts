@@ -69,6 +69,7 @@ export class Zona extends DurableObject<Ambiente> {
   // Chi arriva da un'altra zona non accende questa: se è spenta non c'è nessuno da avvisare.
   async amicoAltrove(r: RigaAltrove, dentro: boolean, a: string[]) { return this.stanza?.altrove?.amicoAltrove(r, dentro, a) ?? []; }
   async amicoTolto(a: string, da: string) { this.stanza?.altrove?.amicoTolto(a, da); }
+  async rinominato(vecchio: string, nuovo: string | null) { this.stanza?.rinominato(vecchio, nuovo); }
   async sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata, compagnia?: number): Promise<EsitoSussurro> { return this.stanza?.altrove?.sussurro(da, a, testo, mostra, compagnia) ?? { ok: false, motivo: 'sociale.non_qui' }; }
   async compagnia(l: NotiziaCompagnia[]) { await this.stanza?.compagnia(l); }
   async compagniaAccetta(a: string, da: string) { return (await this.stanza?.compagniaAccetta(a, da)) ?? false; }
