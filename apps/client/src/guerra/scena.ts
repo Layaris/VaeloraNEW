@@ -1,5 +1,6 @@
 // IL CAMPO DELLE TRE TORRI, provvisorio: prato, ruscello, torri, palizzate e ripari ai posti di packages/mappe/src/torri.ts, con i materiali e i modelli che ci sono già.
 // L'arte definitiva è della parte A: basta che tenga la stessa interfaccia (Mondo) e le funzioni in più qui sotto.
+import { primoUrto } from '../gioco/camera.ts';
 import * as THREE from 'three';
 import { torri as L } from '@vaelora/mappe';
 import type { Squadra, StatoGuerra } from '@vaelora/protocol';
@@ -209,7 +210,7 @@ export async function creaScenaGuerra(scena: THREE.Scene, opz: { qualita: Qualit
       pv.multiplyMatrices((camera as THREE.PerspectiveCamera).projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pv); erba?.aggiorna(fr, g);
     },
     collisioniCamera(da, a) {
-      const tot = da.distanceTo(a), n = Math.ceil(tot / 0.3); for (let i = 1; i <= n; i++) { const k = i / n, x = da.x + (a.x - da.x) * k, y = da.y + (a.y - da.y) * k, z = da.z + (a.z - da.z) * k; if (y < H(x, z) + 0.35 || ripari.some((r) => y < H(r.x, r.z) + r.h && Math.hypot(r.x - x, r.z - z) < r.r) || L.BASI.some((b) => y < 3 && Math.abs(Math.hypot(b.x - x, b.z - z) - b.raggio) < 0.45)) return Math.max(1.2, (tot * (i - 1)) / n); } return tot;
+      return Math.max(1.2, primoUrto(da, a, 0.3, (x, y, z) => ripari.some((r) => y < H(r.x, r.z) + r.h && Math.hypot(r.x - x, r.z - z) < r.r) || L.BASI.some((b) => y < 3 && Math.abs(Math.hypot(b.x - x, b.z - z) - b.raggio) < 0.45)));
     },
     libera() { radice.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.name !== 'cielo') m.geometry.dispose(); }); for (const m of [mTerra, solido, verde, ombraV, ...panni, ...appesi]) m.dispose(); for (const t of [cPesi, cPesi2, cQuote, secco, foglie, ...tele]) t.dispose(); sole.shadow.map?.dispose(); scena.remove(radice); },
   };

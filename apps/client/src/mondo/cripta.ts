@@ -1,5 +1,6 @@
 // La Cripta di Lumeria vista da dentro. Stesso contratto del mondo aperto (Mondo), ma niente cielo né terreno: tre sale di pietra, sedici bracieri e una lama di luce.
 // La luce del fuoco sulla pietra non costa luci vere: ogni vertice somma i bracieri della sua sala e la direzione da cui arrivano, il rilievo la usa punto per punto. Le luci vere (poche) servono solo a personaggi e mostri.
+import { primoUrto } from '../gioco/camera.ts';
 import * as THREE from 'three';
 import { altezzaCripta, BRACIERI_CRIPTA, CENTRO_CUSTODE, PORTE_CRIPTA, SALE_CRIPTA, soffittoCripta, TRONO } from '@vaelora/mappe';
 import { caricaModello, caricaTexture } from '../grafica/carica.ts';
@@ -201,7 +202,7 @@ export async function creaCripta(scena: THREE.Scene, opz: { qualita: Qualita; re
       for (const f of fiamme) f.aggiorna(tempo, cam); sigilli.aggiorna(dt); lama.gruppo.visible = Math.abs(cam.z - CENTRO_CUSTODE.z) < 34;
     },
     collisioniCamera(da, a) {
-      const tot = da.distanceTo(a), n = Math.max(6, Math.ceil(tot / 0.22)); for (let i = 1; i <= n; i++) { const k = i / n; if (!libero(da.x + (a.x - da.x) * k, da.y + (a.y - da.y) * k, da.z + (a.z - da.z) * k)) return Math.max(1.0, tot * (i - 1) / n - 0.12); } return tot;
+      const tot = da.distanceTo(a), l = primoUrto(da, a, 0.22, (x, y, z) => !libero(x, y, z)); return l < tot ? Math.max(1.0, l - 0.12) : tot;
     },
     libera() { vivo = false; for (const { vicino, lontano } of sale) { for (const m of vicino) m.geometry.dispose(); lontano.geometry.dispose(); } pietra.dispose(); arredi.libera(); uPc.dispose(); uPn.dispose(); uSc.dispose(); lama.libera(); segni.libera(); sigilli.libera(); amb.dispose(); alt.dispose(); uniformi.uCol.value?.dispose(); uniformi.uRil.value?.dispose(); scena.environment = null; scena.background = null; scena.fog = null; scena.remove(radice); },
   };

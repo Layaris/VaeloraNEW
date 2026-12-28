@@ -249,8 +249,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
     collisioniCamera(da, a) {
       const tot = da.distanceTo(a); let libera = tot;
       for (const o of giri) { daL.copy(da).applyMatrix4(o.inv); aL.copy(a).applyMatrix4(o.inv); if (o.b.containsPoint(daL)) continue; raggio.origin.copy(daL); raggio.direction.copy(aL).sub(daL).normalize(); if (raggio.intersectBox(o.b, urto)) libera = Math.min(libera, urto.distanceTo(daL) - 0.3); }
-      for (let i = 1; i <= 6; i++) { const k = i / 6, x = da.x + (a.x - da.x) * k, z = da.z + (a.z - da.z) * k; if (da.y + (a.y - da.y) * k < altezzaTerreno(x, z) + 0.35) { libera = Math.min(libera, tot * (i - 1) / 6 + 0.1); break; } }
-      return Math.max(1.2, libera);
+      return Math.max(1.2, libera); // la terra la guarda la camera da sé (gioco/camera.ts): ci passa sopra invece di avvicinarsi a gradini
     },
     libera() { vivo = false; rifiniture.length = 0; radice.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); for (const m of [solidoC, verdeC, ombraVC]) m.dispose(); solido.dispose(); sottile.dispose(); fronda.dispose(); verde.dispose(); ombraV.dispose(); terre.libera(); terreno.libera(); lanterne.libera(); acquaAria.libera(); cantiere.libera(); amb.dispose(); foglie.dispose(); nuvole.dispose(); uniformi.uCol.value?.dispose(); uniformi.uRil.value?.dispose(); scena.environment = null; scena.remove(radice); },
   };
