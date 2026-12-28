@@ -554,3 +554,18 @@ Pagina principale, accesso, scelta del regno, creazione e wiki ora sono della **
 | Corsa degli scheletri / del Re Sepolto | 39 / 27 cm/s | 21 / 14 cm/s |
 
 Le mosse si rifanno con `art/sorgenti/mostri/mosse_umane.sh`; dopo, ripristinare `tinte.json`, che cambia solo ordine. Nel gioco vero le pose che scattano restano 78-84 al minuto (limite 50), quasi tutte di lupi arrivati da fuori mentre corrono.
+
+### Compagnie, seconda parte: sala, deposito, livelli, guerre (parte B, 28/12/2026) — tutto SPENTO
+Interruttori: `dati/compagnie.json`, `seconda.accese` (`livelli`, `deposito`, `guerre`, `sala`). Li guarda **solo il server**: con tutti spenti non parte nessun messaggio nuovo e il gioco è quello di prima. Proposte e numeri: docs/29, righe 120-131.
+
+**Messaggi nuovi** (`packages/protocol`): `StatoCompagnia.seconda` (assente = spento), azioni `AzioneCompagnia2` nello stesso comando `compagnia`, evento `sala` (stanze costruite), `StatoGuerra.sfida` (nomi, stendardi, assedio). Dalla sala e dal campo si esce con `{ t: 'guerra', azione: 'esci' }`.
+
+**Mappe**: `sala_compagnia/<id>` (una per Compagnia, `packages/mappe/src/sala.ts`, 96 m, misure e ostacoli lì) e `campo_compagnie/<guerra>`, che è la **mappa delle Tre Torri com'è**, senza niente di cambiato: in `apps/client/src/guerra/scena.ts` abbiamo solo aggiunto `export` a `pezzi`. Il comportamento acceso delle Tre Torri è lo stesso (le sue prove passano uguali).
+
+**La sala adesso** (`apps/client/src/sala/scena.ts`): blocchi nostri con i materiali e i modelli che ci sono già (borgo, torri, `cose/manichino.glb`, i paesani Fabbro e Custode). Si scarica solo entrando.
+
+**Che cosa chiediamo alla A**, quando c'è tempo:
+1. la sala vera, un pezzo per stanza (salone, magazzino, sala d'armi, trofei, forgia), tenendo pareti, porte e arredi di `sala.ts`: chi entra passa dagli stessi punti. Poi giardino, stalla e altare, che oggi non si costruiscono;
+2. lo stendardo **in mano** a chi lo ruba e l'asta piantata alla base (`apps/client/src/guerra/stendardi.ts`: adesso sta sopra le spalle);
+3. qualcosa che distingua il campo delle Compagnie da quello delle Tre Torri (drappi con i loro colori: `StatoGuerra.sfida.nomi[].stendardo`);
+4. una musica calma per la sala e un suono per stendardo preso, stendardo portato e cambio dei turni: i fatti ci sono già (`FattoGuerra` con `cosa: 'stendardo' | 'turno' | 'cambio'`).

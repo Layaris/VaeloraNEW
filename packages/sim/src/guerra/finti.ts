@@ -9,6 +9,7 @@ import { salvatoPer } from '../cripta/squadra.ts';
 import type { Entita, Salvataggio } from '../nucleo.ts';
 import type { Simulazione } from '../simulazione.ts';
 import { bigliettoGuerra, type BigliettoGuerra } from './biglietto.ts';
+import { visita, type Visita } from './visita.ts';
 
 const NOMI = ['Alma', 'Bruno', 'Cesira', 'Dario', 'Elvio', 'Fosca', 'Gildo', 'Irma', 'Livio', 'Mirta', 'Nevio', 'Olga', 'Primo', 'Rosa', 'Sante', 'Tullia', 'Ubaldo', 'Vera', 'Zeno', 'Agata'];
 const piu = (l: number) => 2 + 5 * (l / 99) ** 0.7;
@@ -24,7 +25,7 @@ export function creaFinti(sim: Simulazione, o: { perSquadra: [number, number]; l
   const modelli = new Map<string, Salvataggio>(), gente: { e: Entita; torre: number; fino: number; via: number; bloccato: number; px: number; pz: number; prossimo: number }[] = []; let k = 0, n = 0;
   for (const s of [0, 1] as Squadra[]) for (let i = o.mio && o.mio.squadra === s ? 1 : 0; i < o.perSquadra[s]; i++, n++) {
     const v = VIE[(n * 3 + s) % VIE.length]!, nome = nomeFinto(n), livello = Math.max(15, o.livello + (n % 5) - 2), chiave = v.via + livello; let s0 = modelli.get(chiave); if (!s0) modelli.set(chiave, (s0 = salvatoGuerra(v.via, livello, 'Finto', { id, inizio })));
-    const c = structuredClone(s0), corpo = n % 2 ? 'f' : 'm'; c.stato.nome = nome; c.stato.corpo = corpo; (c.extra.oggetti as { chiave?: string }).chiave = 'finto' + n; bigliettoGuerra(c)!.squadra = s; bigliettoGuerra(c)!.inizio = inizio; nomi.add(nome);
+    const c = structuredClone(s0), corpo = n % 2 ? 'f' : 'm'; c.stato.nome = nome; c.stato.corpo = corpo; (c.extra.oggetti as { chiave?: string }).chiave = 'finto' + n; bigliettoGuerra(c)!.squadra = s; bigliettoGuerra(c)!.inizio = inizio; { const v = o.mio && visita(o.mio); /* guerra tra Compagnie: lo stesso biglietto di chi prova, nella squadra giusta */ if (v?.sfida) (c.extra.oggetti as { visita?: Visita }).visita = { ...structuredClone(v), dentro: false, sfida: { inizio: v.sfida.inizio, squadra: s, modo: v.sfida.modo, misura: v.sfida.misura, nomi: v.sfida.nomi } }; } nomi.add(nome);
     const e = m.giocatori.get(sim.entra({ t: 'entra', nome, classe: v.classe as Classe, corpo, regno: (o.mio?.regno ?? 'solenne') as Regno }, c))!; m.s.giocatore.ricalcola(e); e.vita = e.vitaMax; finti.add(e); gente.push({ e, torre: i % 3, fino: 0, via: 0, bloccato: 0, px: e.x, pz: e.z, prossimo: caso.numero() });
   }
   function gioca(q: (typeof gente)[number]) {
