@@ -143,7 +143,7 @@ def trono(m):
     m.con('oro'); filo(m, [(*(p*[.965, 1]+[0, -.025*(p[1] > 2)]), -.368) for p in cont]+[(*(cont[0]*[.965, 1]), -.368)], .020, 6)
     dentro = curva([(0, .80), (.30, .86), (.345, 1.25), (.32, 1.68), (.20, 1.92), (0, 2.02)], 6); dentro = np.vstack([dentro, dentro[1:-1][::-1]*[-1, 1]]); m.con('petrolio'); taglio(m, [dentro], .05, .018, -.375); m.con('oro'); filo(m, [(*p, -.352) for p in dentro]+[(*dentro[0], -.352)], .014, 6)
     for i in range(3):          # imbottitura trapuntata: borchie
-        for x in ((-.15, .15), (-.20, 0, .20), (-.15, .15))[i]: tornito(m, [(.022, 0), (.018, .012), (0, .018)], (0, 0, 0), 8) if False else m.grezzo(*borchia(x, 1.12+.27*i, -.348, .022), 'legno')
+        for x in ((-.15, .15), (-.20, 0, .20), (-.15, .15))[i]: m.grezzo(*borchia(x, 1.12+.27*i, -.348, .022), 'legno')
     # la fiamma della casata in cima, tra due volute
     fi = specchia(curva([(0, 2.13), (.085, 2.20), (.115, 2.32), (.055, 2.44), (.052, 2.56), (0, 2.78)], 6))[1:]; taglio(m, [np.unique(np.round(fi, 4), axis=0)[np.argsort(np.arctan2(*(np.unique(np.round(fi, 4), axis=0)-[0, 2.38]).T))]], .05, .014, -.362)
     for s in (-1, 1):
@@ -153,7 +153,7 @@ def trono(m):
         filo(m, [(*p, -.42) for p in ala[2:-1]], .013, 5)
         # braccioli
         m.con('rosso'); via = curva([(s*.80, 1.16, -.42), (s*.80, 1.12, -.1), (s*.80, 1.04, .25), (s*.80, 1.05, .50)], 5); filo(m, via, .062, 8, su=(0, 1, 0)); m.con('oro'); sp = voluta((.50, .955), .10, .02, 1.5, 90, -1, 26); filo(m, np.stack([sp[:, 0]*0+s*.80, sp[:, 1], sp[:, 0]], -1), .048, 8, su=(1, 0, 0), scala=np.linspace(1.2, .7, 26)); tornito(m, [(.0, 0), (.05, .0), (.05, .03), (0, .04)], (s*.80, 1.1, -.40), 10)
-        m.con('rosso_cupo'); fianco = np.vstack([curva([(-.40, .60), (.42, .60)], 2), curva([(.42, .60), (.36, .72), (.44, .86), (.36, .99)], 5), curva([(.30, 1.02), (-.05, 1.08), (-.40, 1.13)], 4)]); buco = curva([(-.26, .72), (.10, .70), (.24, .80), (.16, .92), (-.06, .97), (-.28, 1.0)], 5, True); taglio(m, [fianco, buco], .07, .014, giro=[(0, 0, 1), (0, 1, 0), (1, 0, 0)]) if False else fiancata(m, fianco, buco, s*.80); m.con('oro'); sp = voluta((-.03, .84), .11, .015, 1.6, 200, 1, 24); filo(m, np.stack([0*sp[:, 0]+s*.80, sp[:, 1], sp[:, 0]], -1), .015, 6, su=(1, 0, 0))
+        m.con('rosso_cupo'); fianco = np.vstack([curva([(-.40, .60), (.42, .60)], 2), curva([(.42, .60), (.36, .72), (.44, .86), (.36, .99)], 5), curva([(.30, 1.02), (-.05, 1.08), (-.40, 1.13)], 4)]); buco = curva([(-.26, .72), (.10, .70), (.24, .80), (.16, .92), (-.06, .97), (-.28, 1.0)], 5, True); fiancata(m, fianco, buco, s*.80); m.con('oro'); sp = voluta((-.03, .84), .11, .015, 1.6, 200, 1, 24); filo(m, np.stack([0*sp[:, 0]+s*.80, sp[:, 1], sp[:, 0]], -1), .015, 6, su=(1, 0, 0))
     # cuscini
     cuscino(m, 0, .69, .06, .70, .085, .44, 'petrolio'); m.spingi(0, 0, 0); cuscino(m, .50, .86, .02, .20, .10, .10, 'ocra', 14); m.togli()
 def fiancata(m, fuori, buco, x):
