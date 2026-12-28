@@ -9,8 +9,8 @@ const TERRA_PERICOLO = TERRA.replace('.25/length(mv.xyz)', 'min(.60,.06+.014*len
 const N = 20;
 /** un segnale si vede solo negli ultimi istanti prima del colpo: le onde larghe di una Pietra corrono fuori una dopo l'altra, invece di coprire tutto il prato insieme */
 export const MOSTRA = 1.2; const SPEGNE = 0.18;
-/** Quanto la riga scura esce dalla zona di pericolo, in metri: la zona vera finisce alla crepa accesa. */
-const ORLO = 0.11;
+/** quanto è larga una zolla, in metri, e quanto spazio in più serve alla maglia per disegnare intera quella sul bordo */
+const ZOLLA = 0.62, ORLO = 0.46;
 const RARITA: Record<Rarita, [number, number, number, number]> = { comune: [0.55, 0.52, 0.45, 0.7], fine: [0.1, 0.55, 1.4, 1.5], raro: [0.62, 0.16, 1.5, 2.6], leggendario: [1.6, 0.5, 0.05, 4.2] };
 
 export class Segnali {
@@ -19,23 +19,30 @@ export class Segnali {
   private fasci = new Map<number, THREE.Mesh>(); private geoFascio = new THREE.CylinderGeometry(0.05, 0.16, 1, 12, 1, true).translate(0, 0.5, 0); private matFascio = new Map<Rarita, THREE.ShaderMaterial>();
   constructor(private scena: THREE.Object3D, private altezza: (x: number, z: number) => number) {
     // vP = metri locali: x di lato, y in avanti. forma: 0 cerchio, 1 anello, 2 cono, 3 linea
-    const frag = `#define ORLO ${ORLO.toFixed(2)}
+    const frag = `#define ZOLLE ${(1 / ZOLLA).toFixed(3)}
 varying vec2 vP; uniform vec4 forma; uniform float p; uniform float tempo; uniform float resta; uniform float pieno1; uniform vec3 colore;
 float h(vec2 q){ q=fract(q*vec2(.1031,.1130)); q+=dot(q,q.yx+33.33); return fract((q.x+q.y)*q.x*37.); }
 float n(vec2 q){ vec2 i=floor(q), f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y); }
-void main(){ vec2 q=vP; float r=length(q), d, pieno; 
- if(forma.x<.5){ d=forma.y-r; pieno=r/forma.y; } else if(forma.x<1.5){ d=min(forma.y-r,r-forma.z); pieno=(r-forma.z)/(forma.y-forma.z); }
- else if(forma.x<2.5){ float a=abs(atan(q.x,q.y)); d=min(forma.y-r,(forma.z*.5-a)*r); if(a>forma.z*.5) d=-min(9.,(a-forma.z*.5)*r); pieno=r/forma.y; } else { d=min(forma.z*.5-abs(q.x),min(q.y,forma.y-q.y)); pieno=q.y/forma.y; }
- if(d<-ORLO) discard; 
- // non è un disegno: è la terra che si spacca e si scalda. Il bordo è una crepa storta di brace fra terra bruciata, così si legge anche senza colori; dentro, le crepe si accendono dal centro fino all'orlo
- float af=fwidth(d)+.004, storto=d+(n(q*4.3)-.5)*.13+(n(q*15.)-.5)*.05, largo=.006+.030*n(q*2.6+7.)*n(q*6.+3.), viva=.30+.70*smoothstep(.2,.8,n(q*3.4+vec2(tempo*.7,-tempo*.5))), via_=1.-smoothstep(ORLO-af,ORLO,-d);
- float crepa=1.-smoothstep(largo,largo+af+.014,abs(storto-.03)), alone=exp(-abs(storto-.03)*11.)*via_, bruciata=(1.-smoothstep(.12,.95,storto))*step(-.06,storto)*(.65+.35*n(q*7.+3.));
- float strada=pieno+(n(q*2.3+5.)-.5)*.17+(n(q*8.)-.5)*.05, pieni=smoothstep(p+.05,p-.05,strada), vicino=smoothstep(.55,.0,p-strada)*pieni;
- float u=n(q*1.5)*.6+n(q*4.1+9.)*.4, u2=n(q*3.2+21.)*.65+n(q*9.+2.)*.35, vene=max(1.-smoothstep(.0,.035,abs(u-.5)),(1.-smoothstep(.0,.028,abs(u2-.5)))*.7), caldo=exp(-abs(u-.5)*15.), grana=n(q*9.+tempo*.3), dentro=step(0.,d);
- vec3 col=vec3(.050,.020,.010); float a=(.16+.34*pieni*(.5+.5*grana))*dentro*pieno1; a=max(a,bruciata*.80*max(pieno1,.7));
- float luce=vene*pieni*(.22+.78*vicino)*dentro*pieno1, tepore=caldo*pieni*(.08+.34*vicino)*dentro*pieno1;
- col=mix(col,colore*.8,clamp(tepore/(a+tepore+.001),0.,1.)); a=max(a,tepore); col=mix(col,vec3(1.75,.46,.09)*(.6+.6*viva),luce); a=max(a,luce*.9);
- col=mix(col,vec3(.62,.13,.02),alone*alone*.70*viva*viva); a=max(a,alone*.30*viva); col=mix(col,mix(vec3(.75,.15,.02),vec3(1.45,.58,.14),smoothstep(.55,.95,viva)),crepa); a=max(a,crepa*(.70+.28*viva)); a*=smoothstep(0.,.08,p)*resta; if(a<.01) discard; gl_FragColor=vec4(col,min(a,1.));
+vec2 h2(vec2 q){ vec3 k=fract(vec3(q.xyx)*vec3(.1031,.1030,.0973)); k+=dot(k,k.yzx+33.33); return fract((k.xx+k.yz)*k.zy); }
+/** x: metri dentro il bordo (negativo fuori); y: 0 dove il colpo nasce, 1 all'orlo */
+vec2 zona(vec2 q){ float r=length(q), d, u; if(forma.x<.5){ d=forma.y-r; u=r/forma.y; } else if(forma.x<1.5){ d=min(forma.y-r,r-forma.z); u=(r-forma.z)/(forma.y-forma.z); }
+ else if(forma.x<2.5){ float a=abs(atan(q.x,q.y)); d=min(forma.y-r,(forma.z*.5-a)*r); if(a>forma.z*.5) d=-min(9.,(a-forma.z*.5)*r); u=r/forma.y; } else { d=min(forma.z*.5-abs(q.x),min(q.y,forma.y-q.y)); u=q.y/forma.y; } return vec2(d,u); }
+void main(){ // non è un disegno: è la terra che si rompe in zolle. Ogni zolla è dentro o fuori per intero, quindi il bordo è spezzato come quello di una frattura vera (scarto massimo mezza zolla); nelle fughe sale la brace, dal centro fino all'orlo
+ vec2 q=vP+(vec2(n(vP*2.1),n(vP*2.1+31.))-.5)*.22, g=q*ZOLLE, f=floor(g), c1, c2; float d1=9., d2=9.;
+ for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 k=f+vec2(float(i),float(j)), c=k+.12+.76*h2(k+7.); float e=length(c-g); if(e<d1){ d2=d1; c2=c1; d1=e; c1=c; } else if(e<d2){ d2=e; c2=c; } }
+ vec2 z1=zona(c1/ZOLLE), z2=zona(c2/ZOLLE); float dentro=step(0.,z1.x), fuori=step(0.,z2.x); if(dentro+fuori<.5) discard;
+ float fuga=(d2-d1)/ZOLLE*.5, af=fwidth(fuga)*.8+.003, orlo=abs(dentro-fuori), caso=h(c1*1.7+3.), pieni=smoothstep(p+.06,p-.06,z1.y+(caso-.5)*.12)*dentro, pf=max(pieni,smoothstep(p+.06,p-.06,z2.y)*fuori), vicino=smoothstep(.50,.0,p-z1.y)*pf, viva=.35+.65*smoothstep(.25,.75,n(q*3.+vec2(tempo*.8,-tempo*.6)));
+ if(dentro<.5&&fuga>.07) discard;
+ // la zolla: inclinata a modo suo, chiara dallo spigolo che si è alzato e in ombra dall'altra parte
+ vec2 rel=(g-c1)/ZOLLE, giu=normalize(h2(c1+19.)-.5+1e-4); float pende=dot(rel,giu)*5.*(.5+.5*caso), grana=n(vP*13.)*.6+n(vP*31.)*.4;
+ vec3 suolo=mix(vec3(.115,.078,.046),vec3(.060,.038,.023),pieni)*(.55+.75*grana)*clamp(1.+pende,.35,1.9); float alza=.30+.70*max(pieni,orlo), a=dentro*alza*(.42+.42*pieni+.14*grana)*mix(.55,1.,pieno1);
+ float largo=mix(.006,.012,pf)+.018*n(q*4.+9.)*n(q*11.)+.010*orlo, taglio=1.-smoothstep(largo,largo+af+.006,fuga), solco=1.-smoothstep(largo,largo+.075,fuga);
+ vec3 col=suolo*mix(1.,.30,solco); a=max(a,solco*dentro*.55*alza*mix(.6,1.,pieno1));
+ // in fondo alle fughe: nero dove è ancora freddo, brace dove il colpo sta arrivando. Le fughe del bordo sono accese da subito
+ float acceso=max(pf*(.16+.84*vicino*vicino)*pieno1,orlo*(.50+.40*p)), brace=taglio*acceso; col=mix(col,vec3(.010,.005,.003),taglio); a=max(a,taglio*max(.80*orlo,.72*max(dentro,fuori)*alza*pieno1));
+ col=mix(col,mix(vec3(.42,.055,.008),vec3(1.35,.46,.09),viva*viva*(.35+.65*acceso)),brace*(.55+.45*viva)); a=max(a,brace*.96);
+ float bagliore=exp(-max(0.,fuga-largo)*26.)*acceso*acceso*(.20+.30*viva); col+=colore*bagliore*.30*(1.-taglio); a=max(a,bagliore*.40);
+ a*=smoothstep(0.,.08,p)*resta; if(a<.01) discard; gl_FragColor=vec4(col,min(a,1.));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  ${copre(0.96)} }`;
