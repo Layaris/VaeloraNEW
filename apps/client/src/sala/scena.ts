@@ -1,5 +1,6 @@
 // LA SALA DI UNA COMPAGNIA, provvisoria: un salone di legno e pietra e le stanze che si costruiscono, a blocchi semplici, con i materiali e i modelli che ci sono già.
 // L'arte definitiva è della parte A: basta che tenga le misure di packages/mappe/src/sala.ts e le quattro funzioni in più qui sotto. Si scarica solo quando si entra.
+import { primoUrto } from '../gioco/camera.ts';
 import * as THREE from 'three';
 import { sala as L } from '@vaelora/mappe';
 import type { Stendardo } from '@vaelora/protocol';
@@ -179,7 +180,7 @@ export async function creaScenaSala(scena: THREE.Scene, opz: { qualita: Qualita;
       const scelti = lumi.map((l) => ({ l, d: Math.hypot(l.x - g.x, l.z - g.z) - l.forza * 0.05 })).sort((a, b) => a.d - b.d).slice(0, vive.length).map((k) => k.l), libere = scelti.filter((l) => !vive.some((v) => v.di === l));
       for (const [i, v] of vive.entries()) { const resta = !!v.di && scelti.includes(v.di); v.k += ((resta ? 1 : 0) - v.k) * (1 - Math.exp(-(resta ? 4 : 9) * dt)); if (!resta && v.k < 0.04) { v.di = libere.shift() ?? null; if (v.di) { v.l.position.set(v.di.x, v.di.y, v.di.z); v.l.distance = v.di.lontano; } } v.l.intensity = v.di ? v.di.forza * v.k * (0.93 + 0.05 * Math.sin(tempo * 7.3 + i * 2.1) + 0.04 * Math.sin(tempo * 12.7 + i)) : 0; }
     },
-    collisioniCamera(da, a) { const tot = da.distanceTo(a), n = Math.ceil(tot / 0.12); for (let i = 1; i <= n; i++) { const k = i / n; if (!libero(da.x + (a.x - da.x) * k, da.y + (a.y - da.y) * k, da.z + (a.z - da.z) * k)) return Math.max(0.9, (tot * (i - 1)) / n); } return tot; },
+    collisioniCamera(da, a) { return Math.max(0.9, primoUrto(da, a, 0.12, (x, y, z) => !libero(x, y, z))); },
     libera() { butta(fisso); tela.dispose(); candeline.dispose(); fuochi.rete.geometry.dispose(); (fuochi.rete.material as THREE.Material).dispose(); for (const t of [panno.map, stuoia.map, luceVetro.map, lama.map, piatta]) t?.dispose(); for (const m of [solido, sottile, oro, ferro, cera, luceVetro, lama, panno, stuoia, ...mGente.values()]) m.dispose(); sole.shadow.map?.dispose(); scena.remove(radice); },
   };
 }
