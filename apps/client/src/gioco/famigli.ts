@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import type { AspettoFamiglio, Evento, IdEntita, SchedaEntita } from '@vaelora/protocol';
 import { type Attorno, Indole, QUIETE } from './indole.ts';
+import { DATI, CATALOGO } from '@vaelora/shared';
+import type { Cibo } from '../personaggi/cibo-famiglio.ts';
 import { creaFamiglio, FAMIGLI_PRONTI, type Famiglio } from '../personaggi/famiglio.ts';
 
 /** metri dalla camera: oltre non si vede; chi è già in scena resta qualche metro in più, così non va e viene */
@@ -14,8 +16,11 @@ export interface Mondo {
   io(): { id: IdEntita; x: number; z: number; dir: number }; altezza(x: number, z: number): number;
   /** oro che sale (nasce, cresce, si fonde) o fumo (fusione fallita) */ luce?(x: number, y: number, z: number, riuscito: boolean, quanto: number): void;
   /** che cosa succede attorno: lampi, notte, fuochi. Si chiede solo se qualcuno ha un carattere */ qui?(): Attorno;
+  /** lo schermo è più alto che largo: le bestiole stanno vicine, dentro la visuale */ stretto?(): boolean;
   prepara?(o: THREE.Object3D): Promise<unknown>; crea?: typeof creaFamiglio;
 }
+/** che cosa gli si mette per terra: del tipo del suo piatto preferito, che è quello che gli somiglia di più */
+const cibo = (specie: string): Cibo => { const t = CATALOGO.get((DATI.famigli.cibo.preferiti as Record<string, string>)[specie] ?? '')?.tipo; return t === 'erba' || t === 'piatto' ? t : 'pesce'; };
 export class Famigli {
   /** quello del proprio eroe */ mio: AspettoFamiglio | undefined; private voci = new Map<IdEntita, Voce>(); private t = 0; private poi = 0; private crea: typeof creaFamiglio;
   constructor(private scena: THREE.Object3D, private mondo: Mondo, private quanti: number) { this.crea = mondo.crea ?? creaFamiglio; }
@@ -31,7 +36,7 @@ export class Famigli {
     else if (e.t === 'colpo') { const v = this.voci.get(e.da), a = e.a === io.id ? io : this.mondo.attori.get(e.a); if (v?.corpo && a && this.t - v.morso >= MORSO) { v.morso = this.t; v.corpo.vai(a.x, a.z, 'attacca'); } }
     else if (e.t === 'famiglio') {
       if (e.fa === 'raccoglie') { if (e.x !== undefined && e.z !== undefined) this.voci.get(e.chi)?.corpo?.vai(e.x, e.z, 'raccoglie'); return; }
-      if (e.fa === 'mangia' || e.fa === 'carezza') { const c = this.voci.get(e.chi)?.corpo; if (c && !c.nascosto) c.mossa(e.fa === 'mangia' ? 'mangia' : 'esulta', e.gusto ? 4 : 2.5); return; }
+      if (e.fa === 'mangia' || e.fa === 'carezza') { const c = this.voci.get(e.chi)?.corpo, p = this.dove(e.chi); if (c && p && !c.nascosto) { if (e.fa === 'mangia') c.mangia(cibo(c.specie), e.gusto ? 2 : 1); else c.coccola(p); } return; }
       const p = this.dove(e.chi); if (!p) return; const ok = e.fa !== 'fallita', festa = () => { const q = this.voci.get(e.chi)?.corpo, r = q && !q.nascosto ? q.radice.position : p; this.mondo.luce?.(r.x, this.mondo.altezza(r.x, r.z), r.z, ok, e.fa === 'fuso' ? 4 : e.fa === 'cresce' ? 3 : 2); if (ok) q?.mossa('esulta'); };
       if (e.fa === 'cresce') { const v = this.voci.get(e.chi); if (v) v.aspetta = festa; else festa(); this.poi = 0; } else festa(); // quando cresce la luce copre il cambio di corpo
     }
@@ -65,9 +70,9 @@ export class Famigli {
   /** dopo che ognuno è al suo posto; t: secondi di gioco */
   aggiorna(dt: number, t: number, camera: { x: number; z: number }) {
     this.t = t; if (t >= this.poi || this.poi - t > CONTROLLO) { this.poi = t + CONTROLLO; this.controlla(camera); }
-    let qui: Attorno | undefined;
+    let qui: Attorno | undefined; const stretto = this.mondo.stretto?.() ?? false;
     for (const [id, v] of this.voci) {
-      if (!v.corpo) continue; const p = this.dove(id); if (!p) { this.togli(id); continue; }
+      if (!v.corpo) continue; const p = this.dove(id); if (!p) { this.togli(id); continue; } v.corpo.occhio = camera; v.corpo.stretto = stretto;
       const passo = Math.hypot(p.x - v.x, p.z - v.z), va = dt > 0 ? Math.min(20, passo / dt) : 0; v.x = p.x; v.z = p.z; v.v += (va - v.v) * (1 - Math.exp(-dt * 12)); // la velocità vera di chi è disegnato, senza scatti
       const r = v.corpo.radice.position, d = Math.hypot(r.x - camera.x, r.z - camera.z); if (v.indole && !v.via) v.indole.passo(dt, v.corpo, v.f, p, v.v, (qui ??= this.mondo.qui?.() ?? QUIETE), t - v.lotta < LOTTA); if (v.via) v.corpo.aggiorna(dt, d); else v.corpo.accompagna(dt, p, p.dir, v.v, d);
     }
