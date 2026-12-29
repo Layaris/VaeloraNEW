@@ -46,4 +46,5 @@ export const MOSSE_ECLISSARIO: Record<string, DatiMossa> = {
   attacco3f: {"durata":0.66,"ciclo":false,"eventi":[[0.25,"scia_inizio"],[0.4,"colpo"],[0.6,"scia_fine"]],"vera":true,"gira":[0,-0.24,-0.49,-0.74,-0.99,-1.24,-1.5,-1.76,-2.01,-2.27,-2.52,-2.75,-2.96,-3.14,-3.27,-3.35,-3.37,-3.33,-3.23,-3.04,-2.76,-2.43,-2.07,-1.71,-1.39,-1.11,-0.86,-0.64,-0.46,-0.32,-0.19,-0.1,-0.03,0.02,0.05,0.06,0.07,0.06,0.04,0.02,0],"coda":0.42,"appoggi":{"l":[[0.417,0.717]],"r":[]}},
   attacco3v: {"durata":0.66,"ciclo":false,"eventi":[[0.25,"scia_inizio"],[0.4,"colpo"],[0.6,"scia_fine"]],"vera":true,"coda":0.42,"appoggi":{"l":[[0.283,0.317],[0.433,0.733],[1,1.05]],"r":[[0.25,0.317]]}},
   attacco1c: {"durata":0.52,"ciclo":false,"eventi":[[0.25,"scia_inizio"],[0.4,"colpo"],[0.6,"scia_fine"]],"vera":true,"coda":0.42,"appoggi":{"l":[],"r":[[0.267,0.55]]}},
+  morte_b: {"durata":1.4,"ciclo":false,"eventi":[[0.32,"passo"],[0.74,"passo"]],"vera":true,"coda":0,"appoggi":{"l":[],"r":[[0.375,0.583]]}},
 };

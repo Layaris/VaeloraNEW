@@ -28,7 +28,7 @@ export const MOSSE_SPADONE: Record<string, DatiMossa> = {
   colpito_sinistra: {"durata":0.35,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0,0.65]],"r":[[0.117,0.333],[0.533,0.65]]}},
   colpito_destra: {"durata":0.35,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0.117,0.333],[0.533,0.65]],"r":[[0,0.65]]}},
   colpito_forte: {"durata":0.6,"ciclo":false,"eventi":[[0.25,"passo"],[0.46,"passo"]],"coda":0.5,"appoggi":{"l":[[0,0.117],[0.283,0.583],[0.767,1.1]],"r":[[0.15,0.733],[0.967,1.1]]}},
-  caduta: {"durata":2,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0.733,0.867],[1.417,2.083],[2.25,2.3]],"r":[[0.633,0.7],[1.083,1.55],[1.817,1.95],[2.117,2.3]]},"sola":[0.317,1.733]},
+  caduta: {"durata":2,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0.733,0.867],[1.417,2.083],[2.25,2.3]],"r":[[0.633,0.7],[1.083,1.55],[1.817,1.95],[2.117,2.3]]},"sola":[0.333,1.733]},
   morte: {"durata":1.4,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,0.567],[1.05,1.4]],"r":[[0,0.583],[1.083,1.4]]},"sola":[0.4,1.4]},
   salto: {"durata":0.9,"ciclo":false,"eventi":[[0.02,"passo"],[0.73,"passo"]],"vera":true,"coda":0.32,"appoggi":{"l":[[0.717,0.85],[1.15,1.217]],"r":[[0.7,0.817],[1.183,1.217]]}},
   ruota_tempesta: {"durata":1.15,"ciclo":false,"eventi":[[0.16,"scia_inizio"],[0.27,"colpo"],[0.96,"scia_fine"],[0.54,"colpo"],[0.81,"colpo"]],"vera":true,"coda":0.46,"appoggi":{"l":[[1.083,1.15],[1.367,1.617]],"r":[[1.583,1.617]]}},
@@ -46,4 +46,5 @@ export const MOSSE_SPADONE: Record<string, DatiMossa> = {
   attacco3f: {"durata":0.75,"ciclo":false,"eventi":[[0.3,"scia_inizio"],[0.4,"colpo"],[0.54,"scia_fine"]],"vera":true,"gira":[0,0.05,0.1,0.15,0.19,0.23,0.27,0.29,0.32,0.33,0.32,0.31,0.28,0.24,0.25,0.34,0.51,0.72,0.95,1.14,1.29,1.37,1.4,1.4,1.36,1.31,1.23,1.15,1.05,0.96,0.86,0.76,0.66,0.57,0.48,0.39,0.31,0.23,0.15,0.07,0],"coda":0.55,"appoggi":{"l":[[0,0.133],[0.617,0.683],[1,1.3]],"r":[[0.617,0.933],[1.267,1.3]]}},
   attacco1c: {"durata":0.55,"ciclo":false,"eventi":[[0.3,"scia_inizio"],[0.4,"colpo"],[0.54,"scia_fine"]],"vera":true,"coda":0.55,"appoggi":{"l":[[0.333,0.483],[0.767,1.1]],"r":[[0.333,0.367],[0.45,0.5],[1.067,1.1]]}},
   attacco3v: {"durata":0.75,"ciclo":false,"eventi":[[0.3,"scia_inizio"],[0.4,"colpo"],[0.54,"scia_fine"]],"vera":true,"coda":0.55,"appoggi":{"l":[[0.367,0.4],[0.617,0.683],[0.917,1.3]],"r":[[0,0.083],[0.35,0.4],[0.6,0.933],[1.267,1.3]]}},
+  morte_b: {"durata":1.4,"ciclo":false,"eventi":[[0.32,"passo"],[0.74,"passo"]],"vera":true,"coda":0,"appoggi":{"l":[],"r":[[0.375,0.583]]},"sola":[0,1.417]},
 };
