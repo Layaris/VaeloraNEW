@@ -524,3 +524,8 @@ Formato da usare:
 - **Chi muore cade dalla parte del colpo** (29/12): prima la caduta era a caso e un predone colpito da davanti poteva cadere addosso a chi lo aveva ucciso. Prima cede il petto coi piedi ancora fermi, poi il corpo va giù da quella parte. Prova: `rinculo.test.ts`.
 - **La scorciatoia per provare deve dare lo stesso risultato della strada intera** (29/12): il modo veloce di rifare pochi colpi saltava due passaggi, e il ventaglio aveva perso la faccia. Prima di usare un modo veloce si confrontano i due risultati.
 - **Dopo un disco pieno si rifanno i file e si confrontano le impronte** (29/12): la dimensione giusta non basta a dire che un modello è intero.
+- **Un'esplosione ha un cuore di fuoco e attorno fumo quasi nero** (29/12): tutta la nube era tiepida e mezza trasparente, e sul prato chiaro diventava una palla color pesca con il bordo chiaro, «roba da fumetto». Adesso brucia solo il centro, a vene, e il fumo si schiarisce dopo, mentre sale (BOATO in `effetti/magia.ts`).
+- **Le scintille sono fili, non chicchi** (29/12): sottili, lunghe quanto corrono in un quarantesimo di secondo, bianche in testa e rosse in coda. Vietati anche le schegge a rombo e le fiammelle disegnate: solo le fiamme della simulazione (PENNACCHIO).
+- **Un segno a terra non copre l'erba** (29/12): finché il colpo non arriva si vedono solo il bordo, le crepe che avanzano e l'erba appena bruciata. Un disco di fango pieno dal primo istante era un coperchio.
+- **Niente numeri sopra il corpo dell'eroe** (29/12): i danni presi stanno accanto ai fianchi.
+- **Prima di girare un film si guardano dodici istanti della partita vera** con `node tools/istante.mjs` (un minuto e mezzo): i difetti da fumetto si vedono in un fotogramma fermo.
