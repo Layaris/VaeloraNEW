@@ -7,7 +7,7 @@ import fisionomia, pittura, scultura, volto
 from trama import hx, mix, pelle, Foglio, sfoca
 from geo import liscio, interp
 _occhio, _scollo = pittura.d_occhio, pittura.d_scollo; PX = 5200; W_, H_, ALTO_ = .16, .16, 1.800
-CIGLIO = [(6.8, 1750.0), (13.0, 1752.4), (20, 1755.0), (29, 1757.9), (38, 1761.4), (46, 1764.4), (52, 1765.2), (59.5, 1760.8)]; GROSSO = [1.5, 3.4, 4.3, 4.4, 3.9, 3.1, 2.0, .3]      # asse e mezza grossezza
+CIGLIO = [(6.8, 1750.0), (13.0, 1752.4), (20, 1755.0), (29, 1757.9), (38, 1761.4), (46, 1764.4), (52, 1765.2), (59.5, 1760.8)]; GROSSO = [1.5, 3.3, 4.0, 4.1, 3.7, 3.1, 2.0, .3]      # asse e mezza grossezza
 ORLO_SU = [(19.0, 1741.3), (22.5, 1743.4), (26, 1745.2), (30, 1746.7), (34, 1747.7), (39, 1748.6), (43.5, 1748.5), (47, 1747.6), (50.5, 1746.5), (54, 1745.4)]; ORLO_GIU = [(20, 1741.2), (25, 1741.0), (30, 1741.0), (34, 1741.1), (39, 1741.5), (44, 1742.2), (48.5, 1744.2)]
 @functools.lru_cache(None)
 def segni():
@@ -55,7 +55,7 @@ def d_volto(r):
     seg = lambda x0, z0, x1, z1, w0, w1: (lambda t: np.exp(-(np.hypot(ax - x0 - (x1 - x0) * t, z - z0 - (z1 - z0) * t) / (w0 + (w1 - w0) * t)) ** 2))(np.clip(((ax - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2), 0, 1))
     d['c'] = d['c'] * .93
     # arcata: sotto il ciglio l'occhio sta in ombra, più buio verso il naso
-    O(.66, av * G(34, 19, 1752.8, 4.0)); O(.80, av * G(14.5, 6.5, 1748, 7)); O(.22, av * G(33, 17, 1737.0, 3.4)); O(.30, av * G(53, 6, 1748.5, 6))
+    O(.56, av * G(34, 19, 1753.2, 4.4)); O(.80, av * G(14.5, 6.5, 1748, 7)); O(.22, av * G(33, 17, 1737.0, 3.4)); O(.30, av * G(53, 6, 1748.5, 6))
     # naso: dorso in luce stretta, fianchi in ombra, ali e narici
     S(.30, av * (G(0, 2.2, 1722, 24) + .7 * G(0, 5, 1701.5, 5))); O(.24, av * G(9.5, 3.6, 1722, 19)); O(.18, av * G(0, 9, 1747, 5)); O(.40, av * np.exp(-((ax - 19 + .25 * (z - 1700)) / 2.0) ** 2 - ((z - 1698.5) / 6.5) ** 2)); O(.82, av * np.exp(-((ax - 8.6) / 4.4) ** 2 - ((z - 1693.6) / 2.3) ** 2)); O(.35, av * G(0, 13, 1690.5, 3))
     # guance: zigomo in luce, sotto rientra morbida; mandibola e mento
@@ -67,11 +67,11 @@ def d_volto(r):
     lab = sfoca(np.clip((lim - dz) / 1.5, 0, 1) * av * liscio(26.5, 24, ax), .0007 * r.ppm); vo = np.clip(1 - ((dz - hl * .48) / np.maximum(hl * .56, .1)) ** 2, 0, 1) * ~su * (hl > 1.2) * av
     T((.60, .40, .37), lab * su); T((.80, .57, .54), lab * ~su); d['c'] = d['c'] * (1 + .16 * av * ~su * np.exp(-((dz - 4.6) / 2.0) ** 2 - (ax / 10) ** 2))[..., None]; d['c'] = mix(d['c'], hx('#2A120C'), av * np.exp(-((z - zc) / 1.05) ** 2) * liscio(28, 22, ax) * .88); d['h'] = d['h'] + vo * .0012 * hl / 10.6 + lab * su * .0004; d['r'] = d['r'] - .10 * lab
     # segni a mano: ciglia, piega, rughe del cipiglio, cicatrice, sopracciglia
-    s = leggi(x, z); d['h'] = d['h'] - av * (s['piega'] * .0007 + s['rughe'] * .0007 + s['segno'] * .0010) + av * (s['pieno'] * .0004 + s['peli'] * .0004); d['c'] = mix(d['c'], hx('#4A2417'), av * np.clip(s['piega'] * .7 + s['rughe'] * .55 + s['giu'] * .8, 0, .85)); d['c'] = mix(d['c'], hx('#4E2419'), av * s['segno'] * .85); d['c'] = mix(d['c'], hx('#170E0A'), av * np.clip(s['pieno'] * .95 + s['peli'] * .30, 0, .93) * (.35 + .65 * liscio(6.5, 12.5, ax))); d['c'] = mix(d['c'], hx('#0D0705'), av * np.clip(s['ciglia'] * 1.2, 0, .95)); d['r'] = d['r'] + .22 * av * s['pieno']
+    s = leggi(x, z); d['h'] = d['h'] - av * (s['piega'] * .0007 + s['rughe'] * .0007 + s['segno'] * .0010) + av * (s['pieno'] * .0004 + s['peli'] * .0004); d['c'] = mix(d['c'], hx('#4A2417'), av * np.clip(s['piega'] * .28 + s['rughe'] * .55 + s['giu'] * .8, 0, .85)); d['c'] = mix(d['c'], hx('#4E2419'), av * s['segno'] * .85); d['c'] = mix(d['c'], hx('#170E0A'), av * np.clip(s['pieno'] * .95 + s['peli'] * .30, 0, .93) * (.35 + .65 * liscio(6.5, 12.5, ax))); d['c'] = mix(d['c'], hx('#0D0705'), av * np.clip(s['ciglia'] * 1.2, 0, .95)); d['r'] = d['r'] + .22 * av * s['pieno']
     V = volto.disfa(r.P, c.testa0); vx, vz = volto.allarga(V[..., 0], V[..., 1], V[..., 2]); cu = c.capelli_campo(vx, V[..., 1], vz); d['c'] = mix(d['c'], hx('#100C0A'), cu); d['r'] = d['r'] + .30 * cu; return d
 def d_occhio(r):
     """L'occhio di pittura.py, più scuro: iride quasi nera con un filo di bruno, bianco spento dalla palpebra."""
-    d = _occhio(r); cc, rr = r.ctx.occhio_l if r.p.nome.endswith('l') else r.ctx.occhio_r; q = np.hypot(r.P[..., 0] - cc[0], r.P[..., 2] - cc[2] - .0011) * 1e3; i = liscio(6.4, 5.6, q); g = (d['c'] @ np.array([.2126, .7152, .0722]))[..., None]; d['c'] = d['c'] * (1 - i[..., None] * .62); d['c'] = d['c'] + (g - d['c']) * (.25 * (1 - i))[..., None]; d['c'] = d['c'] * (1 + (1 - i)[..., None] * np.array([.24, .17, .12])); lu = np.clip(1.7 - np.hypot(r.P[..., 0] - cc[0] + .0016, r.P[..., 2] - cc[2] - .0010) * 1e3 / .62, 0, 1); d['c'] = mix(d['c'], np.ones(3) * .96, lu); return d
+    d = _occhio(r); cc, rr = r.ctx.occhio_l if r.p.nome.endswith('l') else r.ctx.occhio_r; q = np.hypot(r.P[..., 0] - cc[0], r.P[..., 2] - cc[2] - .0011) * 1e3; i = liscio(6.4, 5.6, q); g = (d['c'] @ np.array([.2126, .7152, .0722]))[..., None]; d['c'] = d['c'] * (1 - i[..., None] * .62); d['c'] = d['c'] + (g - d['c']) * (.25 * (1 - i))[..., None]; d['c'] = d['c'] * (1 + (1 - i)[..., None] * np.array([.24, .17, .12])); lu = np.clip(1.7 - np.hypot(r.P[..., 0] - cc[0] + .0016, r.P[..., 2] - cc[2] - .0002) * 1e3 / .62, 0, 1); d['c'] = mix(d['c'], np.ones(3) * .96, lu); return d
 PUNTE = [[(-.42, .94, .30), (.02, 1.0, .34), (.48, .84, .26)], [(-.55, .82, .24), (-.12, 1.0, .32), (.30, .92, .26), (.66, .74, .18)], [(-.60, .88, .26), (-.16, .96, .26), (.22, 1.0, .28), (.62, .78, .22)], [(-.46, .86, .28), (.10, 1.0, .40), (.58, .90, .22)], [(-.64, .76, .20), (-.28, .95, .28), (.14, 1.0, .30), (.52, .86, .26)], [(0, 1.0, .62), (-.52, .88, .24), (.50, .80, .22)]]
 def d_capelli(r):
     """Sei ciocche in piedi: piene alla radice, poi si dividono in tre o quattro ciocchette a punta di lunghezza diversa. Fili sottili quasi neri, luce fredda e spenta a metà."""
