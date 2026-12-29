@@ -1,3 +1,4 @@
+// NON PIU IN USO dal 29/12: le morti dei mostri le calcola il gioco (apps/client/src/gioco/crollo.ts). Se si rilancia questo, poi si passa senza_morti.mjs.
 // Mette nei .glb le due morti di scheletro e Re cotte da ossa_nuove.py (morte2, morte3), ossa delle stoffe comprese. Uso: node ossa_nuove.mjs <cartella> scheletro re_scheletro   poi snello.mjs
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
