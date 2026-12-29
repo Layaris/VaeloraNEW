@@ -58,12 +58,13 @@ export class Molle {
     if (this.capsule.filter((c) => c.a.name.startsWith('calf')).length === 2) { const metà = this.capsule[1]!.pa.y * 0.6 + this.capsule[1]!.pb.y * 0.4 + 0.05, tele = lunghezze(radice), nuovo = (nome: string): Telo | undefined => { const k = this.punti.find((q) => q.osso.name === nome), lungo = tele.get(nome) ?? 0; if (!k || !lungo || meta.copy(k.asse).multiplyScalar(lungo).applyMatrix4(k.osso.matrixWorld).y > metà) return undefined; const t: Telo = { lungo: lungo * scala, gambe: [], quota: 1, su: 0 }; this.dietro.set(k, t); return t; };
       const blu = (['l', 'r'] as const).flatMap((l, i) => { const t = nuovo('blu_3_' + l); if (!t) return []; t.gambe = [i * 2, i * 2 + 1]; const fianco = nuovo('strac_3_' + l); if (fianco) { fianco.di = [t]; fianco.quota = 0.55; } return [t]; }), mezzo = blu.length ? nuovo('rosso_3') : undefined; if (mezzo) mezzo.di = blu; }
   }
+  /** quanto del sollevarsi tocca alle ossa: meno quando la veste si scosta da sé dalle gambe (veste.ts), così non si gonfia due volte */ alza = 1;
   /** Il telo di dietro si appoggia sulla gamba che gli sta sotto: di profilo il suo angolo non è mai minore di quello del polpaccio che lo spinge. Il polpaccio spinge il telo del suo lato; quello di mezzo sta fra i due e quello del fianco li segue a metà, così la gonna resta una stoffa sola. */
   private solleva(k: Punto, telo: Telo) {
     const f = this.indietro; e.copy(k.p).sub(testa); const b0 = e.dot(f), g0 = -e.y, lungo = Math.hypot(b0, g0), ora = Math.atan2(b0, g0); let su = ora;
     if (telo.di) su = Math.max(ora, telo.di.reduce((a, q) => a + q.su, 0) / telo.di.length * telo.quota);
     else for (const i of telo.gambe) { const c = this.capsule[i]; if (!c) continue; for (let j = 0; j <= 6; j++) { const u = j / 6; s.copy(c.pb).sub(c.pa).multiplyScalar(u).add(c.pa).sub(testa); const b = s.dot(f), g = -s.y, l = Math.hypot(b, g); if (l < 0.05 || l > telo.lungo) continue; su = Math.max(su, Math.atan2(b, g) + Math.asin(Math.min(0.9, ((c.ra + (c.rb - c.ra) * u) * PELLE) / l))); } }
-    telo.su = su = Math.min(su, ALZA); if (su <= ora) return; e.addScaledVector(f, -b0); e.y = 0; k.p.copy(testa).add(e).addScaledVector(f, Math.sin(su) * lungo); k.p.y -= Math.cos(su) * lungo;
+    telo.su = su = Math.min(su, ALZA); su = ora + (su - ora) * this.alza; if (su <= ora) return; e.addScaledVector(f, -b0); e.y = 0; k.p.copy(testa).add(e).addScaledVector(f, Math.sin(su) * lungo); k.p.y -= Math.cos(su) * lungo;
   }
   /** Rimette tutto a riposo: dopo un teletrasporto o quando il personaggio torna vicino. */
   azzera() { this.fermo = true; for (const p of this.punti) p.osso.quaternion.copy(p.riposoQ); }
