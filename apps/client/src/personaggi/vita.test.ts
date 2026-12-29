@@ -1,0 +1,31 @@
+// Il corpo è vivo anche quando non fa niente, e quando atterra pesa: respiro, fiato corto, occhi sul nemico, ginocchia che cedono. E niente di tutto questo muove i piedi.
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { caricaProva, scena } from './scena-prova.ts';
+vi.setConfig({ testTimeout: 60000 }); beforeAll(caricaProva);
+
+type Dentro = { ossa: Map<string, THREE.Bone>; piedi: { pianta: THREE.Bone; fermo: boolean }[] };
+const dentro = (s: ReturnType<typeof scena>) => s.p as unknown as Dentro, posto = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), osso = (s: ReturnType<typeof scena>, n: string) => posto(dentro(s).ossa.get(n)!);
+/** quanto spazio occupa un punto mentre passa il tempo, in metri */
+const spazio = (s: ReturnType<typeof scena>, secondi: number, dove: () => THREE.Vector3) => { const b = new THREE.Box3(); s.passo(secondi, () => b.expandByPoint(dove())); return b.getSize(new THREE.Vector3()).length(); };
+
+describe('il corpo vivo', () => {
+  it('in guardia il corpo si muove sempre un poco e i piedi restano dove sono', () => {
+    const s = scena(); s.p.allerta = true; s.passo(1.5); const piedi = dentro(s).piedi.map(() => new THREE.Box3()); s.passo(4, () => dentro(s).piedi.forEach((f, i) => piedi[i]!.expandByPoint(posto(f.pianta))));
+    for (const b of piedi) expect(b.getSize(new THREE.Vector3()).length()).toBeLessThan(0.012); for (const [n, minimo] of [['pelvis', 0.02], ['spine_03', 0.02], ['head', 0.025]] as const) expect(spazio(s, 4, () => osso(s, n)), n).toBeGreaterThan(minimo);
+  });
+  it('dopo la lotta si resta senza fiato, e poi passa', () => {
+    const s = scena(), fiato = () => (s.p as unknown as { vita: { affanno: number } }).vita.affanno; s.p.allerta = true; s.passo(1);
+    expect(fiato()).toBeLessThan(0.05); for (let i = 0; i < 6; i++) { s.p.mossa('attacco1', 0.6); s.passo(0.62); } s.passo(0.6); expect(fiato()).toBeGreaterThan(0.3); s.passo(14); expect(fiato()).toBeLessThan(0.1);
+  });
+  it.each([-70, -35, 35, 70])('la testa resta su chi si affronta, a %i gradi', (gradi) => {
+    const s = scena(); s.p.allerta = true; const a = (gradi * Math.PI) / 180; s.p.sguardo = { x: Math.sin(a) * 3, y: 1.4, z: Math.cos(a) * 3 }; s.passo(1.2); const v = new THREE.Vector3().setFromMatrixColumn(dentro(s).ossa.get('head')!.matrixWorld, 2); expect(Math.abs(Math.atan2(v.x, v.z) - a)).toBeLessThan(0.3);
+  });
+  it('chi atterra pesa: le ginocchia cedono, poi si torna su, e i piedi non entrano nel terreno', () => {
+    const s = scena(); s.p.allerta = true; s.passo(0.8); const alto = osso(s, 'pelvis').y; s.v.salta = true; s.passo(1 / 60); s.v.salta = false; s.p.mossa('salto', 0.9); while (!s.m.aTerra) s.passo(1 / 60); let basso = 9, sotto = 9; s.passo(0.4, () => { basso = Math.min(basso, osso(s, 'pelvis').y); for (const f of dentro(s).piedi) sotto = Math.min(sotto, posto(f.pianta).y); });
+    expect(alto - basso).toBeGreaterThan(0.07); expect(alto - basso).toBeLessThan(0.3); expect(sotto).toBeGreaterThan(-0.012); s.passo(1.2); expect(Math.abs(osso(s, 'pelvis').y - alto)).toBeLessThan(0.04);
+  });
+  it('correndo in curva e tornando indietro il piede che regge non sprofonda', () => {
+    const s = scena(); let sotto = 9; const guarda = () => { for (const f of dentro(s).piedi) if (f.fermo) sotto = Math.min(sotto, posto(f.pianta).y); }; for (const [x, z, t] of [[0, 1, 1.1], [1, 0, 0.8], [0, -1, 0.8], [0, 1, 0.9], [-0.7, 0.7, 0.7], [0, 0, 0.7]] as const) { s.v.dx = x; s.v.dz = z; s.passo(t, guarda); } expect(sotto).toBeGreaterThan(-0.006);
+  });
+});

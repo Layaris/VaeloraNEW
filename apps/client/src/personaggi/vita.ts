@@ -9,7 +9,7 @@ const v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion
 /** fin dove gira la testa rispetto al petto, radianti: di lato, in alto, in basso */ const LATO = 1.15, ALTO = 0.5, BASSO = 0.55;
 
 export class Vita {
-  /** 0 riposato, 1 senza fiato */ affanno = 0; private fase = 0; private t = 0; private suo: number; private quanto = new Morbido(9); private stanca = 0;
+  /** 0 riposato, 1 senza fiato */ affanno = 0; /** con un ferro grosso accanto alla spalla il peso va solo verso quel lato: di qua la lama verrebbe davanti al viso (spadone.test.ts) */ pesante = false; private fase = 0; private t = 0; private suo: number; private quanto = new Morbido(9); private stanca = 0;
   private giro = new Morbido(13); private alzo = new Morbido(13); private tiene = new Morbido(7);
   constructor(private ossa: Map<string, THREE.Bone>, /** ognuno ha il suo ritmo, così due vicini non respirano insieme */ numero: number) { this.suo = 0.88 + 0.24 * ((numero * 0.618) % 1); }
   /** un colpo dato, uno preso, una schivata: costa fiato. Chi corre lo spende piano (vedi respira) */
@@ -25,9 +25,10 @@ export class Vita {
     this.gira('spine_02', -0.45 * m * x + 2.2 * a * k * fermo, 0, 0); this.gira('spine_03', -0.7 * m * x, 0, 0); this.gira('neck_01', 0.75 * m * x - 1.2 * a * k * fermo, 0, 0); this.gira('head', 0.25 * m * x, 0, 0);
     this.spalle(0.85 * m * x);
     // il peso passa piano da un piede all'altro; in guardia le ginocchia molleggiano, pronte a scattare
-    const g = k * fermo, onda = (f: number, z: number) => Math.sin(t * f + z) * 0.65 + Math.sin(t * f * 0.43 + z * 2.3) * 0.35, l = onda(0.93, 0), av = onda(0.71, 2), largo = 0.011 + 0.013 * guardia;
-    this.gira('spine_01', -0.7 * av * g * guardia, 2.6 * onda(0.57, 4) * g * guardia, -1.3 * l * g * (0.5 + 0.5 * guardia)); this.gira('spine_03', 0, -1.4 * onda(0.57, 4) * g * guardia, 0.7 * l * g * guardia);
-    return fuori.set(l * largo, -0.004 * guardia - (0.0035 + 0.006 * a) * (1 - aria) - 0.009 * guardia * (0.5 + 0.5 * Math.sin(t * 2.9 + 0.6 * Math.sin(t * 0.8))), av * 0.013 * guardia).multiplyScalar(g);
+    const g = k * fermo, onda = (f: number, z: number) => Math.sin(t * f + z) * 0.65 + Math.sin(t * f * 0.43 + z * 2.3) * 0.35, l = this.pesante ? onda(0.93, 0) * 0.35 - 0.38 : onda(0.93, 0), av = onda(0.71, 2), largo = 0.014 + 0.021 * guardia;
+    this.gira('spine_01', -0.7 * av * g * guardia, (this.pesante ? 1.4 : 4.6) * onda(0.57, 4) * g * guardia, -1.9 * l * g * (0.5 + 0.5 * guardia)); this.gira('spine_03', 0, -2.2 * onda(0.57, 4) * g * guardia, 1.0 * l * g * guardia);
+    if (guardia > 0) { /* le braccia non sono di legno: molleggiano un attimo dopo il corpo */ const z = Math.sin(t * 2.9 - 0.9 + 0.6 * Math.sin(t * 0.8 - 0.3)); this.lancia('upperarm_l', (2.6 * z + 2.2 * onda(0.8, 1)) * g * guardia); this.lancia('lowerarm_l', (2.4 * z - 1.8 * onda(0.66, 5)) * g * guardia); if (!this.pesante) this.lancia('upperarm_r', (1.5 * z - 1.6 * onda(0.74, 3)) * g * guardia); if (!this.pesante) this.lancia('lowerarm_r', (1.8 * z + 1.7 * onda(0.61, 0.5)) * g * guardia); }
+    return fuori.set(l * largo, -0.004 * guardia - (0.0035 + 0.006 * a) * (1 - aria) - 0.019 * guardia * (0.5 + 0.5 * Math.sin(t * 2.9 + 0.6 * Math.sin(t * 0.8))), av * 0.021 * guardia).multiplyScalar(g);
   }
   /** busto e braccio libero sono appesi al bacino: quando parte restano indietro, quando si ferma vanno oltre e tornano. [angolo, velocità] avanti e di lato, per il busto, la testa e il braccio */
   private busto = [0, 0, 0, 0]; private capo = [0, 0]; private braccio = [0, 0]; private vf = 0; private vl = 0; private mossa = false;
