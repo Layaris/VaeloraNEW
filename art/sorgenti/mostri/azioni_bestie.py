@@ -89,6 +89,19 @@ def galoppo(F0, k, T, vel, duty=.20, fasi=None, alza=(.15, .12), base=(.07, -.03
         q.update(pos=(0, (y0 - salto * c(2 * (w - pi2 * .13))) * k, -.075 * e * k), rot=(4.5 * a(.64) - bacino[0] * giu + bacino[1] * su, 1.5 * s(w), 2.2 * s(w)), lombi=(4 - L * g_(a(.40)), 0, 0), dorso=(4 - D * g_(a(.42)), 0, -.8 * s(w)), torace=(-1 + 9 * a(.44), 0, -1.4 * s(w)), collo1=(collo[0] + pompa * a(.41), 0, 0), collo2=(collo[1] + .6 * pompa * a(.50), 0, 0), testa=(testa - .7 * pompa * a(.44) + 4 * a(.05), 0, 0)); q.update({n: (v(w) if callable(v) else v) for n, v in fissi.items()}); return q
     return f
 
+# ---------------------------------------------------------------- trotto: due zampe in croce insieme, un attimo in aria tra un appoggio e l'altro. E' l'andatura di chi gira attorno alla preda
+def trotto(F0, k, T, vel, duty=.37, alza=(.115, .085), base=(.02, -.035), stretto=.030, salto=.021, y0=-.040, collo=(34, 8), testa=-36, spalle=2.2, piedi=None, **fissi):
+    fasi = dict(Ps=0, Ad=.02, Pd=.5, As=.52)
+    def f(t):
+        w = pi2 * t / T; p = w - pi2 * duty / 2   # p = 0: a meta' appoggio, il corpo nel punto piu' basso
+        q = piedi(t) if piedi else M.andatura(t, T, vel, duty, fasi, (alza[0] * k, alza[1] * k), .42, k, (base[0] * k, base[1] * k), .032, (-14., -24.))
+        if not piedi:
+            for z in ZAMPE: v = q[z]; q[z] = (-stretto * k, *v[1:])
+        q.update(pos=(-.006 * k * c(p), (y0 - salto * c(2 * p)) * k, .010 * k * s(2 * p)), rot=(1.5 + 1.8 * s(2 * p - .4), -4.2 * c(w - .15), 2.6 * c(p)), lombi=(1 + 2.4 * c(2 * p + .4), 3.2 * c(w - .3), -1.2 * c(p)), dorso=(1 + 1.6 * c(2 * p - .1), 2.8 * c(w - .45), -1.2 * c(p - .2)), torace=(1.8 * s(2 * p + .6), 1.6 * c(w - .6), -spalle * c(p - .3)),
+            collo1=(collo[0] - 2.6 * s(2 * p + .3), -1.8 * c(w - .7), 0), collo2=(collo[1] - 1.8 * s(2 * p - .1), -1.2 * c(w - .9), 0), testa=(testa + 2.6 * s(2 * p - .4), 0, -1. * c(p - .5))); q.update({n: (v(w) if callable(v) else v) for n, v in fissi.items()}); return q
+    return f
+TROTTO = dict(lupo=(3.2, .47), iena=(3.1, .50), orso=(2.7, .66), cinghiale=(2.8, .36))   # metri al secondo, secondi a falcata: i 3 m/s con cui il branco gira attorno a chi combatte
+
 # ---------------------------------------------------------------- ferme: il peso passa davvero da una zampa all'altra
 def riposo(nome, F0, k):
     """Come si sta in piedi: anteriori a piombo sotto le spalle, posteriori un po' indietro con i garretti dritti, una coppia appena sfalsata."""
@@ -373,4 +386,9 @@ def rifai(m, r, F0, k):
         f = r['attacca1'][1]; metti('attacca1', 1.20, spingi(passetti(f, k, .7, 1.18, .05), F0, k, 1.20, 1.2, 1., 1.05, [(.0, .27, .44, dict(pos=(-.05, -.02, -.13), rot=(-6, 3, 6), lombi=(2, 3, 3), dorso=(1, 4, 4), torace=(0, 5, 7), As=(.26, .12, -.28, 0, 0))), (.40, .54, .80, dict(pos=(.05, .0, .12), rot=(2, -6, -8), lombi=(0, -4, -3), dorso=(1, -6, -4), torace=(1, -8, -8), collo1=(0, 8, 0)))], pos=1.1))
         metti('fermo2', *seduto_orso(m, F0, k))
         f = r['ululato'][1]; metti('ululato', 3.4, spingi(passetti(f, k, 2.85, 3.38, .07), F0, k, 3.4, 1.15, 1., 1., [(.0, .32, .60, dict(pos=(0, -.05, -.07), rot=(1, 0, 0), dorso=(5, 0, 0)))] + [(a, a + .22, a + .46, dict(pos=(.09 * w, 0, 0), rot=(0, 0, -8 * w), dorso=(0, 0, -4 * w), torace=(-3, 6 * w, -7 * w))) for a, w in ((1.24, 1), (1.48, -1), (1.74, 1), (1.98, -1))] + [(2.72, 2.88, 3.1, dict(pos=(0, -.06, 0), rot=(6, 0, 0), torace=(4, 0, 0)))], pos=1.05, rot=1.03))
+    if m.NOME in TROTTO:
+        v, T = TROTTO[m.NOME]; o = dict(lupo=dict(coda=(7, 0), codab=3, bocca=lambda w: .16 + .04 * c(2 * w), orecchie=(-10, 2), ciglio=.6), iena=dict(y0=-.066, collo=(33, 11), testa=-36, spalle=3.4, coda=(3, 0), bocca=lambda w: .22 + .05 * c(2 * w), orecchie=(-8, 3), ciglio=.5),
+            orso=dict(y0=-.070, salto=.026, collo=(27, 10), testa=-28, spalle=4.6, bocca=lambda w: .16 + .05 * c(2 * w), orecchie=(-8, 0)), cinghiale=dict(alza=(.080, .070), y0=-.034, salto=.017, stretto=.024, collo=(12, 7), testa=-7, spalle=2.8, coda=(4, 0), codab=8, orecchie=(-6, 2), ciglio=.8, cresta=.45, bocca=.05))[m.NOME]
+        if m.NOME == 'orso': o['piedi'] = lambda t: {**F0, **m.pianta(t, T, v, .42, dict(Ps=0, Ad=.05, Pd=.5, As=.55), (.10, .075), .44, (.010, -.030), .052, (-.030, -.030), .5, (70., 34.))}
+        metti('trotta', T, trotto(F0, k, T, v / getattr(m, 'SCALA_FINALE', 1.), **o), True)
     import colpi_bestie; colpi_bestie.rifai(m, r, F0, k, metti)   # il passo di volpe e cinghiale e i secondi colpi
