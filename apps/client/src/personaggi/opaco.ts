@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { filtroScelto } from '../grafica/carica.ts';
 
 /** dove sta un punto sul corpo a riposo, in metri del Guerriero (testa a 1,701): la matrice che ci porta, e quanto c'è di testa (0 = ferro o pezzo senza testa, 1 = uomo, 2 = donna) */
-interface Metri { uMetri: { value: THREE.Matrix4 }; uTesta: { value: number }; /** strati di stoffa che stanno sopra gli altri: rettangolo nell'immagine, e di quanti metri si disegnano più vicini */ uStrati: { value: THREE.Vector4[] }; uSopra: { value: THREE.Vector4 } }
+interface Metri { uMetri: { value: THREE.Matrix4 }; /** dal riposo ai numeri compressi di quella maglia, e l'osso con cui si è misurato: serve a chi porta lo stesso materiale su un'altra maglia */ uRif: { value: THREE.Matrix4; osso: string }; uTesta: { value: number }; /** strati di stoffa che stanno sopra gli altri: rettangolo nell'immagine, e di quanti metri si disegnano più vicini */ uStrati: { value: THREE.Vector4[] }; uSopra: { value: THREE.Vector4 } }
 const NESSUNO = [0, 1, 2, 3].map(() => new THREE.Vector4(2, 2, 2, 2)), PARI = new THREE.Vector4();
 /** quello che c'è scritto nel file del corpo (art/sorgenti/personaggi/ritocchi.mjs) */
 function strati(k: THREE.Object3D): number[][] { let o: THREE.Object3D | null = k; while (o) { const s = o.userData.strati as number[][] | undefined; if (s) return s; o = o.parent; } return []; }
@@ -13,7 +13,7 @@ const metri = new WeakMap<THREE.Material, Metri>(), ALTEZZA_TESTA = 1.701;
 export function misura(m: THREE.Material, k: THREE.Mesh) {
   const u = metri.get(m); if (!u) return; const st = strati(k); if (st.length) { u.uStrati.value = NESSUNO.map((n, i) => (st[i] ? new THREE.Vector4(...st[i]) : n)); u.uSopra.value = new THREE.Vector4(...[0, 1, 2, 3].map((i) => st[i]?.[4] ?? 0)); }
   const s = k as THREE.SkinnedMesh, o = s.isSkinnedMesh ? s.skeleton.bones.find((b) => b.name === 'head') ?? s.skeleton.bones[0] : null; if (!o) { k.updateWorldMatrix(true, false); u.uMetri.value.copy(k.matrixWorld); u.uTesta.value = 0; return; }
-  o.updateWorldMatrix(true, false); const testa = o.name === 'head', alta = o.matrixWorld.elements[13], g = testa ? ALTEZZA_TESTA / alta : 1;
+  u.uRif.value.copy(s.skeleton.boneInverses[s.skeleton.bones.indexOf(o)]).multiply(s.bindMatrix).invert(); u.uRif.osso = o.name; o.updateWorldMatrix(true, false); const testa = o.name === 'head', alta = o.matrixWorld.elements[13], g = testa ? ALTEZZA_TESTA / alta : 1;
   u.uMetri.value.makeScale(g, g, g).multiply(o.matrixWorld).multiply(s.skeleton.boneInverses[s.skeleton.bones.indexOf(o)]).multiply(s.bindMatrix); u.uTesta.value = testa ? (alta < 1.65 ? 2 : 1) : 0;
 }
 
@@ -138,9 +138,17 @@ export function applica(x: THREE.WebGLProgramParametersWithUniforms, u: Metri | 
   Object.assign(x.uniforms, u); x.vertexShader = 'uniform mat4 uMetri; uniform vec4 uStrati[4]; uniform vec4 uSopra; varying vec3 vMt; varying vec3 vNt;\n' + x.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt = (uMetri * vec4(position, 1.)).xyz; vNt = mat3(uMetri) * normal;').replace('#include <project_vertex>', SOPRA);
   x.fragmentShader = (filtroScelto() > 2 ? '' : '#define SENZA_GRANA\n') + DICHIARA + x.fragmentShader.replace('#include <normal_fragment_maps>', MATERIA).replace('#include <lights_physical_fragment>', LUCI).replace('#include <lights_fragment_maps>', AMBIENTE).replace('#include <lights_fragment_end>', SOLE).replace('#include <aomap_fragment>', OMBRA);
 }
+const misurati = new WeakMap<THREE.Skeleton, Map<string, THREE.MeshStandardMaterial>>();
+/** Lo stesso materiale su un'altra maglia, anche già in posa. Ogni file comprime le sue misure a modo suo: la testa sotto la corazza, con i metri del corpo di sempre, aveva la trama della tela sul viso. Il programma resta lo stesso, cambia solo un numero. */
+export function suMisura(m: THREE.MeshStandardMaterial, k: THREE.SkinnedMesh): THREE.MeshStandardMaterial {
+  let miei = misurati.get(k.skeleton); if (!miei) misurati.set(k.skeleton, (miei = new Map())); let n = miei.get(m.uuid); if (n) return n;
+  n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey();
+  n.onBeforeCompile = (x, r) => { prima.call(m, x, r); const u = x.uniforms as unknown as Metri, i = u.uRif ? k.skeleton.bones.findIndex((b) => b.name === u.uRif.osso) : -1; if (i >= 0) x.uniforms.uMetri = { value: new THREE.Matrix4().copy(u.uMetri.value).multiply(u.uRif.value).multiply(k.skeleton.boneInverses[i]).multiply(k.bindMatrix) }; };
+  n.customProgramCacheKey = () => chiave; miei.set(m.uuid, n); return n;
+}
 /** @param k la maglia che lo porta, ancora a riposo: senza, niente grana (folla, mantello) */
 export function opaco(m: THREE.MeshStandardMaterial, k?: THREE.Mesh) {
-  if (k) { if (!metri.has(m)) metri.set(m, { uMetri: { value: new THREE.Matrix4() }, uTesta: { value: 0 }, uStrati: { value: NESSUNO }, uSopra: { value: PARI } }); misura(m, k); } const u = metri.get(m) ?? null;
+  if (k) { if (!metri.has(m)) metri.set(m, { uMetri: { value: new THREE.Matrix4() }, uRif: { value: new THREE.Matrix4(), osso: '' }, uTesta: { value: 0 }, uStrati: { value: NESSUNO }, uSopra: { value: PARI } }); misura(m, k); } const u = metri.get(m) ?? null;
   m.onBeforeCompile = (x) => applica(x, u);
   m.customProgramCacheKey = () => (u ? 'personaggio-2' : 'guerriero-opaco');
 }
