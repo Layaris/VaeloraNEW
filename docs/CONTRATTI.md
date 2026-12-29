@@ -693,3 +693,5 @@ Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hann
 ### Campo delle Compagnie: due richieste alla parte A (parte B, 28/12/2026)
 1. Le colline dietro la palizzata delle Tre Torri sono lisce e gialle: si vedono in tutte le guerre tra Compagnie.
 2. Chi porta lo stendardo rubato lo ha sopra le spalle, non in mano (già chiesto sopra, punto 2).
+
+**Trotto dei mostri (29/12/2026)**: fra il passo e la corsa i quattro zampe usano l'animazione facoltativa `trotta`; la sua velocità sta in `velocitaTrotto` nella descrizione del modello, accanto a quelle di `cammina` e `corre`. Chi non ce l'ha passa dal passo alla corsa come prima.

@@ -142,7 +142,7 @@ export class Effetti {
     for (let i = 0; i < Math.round(6 * terra); i++) { const l = caso(-0.5, 0.5), v = caso(0.25, 0.9); this.particelle.nasce({ x: x - s * 0.12 + c * l * 0.3, y: y + 0.05, z: z - c * 0.12 - s * l * 0.3, vx: -s * v + c * l, vy: caso(0.08, 0.32), vz: -c * v - s * l, durata: caso(0.45, 0.95), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.10, 0.24), freno: 3 }); }
     for (let i = 0; i < Math.round(3 * erba); i++) this.particelle.nasce({ x: x - s * 0.1 + caso(-0.1, 0.1), y: y + 0.08, z: z - c * 0.1 + caso(-0.1, 0.1), vx: -s * caso(0.5, 1.4) + caso(-0.4, 0.4), vy: caso(0.8, 1.7), vz: -c * caso(0.5, 1.4) + caso(-0.4, 0.4), durata: caso(0.35, 0.7), colore: Math.random() < 0.7 ? COLORI.foglia : COLORI.fogliaSecca, tipo: FOGLIA, grandezza: caso(0.012, 0.024), peso: 5, freno: 1 });
   }
-  schivata(a: Autore) { if (a.energia) a.energia.grado = 0; this.polvere(a.pos.x, a.pos.z, 9, 1.8, 0.8); this.pietra.soffia(a.pos.x, a.pos.z, 1.5, 0.4); a.energia?.striscia(COLORI.oro, COLORI.oroScuro, 0.24, 0.06); }
+  schivata(a: Autore) { if (a.energia) a.energia.grado = 0; this.polvere(a.pos.x, a.pos.z, 9, 1.8, 0.8); this.pietra.soffia(a.pos.x, a.pos.z, 1.5, 0.4); /* niente scia dorata: da dietro copriva il corpo che rotola */ }
 
   private q = new THREE.Quaternion(); private m4 = new THREE.Matrix4(); private ax = new THREE.Vector3(); private ay = new THREE.Vector3(); private az = new THREE.Vector3(); private o = new THREE.Vector3();
   /** mezzaluna d'energia nel piano vero della lama; senza lama vera usa la direzione di chi colpisce */
