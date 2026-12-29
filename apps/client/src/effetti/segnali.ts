@@ -8,47 +8,57 @@ const TERRA = 'varying vec2 vP; void main(){ vP=uv; vec4 mv=modelViewMatrix*vec4
 const TERRA_PERICOLO = TERRA.replace('.25/length(mv.xyz)', 'min(.60,.06+.014*length(mv.xyz))/length(mv.xyz)');
 const N = 20;
 /** un segnale si vede solo negli ultimi istanti prima del colpo: le onde larghe di una Pietra corrono fuori una dopo l'altra, invece di coprire tutto il prato insieme */
-export const MOSTRA = 1.2; const SPEGNE = 0.18;
+export const MOSTRA = 1.2; const SPEGNE = 0.18; /** dopo il colpo la terra resta spaccata e annerita per un attimo, con la brace che muore: prima tornava intatta in un fotogramma */ export const RESTA = 1.3;
 /** quanto è larga una zolla, in metri, e quanto spazio in più serve alla maglia per disegnare intera quella sul bordo */
-const ZOLLA = 0.62, ORLO = 0.46;
+const ZOLLA = 0.62, ORLO = 0.6;
 const RARITA: Record<Rarita, [number, number, number, number]> = { comune: [0.55, 0.52, 0.45, 0.7], fine: [0.1, 0.55, 1.4, 1.5], raro: [0.62, 0.16, 1.5, 2.6], leggendario: [1.6, 0.5, 0.05, 4.2] };
 
 export class Segnali {
+  private sole?: THREE.DirectionalLight;
   private pericoli: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; id: number; da: number; durata: number; libero: boolean; x: number; z: number; r: number; nuovo: boolean; /** si riempie (1) o resta solo il bordo (0) */ pieno: number; /** chi l'ha annunciato è ancora in piedi? */ vale?: () => boolean; /** da quando si spegne */ spento: number }[] = [];
   private anello: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; private tempo = { value: 0 };
   private fasci = new Map<number, THREE.Mesh>(); private geoFascio = new THREE.CylinderGeometry(0.05, 0.16, 1, 12, 1, true).translate(0, 0.5, 0); private matFascio = new Map<Rarita, THREE.ShaderMaterial>();
-  constructor(private scena: THREE.Object3D, private altezza: (x: number, z: number) => number) {
+  constructor(private scena: THREE.Object3D, private altezza: (x: number, z: number) => number, /** bassa qualità: meno conti per punto */ private leggero = false) {
     // vP = metri locali: x di lato, y in avanti. forma: 0 cerchio, 1 anello, 2 cono, 3 linea
-    const frag = `#define ZOLLE ${(1 / ZOLLA).toFixed(3)}
-varying vec2 vP; uniform vec4 forma; uniform float p; uniform float tempo; uniform float resta; uniform float pieno1; uniform vec3 colore;
+    const frag = `#define ZOLLE ${(1 / ZOLLA).toFixed(3)}${leggero ? '\n#define LEGGERO' : ''}
+varying vec2 vP; uniform vec4 forma; uniform float p; uniform float tempo; uniform float resta; uniform float pieno1; uniform vec3 colore; uniform vec2 luce; uniform float dopo;
 float h(vec2 q){ q=fract(q*vec2(.1031,.1130)); q+=dot(q,q.yx+33.33); return fract((q.x+q.y)*q.x*37.); }
 float n(vec2 q){ vec2 i=floor(q), f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y); }
 vec2 h2(vec2 q){ vec3 k=fract(vec3(q.xyx)*vec3(.1031,.1030,.0973)); k+=dot(k,k.yzx+33.33); return fract((k.xx+k.yz)*k.zy); }
 /** x: metri dentro il bordo (negativo fuori); y: 0 dove il colpo nasce, 1 all'orlo */
 vec2 zona(vec2 q){ float r=length(q), d, u; if(forma.x<.5){ d=forma.y-r; u=r/forma.y; } else if(forma.x<1.5){ d=min(forma.y-r,r-forma.z); u=(r-forma.z)/(forma.y-forma.z); }
  else if(forma.x<2.5){ float a=abs(atan(q.x,q.y)); d=min(forma.y-r,(forma.z*.5-a)*r); if(a>forma.z*.5) d=-min(9.,(a-forma.z*.5)*r); u=r/forma.y; } else { d=min(forma.z*.5-abs(q.x),min(q.y,forma.y-q.y)); u=q.y/forma.y; } return vec2(d,u); }
-void main(){ // non è un disegno: è la terra che si rompe in zolle. Ogni zolla è dentro o fuori per intero, quindi il bordo è spezzato come quello di una frattura vera (scarto massimo mezza zolla); nelle fughe sale la brace, dal centro fino all'orlo
- vec2 q=vP+(vec2(n(vP*2.1),n(vP*2.1+31.))-.5)*.24+(vec2(n(vP*6.7+3.),n(vP*6.7+53.))-.5)*.13+(vec2(n(vP*17.),n(vP*17.+9.))-.5)*.045, g=q*ZOLLE, f=floor(g), c1, c2; float d1=9., d2=9.;
- for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 k=f+vec2(float(i),float(j)), c=k+.12+.76*h2(k+7.); float e=length(c-g); if(e<d1){ d2=d1; c2=c1; d1=e; c1=c; } else if(e<d2){ d2=e; c2=c; } }
- vec2 z1=zona(c1/ZOLLE), z2=zona(c2/ZOLLE); float dentro=step(0.,z1.x), fuori=step(0.,z2.x); if(dentro+fuori<.5) discard;
- float fuga=(d2-d1)/ZOLLE*.5, af=fwidth(fuga)*.8+.003, orlo=abs(dentro-fuori), caso=h(c1*1.7+3.), pieni=smoothstep(p+.06,p-.06,z1.y+(caso-.5)*.12)*dentro, pf=max(pieni,smoothstep(p+.06,p-.06,z2.y)*fuori), vicino=smoothstep(.50,.0,p-z1.y)*pf, viva=.35+.65*smoothstep(.25,.75,n(q*3.+vec2(tempo*.8,-tempo*.6))), tratti=smoothstep(.34,.70,n(q*2.3+17.)); // la brace del bordo è a tratti, come in una frattura vera: un filo acceso tutto intorno sembra disegnato
- if(dentro<.5&&fuga>.07) discard;
- // la zolla: inclinata a modo suo, chiara dallo spigolo che si è alzato e in ombra dall'altra parte
- vec2 rel=(g-c1)/ZOLLE, giu=normalize(h2(c1+19.)-.5+1e-4); float pende=dot(rel,giu)*5.*(.5+.5*caso), grana=n(vP*13.)*.6+n(vP*31.)*.4;
- vec3 suolo=mix(vec3(.115,.078,.046),vec3(.060,.038,.023),pieni)*(.55+.75*grana)*clamp(1.+pende,.35,1.9); float alza=.55+.45*max(pieni,orlo), cotta=exp(-max(0.,zona(q).x)*2.2);
- suolo*=1.-.45*cotta; float a=dentro*alza*(.42+.40*max(pieni,cotta*.8)+.14*grana)*mix(.55,1.,pieno1); // verso il bordo la terra è bruciata: la zona si legge dal suolo scuro, non dalla riga
- float largo=mix(.006,.012,pf)+.026*n(q*4.+9.)*n(q*11.)+.014*orlo*tratti, taglio=1.-smoothstep(largo,largo+af+.006,fuga), solco=1.-smoothstep(largo,largo+.075,fuga);
- vec3 col=suolo*mix(1.,.30,solco); a=max(a,solco*dentro*.55*alza*mix(.6,1.,pieno1));
- // in fondo alle fughe: nero dove è ancora freddo, brace dove il colpo sta arrivando. Le fughe del bordo sono accese da subito
- float acceso=max(pf*(.16+.84*vicino*vicino)*pieno1,orlo*(.06+(.44+.34*p)*tratti)), brace=taglio*acceso; col=mix(col,vec3(.010,.005,.003),taglio); a=max(a,taglio*max(.80*orlo,.72*max(dentro,fuori)*alza*pieno1));
- col=mix(col,mix(vec3(.42,.055,.008),vec3(1.35,.46,.09),viva*viva*(.35+.65*acceso)),brace*(.55+.45*viva)); a=max(a,brace*.96);
- float bagliore=exp(-max(0.,fuga-largo)*26.)*acceso*acceso*(.20+.30*viva); col+=colore*bagliore*.30*(1.-taglio); a=max(a,bagliore*.40);
- a*=smoothstep(0.,.08,p)*resta; if(a<.01) discard; gl_FragColor=vec4(col,min(a,1.));
+void main(){ // non è un disegno: è la terra che si rompe in zolle, grandi e piccole. La zona vera è sempre coperta tutta: le zolle del bordo sporgono solo in fuori, di 37 cm al massimo, così nessuno si crede al sicuro dove non lo è
+ vec2 q=vP+(vec2(n(vP*2.1),n(vP*2.1+31.))-.5)*.24;
+ #ifndef LEGGERO
+ q+=(vec2(n(vP*6.7+3.),n(vP*6.7+53.))-.5)*.12+(vec2(n(vP*17.),n(vP*17.+9.))-.5)*.04;
+ #endif
+ vec2 g=q*ZOLLE, f=floor(g), c1, c2; float d1=9., d2=9.;
+ for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 k=f+vec2(float(i),float(j)), c=k+.10+.80*h2(k+7.); float e=length(c-g)-.34*h(k+2.); if(e<d1){ d2=d1; c2=c1; d1=e; c1=c; } else if(e<d2){ d2=e; c2=c; } }
+ float caso=h(c1*1.7+3.); vec2 z=zona(vP); float punto=fwidth(z.x), b=z.x+.02+.21*h(c1*2.3+1.)*h(c1*2.3+1.)+.09*n(vP*3.7+5.)+.05*n(vP*11.), dentro=smoothstep(-punto*.6,punto*.6,b), vivi=n(q*2.3+17.), grana=n(vP*13.)*.6+n(vP*31.)*.4;
+ if(b<-.26) discard;
+ float fuga=(d2-d1)/ZOLLE*.5, af=fwidth(fuga)*.8+.003, u=clamp(zona(c1/ZOLLE).y,0.,1.), pieni=smoothstep(p+.06,p-.06,u+(caso-.5)*.12), vicino=smoothstep(.50,.0,p-u)*pieni, viva=.35+.65*smoothstep(.25,.75,n(q*3.+vec2(tempo*.8,-tempo*.6)));
+ // la zolla: ha uno spessore. Lo spigolo dalla parte del sole è chiaro, quello opposto in ombra; in più ognuna pende a modo suo
+ vec2 rel=(g-c1)/ZOLLE, giu=normalize(h2(c1+19.)-.5+1e-4); float smusso=1.-smoothstep(.0,.085,fuga), pende=dot(rel,giu)*3.6*(.5+.5*caso)+dot(normalize(rel+1e-4),luce)*smusso*(.25+.90*pieni);
+ float cotta=exp(-max(0.,b)*2.1); vec3 suolo=mix(vec3(.118,.080,.047),vec3(.058,.037,.023),max(pieni,cotta*.75))*(.70+.60*caso)*(.50+.85*grana)*clamp(1.+pende,.22,2.1);
+ float a=dentro*(.50+.40*max(pieni,cotta)+.12*grana)*mix(.6,1.,pieno1);
+ float largo=mix(.004,.011,pieni)+(.012+.030*(1.-u))*n(q*4.+9.)*n(q*11.)*(.4+.6*pieni), taglio=(1.-smoothstep(largo,largo+af+.006,fuga))*dentro, rotta=max(pieni,smoothstep(.40,.68,n(q*1.5+41.))*.8), solco=(1.-smoothstep(largo,largo+.05,fuga))*rotta; taglio*=rotta; // prima che arrivi la brace le crepe sono poche e interrotte: tutte insieme sembravano un selciato
+ vec3 col=suolo*mix(1.,.35,solco*.8);
+ // in fondo alle fughe: nero dove è ancora freddo, brace dove il colpo sta arrivando, più calda al centro
+ float muore=exp(-dopo*7.); float acceso=pieni*(.16+.84*vicino*vicino)*pieno1*muore; col=mix(col,vec3(.010,.005,.003),taglio); a=max(a,taglio*.74*mix(.7,1.,pieno1));
+ // il bordo: una spaccatura larga e irregolare, accesa tutta dal primo istante. Mai più sottile di tre punti dello schermo, anche dal lato lontano
+ float lb=max(.012+.11*vivi*vivi*vivi,punto*(.5+1.7*vivi)), riva=dentro*(1.-smoothstep(lb,lb+max(.012,punto),b)), cb=(.28+.72*smoothstep(.30,.66,vivi))*(.72+.28*p)*muore;
+ float brace=max(taglio*acceso,riva*cb), caldo=max(acceso*taglio,riva*cb); col=mix(col,vec3(.012,.005,.003),riva); a=max(a,riva*mix(.45,.92,muore));
+ col=mix(col,mix(vec3(.46,.060,.008),vec3(1.40,.50,.10),viva*viva*(.30+.70*caldo)),brace*(.60+.40*viva)); a=max(a,brace*.96);
+ // il calore illumina la terra accanto, dentro e fuori; fuori resta una fascia di terra bruciacchiata che svanisce
+ float bagliore=max(exp(-max(0.,fuga-largo)*24.)*acceso*acceso*dentro,exp(-abs(b)*13.)*cb*.75)*(.25+.30*viva); col+=colore*bagliore*.34*(1.-brace);
+ float cenere=(1.-dentro)*smoothstep(-.25,-.01,b)*(.18+.62*smoothstep(.35,.7,grana)); if(dentro<.5) col=mix(vec3(.045,.028,.018),col,dentro*2.)+colore*bagliore*.16; a=max(a,max(cenere*.62,bagliore*.45));
+ a*=smoothstep(0.,.08,p)*resta*(1.-smoothstep(.25,1.,dopo+(grana-.5)*.5*step(.001,dopo))); if(a<.01) discard; gl_FragColor=vec4(col,min(a,1.));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  ${copre(0.96)} }`;
     for (let i = 0; i < 12; i++) {
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, N, N), new THREE.ShaderMaterial({ vertexShader: TERRA_PERICOLO, fragmentShader: frag, uniforms: { forma: { value: new THREE.Vector4() }, p: { value: 0 }, resta: { value: 1 }, pieno1: { value: 1 }, tempo: this.tempo, colore: { value: new THREE.Color(1.5, 0.16, 0.03) } }, ...FUSIONE }));
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, N, N), new THREE.ShaderMaterial({ vertexShader: TERRA_PERICOLO, fragmentShader: frag, uniforms: { forma: { value: new THREE.Vector4() }, p: { value: 0 }, resta: { value: 1 }, pieno1: { value: 1 }, luce: { value: new THREE.Vector2(0.6, 0.8) }, dopo: { value: 0 }, tempo: this.tempo, colore: { value: new THREE.Color(1.5, 0.16, 0.03) } }, ...FUSIONE }));
       mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 20; scena.add(mesh); this.pericoli.push({ mesh, id: -1, da: 0, durata: 1, libero: true, x: 0, z: 0, r: 1, pieno: 1, nuovo: true, spento: 0 });
     }
     this.anello = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 12, 12), new THREE.ShaderMaterial({ vertexShader: TERRA, uniforms: { tempo: this.tempo, colore: { value: new THREE.Color(1.3, 0.16, 0.06) } }, ...FUSIONE,
@@ -65,10 +75,11 @@ void main(){ // non è un disegno: è la terra che si rompe in zolle. Ogni zolla
   }
   /** vale: falso quando chi l'ha annunciato è caduto o stordito. Il colpo non arriva più, e il segnale si spegne subito */
   pericolo(id: number, f: FormaPericolo, x: number, z: number, dir: number, durata: number, vale?: () => boolean) {
-    const p = this.pericoli.find((q) => q.libero) ?? this.pericoli[0], v = p.mesh.material.uniforms.forma.value as THREE.Vector4;
+    const p = this.pericoli.find((q) => q.libero) ?? this.pericoli.reduce((a, b) => (b.da + b.durata < a.da + a.durata ? b : a)), v = p.mesh.material.uniforms.forma.value as THREE.Vector4;
     if (f.tipo === 'cerchio') v.set(0, f.raggio, 0, 0); else if (f.tipo === 'anello') v.set(1, f.raggio, f.interno, 0); else if (f.tipo === 'cono') v.set(2, f.raggio, f.angolo, 0); else v.set(3, f.lunghezza, f.larghezza, 0);
     if (f.tipo === 'linea') this.adagia(p.mesh, x, z, dir, -f.larghezza / 2 - ORLO, f.larghezza / 2 + ORLO, -ORLO, f.lunghezza + ORLO, 1, true); else this.adagia(p.mesh, x, z, dir, -f.raggio - ORLO, f.raggio + ORLO, -f.raggio - ORLO, f.raggio + ORLO, 1, true);
-    const tardi = Math.max(0, durata - MOSTRA); p.id = id; p.nuovo = true; p.x = x; p.z = z; p.r = f.tipo === 'linea' ? 0 : f.raggio; p.da = this.tempo.value + tardi; p.durata = durata - tardi; p.vale = vale; p.spento = 0; p.libero = false; p.mesh.visible = false; p.mesh.material.uniforms.resta.value = 1;
+    { const s = (this.sole ??= this.scena.getObjectByProperty('isDirectionalLight', true) as THREE.DirectionalLight | undefined), lx = s ? s.position.x - s.target.position.x : 0.6, lz = s ? s.position.z - s.target.position.z : 0.8, l = Math.hypot(lx, lz) || 1, c = Math.cos(dir), n = Math.sin(dir); (p.mesh.material.uniforms.luce.value as THREE.Vector2).set((lx * c - lz * n) / l, (lx * n + lz * c) / l); } // da che parte viene il sole, visto dalla zona
+    const tardi = Math.max(0, durata - MOSTRA); p.id = id; p.nuovo = true; p.x = x; p.z = z; p.r = f.tipo === 'linea' ? 0 : f.raggio; p.da = this.tempo.value + tardi; p.durata = durata - tardi; p.vale = vale; p.spento = 0; p.libero = false; p.mesh.visible = false; p.mesh.material.uniforms.resta.value = 1; p.mesh.material.uniforms.dopo.value = 0;
   }
   /** il cerchio di luce di un duello: un filo a terra e una tenda bassa che sale e svanisce */
   private recinto: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | null = null; private recintoDi = '';
@@ -107,6 +118,6 @@ void main(){ // non è un disegno: è la terra che si rompe in zolle. Ogni zolla
   via(id: number) { const f = this.fasci.get(id); if (f) { this.scena.remove(f); this.fasci.delete(id); } }
   private cresce: { f: THREE.Mesh; da: number }[] = [];
   /** dove più zone si sovrappongono si riempie solo quella che colpisce per prima; delle altre resta il filo del bordo. Così l'occhio sa da quale scappare adesso */
-  private spartisci(dt: number) { const v = this.pericoli.filter((p) => !p.libero && p.mesh.visible).sort((a, b) => a.da + a.durata - b.da - b.durata); v.forEach((p, i) => { const sotto = p.r > 0 && v.slice(0, i).some((q) => q.r > 0 && q.pieno && Math.hypot(p.x - q.x, p.z - q.z) < (p.r + q.r) * 0.75), u = p.mesh.material.uniforms.pieno1; p.pieno = sotto ? 0 : 1; u.value = p.nuovo ? p.pieno : u.value + Math.sign(p.pieno - u.value) * Math.min(Math.abs(p.pieno - u.value), dt / 0.15); p.nuovo = false; }); }
-  aggiorna(t: number) { const dt = Math.max(0, t - this.tempo.value); this.tempo.value = t; if (this.cresce.length) this.cresce = this.cresce.filter(({ f, da }) => { const k = Math.min(1, Math.max(0.0001, (t - da) / 0.35)); f.scale.y = f.userData.alto * k * (2 - k); return k < 1; }); if (this.meta?.visible) { const p = (t - this.metaDa) / 0.6; this.meta.material.uniforms.p.value = Math.min(1, Math.max(0, p)); if (p >= 1) this.meta.visible = false; } for (const p of this.pericoli) { if (p.libero) continue; const e = (t - p.da) / p.durata; if (!p.spento && p.vale && !p.vale()) p.spento = t; const resta = p.spento ? 1 - (t - p.spento) / SPEGNE : 1; p.mesh.visible = e >= 0; p.mesh.material.uniforms.p.value = Math.min(1, Math.max(0, e)); p.mesh.material.uniforms.resta.value = Math.max(0, resta); if (e > 1.08 || resta <= 0 || (p.spento && e < 0)) { p.libero = true; p.mesh.visible = false; } } this.spartisci(dt); }
+  private spartisci(dt: number) { const v = this.pericoli.filter((p) => !p.libero && p.mesh.visible && p.da + p.durata > this.tempo.value).sort((a, b) => a.da + a.durata - b.da - b.durata); v.forEach((p, i) => { const sotto = p.r > 0 && v.slice(0, i).some((q) => q.r > 0 && q.pieno && Math.hypot(p.x - q.x, p.z - q.z) < (p.r + q.r) * 0.75), u = p.mesh.material.uniforms.pieno1; p.pieno = sotto ? 0 : 1; u.value = p.nuovo ? p.pieno : u.value + Math.sign(p.pieno - u.value) * Math.min(Math.abs(p.pieno - u.value), dt / 0.15); p.nuovo = false; }); }
+  aggiorna(t: number) { const dt = Math.max(0, t - this.tempo.value); this.tempo.value = t; if (this.cresce.length) this.cresce = this.cresce.filter(({ f, da }) => { const k = Math.min(1, Math.max(0.0001, (t - da) / 0.35)); f.scale.y = f.userData.alto * k * (2 - k); return k < 1; }); if (this.meta?.visible) { const p = (t - this.metaDa) / 0.6; this.meta.material.uniforms.p.value = Math.min(1, Math.max(0, p)); if (p >= 1) this.meta.visible = false; } for (const p of this.pericoli) { if (p.libero) continue; const e = (t - p.da) / p.durata; if (!p.spento && e < 1 && p.vale && !p.vale()) p.spento = t; const resta = p.spento ? 1 - (t - p.spento) / SPEGNE : 1; p.mesh.visible = e >= 0; p.mesh.material.uniforms.p.value = Math.min(1, Math.max(0, e)); p.mesh.material.uniforms.resta.value = Math.max(0, resta); const passato = t - p.da - p.durata, quanto = this.leggero || p.r > 6 ? RESTA * 0.45 : RESTA; /* le zone grandi e i telefoni lenti: meno */ p.mesh.material.uniforms.dopo.value = Math.max(0, Math.min(1, passato / quanto)); p.mesh.renderOrder = passato > 0 ? 19 : 20; /* i segni freddi sotto agli avvisi nuovi */ if (passato > quanto || resta <= 0 || (p.spento && e < 0)) { p.libero = true; p.mesh.visible = false; } } this.spartisci(dt); }
 }
