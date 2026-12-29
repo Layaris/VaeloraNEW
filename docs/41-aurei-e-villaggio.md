@@ -55,13 +55,13 @@ Resta sopra 115: il resto lo si guarda con i giocatori veri, prima di toccare al
 |---|---|---|
 | Venditori di armi, armature, varie | Maestro d'Armi, Mercante di Stoffe, Mercante Generale: sei serie, livelli 1-26 | niente; dal 29/12 ogni riga dice quanto il pezzo è meglio del proprio |
 | Fabbro | Fabbro | niente |
-| Magazziniere | Custode, tre pagine | pagine in più e una parola segreta |
+| Magazziniere | Custode, tre pagine; pagine in più costruite, SPENTE | una parola segreta |
 | Stalliere, pescatore | Stalliere, Pescatore, Minatore, Gioielliere, Allevatrice | niente |
 | Studioso (ricerche), otto maestri | Saggio, Maestro delle Vie | niente |
 | Capitano, guardie | Capitano e guardie | le guardie non difendono: non attaccano i criminali |
-| Chi teletrasporta, il vecchio | nessuno | **il Carrettiere** |
-| L'anziana | nessuno | **l'Anziana delle Stelle**: fortuna e matrimonio |
-| Il guardiano (gilde) | finestra senza persona | **l'Araldo delle Compagnie** |
+| Chi teletrasporta, il vecchio | **il Carrettiere**, sei fermate (costruito, SPENTO in `dati/villaggio.json`) | l'interruttore, dopo il sì sui prezzi |
+| L'anziana | **la Veggente**: la fortuna (costruita, SPENTA) | il matrimonio |
+| Il guardiano (gilde) | **l'Araldo delle Compagnie**, in piazza | niente |
 | Cassetta della posta | nessuno | **il Messo**: lettere e pacchi |
 | Chi organizza i duelli | duello a richiesta | **il Maestro d'Arena**: tornei e spettatori |
 | Chi amministra il mercato | mercato e bancarelle | niente |
@@ -72,7 +72,7 @@ Resta sopra 115: il resto lo si guarda con i giocatori veri, prima di toccare al
 
 | Cosa | Da loro | Proposta |
 |---|---|---|
-| **Famiglie di mostri** | bonus contro animali, orchi, demoni, non morti | da fare per prima: le nostre Incisioni "forte contro una famiglia" esistono, ma i mostri non hanno una famiglia |
+| **Famiglie di mostri** | bonus contro animali, orchi, demoni, non morti | **fatta, SPENTA** (`dati/famiglie.json`, `accese`): 141 mostri in sei famiglie; da accese l'Incisione "forte contro una famiglia" può uscire su arma, elmo, bracciali e orecchini, e il bersaglio mostra la sua famiglia |
 | Trasformarsi in un mostro | sfere e libri | sì, solo aspetto e una mossa, a tempo |
 | Album delle carte dei mostri | carte che cadono, premi a serie | sì: dà titoli e cose belle, mai forza |
 | Vestiti e acconciature sopra l'armatura | negozio a pagamento | sì, in Aurei e materiali |

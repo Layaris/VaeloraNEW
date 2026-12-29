@@ -1,6 +1,6 @@
 // GIOCATORE: nascita e salvataggio, statistiche, esperienza e livelli, caratteristiche, Via e abilità, rigenerazione, pozioni, sconfitta e ritorno.
 import type { Classe, Comando, StatoAbilita, StatoGiocatore } from '@vaelora/protocol';
-import { armiDi, attaccoConArma, attArma, bonusRicerche, curvaDi, DATI, GUERRA, difesaConSet, difSet, gradoFama, manaMassimo, QUOTE_SET, vitaMassima } from '@vaelora/shared';
+import { armiDi, attaccoConArma, attArma, bonusRicerche, CONTRO_FAMIGLIA, curvaDi, DATI, famiglieAccese, GUERRA, difesaConSet, difSet, gradoFama, manaMassimo, QUOTE_SET, vitaMassima } from '@vaelora/shared';
 import type { Entita, Mondo, Salvataggio, SistemaGiocatore } from '../nucleo.ts';
 import { distanza } from '../combattimento/geometria.ts';
 import { ABILITA, abilitaDi } from '../combattimento/interprete.ts';
@@ -11,6 +11,8 @@ import { type ArmaInUso, type Bonus, BONUS_ZERO, EPS, type Lavoro, lavoro, nuovo
 import { creaComodi } from './comodi.ts';
 
 const R = DATI.regole, RC = R.combattimento, RA = R.abilita, RIPOSO = R.esperienza.riposo, TETTI = DATI.incisioni.tettiPersonaggio;
+/** le Incisioni 'forte contro una famiglia %:bestie' addosso, per famiglia; niente se le famiglie sono spente */
+const controFamiglie = (inc: Record<string, number>): Record<string, number> | null => { if (!famiglieAccese()) return null; let r: Record<string, number> | null = null; for (const k in inc) if (k.startsWith(CONTRO_FAMIGLIA + ':')) (r ??= {})[k.slice(CONTRO_FAMIGLIA.length + 1)] = inc[k]! / 100; return r; };
 // Numeri di docs/02 e docs/03 che non stanno (ancora) in dati/.
 const CRITICO_BASE = 0.05, CRITICO_PER_DESTREZZA = 0.002;      // docs/02.3 e strumenti/bilanciamento.mjs
 const TETTO_POTENZIAMENTI = 0.75;                              // docs/03.4
@@ -72,7 +74,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
       riflesso: i('riflesso %') + p('riflesso'), vitaAlSecondo: p('vitaAlSecondo'), perforazione: i('perforazione %'), dannoCritico: i('danno critico %'), dannoAbilita: i('danno abilità %'), velocitaAbilita: i('velocità abilità %'),
       schivata: i('schivata %'), blocco: i('blocco %'), menoDaGiocatori: i('danni da giocatori -%'), resistenzaControlli: i('resistenza ai controlli %'), menoRallentamenti: i('durata rallentamenti -%'),
       rigeneraVita: i('rigenerazione vita %'), rigeneraMana: i('rigenerazione mana %') + p('rigeneraMana'), durataPotenziamenti: p('durataPotenziamenti'), pozioni: i('effetto pozioni %'),
-      controMostri: i('contro i mostri %'), controGiocatori: i('contro i giocatori %'), menoRicarica: i('ricarica abilità -%'),
+      controMostri: i('contro i mostri %'), controGiocatori: i('contro i giocatori %'), menoRicarica: i('ricarica abilità -%'), controFamiglia: controFamiglie(inc),
     };
     l.b = b; e.vita = Math.min(e.vita, e.vitaMax);
     const manaMax = Math.round(manaMassimo({ lv, stat: st.caratteristiche, moltClasse: c.mana, fissi: inc['mana'] ?? 0 }));

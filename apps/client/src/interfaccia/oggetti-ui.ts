@@ -1,6 +1,6 @@
 // Dal catalogo all'icona e alla scheda di un oggetto.
 import type { Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { armiDi, caselleEco, frammentoDi, INCRINATA, prezzoVendita, PROTEZIONI, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
+import { armiDi, caselleEco, CONTRO_FAMIGLIA, frammentoDi, INCRINATA, prezzoVendita, PROTEZIONI, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
 import { copia, el, decimali, haTesto, num, t, tr } from './dom.ts';
 import { TIPI_MESTIERI } from './icone-mestieri.ts';
 import { iconaOggetto } from './icone-oggetti.ts';
@@ -17,7 +17,7 @@ export const coloreRarita = (o: Pick<Oggetto, 'rarita'>) => RARITA.get(o.rarita)
 export const nomeOggetto = (o: Pick<Oggetto, 'id' | 'piu'>) => tr(voceCatalogo(o.id).nome) + (o.piu ? ` +${o.piu}` : '');
 /** 'attacco %' + 5 = "+5% attacco"; 'danni da giocatori -%' + 3 = "-3% danni da giocatori" */
 /** "+4% attacco"; senza valore solo il nome, per gli elenchi */
-export const nomeIncisione = (tipo: string, valore?: number) => { const nome = tr(tipo.replace(/\s*-?%?$/, '')); return valore === undefined ? (/-%?$/.test(tipo) ? '- ' : '+ ') + nome : `${/-%?$/.test(tipo) ? '-' : '+'}${num(valore)}${/%/.test(tipo) ? '%' : ''} ${nome}`; };
+export const nomeIncisione = (tutto: string, valore?: number) => { const [tipo, quale] = tutto.split(':') as [string, string?], nome = quale && tipo === CONTRO_FAMIGLIA ? t('incisione.contro', { f: tr(quale) }) : tr(tipo.replace(/\s*-?%?$/, '')); return valore === undefined ? (/-%?$/.test(tipo) ? '- ' : '+ ') + nome : `${/-%?$/.test(tipo) ? '-' : '+'}${num(valore)}${/%/.test(tipo) ? '%' : ''} ${nome}`; };
 
 /** Che cosa fa, detto al giocatore: i testi scritti per chi progetta (materiali, frammenti) diventano frasi nostre. */
 export function effettoOggetto(v: VoceCatalogo): string {

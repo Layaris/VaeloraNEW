@@ -700,3 +700,6 @@ Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hann
 - Dati e interruttori: `dati/villaggio.json` (`carro`, `stelle`, `pagine`, ognuno con `acceso`). Formule: `packages/shared/src/villaggio.ts`. Regole: `packages/sim/src/villaggio/`. Finestre: `interfaccia/finestre/servizi.ts` (`carro`, `stelle`) e il pulsante nel magazzino.
 - Comando `villaggio { op, fai: 'carro' | 'stelle' | 'pagina', luogo? }`. Stato: `stelle { segno, fino, poi }`; le pagine comprate sono la lunghezza di `magazzino` (45 caselle l'una) e valgono per tutto il conto.
 - Persone nuove nella mappa: `carrettiere`, `veggente`, `araldo`. Una persona può usare il corpo di un'altra con `modello` e `tinta` in `valle_lumeria.json`. L'Araldo apre la finestra delle Compagnie ed è già attivo.
+
+### Famiglie dei mostri (29/12, SPENTE)
+`dati/famiglie.json` dice la famiglia di ogni corpo e le eccezioni; `packages/shared/src/famiglie.ts`: `famigliaDi(id)`, `famiglieAccese()`, `accendiFamiglie()` (solo prove). Un mostro nuovo con un `modelloBase` nuovo va messo lì: lo dice `famiglie.test.ts`. Il bonus è `Bonus.controFamiglia`.
