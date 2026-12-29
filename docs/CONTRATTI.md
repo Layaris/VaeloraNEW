@@ -630,7 +630,7 @@ La cura che ha funzionato sui mostri è in `gioco/posa.ts` (`PosaContinua`): qua
 `cripta/passaggio.ts` e `guerra/passaggio.ts` hanno `stato`, di sola lettura, per le prove. `StatoCripta` ha il campo `vuota` (secondi prima che il capo guarisca a sala vuota).
 
 ### Alla parte A, dai livelli 1-26 (parte B, 28/12/2026)
-- Servono più branchi per specie nella Valle (docs/29, riga 110): la caccia del 10 chiede 11 orsi e lì ce ne sono 3.
+- Branchi della Valle: dal 29/12 ogni specie ne ha almeno tre. Quelli aggiunti hanno `altro: true` in `valle_lumeria.json`: si adattano al terreno e non spostano il bordo della valle (`FERMI` in `terre.ts` li salta).
 - Lingua della prima volta presa dal telefono o dal computer (riga 93): riguarda la vostra pagina d'ingresso.
 - In `content/testi/en.json` è cambiata una parola di un vostro testo: `accesso.no.regno_chiuso`, "kingdom" ora è "realm", come nel resto del gioco.
 

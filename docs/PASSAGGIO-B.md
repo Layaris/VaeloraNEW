@@ -33,7 +33,6 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 ## Difetti noti
 - Cripta: allungata il 29/12 con il sì di Daniele (docs/29, 57). Resta: il premio a +0 sembra peggiore di quello che si ha (docs/29, 99).
 - Tre Torri: fuoco e fumo coprono i corpi, la classifica premia chi sta fermo, mancano i premi.
-- Pochi mostri per specie: in tanti sullo stesso livello si aspetta (docs/29, 110).
 - Mercato: nascono circa 350 Aurei ogni 100 che spariscono, i prezzi scendono (docs/29, 95, 96 e 163).
 - Folla in piazza ad alta qualità vicina al limite (1,49 milioni su 1,5).
 - Aste: spegnendo aste e ordini la cassa non si ritira; il registro delle vendite cresce senza limite.
@@ -43,7 +42,7 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 ## Scelte che aspettano Daniele, con la proposta
 1. ~~Modalità Vendetta~~ **decisa il 28/12**: accesa, 5 minuti o finché chi ha attaccato muore.
 2. ~~Durata della Cripta~~ **decisa il 29/12**: più lunga, accesa.
-3. Più branchi per specie nella Valle: sì (docs/29, 110).
+3. ~~Più branchi per specie nella Valle~~ **deciso e fatto il 29/12**: tre per specie (docs/29, 110).
 4. Una nuova uscita di Aurei: serve una spesa grande, la sola tassa più alta non basta (docs/29, 95-96).
 5. Compagnie: accendere prima livelli e deposito, poi guerre, poi sala (120-133).
 6. Ordini e aste: accenderli così (160-163).
