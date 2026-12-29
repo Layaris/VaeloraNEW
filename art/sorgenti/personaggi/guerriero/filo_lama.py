@@ -17,7 +17,7 @@ def misura(m, S, mano, lunga):
     """angolo (radianti) dal filo al verso del taglio e velocità della punta, per fotogramma"""
     R, P = osso(m, S, 'presa_' + mano); b, e = R[:, :, 1], R[:, :, 0]; X = P + b * lunga; v = np.gradient(X, 1 / m['fps'], axis=0); v -= b * (v * b).sum(1, keepdims=True); s = np.linalg.norm(v, axis=1)
     return np.arctan2((np.cross(e, v) * b).sum(1), (e * v).sum(1)), s
-def gira(m, S, mano, tagli, lunga, soglia=22.):
+def gira(m, S, mano, tagli, lunga, soglia=12.):
     if not tagli: return None
     a, s = misura(m, S, mano, lunga); u = np.arange(m['n']) / m['fps'] / m['durata']; dentro = np.zeros(m['n'])
     for q0, q1 in tagli: dentro = np.maximum(dentro, np.interp(u, [q0 - .04, q0, q1, q1 + .04], [0, 1, 1, 0]))
