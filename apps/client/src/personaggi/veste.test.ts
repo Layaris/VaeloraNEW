@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { describe, expect, it } from 'vitest';
+import { Molle } from './molle.ts';
 import { ALZA, cuciVeste, seguiGambe, spinta } from './veste.ts';
 
 /** il corpo vero letto dal disco, senza immagini */
@@ -33,5 +34,12 @@ describe('la veste lunga', () => {
   it('chi porta i calzoni non ha niente in più, e le ossa in tavola restano le stesse', async () => {
     const g = await corpo('guerriero_l1'); for (const m of g.maglie) expect(cuciVeste(m)).toBe(false); const { scena, maglie } = await corpo('sciamana_l2'), m = maglie.find((q) => cuciVeste(q))!, s = m.skeleton; s.update(); const era = s.boneMatrices!.slice(0, s.bones.length * 16); seguiGambe(m, { v: 0.5 }, scena); s.update(); const D = s.boneMatrices!; expect([...D.slice(0, era.length)]).toEqual([...era]); const k = D.length - 16, p = gambe(m)[0]![2]!; expect([D[k + 8], D[k + 9], D[k + 10], D[k + 11], D[k + 3]].map((x) => +x!.toFixed(3))).toEqual([+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), 0.5, 1]);
     expect(THREE.ShaderChunk.skinning_vertex.split('float fuori').length).toBe(2);
+  });
+});
+describe('la coda di capelli', () => {
+  it.each(['sciamana_l1', 'sciamana_f_l1', 'eclissario_f_l1'])('%s: girando la testa in corsa la ciocca non attraversa il collo', async (nome) => {
+    const { scena, maglie } = await corpo(nome), B = new Map(maglie[0]!.skeleton.bones.map((b) => [b.name, b])), molle = new Molle(scena, B), testa = B.get('head')!, riposo = testa.quaternion.clone(), nuca = B.get('capelli_nuca')!, a = new THREE.Vector3(), b = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3(); let vicino = 9; const fermo = [9, 9, 9]; /* a riposo la ciocca di certe acconciature sfiora già la nuca: conta non andare più dentro di così */
+    for (let i = -1; i < 600; i++) { const t = Math.max(0, i) / 60; if (i < 0) { scena.updateMatrixWorld(true); a.setFromMatrixPosition(B.get('neck_01')!.matrixWorld); b.setFromMatrixPosition(testa.matrixWorld); [0.13, 0.2, 0.27].forEach((y, k) => { nuca.localToWorld(p.set(0, y, 0)); new THREE.Line3(a, b).closestPointToPoint(p, true, q); fermo[k] = Math.min(0.06, q.distanceTo(p)); }); continue; } scena.position.z += 0.1 * Math.sin(t * 1.3); testa.quaternion.copy(riposo).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35 * Math.sin(t * 2.1), 0.9 * Math.sin(t * 3.3), 0.3 * Math.sin(t * 1.7)))); scena.updateMatrixWorld(true); molle.aggiorna(1 / 60); scena.updateMatrixWorld(true); a.setFromMatrixPosition(B.get('neck_01')!.matrixWorld); b.setFromMatrixPosition(testa.matrixWorld); [0.13, 0.2, 0.27].forEach((y, k) => { nuca.localToWorld(p.set(0, y, 0)); new THREE.Line3(a, b).closestPointToPoint(p, true, q); vicino = Math.min(vicino, q.distanceTo(p) / fermo[k]!); }); }
+    expect(vicino).toBeGreaterThan(0.8);
   });
 });
