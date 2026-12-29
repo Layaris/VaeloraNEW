@@ -21,7 +21,7 @@ export interface Entita {
   morto: boolean;
   regno?: Regno; corpo?: 'm' | 'f'; fattezze?: Fattezze; rarita?: Rarita; ostile?: boolean;
   /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean; /** porta il Mantello: il titolo non si vede */ coperto?: boolean; /** in sella: stadio della cavalcatura */ sella?: number; /** sta seduto a terra */ seduto?: boolean; /** il famiglio che lo segue, com'è adesso: quando cambia si mette un oggetto nuovo */ famiglio?: AspettoFamiglio;
-  aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
+  aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number; tinta?: string };
   /** un soldato che aiuta questo giocatore: colpisce i mostri, nessuno lo colpisce */ alleato?: IdEntita; /** il titolo di una missione che ha scelto di portare */ titolo?: string; /** la Compagnia: la decide il server (sociale/compagnia.ts), qui serve a mostrarla e a non colpirsi */ compagnia?: SegnoCompagnia;
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   /** nel campo delle Tre Torri: 0 o 1. Conta solo questa per dire chi è nemico (guerra/index.ts) */ squadra?: 0 | 1;

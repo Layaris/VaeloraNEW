@@ -1,5 +1,6 @@
 // Le tinte delle serie (docs/06): colori messi nello shader sopra la pittura, senza immagini nuove. Le usano l'armatura pesante (vesti.ts), la folla e le armi dalla serie 32 in su (corredi.ts).
 import * as THREE from 'three';
+import { tinturaDi } from '@vaelora/shared';
 
 /** Tinta di una serie. Colori moltiplicati per il chiaro e scuro dipinto; quello che manca resta com'è. Il secondo colore, se c'è, vale per Umbrar. */
 export interface Tinta {
@@ -64,10 +65,10 @@ float crepa(vec2 x) { vec2 n = floor(x), f = fract(x), g, r, mr; float md = 8.; 
 const tinti = new Map<string, THREE.MeshStandardMaterial>();
 /** lo stesso programma per tutte le serie: cambiano solo i numeri. Le crepe, che costano, stanno in un programma loro.
  *  lama: sul ferro di un'arma il colore vela l'acciaio e non lo copre (0..1), e il metallo resta quello dipinto: smaltato in pieno sembrava plastica */
-export function tinge(m: THREE.MeshStandardMaterial, serie: number, lama = 1): THREE.MeshStandardMaterial {
+export function tinge(m: THREE.MeshStandardMaterial, serie: number, lama = 1, /** tintura dei panni (dati/tinture.json): prende il posto della stoffa della serie */ tintura?: string): THREE.MeshStandardMaterial {
   const argento = /^(ninja|eclissario)/.test(m.name); // sul Ninja e sull'Eclissario gli orli sono d'argento: non si riconoscono dal colore caldo ma dal metallo pieno, e la lacca sta sotto
   const fili = m.name.startsWith('eclissario'); const seta = /^(sciamana|ventaglio)/.test(m.name); // anche la seta del ventaglio
-  const t = TINTE[serie]; if (!t || !Object.keys(t).length) return m; const k = `${m.uuid}${serie}/${lama}`; let n = tinti.get(k); if (n) return n;
+  const colore = tinturaDi(tintura)?.colore, t = colore ? { ...TINTE[serie], stoffa: [colore] as [string] } as Tinta : TINTE[serie]; if (!t || !Object.keys(t).length) return m; const k = `${m.uuid}${serie}/${lama}${colore ?? ''}`; let n = tinti.get(k); if (n) return n;
   n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(), pat = new THREE.Color(t.patina?.[0] ?? '#000'), cre = new THREE.Color(t.crepe?.[0] ?? '#000');
   const u = { vOro: { value: colori(t.oro) }, vPia: { value: colori(t.piastra) }, vSto: { value: colori(t.stoffa) }, vPat: { value: new THREE.Vector4(pat.r, pat.g, pat.b, t.patina?.[1] ?? 0) }, vCre: { value: new THREE.Vector4(cre.r, cre.g, cre.b, t.crepe?.[1] ?? 0) }, vMat: { value: new THREE.Vector2(lama < 1 ? -1 : t.metallo ?? -1, t.ruvido ?? 1) }, vAlza: { value: t.alza ?? 0 } };
   for (const v of u.vPia.value) v.w *= lama;
@@ -97,10 +98,11 @@ const classeDi = (corpo: string) => (corpo === 'guerriera' ? 'guerriero' : corpo
 export const ABITI = Object.entries(ABITO).flatMap(([classe, t], i) => Object.entries(t.tinte).map(([s, [colore, forza]]) => ({ chiave: `${classe}|${s}`, serie: +s, classe: i + 1, colore: new THREE.Color(colore), forza })));
 export const chiaveAbito = (corpo: string, serie: number) => `${classeDi(corpo)}|${serie}`;
 export const ABITO_FOLLA = `if (fAbito.a > 0.) { vec3 a = sampledDiffuseColor.rgb, b = a; float l = dot(a, vec3(.2126, .7152, .0722)), vPanno = 1., z = 0., rif = 1.; ${Object.values(ABITO).map((t, i) => `if (fClasse == ${i + 1}) { z = ${t.zona}; rif = ${t.rif.toFixed(3)}; }`).join(' else ')} diffuseColor.rgb = mix(diffuseColor.rgb, fAbito.rgb * clamp(pow(l / rif, .8), .12, 1.7), fAbito.a * z); }\n`;
+/** in questa serie il panno di sotto ha un colore suo? */ export const haAbito = (corpo: string, serie: number) => !!ABITO[classeDi(corpo)]?.tinte[serie];
 const abiti = new Map<string, THREE.MeshStandardMaterial>();
 /** Un programma per classe, i numeri per serie. Il colore del panno cambia, le pieghe e la trama dipinte restano. */
-export function tingeAbito(m: THREE.MeshStandardMaterial, corpo: string, serie: number): THREE.MeshStandardMaterial {
-  const classe = classeDi(corpo), t = ABITO[classe], v = t?.tinte[serie]; if (!v) return m; const k = `${m.uuid}${classe}${serie}`; let n = abiti.get(k); if (n) return n;
+export function tingeAbito(m: THREE.MeshStandardMaterial, corpo: string, serie: number, tintura?: string): THREE.MeshStandardMaterial {
+  const classe = classeDi(corpo), t = ABITO[classe], colore = tinturaDi(tintura)?.colore, v = t && colore ? [colore, 0.94] as const : t?.tinte[serie]; if (!v) return m; const k = `${m.uuid}${classe}${colore ?? serie}`; let n = abiti.get(k); if (n) return n;
   n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(), c = new THREE.Color(v[0]), u = { vAbito: { value: new THREE.Vector4(c.r, c.g, c.b, v[1]) } };
   n.onBeforeCompile = (s, r) => { prima.call(m, s, r); Object.assign(s.uniforms, u); if (t.panno) s.vertexShader = 'attribute float aPanno; varying float vPanno;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPanno = aPanno;');
     s.fragmentShader = `uniform vec4 vAbito; ${t.panno ? 'varying float vPanno;' : ''}\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>

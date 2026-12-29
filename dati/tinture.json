@@ -1,0 +1,15 @@
+{
+ "_nota": "PROPOSTA SPENTA (docs/29, righe 95-96, scheda del 29/12). Tinture dei panni: cambiano solo il colore della stoffa dell'armatura che si porta, mai la forza. Con accese = false la bottega non le mostra, il server rifiuta e il gioco è identico a prima. La tintura sta sul pezzo: cambiando armatura se ne fa un'altra, se il pezzo si vende la porta con sé. Si paga in Aurei e con quello che avanza: materiali di una zona, Schegge Mistiche, Pergamene. Il ferro, gli ori e i segni del regno non cambiano: di che regno è chi arriva si deve sempre capire. Prezzi della prova dei 30 giorni (tools/b/mercato-30-giorni.mjs, LUSSO); nessuna si vende per soldi veri.",
+ "accese": false,
+ "bottega": "mercante_stoffe",
+ "tinture": [
+  { "id": "grano", "nome": "Grano maturo", "colore": "#8f6d35", "aurei": 40000, "materiali": 40, "schegge": 5, "pergamene": 1 },
+  { "id": "bosco", "nome": "Bosco fitto", "colore": "#2f4d2d", "aurei": 40000, "materiali": 40, "schegge": 5, "pergamene": 1 },
+  { "id": "fiume", "nome": "Fiume alto", "colore": "#285a78", "aurei": 40000, "materiali": 40, "schegge": 5, "pergamene": 1 },
+  { "id": "argilla", "nome": "Argilla cotta", "colore": "#7a3f26", "aurei": 40000, "materiali": 40, "schegge": 5, "pergamene": 1 },
+  { "id": "mora", "nome": "Mora di rovo", "colore": "#4c2138", "aurei": 120000, "materiali": 80, "schegge": 10, "pergamene": 2 },
+  { "id": "cenere", "nome": "Cenere chiara", "colore": "#87847d", "aurei": 120000, "materiali": 80, "schegge": 10, "pergamene": 2 },
+  { "id": "notte", "nome": "Notte senza luna", "colore": "#15161c", "aurei": 300000, "materiali": 150, "schegge": 20, "pergamene": 4 },
+  { "id": "neve", "nome": "Prima neve", "colore": "#cfcabd", "aurei": 300000, "materiali": 150, "schegge": 20, "pergamene": 4 }
+ ]
+}

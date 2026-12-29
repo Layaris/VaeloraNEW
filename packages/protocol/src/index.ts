@@ -54,6 +54,7 @@ export type Comando =
   | { t: 'vendi'; op: string; casella: number; quanti: number }
   | { t: 'potenzia'; op: string; casella: number; aiuti: string[] }
   /** Frammenti d'Eco dal Fabbro (docs/06.6). metti: `frammento` (id) nella casella d'eco `quale` del pezzo in `casella`, esito dati {riuscito}; ripara: la casella d'eco incrinata, in Aurei; togli: il frammento torna intero (spento finché non c'è il prezzo); fondi: 3 `frammento` uguali = 1 del grado dopo */
+  | /** alla bottega delle stoffe: tinge l'armatura che si ha addosso; null = torna com'era, gratis */ { t: 'tingi'; op: string; id: string | null }
   | { t: 'frammento'; op: string; azione: 'metti' | 'togli' | 'ripara' | 'fondi'; casella?: number; quale?: number; frammento?: string }
   | { t: 'caratteristica'; quale: 'vit' | 'int' | 'for' | 'des' }
   | { t: 'impara'; abilita: string }
@@ -219,7 +220,7 @@ export interface SchedaEntita {
   vita: number; vitaMax: number;
   regno?: Regno; corpo?: 'm' | 'f'; /** solo giocatori: il viso scelto alla nascita; assente = tutti zeri */ fattezze?: Fattezze;
   /** Aspetto visibile: serie e grado (+0..+9) di arma e armatura. */
-  aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
+  aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number; /** tintura dei panni dell'armatura (dati/tinture.json) */ tinta?: string };
   rarita?: Rarita;
   ostile?: boolean;
   /** solo giocatori: titolo della Fama da -4 a 4 (0 o assente = Cittadino) e modalità libera accesa */
@@ -343,6 +344,7 @@ export interface Oggetto {
   bloccato?: boolean;
   /** fallimenti di fila dal Fabbro (Ardore della Forgia), azzerati quando riesce */ ardore?: number;
   /** Frammenti d'Eco nelle caselle (docs/06.6): '' vuota, 'incrinata' da riparare, altrimenti l'id del frammento. Manca finché non se ne mette uno */ echi?: string[];
+  /** solo armature: il colore dei panni (dati/tinture.json). Assente = com'è nata */ tinta?: string;
   /** Rinnovi fatti dall'ultima riga scelta (docs/06.5: ogni 30 una si sceglie) */ rinnovi?: number;
 }
 

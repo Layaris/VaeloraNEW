@@ -14,3 +14,4 @@ export * from './spiazzi.ts';
 export * from './conversioni.ts';
 export * from './compagnie.ts';
 export * from './piazza.ts';
+export * from './tinture.ts';

@@ -4,7 +4,7 @@ import { bottone, el, t } from '../dom.ts';
 
 /** quello che la scena sa fare; la fa gioco/al-fuoco.ts, qui non si conosce three */
 export interface Scena {
-  mostra(chi: { nome: string; classe: string; corpo: 'm' | 'f'; regno: 'solenne' | 'umbrar'; fattezze?: Fattezze; aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number }; coperto?: boolean }[], liberi: number): Promise<void>;
+  mostra(chi: { nome: string; classe: string; corpo: 'm' | 'f'; regno: 'solenne' | 'umbrar'; fattezze?: Fattezze; aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number; tinta?: string }; coperto?: boolean }[], liberi: number): Promise<void>;
   scegli(i: number | null, vicino?: boolean): void; quadro(r: { x: number; y: number; w: number; h: number }): void; tocca(x: number, y: number): { chi: number } | { posto: number } | null; pausa(si: boolean): void; libera(tieni?: { classe: string; corpo: string }): void;
 }
 export interface Punto { x: number; y: number; si: boolean }

@@ -12,7 +12,7 @@ import { rifinisci } from './corredi.ts';
 import { suMisura } from './opaco.ts';
 import { rivesti } from './regno.ts';
 import { comeIlViso } from './fattezze.ts';
-import { OSSIDIANA, segnaPanno, SERIE, tinge, tingeAbito, tingeGambe } from './tinte.ts';
+import { haAbito, OSSIDIANA, segnaPanno, SERIE, tinge, tingeAbito, tingeGambe } from './tinte.ts';
 export { POSTO_REGNO, tinge } from './tinte.ts';
 import type { Fattezze } from '@vaelora/protocol';
 
@@ -68,10 +68,12 @@ export class Guardaroba {
   /** i pezzi delle serie già provate */ private pezzi = new Map<number, Muta>(); /** com'era ogni maglia del vestito prima della tinta */ private tinti = false;
   constructor(private m: Manichino) { this.base = { livelli: m.livelli.map((l) => [...l]), ombra: [...m.ombra] }; this.addosso = this.unita(this.base, null); this.dove = m.livelli[0][0].parent!; }
   /** le maglie del corpo di sempre, anche quando sono nell'armadio */ get nude() { return this.base.livelli; }
+  private tinta: string | undefined;
   /** la serie che si vede adesso, con i suoi pezzi già addosso */ vestita: number | null = null;
   /** Si può chiamare quando si vuole: scarica se serve, poi cambia a caldo. */
-  indossa(id: string | undefined) {
-    const s = serieDi(id); if (s === this.serie) return; this.serie = s; if (s === null) return this.m.passa(() => { if (this.serie === null) this.veste(null); });
+  indossa(id: string | undefined, tinta?: string) {
+    const s = serieDi(id); if (s === this.serie && tinta === this.tinta) return; const solo = s !== null && s === this.serie && this.vestita === s; this.serie = s; this.tinta = tinta; if (solo) return this.m.passa(() => { if (this.serie === s) this.veste(s); }); // stesso pezzo, altra tintura: cambiano solo i materiali
+    if (s === null) return this.m.passa(() => { if (this.serie === null) this.veste(null); });
     Promise.all([s >= PRIMA_PESANTE ? caricaPesante(this.m.vicino(), this.m.chi) : null, CON_PEZZI.includes(s) || s === OSSIDIANA ? caricaPezzi(this.m.chi, s).catch((e) => { console.error('pezzi', e); return null; }) : null]).then(([c, p]) => {
       if (this.serie !== s) return; if (c) { this.capo = c; this.pesante ??= this.cuci(c); } if (p && !this.pezzi.has(s)) this.pezzi.set(s, this.cuciPezzi(p)); this.m.passa(() => { if (this.serie === s) this.veste(s); }); }).catch((e) => { this.serie = this.vestita; console.error('armatura', e); });
   }
@@ -91,9 +93,9 @@ export class Guardaroba {
   private forma(s: THREE.SkinnedMesh, livello: number) { return s.name.startsWith('pesante') ? s.geometry : comeIlViso(s, this.m.viso, this.m.chi, livello, true); }
   /** materiale del corpo per i pezzi che restano */
   private nudo(l: number, nome: string) { return maglieDi(this.m.corpo()[l]).map((q) => q.material as THREE.MeshStandardMaterial).find((q) => q.name === nome); }
-  private tingi(s: number) { this.pesante!.livelli.forEach((l, i) => { for (const n of l) { const p = this.capo!.propri.get(n.name); const m = p ? tinge(p, s) : this.nudo(i, (n.material as THREE.Material).name); if (!m) continue; segnaPanno(n.geometry, n.skeleton.bones, this.m.chi); n.material = suMisura(p ? tingeAbito(m, this.m.chi, s) : tingeGambe(tingeAbito(m, this.m.chi, s), n.geometry, n.skeleton.bones, s), n); } }); }
+  private tingi(s: number) { this.pesante!.livelli.forEach((l, i) => { for (const n of l) { const p = this.capo!.propri.get(n.name); const m = p ? tinge(p, s, 1, this.tinta) : this.nudo(i, (n.material as THREE.Material).name); if (!m) continue; segnaPanno(n.geometry, n.skeleton.bones, this.m.chi); n.material = suMisura(p ? tingeAbito(m, this.m.chi, s, haAbito(this.m.chi, s) ? this.tinta : undefined) : tingeGambe(tingeAbito(m, this.m.chi, s, this.tinta), n.geometry, n.skeleton.bones, s), n); } }); }
   /** il vestito di sempre prende la tinta della serie; null = com'è nato */
-  private tingiAbito(s: number | null) { if (s === null && !this.tinti) return; this.tinti = s !== null; this.base.livelli.forEach((l, i) => { for (const n of l) { const p = this.nudo(i, (n.material as THREE.Material).name); if (!p) continue; if (s !== null) segnaPanno(n.geometry, n.skeleton.bones, this.m.chi); n.material = s === null ? p : tingeAbito(p, this.m.chi, s); } }); }
+  private tingiAbito(s: number | null) { if (s === null && !this.tinti) return; this.tinti = s !== null; this.base.livelli.forEach((l, i) => { for (const n of l) { const p = this.nudo(i, (n.material as THREE.Material).name); if (!p) continue; if (s !== null) segnaPanno(n.geometry, n.skeleton.bones, this.m.chi); n.material = s === null ? p : tingeAbito(p, this.m.chi, s, this.tinta); } }); }
   /** il vestito di sotto ha preso la forma da vicino (index.ts) */ rifinito() { if (this.tinti) { this.tingiAbito(this.vestita !== null && this.vestita < PRIMA_PESANTE ? this.vestita : null); rivesti(this.m.radice); } }
   /** è arrivato il livello da vicino: stesse maglie, forma più fine */
   private daVicino = () => { if (!this.pesante || !this.capo) return; for (const s of maglieDi(this.capo.livelli[0])) { const n = this.pesante.livelli[0].find((q) => q.name === s.name); if (n) { n.geometry = this.forma(s, 0); this.lega(s, n); } } if (this.vestita !== null && this.vestita >= PRIMA_PESANTE) { this.tingi(this.vestita); this.sistema(); this.m.cambiato(); } };

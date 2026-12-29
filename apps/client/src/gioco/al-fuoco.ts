@@ -14,7 +14,7 @@ import { armaturaFine, bagaglio, fineDi } from './bagaglio.ts';
 import { creaAccampamento, type Accampamento } from './accampamento.ts';
 import type { Corpi } from './corpi.ts';
 
-export interface Seduto { nome: string; classe: string; corpo: 'm' | 'f'; regno: 'solenne' | 'umbrar'; fattezze?: Fattezze; aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number }; coperto?: boolean }
+export interface Seduto { nome: string; classe: string; corpo: 'm' | 'f'; regno: 'solenne' | 'umbrar'; fattezze?: Fattezze; aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number; tinta?: string }; coperto?: boolean }
 /** un punto sullo schermo, in pixel; `si` = si vede */ export interface Punto { x: number; y: number; si: boolean }
 export interface AlFuoco {
   /** chi c'è, dal posto di mezzo verso i lati, e quanti posti liberi si vedono */ mostra(chi: Seduto[], liberi: number): Promise<void>;
@@ -28,7 +28,7 @@ export interface OpzioniFuoco {
   /** a ogni fotogramma: dove stanno le teste e i ceppi liberi */ segna?: (teste: Punto[], ceppi: Punto[]) => void; /** la scheda video non ce la fa: si torna alla schermata semplice */ lento?: () => void;
   /** prove e video: il tempo va avanti solo a comando */ manuale?: boolean;
 }
-interface Corpo { radice: THREE.Object3D; stato(a: 'fermo', v: number): void; aggiorna(dt: number, d: number): void; libera?(): void; impugna?(id?: string): void; indossa?(id?: string): void; copri?(si: boolean): void; gesto?(id: string): void; alzati?(): void; readonly seduto?: boolean; suolo?: (x: number, z: number) => number; vicino?: number; ossa?: Map<string, THREE.Bone> }
+interface Corpo { radice: THREE.Object3D; stato(a: 'fermo', v: number): void; aggiorna(dt: number, d: number): void; libera?(): void; impugna?(id?: string): void; indossa?(id?: string, tinta?: string): void; copri?(si: boolean): void; gesto?(id: string): void; alzati?(): void; readonly seduto?: boolean; suolo?: (x: number, z: number) => number; vicino?: number; ossa?: Map<string, THREE.Bone> }
 interface Eroe { chi: Seduto; corpo: Corpo; posto: number; inPiedi: boolean; bagliore: ReturnType<Potenziamenti['per']> | null; saluta: number; /** la forma fine della sua armatura, che aspetta di servire */ fini: string[]; /** resta in piedi anche se non è scelto */ sveglio: boolean; /** secondi da quando ha cambiato idea: alzandosi si stacca dal ceppo */ mosso: number }
 
 /** quanto lume davanti al viso, per colore della pelle (interfaccia/aspetti.ts) */ const LUME_PELLE = [0, 0, 0.3, 1];
@@ -112,7 +112,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
         const c = chi[i]!, solo = i > 0; // il primo è chi ha giocato per ultimo: serve intero, tanto di solito si entra con lui. Degli altri arriva solo la forma leggera, e la fine quando li si sceglie
         if (solo) { await scorta([...bagaglio(c.classe, c.corpo, c.aspetto?.arma, c.aspetto?.armatura), LAVORI], via).catch((e) => { if (!via.aborted) console.warn('fuoco', e); }); if (!qui()) return; }
         const fini = motore.qualita !== 'bassa' ? armaturaFine(c.classe, c.corpo, c.aspetto?.armatura).filter(trattieni) : []; await Promise.all([corpi.carica(c.classe, c.corpo, c.aspetto?.arma), solo ? caricaLavori().catch(() => null) : null]); if (!qui()) return; const corpo = corpi.pronto(c.classe, c.corpo, c.fattezze) as Corpo | null; if (!corpo) return; corpo.suolo = () => 0; corpo.vicino = motore.qualita === 'bassa' ? 1 : 0;
-        if (c.regno === 'umbrar') vestiRegno(corpo.radice, 'umbrar'); if (c.aspetto) { corpo.impugna?.(c.aspetto.arma ?? 'mano'); corpo.indossa?.(c.aspetto.armatura); } if (c.coperto) corpo.copri?.(true);
+        if (c.regno === 'umbrar') vestiRegno(corpo.radice, 'umbrar'); if (c.aspetto) { corpo.impugna?.(c.aspetto.arma ?? 'mano'); corpo.indossa?.(c.aspetto.armatura, c.aspetto.tinta); } if (c.coperto) corpo.copri?.(true);
         const forte = Math.max(c.aspetto?.piuArma ?? 0, c.aspetto?.piuArmatura ?? 0) > 0, bagliore = forte ? potenziamenti.per(corpo as never, c.regno, false) : null, sveglio = false, su = sveglio || i === scelto; bagliore?.imposta(c.aspetto, c.regno);
         if (!su) corpo.gesto?.('ceppo'); for (let k = 0; k < 24; k++) { corpo.stato('fermo', 0); corpo.aggiorna(1 / 15, 5); } // si comincia già seduti
         const e: Eroe = { chi: c, corpo, posto: i, inPiedi: su, bagliore, saluta: 0, sveglio, fini, mosso: 9 }; eroi[i] = e; if (solo) rimanda(e); disponi(); await motore.prepara(corpo.radice, scena, camera).catch((q) => console.error('fuoco', q)); if (!qui()) return; scena.add(corpo.radice); fine(); tempi.length = 0;
