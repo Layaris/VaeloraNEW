@@ -27,6 +27,7 @@ export class Vita {
     // il peso passa piano da un piede all'altro; in guardia le ginocchia molleggiano, pronte a scattare
     const g = k * fermo, onda = (f: number, z: number) => Math.sin(t * f + z) * 0.65 + Math.sin(t * f * 0.43 + z * 2.3) * 0.35, l = this.pesante ? onda(0.93, 0) * 0.35 - 0.38 : onda(0.93, 0), av = onda(0.71, 2), largo = 0.014 + 0.021 * guardia;
     this.gira('spine_01', -0.7 * av * g * guardia, (this.pesante ? 1.4 : 4.6) * onda(0.57, 4) * g * guardia, -1.9 * l * g * (0.5 + 0.5 * guardia)); this.gira('spine_03', 0, -2.2 * onda(0.57, 4) * g * guardia, 1.0 * l * g * guardia);
+    if (this.pesante && guardia > 0) { /* con il ferro accanto alla spalla la testa se ne scosta un poco */ this.gira('neck_01', 0, 0, -6 * guardia * k); this.gira('head', 0, 0, 3 * guardia * k); }
     if (guardia > 0) { /* le braccia non sono di legno: molleggiano un attimo dopo il corpo */ const z = Math.sin(t * 2.9 - 0.9 + 0.6 * Math.sin(t * 0.8 - 0.3)); this.lancia('upperarm_l', (2.6 * z + 2.2 * onda(0.8, 1)) * g * guardia); this.lancia('lowerarm_l', (2.4 * z - 1.8 * onda(0.66, 5)) * g * guardia); if (!this.pesante) this.lancia('upperarm_r', (1.5 * z - 1.6 * onda(0.74, 3)) * g * guardia); if (!this.pesante) this.lancia('lowerarm_r', (1.8 * z + 1.7 * onda(0.61, 0.5)) * g * guardia); }
     return fuori.set(l * largo, -0.004 * guardia - (0.0035 + 0.006 * a) * (1 - aria) - 0.019 * guardia * (0.5 + 0.5 * Math.sin(t * 2.9 + 0.6 * Math.sin(t * 0.8))), av * 0.021 * guardia).multiplyScalar(g);
   }
