@@ -29,7 +29,7 @@ export const MOSSE_SPADA_NINJA: Record<string, DatiMossa> = {
   colpito_destra: {"durata":0.35,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0,0.65]],"r":[[0,0.65]]}},
   colpito_forte: {"durata":0.6,"ciclo":false,"eventi":[[0.4,"passo"]],"coda":0.5,"appoggi":{"l":[[0,1.1]],"r":[[0,0.05],[0.233,0.633],[0.85,1.1]]}},
   caduta: {"durata":2,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0.733,0.867],[1.417,2.083],[2.267,2.3]],"r":[[0.633,0.7],[1.083,1.55],[1.817,1.933],[2.117,2.3]]}},
-  morte: {"durata":1.4,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,0.567],[1.05,1.4]],"r":[[0,0.583],[1.083,1.4]]}},
+  morte: {"durata":1.4,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,0.033],[0.2,0.567],[1.05,1.4]],"r":[[0.383,0.583],[1.083,1.4]]}},
   salto: {"durata":0.9,"ciclo":false,"eventi":[[0.02,"passo"],[0.73,"passo"]],"coda":0.32,"appoggi":{"l":[[0.65,1.217]],"r":[[0,0.033],[0.667,1.217]]}},
   saluto: {"durata":1.6,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,1.6]],"r":[[0,1.6]]}},
   attacco3f: {"durata":0.6,"ciclo":false,"eventi":[[0.25,"scia_inizio"],[0.4,"colpo"],[0.62,"scia_fine"]],"vera":true,"coda":0.42,"appoggi":{"l":[[0.483,0.517],[0.733,1.017]],"r":[[0.483,0.717],[0.983,1.017]]}},

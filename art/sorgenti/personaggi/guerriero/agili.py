@@ -174,6 +174,107 @@ def distese(m, soglia=22., s_=.042):
                 D[n1], D[n2] = D1, D2
         return W, X
     m.campiona = campiona; return m
+# ---- arrivare davvero nella posa dove si va
+def _catena(sk, D, x):
+    P = {'Root': sk.H('Root')}
+    for b in sk.ordine:
+        o = sk.o[b][0]
+        if b == 'pelvis': P[b] = sk.H(b) + x
+        elif o in P: P[b] = P[o] + D.get(o, np.eye(3)) @ (sk.H(b) - sk.H(o))
+    return P
+PUGNO = ('thumb', 'index', 'middle', 'ring', 'pinky', 'presa')      # vanno con la mano: mescolati da soli il ferro si girava nel pugno
+S_ = np.diag([-1., 1., 1.]); _altro = lambda n: n[:-1] + {'l': 'r', 'r': 'l'}[n[-1]] if n[-2:] in ('_l', '_r') else n
+def specchio(m, nome=None, braccia=True, verso=None):
+    """la stessa mossa allo specchio: la guardia della Sciamana ha il piede destro avanti, le mosse di gambe comuni il sinistro. braccia=False: le braccia restano quelle di prima, attaccate al petto nuovo (il ventaglio non cambia mano). verso=(G, quanto): e un po' come nella prima posa di G."""
+    import copy
+    x = copy.copy(m); prima = m.campiona; x.nome = nome or m.nome
+    def campiona(sk):
+        W, X = prima(sk); Y = []; g = verso[0].campiona(sk)[0][0] if verso else None
+        for D in W:
+            E = {_altro(n): S_ @ R @ S_ for n, R in D.items()}
+            if not braccia:
+                C = E['spine_03'] @ D['spine_03'].T
+                for n in D:
+                    if n.split('_')[0] in VIA_: E[n] = C @ D[n] if g is None or n.split('_')[0] in PUGNO else mescola(C @ D[n], E['spine_03'] @ g['spine_03'].T @ g[n], verso[1][n[-1]])
+                if g is not None:
+                    for n in D:
+                        if n.split('_')[0] in PUGNO: h = 'hand_' + n[-1]; E[n] = E[h] @ mescola(D[h].T @ D[n], g[h].T @ g[n], verso[1][n[-1]])
+            Y.append(E)
+        x.pose = [{**p, 'pl': p['pr'] * V(-1, 1, 1), 'pr': p['pl'] * V(-1, 1, 1)} for p in m.pose]; x.info = [dict(i) for i in m.info]; x.lame = getattr(m, 'lame', None); x.sposta_bacino = np.array(X) * V(-1, 1, 1); return Y, x.sposta_bacino
+    x.campiona = campiona; return x
+def approda(m, G, corpo=.42, inizio=False):
+    """La mossa finisce (o, con inizio, comincia) esattamente nella prima posa di G: prima l'ultimo tratto lo faceva la dissolvenza del gioco, coi piedi che scivolavano al posto nuovo. Ogni piede si corregge mentre è in aria; se non si alza mai fa un passetto. corpo: secondi per bacino, busto e braccia."""
+    prima = m.campiona
+    def campiona(sk):
+        W, X = prima(sk); X = np.array(X, float); n = len(W); t = np.arange(n) / m.fps; t = t if inizio else t[-1] - t; Wg, Xg = G.campiona(sk); Dg = Wg[0]; Pg = _catena(sk, Dg, Xg[0]); e = 0 if inizio else n - 1; Pe = _catena(sk, W[e], X[e]); w = 1 - liscio(.02, corpo, t); dX = Xg[0] - X[e]
+        scarto = {b: Dg[b] @ W[e][b].T for b in W[e] if b in Dg}; F, wk, su = {}, {}, {}; d = {k: Pg['foot_' + k] - Pe['foot_' + k] for k in 'lr'}; m.pose = [dict(p) for p in m.pose]; ordine = sorted('lr', key=lambda k: -np.linalg.norm(d[k][:2]))
+        for j, k in enumerate(ordine):
+            z = np.array([p['p' + k][2] for p in m.pose]) > .012; idx = np.where(z)[0]; idx = idx if inizio else idx[::-1]; su[k] = np.zeros(n)
+            if len(idx) and t[idx[0]] < (.25 if inizio else .75) and np.linalg.norm(d[k][:2]) > .004:      # l'ultimo tratto in aria
+                i = 0
+                while i + 1 < len(idx) and abs(idx[i + 1] - idx[i]) == 1: i += 1
+                ta, tb = t[idx[0]], t[idx[i]]; tb = min(tb, ta + .30)
+            elif np.linalg.norm(d[k][:2]) < .02: ta, tb = .02, corpo
+            else: ta, tb = (.02, .20) if j else (.16, .38); su[k] = min(.05, .02 + .15 * np.linalg.norm(d[k][:2])) * np.sin(math.pi * np.clip((t - ta) / (tb - ta), 0, 1)) ** 1.2
+            wk[k] = 1 - liscio(ta, max(tb, ta + .05), t)
+        for i in range(n):
+            D = W[i]; P0 = _catena(sk, D, X[i]); giro = {k: P0['calf_' + k] - (P0['thigh_' + k] + P0['foot_' + k]) / 2 for k in 'lr'}; F = {k: P0['foot_' + k] + d[k] * wk[k][i] + V(0, 0, su[k][i]) for k in 'lr'}
+            pugni = {b: D['hand_' + b[-1]].T @ D[b] for b in D if b.split('_')[0] in PUGNO}
+            for b in D:
+                if b in scarto and b not in pugni: D[b] = mescola(np.eye(3), scarto[b], float(wk[b[-1]][i]) if b.split('_')[0] in ('foot', 'ball') else float(w[i])) @ D[b]
+            for b, r in pugni.items(): D[b] = D['hand_' + b[-1]] @ mescola(r, Dg['hand_' + b[-1]].T @ Dg[b], float(w[i]))
+            X[i] = X[i] + dX * w[i]; P = _catena(sk, D, X[i])
+            for k in 'lr':
+                polo = giro[k] * (1 - w[i]) + (Pg['calf_' + k] - (Pg['thigh_' + k] + Pg['foot_' + k]) / 2) * w[i]; D['thigh_' + k], D['calf_' + k] = sk.due(sk.H('thigh_' + k), sk.H('calf_' + k), sk.H('foot_' + k), P['thigh_' + k], F[k], polo, V(0, -1, .1)); m.pose[i]['p' + k] = np.array(m.pose[i]['p' + k], float) + d[k] * wk[k][i] + V(0, 0, su[k][i])
+        m.sposta_bacino = X; return W, X
+    m.campiona = campiona; return m
+def frena(sk, D, M, G, passo):
+    """Sciamana: le fermate che finiscono in guardia, allo specchio, con le braccia che vanno nella guardia vera"""
+    F = Fonte(D + A); g = G.originale(sk, 0.); vecchie = {n: M[n] for n in M if n.startswith(('arresto', 'ferma_')) and n.endswith('g')}
+    for n, m in vecchie.items():
+        c, l = n.split('_')[0], n[-2]; x = specchio(m, f"{c}_{'r' if l == 'l' else 'l'}g")
+        da = leggi(sk, F, 'Sprint', 0. if l == 'l' else .23) if c == 'arresto' else passo[x.nome[-2]]; porta2(x, lambda m, t, da=da: fondi(da, g, float(liscio(0, m.durata * .85, t))), None, False, 'lr', 'l'); M[x.nome] = approda(x, G, .45)
+    r = misto(leggi(sk, F, 'Walk_F', .47), leggi(sk, F, 'Walk_F', .27))
+    for l in 'lr': porta2(M['ferma_' + l], lambda m, t, da=passo[l]: fondi(da, r, float(liscio(0, m.durata * .85, t))), None, False, 'lr', 'l')
+# ---- la Sciamana cammina a modo suo
+def ruota_braccio(q, k, a, b, g=.55):
+    """sposta i versi di braccio (a) e avambraccio (b), somme di vettori; la mano segue l'avambraccio per una parte g"""
+    p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); u, v, _ = getattr(q, 'braccio_' + k); u1, v1 = norm(norm(u) + V(*a)), norm(norm(v) + V(*b)); x = norm(u1 + v1); ax = np.cross(norm(v), v1); R = asse(ax, math.atan2(float(np.linalg.norm(ax)), float(norm(v) @ v1)) * g) if np.linalg.norm(ax) > 1e-6 else np.eye(3)
+    l, e = getattr(q, 'lama_' + k); setattr(p, 'braccio_' + k, (u1, v1, .28 * (u1 - x * (u1 @ x)))); setattr(p, 'lama_' + k, (R @ l, R @ e)); p.D['hand_' + k] = R @ q.D['hand_' + k]; ax = np.cross(norm(u), u1)
+    if np.linalg.norm(ax) > 1e-6: p.D['upperarm_' + k] = asse(ax, math.atan2(float(np.linalg.norm(ax)), float(norm(u) @ u1))) @ q.D['upperarm_' + k]
+    return p
+def fianchi(m, gradi, sposta, largo):
+    """il bacino va sopra la gamba che porta e dall'altra parte scende; il petto fa il contrario, la testa resta ferma; i piedi quasi in fila. Le orme avanti e indietro non cambiano."""
+    prima = m.campiona
+    def campiona(sk):
+        W, X = prima(sk); X = np.array(X, float); n = len(W) - 1; d = np.array([p['pl'][1] - p['pr'][1] for p in m.pose])[:n]; u = 2 * math.pi * np.arange(n + 1) / n; c = (d * np.exp(-1j * u[:n])).sum() * 2 / n; s_ = -np.sin(u + np.angle(c)); m.pose = [dict(p) for p in m.pose]      # +1 quando porta la sinistra
+        for i, D in enumerate(W):
+            P0 = _catena(sk, D, X[i]); R = lambda g: mv.ry(math.radians(-g * s_[i])); giri = {'pelvis': R(gradi), 'spine_01': R(gradi * .35), 'spine_02': R(-gradi * .15), 'spine_03': R(-gradi * .45), 'neck_01': R(-gradi * .15), 'head': np.eye(3)}; petto = giri['spine_03']; X[i] = X[i] + V(sposta * s_[i], 0, 0)
+            for b in D:
+                if b in giri: D[b] = giri[b] @ D[b]
+                elif b.split('_')[0] in VIA_: D[b] = petto @ D[b]
+            P = _catena(sk, D, X[i])
+            for k in 'lr':
+                f = P0['foot_' + k]; y = m.pose[i]['p' + k]; dx = y[0] * (largo - 1); m.pose[i]['p' + k] = np.array(y, float) + V(dx, 0, 0)
+                D['thigh_' + k], D['calf_' + k] = sk.due(sk.H('thigh_' + k), sk.H('calf_' + k), sk.H('foot_' + k), P['thigh_' + k], f + V(dx, 0, 0), P0['calf_' + k] - (P0['thigh_' + k] + f) / 2 + V(dx * .3, 0, 0), V(0, -1, .1))
+        m.sposta_bacino = X; return W, X
+    m.campiona = campiona; return m
+def portamento(sk, D, M):
+    """Camminata: aveva le braccia larghe di chi porta una spada. Adesso il ventaglio sta raccolto davanti alla vita, la manica libera dondola, i fianchi portano il peso (29/12)."""
+    F = Fonte(D + 'ual1.json'); W, L = 'Walk_Formal_Loop', 'Walk_Loop'; n = F[W][0] / F.fps; cache = {}
+    def braccia(t):
+        k = round((t % n) * 240)
+        if k not in cache:
+            t = k / 240; q = misto(leggi(sk, F, W, t), fondi(leggi(sk, F, W, t), leggi(sk, F, L, t), .45)); cache[k] = ruota_braccio(ruota_braccio(q, 'r', (-.04, -.06, 0), (.22, -.62, .30)), 'l', (.02, .04, 0), (.0, -.10, 0))
+        return cache[k]
+    e = np.array([(lambda q: q.piede_l[1] - q.piede_r[1])(leggi(sk, F, W, x * n)) for x in np.arange(48) / 48]); fasi = {}
+    def fase(m): d = np.array([x['pl'][1] - x['pr'][1] for x in m.pose]); d = np.interp(np.arange(48) / 48, np.linspace(0, 1, len(d)), d); d = d - d.mean(); return n * int(np.argmax([(d * np.roll(e - e.mean(), -j)).sum() for j in range(48)])) / 48, d
+    def passo(m, t):
+        if m.nome not in fasi: fasi[m.nome] = fase(m)[0]
+        return braccia(fasi[m.nome] + t / m.durata * n)
+    for c in ('cammina', 'cammina_su', 'cammina_giu'): porta2(M[c], passo, None, False, 'lr', 'l'); fianchi(M[c], 3.6, .016, .62)
+    for c in ('corre', 'corre_su', 'corre_giu'): fianchi(M[c], .5, .005, 1.)
+    return {'l': braccia(n * int(np.argmin(e)) / 48), 'r': braccia(n * int(np.argmax(e)) / 48)}      # le braccia col piede sinistro (destro) tutto avanti: da qui partono le fermate
 def finisci(sk, D, arma, mosse):
     """Ultimo passaggio di mosse.py per Ninja e Sciamana: colpi ricevuti e braccia di camminata e corsa."""
     M = {m.nome: m for m in mosse}; G = M['guardia']
@@ -181,7 +282,8 @@ def finisci(sk, D, arma, mosse):
         for k, alza, y in (('l', .64, -.30), ('r', .50, .24)): p = M['salto'].piedi[k][1]; p.alza, p.y = alza, y
     if arma == 'ventaglio':
         if G.scelte is None: G.campiona(sk)
-        nuove = botte(sk, G.originale(sk, 0.), BottaLuna, presa(G.scelte, 0), G.dove(0), avanti='r', lunga=.34)
+        nuove = botte(sk, G.originale(sk, 0.), BottaLuna, presa(G.scelte, 0), G.dove(0), avanti='r', lunga=.34); frena(sk, D, M, G, portamento(sk, D, M))
+        for n in ('schivata', 'salto'): M[n] = specchio(M[n], braccia=False, verso=(G, dict(r=.75, l=.45)) if n == 'schivata' else None)
     else:
         g = posa_di(sk, G); mia = {k: (np.asarray(G.pose[0]['e_' + k], float), float(np.ravel(G.pose[0].get(f's_{k}_', 0.))[0])) for k in 'rl'} if arma != 'spada_ninja' else None
         if mia is None: mia = {k: (np.asarray(G.pose[0]['e_' + k], float), 0.) for k in 'rl'}
@@ -191,5 +293,10 @@ def finisci(sk, D, arma, mosse):
         if arma == 'pugnali': passi2(sk, D, gambe, G, passo=lambda q: china(q, 13, 'lr'))
         if arma == 'spada_ninja': passi2(sk, D, gambe, G, passo=lambda q: china(q, 13, 'r'), due=False, mano=polso)      # la destra porta la spada, la sinistra pompa libera
         if arma == 'arco': passi2(sk, D, [m for m in gambe if not m.nome.startswith(('arresto', 'ferma_'))], G, due=False, mani='r', vuote='r')      # la destra è vuota: dondola come la mano libera dell'animatore
-    mosse = [nuove.pop(m.nome, m) for m in mosse]
+    for n, m in M.items():      # quello che finisce lontano dalla posa dopo, ci arriva coi piedi
+        if n in ('schivata', 'salto', 'caduta'): approda(m, G, .40)
+        elif n.startswith(('arresto', 'ferma_')) and not n.endswith('g'): approda(m, M['fermo'], .40)
+        if n in ('schivata', 'salto') and arma == 'ventaglio': approda(m, G, .12, True)
+        if n == 'morte': approda(m, G, .34, True)      # si muore combattendo: le ginocchia cedono dalla guardia, non da in piedi
+    mosse = [nuove.pop(m.nome, M[m.nome]) for m in mosse]
     return [distese(m) if arma != 'arco' and not m.ciclo else m for m in mosse]

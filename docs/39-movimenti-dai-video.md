@@ -187,5 +187,10 @@ Guardando i fotogrammi di fila (camminata, corsa, guardia, primo colpo, colpo ri
 | Arco: accosciata profonda e saltello a ogni freccia; in corsa l'arco davanti alla faccia | pose più alte, il terzo tiro è un passo indietro sulla gamba di dietro; correndo l'arco sta steso lungo il fianco | `arco.py` |
 | La testa seguiva il petto e guardava a terra o altrove | `sguardo`: quanto la testa cerca il nemico, entro quello che gira un collo | `vero.py` |
 | Terzo colpo della Sciamana chiuso a libro | busto più alto, si apre invece di piegarsi | `P3` in `vero_vento.py` |
+| Sciamana: in guardia una statua col braccio teso | gomito piegato, ventaglio davanti al petto; il peso passa da una gamba all'altra, un braccio sale mentre l'altro scende, i polsi chiudono l'onda. A tempo zero la posa è sempre quella da cui partono i colpi | `raccolta` e `vive` in `vero_vento.py` |
+| Sciamana: fermandosi, schivando e saltando finiva col piede sbagliato avanti e la dissolvenza le scambiava le gambe | le stesse mosse allo specchio, con le braccia sue | `specchio` e `frena` in `agili.py` |
+| Alla fine di fermate, schivata, salto e caduta il corpo arrivava solo vicino alla posa dopo e i piedi scivolavano | l'ultimo tratto porta esattamente alla posa dopo; ogni piede si corregge mentre è in aria | `approda` in `agili.py` |
+| Sciamana: camminava a braccia larghe come chi porta una spada | ventaglio raccolto davanti alla vita, manica che dondola, bacino sopra la gamba che porta, piedi quasi in fila | `portamento` e `fianchi` in `agili.py` |
+| Gomiti e mani che si rovesciavano in un fotogramma | il giro si spalma su pochi fotogrammi, la mano resta dov'è; i versi si mescolano a velocità costante | `distese` in `agili.py`, `versi` in `vero.py` |
 
 Tempi, istanti dei colpi e distanze sono quelli di prima. Le funzioni comuni (`vero.py`) hanno solo opzioni nuove che, lasciate stare, danno il movimento di prima.

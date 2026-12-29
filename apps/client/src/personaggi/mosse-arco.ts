@@ -29,7 +29,7 @@ export const MOSSE_ARCO: Record<string, DatiMossa> = {
   colpito_destra: {"durata":0.35,"ciclo":false,"eventi":[],"corda":[[0,9]],"coda":0.3,"appoggi":{"l":[[0,0.65]],"r":[[0,0.65]]}},
   colpito_forte: {"durata":0.6,"ciclo":false,"eventi":[[0.4,"passo"]],"corda":[[0,9]],"coda":0.5,"appoggi":{"l":[[0,1.1]],"r":[[0,0.05],[0.233,0.633],[0.85,1.1]]}},
   caduta: {"durata":2,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0.733,0.867],[1.417,2.083],[2.267,2.3]],"r":[[0.633,0.7],[1.083,1.55],[1.817,1.933],[2.117,2.3]]}},
-  morte: {"durata":1.4,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,0.567],[1.05,1.4]],"r":[[0,0.583],[1.083,1.4]]}},
+  morte: {"durata":1.4,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,0.033],[0.2,0.567],[1.05,1.4]],"r":[[0.383,0.583],[1.083,1.4]]}},
   salto: {"durata":0.9,"ciclo":false,"eventi":[[0.02,"passo"],[0.73,"passo"]],"corda":[[0,0.01]],"coda":0.32,"appoggi":{"l":[[0.65,1.217]],"r":[[0,0.033],[0.667,1.217]]}},
   saluto: {"durata":1.6,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,1.6]],"r":[[0,1.6]]}},
   freccia_perforante: {"durata":0.55,"ciclo":false,"eventi":[[0.6363636363636364,"colpo"],[0.18181818181818182,"passo"]],"corda":[[0,0.6363636363636364],[1.5818181818181818,9,1.2569]],"coda":0.5,"appoggi":{"l":[[0.1,0.717],[0.917,1.05]],"r":[[0.15,0.617],[0.817,1.05]]}},
