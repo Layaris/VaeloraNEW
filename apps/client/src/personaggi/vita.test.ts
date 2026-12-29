@@ -24,7 +24,7 @@ describe('il corpo vivo', () => {
   });
   it('anche un altro giocatore tiene la testa su chi sta combattendo, lo segue mentre si sposta e dopo un poco smette', () => {
     const s = scena(); s.p.allerta = true; const altro = new AltroGiocatore(s.p as never), lupo = { x: 2, y: 0, z: 2, corpo: { altezza: 1 } }, testa = () => { const v = new THREE.Vector3().setFromMatrixColumn(dentro(s).ossa.get('head')!.matrixWorld, 2); return Math.atan2(v.x, v.z); }, vai = (t: number) => { for (let i = 0; i < t * 60; i++) { altro.stato('fermo', 0); altro.aggiorna(1 / 60, 4); s.p.radice.updateMatrixWorld(true); } };
-    vai(0.5); altro.mira(lupo); vai(1); expect(Math.abs(testa() - Math.PI / 4)).toBeLessThan(0.3); lupo.x = -2; vai(1); expect(Math.abs(testa() + Math.PI / 4)).toBeLessThan(0.3); vai(3.5); expect(Math.abs(testa())).toBeLessThan(0.35);
+    vai(0.5); altro.fissa(lupo); vai(1); expect(Math.abs(testa() - Math.PI / 4)).toBeLessThan(0.3); lupo.x = -2; vai(1); expect(Math.abs(testa() + Math.PI / 4)).toBeLessThan(0.3); vai(3.5); expect(Math.abs(testa())).toBeLessThan(0.35);
   });
   it('chi atterra pesa: le ginocchia cedono, poi si torna su, e i piedi non entrano nel terreno', () => {
     const s = scena(); s.p.allerta = true; s.passo(0.8); const alto = osso(s, 'pelvis').y; s.v.salta = true; s.passo(1 / 60); s.v.salta = false; s.p.mossa('salto', 0.9); while (!s.m.aTerra) s.passo(1 / 60); let basso = 9, sotto = 9; s.passo(0.4, () => { basso = Math.min(basso, osso(s, 'pelvis').y); for (const f of dentro(s).piedi) sotto = Math.min(sotto, posto(f.pianta).y); });

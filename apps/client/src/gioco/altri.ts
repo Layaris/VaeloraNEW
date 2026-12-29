@@ -38,7 +38,7 @@ export class AltroGiocatore implements Corpo {
   colpito(forte = false, _cade?: boolean, pesante = false) { this.forte = forte; this.pesante = pesante; if (!this.p.colpitoDa) this.p.mossa('colpito', 0.35); }
   /** da che parte arriva il colpo: chi attacca sta dalla parte opposta alla spinta */
   frusta(dir: number) { const q = this.p.radice.position; this.p.colpitoDa?.({ x: q.x - Math.sin(dir), z: q.z - Math.cos(dir) }, this.forte, this.pesante); }
-  /** con chi si batte: come il nostro eroe, tiene la testa su di lui. Lo si sa solo dai colpi, quindi vale per qualche secondo dopo l'ultimo */ mira(chi: Parameters<NonNullable<Corpo['mira']>>[0]) { this.contro = chi; this.fresco = 3.5; } private contro: Parameters<NonNullable<Corpo['mira']>>[0] | null = null; private fresco = 0; private punto = { x: 0, y: 0, z: 0 };
+  /** con chi si batte: come il nostro eroe, tiene la testa su di lui. Lo si sa solo dai colpi, quindi vale per qualche secondo dopo l'ultimo */ fissa(chi: Parameters<NonNullable<Corpo['fissa']>>[0]) { this.contro = chi; this.fresco = 3.5; } private contro: Parameters<NonNullable<Corpo['fissa']>>[0] | null = null; private fresco = 0; private punto = { x: 0, y: 0, z: 0 };
   aggiorna(dt: number, distanza: number) {
     const c = this.contro; if (c) { const q = this.p.radice.position; this.fresco -= dt; if (this.fresco <= 0 || Math.hypot(c.x - q.x, c.z - q.z) > 14) { this.contro = null; this.p.sguardo = null; } else { this.punto.x = c.x; this.punto.y = c.y + (c.corpo?.altezza ?? 1.6) * 0.7; this.punto.z = c.z; this.p.sguardo = this.punto; } }
     this.p.aggiorna(dt, distanza);
@@ -64,7 +64,7 @@ export class Presenza implements Corpo {
   mossa(id: string, durata: number) { this.figura.mossa(this.figura.sa(id) ? id : nomeMossa(id), durata); this.vero?.mossa(id, durata); }
   colpito(forte = false, cade?: boolean, pesante = false) { this.forte = forte; if (this.vero) this.vero.colpito(forte, cade, pesante); else this.figura.colpito(forte); }
   frusta(dir: number) { if (this.vero) this.vero.frusta(dir); }
-  mira(chi: Parameters<NonNullable<Corpo['mira']>>[0]) { this.vero?.mira(chi); }
+  fissa(chi: Parameters<NonNullable<Corpo['fissa']>>[0]) { this.vero?.fissa(chi); }
   get taglia() { return !!this.vero?.taglia; } lama(punta: Vector3, base: Vector3) { return !!this.vero && !this.cede && this.vero.lama(punta, base); }
   /** la scia di chi ha due lame: il regista la legge da qui */ get p() { return this.vero?.corpo; }
   /** la radice è già al suo posto: la seguono figura e corpo */
