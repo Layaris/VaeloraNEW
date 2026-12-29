@@ -8,7 +8,7 @@ from trama import hx, mix, pelle, Foglio, sfoca
 from geo import liscio, interp
 _occhio, _scollo = pittura.d_occhio, pittura.d_scollo; PX = 5200; W_, H_, ALTO_ = .16, .16, 1.800
 CIGLIO = [(7.4, 1750.2), (13.5, 1752.3), (21, 1755.2), (30, 1758.4), (39, 1761.8), (46, 1764.2), (52, 1764.8), (58, 1762.2)]; GROSSO = [1.4, 3.7, 4.8, 5.1, 4.9, 4.0, 2.2, .3]      # asse e mezza grossezza
-ORLO_SU = [(19.0, 1741.3), (22.5, 1744.0), (26, 1746.2), (30, 1747.8), (34, 1748.8), (39, 1749.7), (43.5, 1750.1), (47, 1749.8), (50.5, 1749.3), (54, 1748.6)]; ORLO_GIU = [(20, 1741.2), (25, 1740.6), (30, 1740.4), (34, 1740.4), (39, 1740.9), (44, 1742.2), (48.5, 1745.4)]
+ORLO_SU = [(19.0, 1741.3), (22.5, 1743.4), (26, 1745.2), (30, 1746.7), (34, 1747.7), (39, 1748.6), (43.5, 1749.0), (47, 1748.8), (50.5, 1748.6), (54, 1748.2)]; ORLO_GIU = [(20, 1741.2), (25, 1741.0), (30, 1741.0), (34, 1741.1), (39, 1741.5), (44, 1742.7), (48.5, 1745.4)]
 @functools.lru_cache(None)
 def segni():
     P = lambda s, q: [(s * x / 1e3 + W_ / 2, ALTO_ - z / 1e3) for x, z in q]; cu = lambda q, n=60: scultura.curva2(np.array(q, float), n); foglio = lambda: Foglio(int(H_ * PX), int(W_ * PX), PX, 2); rs = np.random.RandomState(4); out = {}
@@ -32,6 +32,18 @@ def bocca(p):
         zz = np.arange(1671, 1682, .25); d = [(lambda h: h.y if h else -9)(t.ray_cast(Vector((x / 1e3, -.4, z / 1e3)), Vector((0, 1, 0)))[0]) for z in zz]; o.append(zz[int(np.argmax(d))])
     return X, np.convolve(np.r_[o[0], o, o[-1]], [.25, .5, .25], 'valid')
 def finale(P): Q = P.reshape(-1, 3); Q = Q + fisionomia.sposta(Q); return (Q + fisionomia.solco(Q)).reshape(P.shape) * [1e3, -1e3, 1e3]
+def conche(p, Q, ax):
+    """Quanto è chiuso l'orecchio punto per punto (raggi corti dalla rete finita): solo lì, perché di lato la luce del gioco non ne trova i giri."""
+    v = fisionomia.deforma(p.v, None, p.nome); t = BVHTree.FromPolygons(v.tolist(), [list(q) for q in p.f]); no = np.zeros_like(v)
+    for q in p.f:
+        n = np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]]); n = n + (np.cross(v[q[2]] - v[q[0]], v[q[3]] - v[q[0]]) if len(q) > 3 else 0)
+        for i in q: no[i] += n
+    no /= np.linalg.norm(no, axis=1)[:, None] + 1e-12; S = v * [1e3, -1e3, 1e3]; E = np.flatnonzero((np.abs(S[:, 0]) > 63) & (S[:, 1] > 15) & (S[:, 1] < 72) & (S[:, 2] > 1700) & (S[:, 2] < 1778)); rs = np.random.RandomState(2); R = rs.normal(size=(64, 3)); R /= np.linalg.norm(R, axis=1)[:, None]; o = []
+    for i in E:
+        d = R + no[i] * 1.05; d /= np.linalg.norm(d, axis=1)[:, None]; o.append(np.mean([t.ray_cast(Vector(v[i] + no[i] * .0004), Vector(k), .022)[0] is not None for k in d]))
+    o = np.array(o); m = (ax > 62) & (Q[..., 1] > 14) & (Q[..., 1] < 74) & (Q[..., 2] > 1698) & (Q[..., 2] < 1780); f = np.zeros(ax.shape); T = Q[m]; g = np.zeros(len(T))
+    for a in range(0, len(T), 4000): q = np.linalg.norm(T[a:a + 4000, None] - S[E][None], axis=-1); w = 1 / (q + .4) ** 4; g[a:a + 4000] = (w @ o) / w.sum(1)
+    f[m] = np.clip((g - .12) * 1.7, 0, 1); return f * liscio(63, 68, ax)
 def ombra(D, z):
     """Sotto il filo della mandibola: uguale per volto e collo, così la pelle non cambia tinta dove si cuciono."""
     s = np.interp(D, *zip(*fisionomia.BORDO)) - z; return liscio(-1, 9, s) * np.exp(-(np.maximum(s - 12, 0) / 30) ** 2) * liscio(34, 60, D)
@@ -48,7 +60,7 @@ def d_volto(r):
     S(.30, av * (G(0, 2.2, 1722, 24) + .7 * G(0, 5, 1701.5, 5))); O(.24, av * G(9.5, 3.6, 1722, 19)); O(.18, av * G(0, 9, 1747, 5)); O(.40, av * np.exp(-((ax - 19 + .25 * (z - 1700)) / 2.0) ** 2 - ((z - 1698.5) / 6.5) ** 2)); O(.82, av * np.exp(-((ax - 8.6) / 4.4) ** 2 - ((z - 1693.6) / 2.3) ** 2)); O(.35, av * G(0, 13, 1690.5, 3))
     # guance: zigomo in luce, sotto rientra morbida; mandibola e mento
     S(.10, av * seg(30, 1726, 50, 1729, 8, 9)); O(.08, av * seg(56, 1702, 36, 1678, 12, 8)); O(.16, liscio(50, 66, ax) * liscio(1660, 1690, z) * liscio(1775, 1745, z)); O(.09, av * .8 * seg(20, 1692, 29, 1676, 3.5, 3.5)); S(.12, av * G(0, 13, 1646.5, 7)); O(.12, av * G(0, 2.4, 1646, 6))
-    O(.36, ombra(D, zv)); O(.45, liscio(68, 78, ax) * np.exp(-((z - 1738) / 14) ** 2 - ((D - 47) / 9) ** 2))      # sotto la mandibola; la conca dell'orecchio
+    O(.36, ombra(D, zv)); O(.72, conche(p0, Q, ax))      # sotto la mandibola; i giri dell'orecchio
     # labbra: piega misurata sulla rete, arco di sopra con la punta doppia
     X, Z = bocca(p0); Z = Z - fisionomia.SU; zc = interp(ax, X, Z); hu = interp(ax, [0, 2.4, 5.4, 12, 19, 24.5, 26], [4.9, 5.5, 6.5, 5.0, 2.4, .5, 0]); hl = interp(ax, [0, 6, 12, 18, 22, 25], [10.6, 10.2, 8.2, 4.6, 1.8, 0]); su = z > zc; dz = np.abs(z - zc); lim = np.where(su, hu, hl)
     O(.55, av * G(0, 15, zc.min() - 13.5, 3.4)); S(.10, av * np.exp(-((z - zc - hu - 1.0) / 1.0) ** 2) * liscio(22, 12, ax)); O(.22, av * G(0, 2.4, 1683.5, 3.6)); O(.35, av * G(27.5, 3.2, 1672.5, 3))
