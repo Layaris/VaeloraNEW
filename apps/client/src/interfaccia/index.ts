@@ -44,6 +44,7 @@ import { Finestre } from './finestre/telaio.ts';
 import { creaCanto } from './canto.ts';
 import { creaFumetti } from './fumetti.ts';
 import { creaVoceFamiglio } from './voce-famiglio.ts';
+import { creaVociBorgo } from './voci-borgo.ts';
 import { creaHud } from './hud.ts';
 import { nomeFigura } from './icone-oggetti.ts';
 import { precarica } from './immagini.ts';
@@ -122,7 +123,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.(volumiVeri(imp)); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, carro, stelle, famigli, mestieri, gruppo: conLinguette(gruppo), cerca, compagnia, amici, osservato, bancarella, banco, cripta, cripta_premio, guerra, guerra_fine, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato: conPiazza(mercato) }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), voceF = creaVoceFamiglio(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, carro, stelle, famigli, mestieri, gruppo: conLinguette(gruppo), cerca, compagnia, amici, osservato, bancarella, banco, cripta, cripta_premio, guerra, guerra_fine, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato: conPiazza(mercato) }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), voceF = creaVoceFamiglio(cx), vociB = creaVociBorgo(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
   const tomba = creaCripta(cx, finestre), torri = creaGuerra(cx, finestre), sala = creaSala(cx); cx.punto = (x, z) => torri.punto(x, z) ?? tomba.punto(x, z) ?? sala.punto(x, z);
   const pulsanteF = creaFamigli(cx), compagni = creaCompagni(cx), segnoM = creaSegnoMissione(cx), segniC = creaSegniCose(cx), gesti = creaGesti(cx); creaMostra(finestre); const palestra = creaAllenamento(cx);
   const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, fuoco = creaFuoco(cx), /* prima della tastiera di gioco: con una finestra aperta Tab, frecce e Invio sono suoi */ tasti = creaTastiera(cx, { interagisci: () => hud.interagisci(), chatta: hud.chatta, indietro, veloce });
@@ -166,7 +167,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       hud.aggiorna(dt, vista); passi.ogni(vista); dado.aggiorna(); scambi.ogni(); duelli.ogni(); tomba.ogni(); torri.ogni(); palestra.ogni(); persone.ogni(); compagni.ogni(); gesti.ogni(); suoni.ogni(vista); velo.ogni(dt, vista); mani.ogni(); sella.ogni(); pulsanteF.ogni(); canto.ogni(); veloce.ogni(); finestre.ogni();
       const quanti = accesi.length + aperti.length * 1000; if (quanti !== quantiPrima) { quantiPrima = quanti; ingombriVecchi = 0; } // si è aperto o chiuso qualcosa: si misura subito
       if (arch.ora - ingombriVecchi > 0.35 || !ingombriVecchi) { ingombriVecchi = arch.ora || 1; scritte.vieta(pieni = hud.ingombri()); } // tre misure al secondo, non a ogni fotogramma
-      scritte.disegna(dt, vista, finestre.aperta()); scritte.fumetti(fumetti.aggiorna(vista, pieni, scritte.cima)); voceF.aggiorna(vista, pieni, arch.io === undefined ? undefined : scritte.cima(arch.io)); segnoM.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi); segniC.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi);
+      scritte.disegna(dt, vista, finestre.aperta()); scritte.fumetti(fumetti.aggiorna(vista, pieni, scritte.cima)); vociB.aggiorna(vista, pieni, scritte.cima); voceF.aggiorna(vista, pieni, arch.io === undefined ? undefined : scritte.cima(arch.io)); segnoM.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi); segniC.aggiorna(vista, pieni, scritte.cima, scritte.copreNomi);
     },
     get finestraAperta() { return finestre.aperta(); }, /** le finestre si stanno usando dalla tastiera */ get daTastiera() { return fuoco.attivo; }, get stato() { return arch.stato; }, get gruppo() { return arch.gruppo; },
     apri: (id, dati) => cx.apri(id, dati), interagisci: (id) => hud.interagisci(id), nomeDi: scritte.cima,
