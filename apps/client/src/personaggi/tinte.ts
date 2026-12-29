@@ -104,7 +104,7 @@ export function tingeAbito(m: THREE.MeshStandardMaterial, corpo: string, serie: 
   n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(), c = new THREE.Color(v[0]), u = { vAbito: { value: new THREE.Vector4(c.r, c.g, c.b, v[1]) } };
   n.onBeforeCompile = (s, r) => { prima.call(m, s, r); Object.assign(s.uniforms, u); if (t.panno) s.vertexShader = 'attribute float aPanno; varying float vPanno;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPanno = aPanno;');
     s.fragmentShader = `uniform vec4 vAbito; ${t.panno ? 'varying float vPanno;' : ''}\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-{ vec3 a = sampledDiffuseColor.rgb;${t.panno ? ' vec3 b = texture2D(map, vMapUv, 1.5).rgb;' : ''} float l = dot(a, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vAbito.rgb * clamp(pow(l / ${t.rif.toFixed(3)}, .8), .12, 1.7), vAbito.a * ${t.zona}); }`); };
+{ vec3 a = sampledDiffuseColor.rgb;${t.panno ? ' vec3 b = texture2D(map, vMapUv, 1.5).rgb;' : ''} float l = dot(a, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vAbito.rgb * clamp(pow(l / ${t.rif.toFixed(3)}, .8), .12, 1.7), vAbito.a * ${t.zona});${t.panno ? ' diffuseColor.rgb *= mix(1., mix(1., sqrt(dot(vAbito.rgb, vec3(.2126, .7152, .0722)) / ' + t.rif.toFixed(2) + '), .6), vPanno * vAbito.a * smoothstep(.10, .24, l) * (1. - ' + t.zona + ')); // il corallo pallido si scurisce con il panno: sul bruno sembrava carne' : ''}\n}`); };
   n.customProgramCacheKey = () => chiave + 'abito' + classe; abiti.set(k, n); return n;
 }
 const scuri = new Map<string, THREE.MeshStandardMaterial>();

@@ -37,7 +37,8 @@ export function rifinisci(scena: THREE.Object3D) {
   scena.traverse((o) => {
     const k = o as THREE.Mesh; if (!k.isMesh) return; k.castShadow = k.receiveShadow = true;
     const mt = k.material as THREE.MeshStandardMaterial; mt.envMapIntensity = 1; if (mt.normalMap) mt.normalScale.set(1, 1); if (mt.aoMap) mt.aoMapIntensity = 1; if (mt.alphaTest > 0) { mt.alphaToCoverage = false; mt.shadowSide = THREE.DoubleSide; }
-    opaco(mt);
+    if (/^sciamana(_f)?$/.test(mt.name)) { mt.side = THREE.DoubleSide; mt.shadowSide = THREE.BackSide; } /* sotto l'ascella la manica larga si apre: dentro si vede la fodera, non il cielo */
+    opaco(mt, k);
   });
 }
 
