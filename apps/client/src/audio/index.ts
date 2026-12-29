@@ -118,22 +118,22 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   const armaMia = () => note.get(io ?? -1)?.arma, armaturaMia = () => note.get(io ?? -1)?.armatura;
   /** la mossa si vede partire adesso: aria, stoffa, voce e magia con la cima sul contatto. impatti: secondi da adesso */
   function mossa(id: IdEntita, nome: string, durata: number, impatti: readonly number[], dove?: Punto) {
-    const chi = note.get(id), p = id === io ? undefined : dove ?? chi, sua = id === io, vol = sua ? 1 : 0.5, ab = ABILITA.get(nome);
+    const chi = note.get(id), p = id === io ? undefined : dove ?? chi, sua = id === io, vol = sua ? 0.8 : 0.42, ab = ABILITA.get(nome); if (sua && impatti.length) mo?.largo(0.55, 0.05, impatti[0]); // il fondo comincia a scendere prima che la lama arrivi
     if (ab) { suona(ab, p, sua ? 1 : 0.6, CONTATTO[ab] === undefined || !impatti.length ? 0 : impatti[0] - CONTATTO[ab]); return; }
     if (nome === 'schivata') { suona('schivata', p, sua ? 1 : 0.6); return; }
     // colpi base: il peso dell'arma, e la voce con sforzi corti e uno lungo a fine serie (docs/38)
     const n = +(/^base(\d)/.exec(nome)?.[1] ?? 0), arma = armaDi(/arco|freccia/.test(nome) ? 'arco' : chi?.arma), ultimo = n >= 4 || (n === 3 && arma !== 'pugnali') || durata > 0.9;
     if (mo?.ha('s_aria')) for (const i of impatti.length ? impatti : [0.12]) { const v = componi('gesto', gesto(arma, ultimo), p, vol, i, 1, { priorita: sua ? 1 : 3 }); if (sua) mioGesto = v; if (/corazza|giaco/.test(chi?.armatura ?? '')) componi('addobbo', [['s_maglia', ultimo ? 0.34 : 0.24]], p, vol, i - 0.1, 1, { priorita: 4 }); }
     else for (const i of impatti.length ? impatti : [0.12]) suona(arma === 'arco' ? 'freccia' : arma === 'spadone' || ultimo ? 'fendente_forte' : arma === 'pugnali' ? 'fendente_leggero' : 'fendente', p, vol, i - 0.12);
-    if (n && Math.random() < (ultimo ? 0.9 : 0.5)) voce(id, ultimo ? 'lungo' : 'colpo', (sua ? 1 : 0.6) * (ultimo ? 0.75 : 0.6), (impatti[0] ?? 0.2) - 0.2);
+    if (n && Math.random() < (ultimo ? 0.9 : 0.5)) voce(id, ultimo ? 'lungo' : 'colpo', (sua ? 0.85 : 0.55) * (ultimo ? 0.75 : 0.6), (impatti[0] ?? 0.2) - (sua ? 0.3 : 0.2)); // lo sforzo finisce prima del contatto
   }
   /** la lama tocca un corpo: contatto, peso e materia. Quando se ne prendono tanti insieme il primo è pieno e gli altri si aggiungono sfalsati e più piani: si sente la mietitura, non un muro */
   function colpisci(da: IdEntita, a: IdEntita, nome: string, tipo: string, critico: boolean, p?: Punto) {
-    const chi = note.get(a), mio = da === io, abi = tipo === 'abilita'; let vol = mio ? 1.35 : 0.42, ritardo = 0;
+    const chi = note.get(a), mio = da === io, abi = tipo === 'abilita'; let vol = mio ? 1.45 : 0.36, ritardo = 0;
     if (tempo - raffica.t < 0.07) { raffica.n++; if (raffica.n > (mio ? 3 : 1)) return; vol *= [1, 0.62, 0.45, 0.35][raffica.n]; ritardo = raffica.n * 0.021 + Math.random() * 0.008; } else raffica = { t: tempo, n: 0 };
     const fam = MOSTRI.get(chi?.modello ?? '')?.modelloBase, arma = armaDi(note.get(da)?.arma), n = +(/^base(\d)/.exec(nome)?.[1] ?? 0), forza = abi ? 1.25 : n >= 4 || (n === 3 && arma !== 'pugnali') ? 1.3 : 1;
     if (!mo?.ha('s_netto')) { suona(chi?.tipo === 'pietra' ? 'colpo_pietra' : critico ? 'colpo_critico' : fam && /scheletro/.test(fam) ? 'colpo_osso' : 'colpo', p, vol); return; }
-    const m = chi?.tipo === 'pietra' ? 'pietra' : materiaDi(fam, !!chi && diFerro(chi.modello)); if (mio) { mo.copri(mioGesto); mioGesto = null; mo.largo(critico ? 0.45 : forza > 1 ? 0.6 : 0.68, critico ? 0.3 : 0.12); }
+    const m = chi?.tipo === 'pietra' ? 'pietra' : materiaDi(fam, !!chi && diFerro(chi.modello)); if (mio) { mo.copri(mioGesto); mioGesto = null; mo.largo(critico ? 0.32 : forza > 1 ? 0.42 : 0.5, critico ? 0.3 : 0.12); }
     componi('colpo', contatto(m, arma, forza, critico, n), p, vol, ritardo, 1, { priorita: mio ? 1 : 3, eco: critico ? 0.22 : 0.1 });
   }
   const dov = (id: IdEntita | undefined, dato?: Punto): Punto | undefined => (id !== undefined && id === io ? undefined : dato ?? (id === undefined ? undefined : note.get(id)));
@@ -168,7 +168,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     switch (e.t) {
       case 'mossa': {
         const chi = note.get(e.chi), p = dov(e.chi, dove), mio = e.chi === io ? 1 : 0.6;
-        if (chi?.tipo === 'mostro') { const v = versi(chi.modello); if (e.mossa === 'ululato') suona('lupo_ululato', p, 1, 0, v.tono); else { if (parla()) suona(v.attacco, p, 0.9, (e.impatti[0] ?? 0) - 0.18, v.tono); if (e.mossa !== 'attacca1') verso(e.chi, 'verso', 1, 3); } break; }
+        if (chi?.tipo === 'mostro') { const v = versi(chi.modello); if (e.mossa === 'ululato') suona('lupo_ululato', p, 1, 0, v.tono); else { if (parla()) suona(v.attacco, p, tempo - ultimoScontro < 3 && e.bersaglio !== io ? 0.6 : 0.85, (e.impatti[0] ?? 0) - 0.18, v.tono); if (e.mossa !== 'attacca1') verso(e.chi, 'verso', 1, 3); } break; }
         if (e.mossa === 'sale' || e.mossa === 'scende') { if (e.chi !== io) suona(e.mossa === 'sale' ? 'cavallo_nitrito' : 'cavallo_sbuffo', p, mio); break; }
         if (e.chi === io && tempo - mia.t < 1.2 && mia.mossa === serie(e.mossa)) { mia.t = -9; break; } // l'ha già suonata chi l'ha fatta partire
         mossa(e.chi, e.mossa, e.durata, e.impatti, p); break;
@@ -176,7 +176,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
       case 'colpo': {
         const p = dov(e.a, dove), chi = note.get(e.a), mio = e.da === io || e.a === io; if (mio) ultimoScontro = tempo;
         if (e.tipo === 'cura') { suona('cura', p, mio ? 1 : 0.6); break; } if (e.tipo === 'mancato') { if ((e as { parato?: boolean }).parato) suona('parata', p, mio ? 1 : 0.5); else if (e.a === io) suona('mancato', undefined, 0.6); break; } /* il proprio colpo a vuoto ha già fatto la sua aria */ if (e.tipo === 'dot') { suona('veleno', p, 0.7); break; }
-        if (e.a === io) { const forte = e.critico || e.danno > e.vita * 0.15; if (mo.ha('s_corpo')) { componi('colpito', addosso(forte, /corazza|giaco/.test(armaturaMia() ?? '')), undefined, forte ? 1.1 : 0.85); mo.largo(0.7, 0.1); } else suona('colpito', undefined, forte ? 1.15 : 0.95); if (tempo > dolore && Math.random() < (forte ? 0.8 : 0.35)) { dolore = tempo + 1.2; voce(io, 'dolore', 0.7, 0.03); } break; }
+        if (e.a === io) { const forte = e.critico || e.danno > e.vita * 0.15; if (mo.ha('s_corpo')) { componi('colpito', addosso(forte, /corazza|giaco/.test(armaturaMia() ?? '')), undefined, forte ? 1.05 : 0.68); mo.largo(0.65, 0.08); } else suona('colpito', undefined, forte ? 1.15 : 0.95); if (tempo > dolore && Math.random() < (forte ? 0.8 : 0.35)) { dolore = tempo + 1.2; voce(io, 'dolore', 0.7, 0.03); } break; }
         // il contatto l'ha già suonato tocca(), nell'istante in cui il corpo ha reagito; qui resta quello che solo la simulazione sa: se era un critico
         if (!conTocco) colpisci(e.da, e.a, e.mossa ?? '', e.tipo, e.critico, p); else if (e.critico) { const t = toccati.get(e.a); if (t && !t.critico && tempo - t.t < 0.5) { t.critico = true; componi('critico', schianto(), p, mio ? 1 : 0.4, 0, 1, { priorita: mio ? 1 : 3, eco: 0.22 }); if (mio) mo.largo(0.45, 0.3); } }
         if (chi?.tipo === 'pietra') { if (e.critico) suona('pietra_crepa', p, (mio ? 1 : 0.5) * 0.7); break; }
@@ -237,7 +237,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     let pietraVicina = false;
     for (const [id, n] of note) if (n.tipo === 'pietra') { const d = Math.hypot(n.x - orecchio.x, n.z - orecchio.z); if (d < 25 && n.vita < 1) pietraVicina = true; let c = canti.get(id); if (!c && d < 40 && canti.size < 3) { c = m.continuo('pietra_canto', n) ?? undefined; if (c) canti.set(id, c); } else if (c && d > 48) { c.ferma(1); canti.delete(id); continue; } c?.muovi(n); c?.tono(0.94 + (1 - n.vita) * 0.24); }
     // musica a strati
-    if (inCombattimento) ultimoScontro = tempo; const lotta = tempo - ultimoScontro < USCITA_COMBATTIMENTO; livelloPericolo = lotta && (pietraVicina || primaVita < 0.25);
+    if (inCombattimento) ultimoScontro = tempo; const lotta = tempo - ultimoScontro < USCITA_COMBATTIMENTO; mo.mischia(tempo - ultimoScontro < 3); livelloPericolo = lotta && (pietraVicina || primaVita < 0.25);
     m.musica.riallinea();
     if (lotta && !m.musica.attiva) { silenzio = 0; m.musica.suona(l.brano ?? 'valle', 0.1); }
     if (silenzio > 0) { if ((silenzio -= dt) <= 0) m.musica.suona(l.brano, 0.5); } else if (!lotta && m.musica.giri >= GIRI) { silenzio = PAUSA_MUSICA[0] + Math.random() * (PAUSA_MUSICA[1] - PAUSA_MUSICA[0]); m.musica.suona(null); }
