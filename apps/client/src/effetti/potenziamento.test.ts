@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { AltroGiocatore } from '../gioco/altri.ts';
 import { vestiRegno } from '../personaggi/regno.ts';
@@ -11,6 +11,7 @@ function finto() {
   const corpo = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial()); corpo.add(osso); corpo.bind(new THREE.Skeleton([osso])); const lama = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.02, 1, 8, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial()), puntaLama = new THREE.Object3D(), baseLama = new THREE.Object3D(); puntaLama.position.y = 1; lama.add(puntaLama, baseLama); radice.add(corpo, lama);
   return { radice, corpo, lama, puntaLama, baseLama, ossa: new Map<string, THREE.Object3D>([['pelvis', osso]]), stato() {}, mossa() {}, aggiorna() {} };
 }
+/** sempre gli stessi numeri a caso: con quelli veri, una volta su venti la dozzina di granelli di polvere lasciava vuoto un lato e la prova falliva da sola */ const vero = Math.random; let seme = 1; beforeEach(() => { seme = 4711; Math.random = () => (seme = (seme * 16807) % 2147483647) / 2147483647; }); afterEach(() => { Math.random = vero; });
 const camera = (z: number) => { const c = new THREE.PerspectiveCamera(); c.position.set(0, 1, z); c.updateMatrixWorld(true); return c; };
 const passa = (p: Potenziamenti, da: number, sec: number, c: THREE.Camera) => { for (let i = 0; i < sec * 60; i++) p.aggiorna(1 / 60, da + i / 60, c); };
 /** quante istanze di quel tipo (0 stella, 1 alone, 2 punta, 3 fiammella, 4 rune) e la più luminosa */
