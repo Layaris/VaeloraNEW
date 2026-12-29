@@ -748,7 +748,7 @@ export class Personaggio {
       this.molleggia(giu, giu < this.giuOra ? 20 : 11, dt);
     } else if (!c && this.velMorbida > 0.6 && !this.primo && this.avvio <= 0) {      // correndo sui pendii il bacino fa una strada sola: scende un poco prima e risale piano. Seguendo il piede che resta indietro cadeva di sedici centimetri in tre fotogrammi, a ogni passo
       this.molleggia(giu, giu < this.giuOra ? THREE.MathUtils.lerp(34, this.svolta > 0 ? 22 : 15, corsa) : this.svolta > 0 ? 9 : 5, dt);
-    } else if (piantato || (!pieno && this.velMorbida > 0.3)) {      // partendo, girandosi e frenando la gamba che spinge si stende: il bacino la segue in qualche fotogramma. Prima cadeva di dodici centimetri in uno solo, a ogni partenza
+    } else if (pieno || this.velMorbida > 0.3) {      // partendo, girandosi e frenando la gamba che spinge si stende: il bacino la segue in qualche fotogramma. Prima cadeva di dodici centimetri in uno solo, a ogni partenza
       this.molleggia(giu, giu < this.giuOra ? 30 : 12, dt);
     } else { this.giuV = 0; this.giuOra = giu < this.giuOra ? giu : this.giuOra + (giu - this.giuOra) * (1 - Math.exp(-20 * dt)); } giu = this.giuOra - Math.max(0, this.cala) - 0.145 * this.siede;
     if (giu < -0.004) { const b = this.ossa.get('pelvis')!; b.parent!.getWorldQuaternion(qa); b.position.add(v0.set(dx, giu, dz).applyQuaternion(qa.invert())); b.updateMatrixWorld(true); }
