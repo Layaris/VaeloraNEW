@@ -94,11 +94,13 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0.; vec3 filoCapo 
   // ---- cuoio: grana a chicchi, lucido dove è liso
   if (sCuoio > .01) {
     float g = nube(vMt * 520.) * .6 + nube(vMt * 210.) * .4, liso = smoothstep(.02, .09, dot(largo, vec3(.2126, .7152, .0722))), v = nube(vMt * 34.); c *= 1. + sCuoio * ((v - .5) * .26 + (g - .5) * .30 * vicino); roughnessFactor = mix(roughnessFactor, .66 - .20 * liso - .12 * (v - .5), sCuoio); if (vicino > .01) salto += vec2(dFdx(g), dFdy(g)) * .00055 * vicino * sCuoio; }
-  // ---- lacca nera con i filetti chiari disegnati: diventa cuoio e ferro bruniti; il filetto è bronzo in rilievo e la luce resta solo dove è consumato
+  // ---- lacca nera con i filetti chiari disegnati: diventa cuoio e ferro bruniti (non sulle armature tinte: ossidiana e smalti hanno il loro colore, tinte.ts); il filetto è bronzo in rilievo e la luce resta solo dove è consumato
+#ifndef TINTA_SERIE
   { float duro = max(metalnessFactor, max(sCuoio, sPanno * smoothstep(.12, .05, dot(largo, vec3(.2126, .7152, .0722))) * smoothstep(1.02, 1.2, rb) * step(vMt.y, .62) * testa)) * (1. - sCapo) * (1. - sPelle) * (1. - occhi), lg = dot(texture2D(map, vMapUv, 4.).rgb, vec3(.2126, .7152, .0722)), filo = duro * smoothstep(.03, .13, lume - lg) * smoothstep(.55, .30, lg) * smoothstep(7., 4.5, c.r / max(c.b, 1e-3)), buio = testa * duro * smoothstep(.075, .02, lume);
     if (filo + buio > .01) { float cons = nube(vMt * 55.) * .6 + nube(vMt * 170.) * .4, vivi = smoothstep(.52, .74, cons), caldo = smoothstep(1.08, 1.30, c.r / max(c.b, 1e-3)); vec3 br = mix(vec3(.19, .195, .21), vec3(.225, .135, .066), caldo);
-      c = mix(c, br * (.45 + 1.15 * vivi), filo * .95); c = mix(c, mix(vec3(.027, .027, .034), vec3(.036, .0255, .0185), smoothstep(1.05, 1.35, rb)) * (.45 + 1.1 * cons) + c * .5, buio * .85); metalnessFactor = mix(metalnessFactor, .18, buio * .9); roughnessFactor = mix(roughnessFactor, .74 - .20 * vivi, max(buio, filo) * .9); lume = mix(lume, .10, filo); }
+      c = mix(c, br * (.45 + 1.15 * vivi), filo * .95); c = mix(c, mix(vec3(.023, .023, .029), vec3(.026, .0195, .0155), smoothstep(1.05, 1.35, rb)) * (.65 + .7 * cons) + c * .5, buio * .85); metalnessFactor = mix(metalnessFactor, .18, buio * .9); roughnessFactor = mix(roughnessFactor, .74 - .20 * vivi, max(buio, filo) * .9); lume = mix(lume, .10, filo); }
     if (duro > .01) { float h = dot(texture2D(map, vMapUv, .8).rgb, vec3(.2126, .7152, .0722)); salto += vec2(dFdx(h), dFdy(h)) * .0045 * duro; pieghe = max(pieghe, duro * smoothstep(.004, .002, passo)); } }
+#endif
   // ---- metallo: scuro e opaco in fondo, vivo e lucido dove si consuma, con i graffi
   if (metalnessFactor > .01) {
     float vivo = smoothstep(.03, .20, lume), g = nube(vMt * vec3(900., 90., 900.)) * .5 + nube(vMt * vec3(110., 1000., 300.)) * .5, v = nube(vMt * 60.); c = mix(c, c * mix(vec3(.92, .87, .80), vec3(1.42, 1.36, 1.27), vivo), metalnessFactor); roughnessFactor = mix(roughnessFactor, clamp(mix(.66, .42, vivo) + (v - .5) * .16 + (g - .5) * .30 * vicino, .16, .9), metalnessFactor * .85); }
