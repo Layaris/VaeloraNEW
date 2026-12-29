@@ -8,8 +8,8 @@ import { Molle } from './molle.ts';
 import { ALZA, cuciVeste, seguiGambe, spinta } from './veste.ts';
 
 /** il corpo vero letto dal disco, senza immagini */
-async function corpo(nome: string) {
-  const b = readFileSync(new URL(`../../public/modelli/personaggi/${nome}.glb`, import.meta.url)), l = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + l).toString()); delete j.images; delete j.textures; delete j.samplers; j.materials = (j.materials ?? []).map((m: { name: string }) => ({ name: m.name })); for (const k of ['extensionsUsed', 'extensionsRequired']) j[k] = (j[k] ?? []).filter((e: string) => !/basisu|KHR_mat|texture/.test(e));
+async function corpo(nome: string, dove = 'personaggi') {
+  const b = readFileSync(new URL(`../../public/modelli/${dove}/${nome}.glb`, import.meta.url)), l = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + l).toString()); delete j.images; delete j.textures; delete j.samplers; j.materials = (j.materials ?? []).map((m: { name: string }) => ({ name: m.name })); for (const k of ['extensionsUsed', 'extensionsRequired']) j[k] = (j[k] ?? []).filter((e: string) => !/basisu|KHR_mat|texture/.test(e));
   let t = Buffer.from(JSON.stringify(j)); t = Buffer.concat([t, Buffer.alloc((4 - (t.length % 4)) % 4, 32)]); const resto = b.subarray(20 + l), h = Buffer.alloc(20); h.write('glTF', 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(20 + t.length + resto.length, 8); h.writeUInt32LE(t.length, 12); h.writeUInt32LE(0x4e4f534a, 16); const u = Buffer.concat([h, t, resto]);
   const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(u.buffer.slice(u.byteOffset, u.byteOffset + u.length) as ArrayBuffer, ''), maglie: THREE.SkinnedMesh[] = []; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) maglie.push(o as THREE.SkinnedMesh); }); return { scena: g.scene, maglie };
 }
@@ -30,6 +30,7 @@ describe('la veste lunga', () => {
       prima += buchi(m, posa(m, true).P); dopo += buchi(m, posa(m).P); c.quaternion.copy(q); scena.updateMatrixWorld(true); }
     expect(prima).toBeGreaterThan(4); expect(dopo).toBe(0);
   });
+  it.each(['sciamana_20', 'sciamana_f_26', 'guerriero_26', 'ninja_10', 'eclissario_f_15'])('%s: un pezzo d\'armatura senza ossa dei piedi si indossa senza errori', async (nome) => { const { maglie } = await corpo(nome, 'armature'); expect(maglie.length).toBeGreaterThan(0); for (const m of maglie) expect(cuciVeste(m)).toBe(false); });
   it('la spinta cresce e cala senza salti mentre la gamba passa', () => { const g = (z: number) => [[0, 0.9, 0], [0, 0.5, z * 0.4], [0, 0.35, z], [0, 0.3, z + 0.1]].map((a) => new THREE.Vector3(...(a as [number, number, number]))); let prima = -1, massimo = 0; for (let z = -0.8; z < 0.8; z += 0.01) { const s = spinta(new THREE.Vector3(0.05, 0.4, 0.2), 0, 1, 0.02, [g(z)]); if (prima >= 0) massimo = Math.max(massimo, Math.abs(s - prima)); prima = s; } expect(prima).toBeGreaterThan(0.4); expect(massimo).toBeLessThan(0.03); });
   it('chi porta i calzoni non ha niente in più, e le ossa in tavola restano le stesse', async () => {
     const g = await corpo('guerriero_l1'); for (const m of g.maglie) expect(cuciVeste(m)).toBe(false); const { scena, maglie } = await corpo('sciamana_l2'), m = maglie.find((q) => cuciVeste(q))!, s = m.skeleton; s.update(); const era = s.boneMatrices!.slice(0, s.bones.length * 16); seguiGambe(m, { v: 0.5 }, scena); s.update(); const D = s.boneMatrices!; expect([...D.slice(0, era.length)]).toEqual([...era]); const k = D.length - 16, p = gambe(m)[0]![2]!; expect([D[k + 8], D[k + 9], D[k + 10], D[k + 11], D[k + 3]].map((x) => +x!.toFixed(3))).toEqual([+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), 0.5, 1]);
