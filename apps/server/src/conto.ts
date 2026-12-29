@@ -187,6 +187,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     }
   }
   private io() { return this.ctx.id.name! + '/'; }
+  async regnoDi(chiave: string) { return this.scheda(chiave)?.salvato.stato.regno ?? null; }
   private mercato() { return this.env.MERCATO.getByName('tutto', DOVE); }
   private indice(nome: string) { return this.env.INDICE.getByName(chiaveNome(nome), DOVE); }
   /** amici e ignorati scritti con un nome che non c'è più: si guardano una volta, a ogni ingresso, tutti insieme */

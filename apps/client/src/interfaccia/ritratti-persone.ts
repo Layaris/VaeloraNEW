@@ -110,6 +110,12 @@ const PERSONE: Record<string, Persona> = {
     volume(x, P('M62 6 A46 46 0 1 0 94 66 A37 37 0 1 1 62 6Z'), LUNA, [8, 4, 86, 94], { bordo: 2.2, lucido: 0.6 }); incidi(x, 'M30 22 Q15 40 19 62 M37 84 Q54 93 72 86', 1.3); x.save(); x.translate(62, 45); volume(x, punte(28, 0.3), STELLA, [-28, -28, 56, 56], { bordo: 1.8, lucido: 0.8 }); volume(x, P('M0 -6 L6 0 L0 6 L-6 0Z'), CHIARO, [-6, -6, 12, 12], { bordo: 1, lucido: 0.9 }); x.restore();
     for (const [a, b, r] of [[90, 22, 8], [88, 84, 6]] as const) { x.save(); x.translate(a, b); volume(x, punte(r, 0.35, 4), STELLA, [-r, -r, r * 2, r * 2], { bordo: 0.9, lucido: 0.8 }); x.restore(); }
   } },
+  // la borsa di cuoio con la lettera che spunta, sigillata a cera
+  messo: { smalto: ['#04080f', '#1c3a5e', '#9ac8ff'], figura: (x) => {
+    const CARTA = M('#fffaf0', '#e4d2a6', '#8a6a34'), CUOIO = M('#e0a468', '#8a4a20', '#2c1206'), CERA = M('#ff9a78', '#b8241c', '#480806'); brilla(x, P('M16 50 Q30 4 84 6'), '#7a4a22', 5, 0.2); volume(x, P('M12 52 Q30 2 90 6 L91 13 Q38 12 20 54Z'), CUOIO, [12, 2, 79, 52], { bordo: 1.6, lucido: 0.4 });
+    x.save(); x.translate(56, 40); x.rotate(-0.16); volume(x, P('M-34 -24 H34 V26 H-34Z'), CARTA, [-34, -24, 68, 50], { bordo: 1.8, lucido: 0.4 }); incidi(x, 'M-34 -24 L0 6 L34 -24', 1.8); volume(x, P('M0 -5 A9 9 0 1 0 .1 -5Z'), CERA, [-9, -5, 18, 18], { bordo: 1.3, lucido: 0.8 }); incidi(x, 'M-4 4 H4 M0 0 V8', 1.2); x.restore();
+    volume(x, P('M8 50 H90 L86 92 Q84 98 76 98 H22 Q14 98 12 92Z'), CUOIO, [8, 50, 82, 48], { bordo: 2.2, lucido: 0.45 }); volume(x, P('M6 48 H92 Q90 72 70 76 Q50 82 28 76 Q9 71 6 48Z'), M('#c88848', '#6e3816', '#240e04'), [6, 48, 86, 32], { bordo: 1.9, lucido: 0.5 }); incidi(x, 'M12 53 Q15 68 31 71 Q50 76 68 71 Q84 67 86 53', 1.2); volume(x, P('M43 68 H56 V86 H43Z'), BRONZO, [43, 68, 13, 18], { bordo: 1.5, lucido: 0.8 }); volume(x, P('M47 73 H52 V81 H47Z'), CUPO, [47, 73, 5, 8], { bordo: 0.9 });
+  } },
   // il corno d'ottone dell'araldo con il suo drappo
   araldo: { smalto: ['#140406', '#5c1420', '#ff9a6a'], figura: (x) => {
     volume(x, P('M28 44 L76 27 L80 92 L66 80 L56 94 L46 82 L34 95Z'), M('#8ab4ff', '#1e4aa8', '#081a48'), [28, 27, 52, 68], { bordo: 2, lucido: 0.3 }); volume(x, P('M55 50 L64 60 L55 72 L46 61Z'), CHIARO, [46, 50, 18, 22], { bordo: 1.4, lucido: 0.6 }); incidi(x, 'M33 50 L38 86 M73 37 L76 82', 1.2);

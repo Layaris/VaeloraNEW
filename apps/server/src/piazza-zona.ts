@@ -5,23 +5,25 @@
 //   2. si chiede all'archivio;
 //   3. quello che torna entra in borsa e la pratica si toglie, di nuovo in una scrittura sola.
 // Se ci si ferma tra 1 e 3 la pratica è ancora nella scheda: chi la ritrova (qui, in un altro canale, domani) richiede con lo stesso numero, e l'archivio risponde quello che aveva già risposto.
-import type { Oggetto } from '@vaelora/protocol';
-import { asteAccese, DATI, ordinabile, ordiniAccesi, PREZZO_MASSIMO, ritiroAperto } from '@vaelora/shared';
+import type { Comando, Oggetto } from '@vaelora/protocol';
+import { affrancatura, asteAccese, DATI, ordinabile, ordiniAccesi, PREZZO_MASSIMO, ritiroAperto, servizioAcceso, VILLAGGIO } from '@vaelora/shared';
 import type { Entita, IdEntita, Simulazione } from '@vaelora/sim';
 import { inCitta } from '@vaelora/sim/src/bancarella/index.ts';
 import { copia, metti } from '@vaelora/sim/src/oggetti/borsa.ts';
+import { vicinoA } from '@vaelora/sim/src/oggetti/privato.ts';
 import { chiave } from './altrove.ts';
 import type { ChiPiazza, DettoPiazza, Esito, FaPiazza, GuardaPiazza, PortaMercato, Pratica } from './ambiente.ts';
 
 /** quello che la zona ricorda di chi gioca */
 export interface Piazzista { id: IdEntita; conto: string; /** da scrivere subito */ legato: boolean; pratica?: Pratica; /** sta aspettando una risposta */ trattando?: boolean; /** numero dell'ultima pratica */ praticaN?: number }
-export interface OpzioniPiazzaZona<P extends Piazzista> { archivio?(): PortaMercato; adesso(): number; sim(): Simulazione | null; persone(): Iterable<P>; qui(p: P): boolean; /** scrive adesso le schede legate */ scrivi(): void; ragione(p: P, che: string): void; esito(p: P, e: Esito, ricorda?: boolean): void }
+export interface OpzioniPiazzaZona<P extends Piazzista> { archivio?(): PortaMercato; adesso(): number; sim(): Simulazione | null; persone(): Iterable<P>; qui(p: P): boolean; /** scrive adesso le schede legate */ scrivi(): void; ragione(p: P, che: string): void; /** ha letto le parole di un altro giocatore: serve per le segnalazioni; false = quella persona è bloccata */ letto?(p: P, da: string, testo: string): boolean; esito(p: P, e: Esito, ricorda?: boolean): void }
 const { ordini: O, aste: A } = DATI.commercio, LEGGE = new Set(['aste', 'ordini', 'mie', 'valore']), /** più novità di così, entrando, si dicono in una riga sola */ TANTE = 2, errore = (e: unknown) => { console.error('piazza', e); };
 
 export function creaPiazzaZona<P extends Piazzista>(o: OpzioniPiazzaZona<P>) {
   const entita = (p: P): Entita | undefined => (o.qui(p) ? o.sim()?.mondo.giocatori.get(p.id) : undefined), chi = (p: P, e: Entita): ChiPiazza => ({ nome: e.nome, regno: e.regno!, conto: p.conto, qui: o.sim()!.mondo.mappa.id });
   const annuncia = (e: Entita, che: string, valori: Record<string, string | number>) => o.sim()?.mondo.manda({ t: 'annuncio', chiave: 'aste.detto.' + che, valori }, { solo: e.id });
-  const dillo = (e: Entita, x: Pick<DettoPiazza, 'che' | 'id' | 'piu' | 'quanti' | 'aurei'>) => annuncia(e, x.che, { id: x.id, piu: x.piu, quanti: x.quanti, n: x.aurei });
+  const lettere = (e: Entita, n: number, da = '') => o.sim()?.mondo.manda({ t: 'annuncio', chiave: da ? 'posta.arrivata' : 'posta.aspettano', valori: da ? { nome: da } : { n } }, { solo: e.id });
+  const dillo = (e: Entita, x: Pick<DettoPiazza, 'che' | 'id' | 'piu' | 'quanti' | 'aurei'>) => x.che === 'lettera' ? lettere(e, 1, x.id) : annuncia(e, x.che, { id: x.id, piu: x.piu, quanti: x.quanti, n: x.aurei });
   /** in borsa quello che ci sta; ridà il resto */
   function dai(e: Entita, l: Oggetto[]): Oggetto[] { const n = l.length, resto = l.filter((x) => !metti(e.g!.stato.borsa, copia(x))); if (resto.length !== n) o.sim()!.mondo.sporca(e, 'borsa'); return resto; }
 
@@ -58,16 +60,26 @@ export function creaPiazzaZona<P extends Piazzista>(o: OpzioniPiazzaZona<P>) {
       }
     }
   }
+  /** il Messo: ci si deve stare davanti */
+  async function lettera(p: P, e: Entita, c: Extract<Comando, { t: 'posta' }>) {
+    const no = (motivo: string, dati?: unknown) => o.esito(p, { t: 'esito', op: c.op, ok: false, motivo, ...(dati !== undefined && { dati }) }), L = VILLAGGIO.posta; if (e.morto) return no('morto');
+    if (c.azione === 'leggi') { try { const l = await o.archivio!().lettere(e.nome); o.esito(p, { t: 'esito', op: c.op, ok: true, dati: l.map((x) => (!x.testo || (o.letto?.(p, x.da, x.testo) ?? true) ? x : { ...x, testo: '' })) }, false); } catch (x) { errore(x); o.esito(p, { t: 'esito', op: c.op, ok: false, motivo: 'riprova' }, false); } return; }
+    if (p.pratica || p.trattando) return no('aste.aspetta'); if (c.azione !== 'scrivi') return c.n ? parti(p, e, c.op, { azione: c.azione, n: c.n }) : no('non_valida');
+    const testo = (c.testo ?? '').slice(0, L.lunga), aurei = c.aurei ?? 0, con = c.casella !== undefined; if (!c.a || (!testo && !aurei && !con)) return no('posta.vuota'); if (chiave(c.a) === chiave(e.nome)) return no('posta.a_te'); if (e.livello < L.dalLivello) return no('livello');
+    const tutto = aurei + affrancatura(aurei, con); if (e.g!.stato.aurei < tutto) return no('aurei'); const x = con ? o.sim()!.mondo.s.bancarelle!.stacca(e, c.casella!, c.quanti) : undefined; if (x && 'motivo' in x) return no(x.motivo);
+    return parti(p, e, c.op, { azione: 'scrivi', a: c.a, testo, aurei }, { aurei: tutto, ...(x && { oggetto: x }) });
+  }
   async function guarda(p: P, c: GuardaPiazza) { const e = entita(p)!; try { const dati = await o.archivio!().piazza(chi(p, e), c); o.esito(p, { t: 'esito', op: c.op, ok: true, dati }, false); } catch (x) { errore(x); o.esito(p, { t: 'esito', op: c.op, ok: false, motivo: 'riprova' }, false); } }
 
   return {
     /** dopo che le altre zone sanno che è qui: una notizia di adesso lo trova. Spento: nessuna richiesta */
     async entrato(p: P) {
-      if (!o.archivio) return; if (p.pratica) await concludi(p, p.pratica, true); if (!ritiroAperto()) return; const e = entita(p); if (!e) return;
-      try { const s = await o.archivio().saluta(e.nome), x = entita(p); if (!x) return; if (s.novita.length > TANTE) annuncia(x, 'mentre_via', { quante: s.novita.length }); else for (const n of s.novita) dillo(x, n); if (s.aurei || s.cose) annuncia(x, s.cose ? (s.aurei ? 'aspettano' : 'aspettano_cose') : 'aspettano_aurei', { n: s.aurei, cose: s.cose }); } catch (y) { errore(y); }
+      if (!o.archivio) return; if (p.pratica) await concludi(p, p.pratica, true); if (!ritiroAperto() && !servizioAcceso('posta')) return; const e = entita(p); if (!e) return;
+      try { const s = await o.archivio().saluta(e.nome), x = entita(p); if (!x) return; if (s.novita.length > TANTE) annuncia(x, 'mentre_via', { quante: s.novita.length }); else for (const n of s.novita) dillo(x, n); if (s.aurei || s.cose) annuncia(x, s.cose ? (s.aurei ? 'aspettano' : 'aspettano_cose') : 'aspettano_aurei', { n: s.aurei, cose: s.cose }); if (s.lettere) lettere(x, s.lettere); } catch (y) { errore(y); }
     },
     comando(p: P, c: Parameters<Simulazione['comando']>[1]): boolean {
-      if (c.t !== 'aste') return false; const e = entita(p), s = o.sim(); if (!e || !s) return true; const no = (motivo: string) => o.esito(p, { t: 'esito', op: c.op, ok: false, motivo }, false);
+      if (c.t !== 'aste' && c.t !== 'posta') return false; const e = entita(p), s = o.sim(); if (!e || !s) return true; const no = (motivo: string) => o.esito(p, { t: 'esito', op: c.op, ok: false, motivo }, false);
+      if (c.t === 'posta') { if (!o.archivio || !servizioAcceso('posta')) no('niente_qui'); else if (!vicinoA(s.mondo, e, [VILLAGGIO.posta.persona])) no('lontano'); else void lettera(p, e, c).catch(errore); return true; }
       if (!o.archivio || !ritiroAperto() || (c.azione === 'aste' && !asteAccese()) || (c.azione === 'ordini' && !ordiniAccesi())) no('non_valida'); else if (!inCitta(s.mondo, e)) no('mercato.non_qui'); else void (LEGGE.has(c.azione) ? guarda(p, c) : esegui(p, c)).catch(errore); return true;
     },
     /** notizie dall'archivio per chi gioca qui */

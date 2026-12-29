@@ -223,8 +223,8 @@ export function creaHud(cx: Contesto) {
 /** ogni quanti punti di Fama si scrive una riga: più spesso riempirebbe lo schermo */ const FAMA_OGNI = 10;
 /** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', eclissario: 'spada', sciamana: 'ventaglio' } as const;
 /** rive, vene, erbe e falò si usano come una persona, ma non ci si parla */ const LUOGHI: Record<string, string | undefined> = { acqua: 'pesca', vena: 'scava', erba: 'cogli', falo: 'cucina', bancarella: 'guarda' };
-/** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni', allevatrice: 'famigli', /* spenti: non c'è finestra e la persona saluta (docs/41) */ get carrettiere() { return servizioAcceso('carro') ? 'carro' : undefined; }, get veggente() { return servizioAcceso('stelle') ? 'stelle' : undefined; }, araldo: 'compagnia' };
-/** chi non ha un mestiere aperto saluta e basta */ const SOLO_PAROLE = new Set(['guardia_lontana', 'carrettiere', 'veggente']);
+/** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni', allevatrice: 'famigli', /* spenti: non c'è finestra e la persona saluta (docs/41) */ get carrettiere() { return servizioAcceso('carro') ? 'carro' : undefined; }, get veggente() { return servizioAcceso('stelle') ? 'stelle' : undefined; }, get messo() { return servizioAcceso('posta') ? 'posta' : undefined; }, araldo: 'compagnia' };
+/** chi non ha un mestiere aperto saluta e basta */ const SOLO_PAROLE = new Set(['guardia_lontana', 'carrettiere', 'veggente', 'messo']);
 /** soldati e carro delle missioni: si vedono, ma non ci si fa niente */ const SOLO_DA_VEDERE = new Set(['soldato_borgo', 'carro']);
 export const NEGOZI = new Set(['mercante_generale', 'mercante_stoffe', 'maestro_armi']);
 /** metri entro cui si rialza un compagno, come nella simulazione */ const PORTATA_RIALZA = 3;

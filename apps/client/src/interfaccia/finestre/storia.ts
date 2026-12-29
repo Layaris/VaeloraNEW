@@ -85,7 +85,7 @@ export function obiettivi(a: Pick<Archivio, 'mappa' | 'stato'>): { x: number; z:
 }
 /** la finestra di mestiere di ogni persona della storia */
 export const FINESTRA_DI: Record<string, [string, string?]> = { capitano: ['missioni', 'capitano'], fabbro: ['fabbro'], maestro_vie: ['abilita', 'maestro_vie'], saggio: ['saggio', 'saggio'], stalliere: ['stalliere', 'stalliere'], mercante_generale: ['negozio', 'mercante_generale'], mercante_stoffe: ['negozio', 'mercante_stoffe'], maestro_armi: ['negozio', 'maestro_armi'], custode: ['magazzino'], pescatore: ['mestieri', 'pescatore'], minatore: ['mestieri', 'minatore'], gioielliere: ['mestieri', 'gioielliere'], allevatrice: ['famigli', 'allevatrice'], araldo: ['compagnia'],
-  /* spenti: nessuna finestra, la persona saluta (docs/41) */ get carrettiere() { return (servizioAcceso('carro') ? ['carro'] : undefined) as [string]; }, get veggente() { return (servizioAcceso('stelle') ? ['stelle'] : undefined) as [string]; } };
+  /* spenti: nessuna finestra, la persona saluta (docs/41) */ get carrettiere() { return (servizioAcceso('carro') ? ['carro'] : undefined) as [string]; }, get veggente() { return (servizioAcceso('stelle') ? ['stelle'] : undefined) as [string]; }, get messo() { return (servizioAcceso('posta') ? ['posta'] : undefined) as [string]; } };
 const daLui = (cx: Contesto, chi: string) => { if (lontana(cx, chi)) cx.vaiDa(chi); else cx.apri(...FINESTRA_DI[chi]!); };
 /** porta dove si fa il passo di adesso, o apre la finestra giusta */
 export function vaiAlPasso(cx: Contesto, q: MissioneStoria, quale?: number) {

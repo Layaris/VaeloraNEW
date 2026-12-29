@@ -35,6 +35,7 @@ export function creaVillaggio(m: Mondo): Sistema {
   }
   return {
     comando(e, c: Comando) {
+      if (c.t === 'posta') { unaVolta(m, e, c.op, () => no('niente_qui')); return true; }   // le lettere vanno da un giocatore all'altro: le fa il server (apps/server/src/posta.ts), da soli non c'è a chi scrivere
       if (c.t !== 'villaggio') return false; unaVolta(m, e, c.op, () => (c.fai === 'carro' ? carro(e, c.luogo) : c.fai === 'stelle' ? stelle(e) : c.fai === 'pagina' ? pagina(e) : c.fai === 'fuochi' ? fuochi(e, c.luogo) : no('non_valida'))); return true;
     },
   };

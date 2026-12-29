@@ -62,7 +62,7 @@ Resta sopra 115: il resto lo si guarda con i giocatori veri, prima di toccare al
 | Chi teletrasporta, il vecchio | **il Carrettiere**, sei fermate (costruito, SPENTO in `dati/villaggio.json`) | l'interruttore, dopo il sì sui prezzi |
 | L'anziana | **la Veggente**: la fortuna (costruita, SPENTA) | il matrimonio |
 | Il guardiano (gilde) | **l'Araldo delle Compagnie**, in piazza | niente |
-| Cassetta della posta | nessuno | **il Messo**: lettere e pacchi |
+| Cassetta della posta | **il Messo**, in piazza (costruito, SPENTO): una lettera, e volendo Aurei e un oggetto, anche a chi non gioca adesso. 50 Aurei la lettera, 500 più l'1% se porta qualcosa; dal livello 10; quaranta lettere a testa, le vuote se ne vanno dopo 30 giorni | l'interruttore, dopo il sì sui prezzi |
 | Chi organizza i duelli | duello a richiesta | **il Maestro d'Arena**: tornei e spettatori |
 | Chi amministra il mercato | mercato e bancarelle | niente |
 | Chi fa pozioni dalle erbe | cucina al falò | niente: troppo vicino all'alchimia |
