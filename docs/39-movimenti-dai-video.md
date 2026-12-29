@@ -300,7 +300,7 @@ Revisore sull'undicesimo: lupo 80, predone 77, soldato d'ossa 73, Re 74, spada 7
 | Testa e bacino che risalgono prima di toccare terra | si vedeva | 0,1 cm al massimo su 208 cadute |
 | Fermi durante la caduta | soldato d'ossa fermo fra 0,30 e 0,50 s | mai più di 0,12 s |
 | Corpo a terra: due gambe / bestie / Re | Re mai, restava in ginocchio | 0,4-0,75 s / 0,3-0,8 s / 1,7-2,0 s |
-| Muso del lupo sotto il prato quando incassa | -13 cm | mai sotto |
+| Muso del lupo quando lo colpiscono da dietro | 13 cm sotto il prato, rovesciato fra le zampe | sopra il prato, davanti alle spalle |
 | Peso al livello 26 (bassa, media, alta) | 11,87 / 11,87 / 11,90 MB | 11,28 / 11,28 / 11,31 MB |
 
 **Lo spadone** parte da un altro movimento dell'animatore (`Sword_Regular`, CC0, in CREDITS): il corpo e le gambe sono suoi, le due mani sull'elsa sono nostre (`vero_due.py`). **La spada** tiene i movimenti di prima con base più larga, bacino basso anche nei passaggi e mano libera aperta in tutti e cinque i colpi (`vero.py`).
