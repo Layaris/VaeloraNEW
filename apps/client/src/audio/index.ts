@@ -4,6 +4,7 @@ import { DATI, MOSTRI } from '@vaelora/shared';
 import type { Audio3D, CreaAudio } from '../contratti.ts';
 import { addobbo, addosso, armaDi, cade, COMPOSTI, contatto, DAI_BRANI, gesto, materiaDi, schianto, type Parte } from './colpi.ts';
 import { passoSu } from './passi.ts';
+import { creaUnaVolta } from './unavolta.ts';
 import { creaMotore, type Continuo, type Motore, type Punto, type Voce as Suonata } from './motore.ts';
 import { leggiIndice, registrati } from './registrati.ts';
 import { COME, cuoci, RICETTE } from './ricette.ts';
@@ -57,7 +58,6 @@ const DI_CLASSE: Record<string, string> = { guerriero: 'lama', ninja: 'lama', ec
 /** a che punto della registrazione cade il primo colpo: lì si allinea con quello vero */
 const CONTATTO: Record<string, number> = { ab_colpo_spaccaguardia: 0.18, ab_ruota_tempesta: 0.14, ab_carica_leone: 0.4, ab_fendente_sole: 0.42, ab_affondo_ruggente: 0.17, ab_pestone_sismico: 0, ab_lama_attacco: 0.14, ab_lama_area: 0.22, ab_vento_attacco: 0.12, ab_vento_area: 0.4, ab_lama_volante: 0.25, ab_lame_gemelle: 0.25, ab_passo_ombra: 0.2, ab_pioggia_lame: 0.3, ab_freccia_perforante: 0.35, ab_raffica: 0.3, ab_cielo_frecce: 0.45, ab_luce_attacco: 0.14, ab_luce_area: 0.12, ab_ombra_attacco: 0.14, ab_ombra_area: 0.12, ab_spirito_attacco: 0.14, ab_spirito_area: 0.12, ab_fuoco_attacco: 0.12, ab_fuoco_area: 0, ab_fulmine_attacco: 0, ab_fulmine_area: 0 };
 type Voce = { id: string; tipo: string; forma?: string };
-/** base1, base2… sono la stessa cosa quando si chiede "l'ho già suonata?" */ const serie = (m: string) => (m.startsWith('base') ? 'base' : m);
 const ABILITA = new Map<string, string>();
 for (const c of DATI.classi.classi) for (const a of [{ ...c.arteBase, tipo: 'attacco' }, ...(c.dottrine as unknown as { abilita: Voce[] }[]).flatMap((d) => d.abilita)] as Voce[]) {
   const suo = `ab_${a.id}`; if (RICETTE[suo]) { ABILITA.set(a.id, suo); continue; }
@@ -113,7 +113,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   /** strati mescolati adesso (colpi.ts) */
   const componi = (nome: string, parti: Parte[], dove: Punto | undefined, vol: number, ritardo = 0, tono = 1, o: { priorita?: 1 | 2 | 3 | 4; eco?: number; portata?: number } = {}) => mo?.componi(nome, parti, dove, vol, { ritardo, tono, ...o }) ?? null;
   /** il proprio fendente in corso, le mosse già suonate qui prima che il server rispondesse, i corpi già toccati */
-  let mioGesto: Suonata | null = null, mia = { mossa: '', t: -9 }, raffica = { t: -9, n: 0 }, conTocco = false; const toccati = new Map<IdEntita, { t: number; critico: boolean }>();
+  let mioGesto: Suonata | null = null, raffica = { t: -9, n: 0 }, conTocco = false; const unaVolta = creaUnaVolta();
   /** quante bestie parlano insieme: in mezzo a un branco si sentono le più vicine, non un coro */ let coro: number[] = [];
   const parla = () => { coro = coro.filter((t) => tempo - t < 0.45); if (coro.length >= 3) return false; coro.push(tempo); return true; };
   const armaMia = () => note.get(io ?? -1)?.arma, armaturaMia = () => note.get(io ?? -1)?.armatura;
@@ -158,7 +158,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
 
   function evento(e: Evento, dove?: Punto): void {
     // la memoria delle posizioni si tiene anche prima dello sblocco, così al primo tocco tutto è al suo posto
-    if (e.t === 'benvenuto') { io = e.io; note.clear(); for (const c of canti.values()) c.ferma(0.5); canti.clear(); versi_.clear(); primiAurei = e.stato.aurei; primaVita = e.stato.vita / (e.stato.vitaMax || 1); return; }
+    if (e.t === 'benvenuto') { io = e.io; unaVolta.pulisci(); note.clear(); for (const c of canti.values()) c.ferma(0.5); canti.clear(); versi_.clear(); primiAurei = e.stato.aurei; primaVita = e.stato.vita / (e.stato.vitaMax || 1); return; }
     if (e.t === 'foto') { for (const r of e.righe) { const n = note.get(r.id); if (n) { if (r.id !== io) cammina(n, Math.hypot(r.x - n.x, r.z - n.z)); n.x = r.x; n.z = r.z; n.vita = r.vita; } } return; }
     if (e.t === 'appare') { const prima = note.get(e.e.id); note.set(e.e.id, { x: e.e.x, y: orecchio.y, z: e.e.z, tipo: e.e.tipo, modello: e.e.modello, vita: e.e.vita / (e.e.vitaMax || 1), rarita: e.e.rarita, corpo: e.e.corpo, arma: e.e.aspetto?.arma, armatura: e.e.aspetto?.armatura }); if (e.e.id === io && prima) { const o = prima, q = e.e.aspetto; if (o.arma !== q?.arma) suona(q?.arma ? 'arma_presa' : 'arma_riposta'); if (o.armatura !== q?.armatura) suona(q?.armatura ? 'armatura_messa' : 'armatura_tolta', undefined, 1, o.arma !== q?.arma ? 0.25 : 0); } if (e.e.tipo === 'bottino' && mo) suona(`bottino_${e.e.rarita ?? 'comune'}`, dove ?? note.get(e.e.id), 1, Math.random() * 0.25); return; }
     if (e.t === 'sparisce') {
@@ -171,15 +171,15 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
         const chi = note.get(e.chi), p = dov(e.chi, dove), mio = e.chi === io ? 1 : 0.6;
         if (chi?.tipo === 'mostro') { const v = versi(chi.modello); if (e.mossa === 'ululato') suona('lupo_ululato', p, 1, 0, v.tono); else { if (parla()) suona(v.attacco, p, tempo - ultimoScontro < 3 && e.bersaglio !== io ? 0.6 : 0.85, (e.impatti[0] ?? 0) - 0.18, v.tono); if (e.mossa !== 'attacca1') verso(e.chi, 'verso', 1, 3); } break; }
         if (e.mossa === 'sale' || e.mossa === 'scende') { if (e.chi !== io) suona(e.mossa === 'sale' ? 'cavallo_nitrito' : 'cavallo_sbuffo', p, mio); break; }
-        if (e.chi === io && tempo - mia.t < 1.2 && mia.mossa === serie(e.mossa)) { mia.t = -9; break; } // l'ha già suonata chi l'ha fatta partire
+        if (e.chi === io && !unaVolta.mossaDalServer(e.mossa, tempo)) break; // l'ha già suonata chi l'ha fatta partire
         mossa(e.chi, e.mossa, e.durata, e.impatti, p); break;
       }
       case 'colpo': {
         const p = dov(e.a, dove), chi = note.get(e.a), mio = e.da === io || e.a === io; if (mio) ultimoScontro = tempo;
-        if (e.tipo === 'cura') { suona('cura', p, mio ? 1 : 0.6); break; } if (e.tipo === 'mancato') { if ((e as { parato?: boolean }).parato) suona('parata', p, mio ? 1 : 0.5); else if (e.a === io) suona('mancato', undefined, 0.6); break; } /* il proprio colpo a vuoto ha già fatto la sua aria */ if (e.tipo === 'dot') { suona('veleno', p, 0.7); break; }
+        if (e.tipo === 'cura') { suona('cura', p, mio ? 1 : 0.6); break; } if (e.tipo === 'mancato') { unaVolta.critico(e.da, e.a, e.mossa ?? '', false, tempo); if ((e as { parato?: boolean }).parato) suona('parata', p, mio ? 1 : 0.5); else if (e.a === io) suona('mancato', undefined, 0.6); break; } /* il proprio colpo a vuoto ha già fatto la sua aria */ if (e.tipo === 'dot') { suona('veleno', p, 0.7); break; }
         if (e.a === io) { const forte = e.critico || e.danno > e.vita * 0.15; if (mo.ha('s_corpo')) { componi('colpito', addosso(forte, /corazza|giaco/.test(armaturaMia() ?? '')), undefined, forte ? 1.05 : 0.68); mo.largo(0.65, 0.08); } else suona('colpito', undefined, forte ? 1.15 : 0.95); if (tempo > dolore && Math.random() < (forte ? 0.8 : 0.35)) { dolore = tempo + 1.2; voce(io, 'dolore', 0.7, 0.03); } break; }
         // il contatto l'ha già suonato tocca(), nell'istante in cui il corpo ha reagito; qui resta quello che solo la simulazione sa: se era un critico
-        if (!conTocco) colpisci(e.da, e.a, e.mossa ?? '', e.tipo, e.critico, p); else if (e.critico) { const t = toccati.get(e.a); if (t && !t.critico && tempo - t.t < 0.5) { t.critico = true; componi('critico', schianto(), p, mio ? 1 : 0.4, 0, 1, { priorita: mio ? 1 : 3, eco: 0.22 }); if (mio) mo.largo(0.45, 0.3); } }
+        if (!conTocco) colpisci(e.da, e.a, e.mossa ?? '', e.tipo, e.critico, p); else if (unaVolta.critico(e.da, e.a, e.mossa ?? '', e.critico, tempo)) { componi('critico', schianto(), p, mio ? 1 : 0.4, 0, 1, { priorita: mio ? 1 : 3, eco: 0.22 }); if (mio) mo.largo(0.32, 0.3); }
         if (chi?.tipo === 'pietra') { if (e.critico) suona('pietra_crepa', p, (mio ? 1 : 0.5) * 0.7); break; }
         if (chi?.tipo === 'giocatore') voce(e.a, 'dolore', 0.4, 0.04); if (coro.length < 3) verso(e.a, 'dolore', 0.8, 1.6, 0.05); break;
       }
@@ -269,9 +269,9 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     evento,
     suona(id, dove, volume = 1, ritardo = 0, tono = 1) { suona(id, dove, volume, ritardo, tono); if (id.startsWith('passo_')) componi('addobbo', addobbo(armaturaMia(), volume >= 0.6), dove, 1, 0.02, 1, { priorita: 4 }); },
     /** il proprio colpo parte adesso, sotto le dita: non si aspetta il giro fino al server. impatti: secondi da adesso */
-    mia(nome: string, durata: number, impatti: readonly number[]) { if (io === null) return; mia = { mossa: serie(nome), t: tempo }; mossa(io, nome, durata, impatti); },
+    mia(nome: string, durata: number, impatti: readonly number[]) { if (io === null) return; unaVolta.gesto(nome, tempo); mossa(io, nome, durata, impatti); },
     /** un corpo reagisce a un colpo (gioco/regista.ts): è l'istante che si vede, quindi è l'istante in cui si sente */
-    tocca(a: IdEntita, da: IdEntita, nome: string, tipo: string, critico: boolean, dove?: Punto) { conTocco = true; if (tipo === 'dot') return; if (toccati.size > 60) toccati.clear(); toccati.set(a, { t: tempo, critico }); colpisci(da, a, nome, tipo, critico, dove); },
+    tocca(a: IdEntita, da: IdEntita, nome: string, tipo: string, critico: boolean, dove?: Punto, vero = da !== io) { conTocco = true; if (tipo === 'dot' || !unaVolta.tocco(da, a, nome, critico, vero, tempo)) return; colpisci(da, a, nome, tipo, critico, dove); },
     /** ora e tempo: 0..1 di notte e di pioggia; `tuono` vero nel momento in cui arriva */
     cielo(n: number, p: number, tuono: boolean) { const era = notte > 0.55, erap = piove > 0.25; notte = n; piove = p; if (era !== n > 0.55 || erap !== p > 0.25) luogoNuovo(); if (tuono) suona('tuono', undefined, 0.55 + 0.4 * Math.random()); },
     ambiente(id) { const l = luogoDi(id); if (l === luogo) return; luogo = l; if (silenzio > 0 && l === 'borgo') silenzio = 0; luogoNuovo(); },

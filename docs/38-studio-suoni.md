@@ -53,6 +53,8 @@ Daniele: i colpi di spada "non sembrano un impatto vero". Misurati uno per uno (
 
 **Dove si cammina.** Il passo lo decide il terreno vero (`apps/client/src/audio/passi.ts`), con le stesse quote che disegnano l'acqua: assi sul ponte, acqua dove il ruscello o il lago coprono il piede, sabbia sulla riva del lago fino a mezzo metro sopra il pelo, poi pietra, erba o terra secondo i pesi del suolo. Vale per me e per chi mi cammina vicino. Neve nelle mappe non ce n'è: niente passo sulla neve finché non arriva.
 
+**Una volta sola, anche con la rete lenta.** Il mio colpo suona quando lo vedo e il server lo conferma dopo. `apps/client/src/audio/unavolta.ts` tiene il conto di gesti e contatti già suonati: ogni conferma toglie il suo, e solo un critico aggiunge lo schianto. Prima si ricordava solo l'ultimo gesto: bastava schivare a metà fendente, con la rete in mezzo, e il fendente si sentiva due volte. `tocca` ha un dato in più, `vero`: dice se il colpo arriva dal server o l'ho visto io.
+
 **Quote da rispettare** (`node tools/suoni/prova.mjs` compone e misura): salita sotto i 15 millesimi; colpo almeno 8 dB sopra quello che lo precede; critico almeno 3 dB sopra il normale; sotto i 200 Hz fra il 15 e il 45 per cento (spadone fino al 60). Le abilità erano per l'80-100 per cento sotto i 200 Hz, cioè mute sul telefono: ora il montaggio le schiarisce (`VIVO` in `ricette.mjs`).
 
 **Volumi uguali fra le bestie.** Un cinghiale colpito urlava dieci decibel più di un orso e copriva la spada: ora ogni famiglia ha lo stesso livello percepito (`LIVELLO`), l'orso un filo di più. Volpi, rapaci, insetti, fantasmi e cervi hanno voci registrate loro. Gli altri camminano: passi piano, solo entro 13 metri, più gravi se sono grossi.
