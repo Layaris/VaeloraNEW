@@ -82,7 +82,7 @@ Resta sopra 115: il resto lo si guarda con i giocatori veri, prima di toccare al
 | Abilità in sella | dal 50 | dopo, con le mappe alte |
 | Minerali nei gioielli | bonus a tempo | dopo |
 | Tesori dalla pesca | anelli, chiavi | sì, piccoli |
-| Fuochi d'artificio | sì | sì, costa poco e fa festa |
+| Fuochi d'artificio | sì | **costruiti, spenti** (`dati/villaggio.json`, `fuochi`): dal Mercante Generale, 500, 1.500 e 15.000 Aurei; si vedono con `?copione=canti&canto=fuochi_festa` |
 | Le altre mappe e gli altri regni | tante | dopo la Valle: per ora solo Solenne (Daniele, 25/12) |
 | Lingue dei regni | sì | con il secondo regno |
 

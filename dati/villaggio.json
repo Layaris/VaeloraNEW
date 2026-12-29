@@ -12,5 +12,6 @@
     ]
   },
   "stelle": { "acceso": false, "persona": "veggente", "dalLivello": 20, "prezzo": 1000, "ogniLivelli": 5, "dura": 3600, "ogni": 28800, "bene": 0.6, "quanto": 0.1 },
-  "pagine": { "acceso": false, "persona": "custode", "dalLivello": 15, "prezzi": [50000, 200000, 800000, 3000000] }
+  "pagine": { "acceso": false, "persona": "custode", "dalLivello": 15, "prezzi": [50000, 200000, 800000, 3000000] },
+  "fuochi": { "acceso": false, "persona": "mercante_generale", "dalLivello": 1, "attesa": 6, "attesaFesta": 40, "tipi": [{ "id": "fiore", "prezzo": 500 }, { "id": "salice", "prezzo": 1500 }, { "id": "festa", "prezzo": 15000 }] }
 }

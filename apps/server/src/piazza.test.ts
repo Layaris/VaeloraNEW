@@ -75,7 +75,7 @@ test('ordine: niente spade, niente più di quello che si ha, mai con sé stessi,
 });
 
 test('asta: partenza, rilancio del 5%, chi è superato riha tutto e lo sa, si vince a scadenza, la tassa è di chi vende', async () => {
-  const { r, l: [a, b, c] } = await piazza(), spada = cosa('spada_10', { piu: 4, rarita: 'raro', incisioni: [{ tipo: 'critico %', valore: 5 }] }); prepara('Aria', 0, [spada]); prepara('Boro', 5000); prepara('Ciro', 0);
+  const { r, l: [a, b, c] } = await piazza(), spada = cosa('spada_10', { piu: 4, rarita: 'raro', incisioni: [{ tipo: 'critico %', valore: 5 }] }); prepara('Aria', 0, [spada]); prepara('Boro', 5000); prepara('Ciro', 5000);
   expect(await di(a, { azione: 'metti', casella: 0, prezzo: 1000, subito: 1000 })).toMatchObject({ ok: false, motivo: 'aste.subito_basso' }); expect(await di(a, { azione: 'metti', casella: 0, prezzo: 1000 })).toMatchObject({ ok: true }); expect(dove('Aria', spada.uid)).toBe(-1);
   const [x] = (await elenco<PaginaAste>(b, 'aste', { tipo: 'arma', piuMin: 4, incisioni: [{ tipo: 'critico %', valore: 5 }] })).righe; expect(x).toMatchObject({ di: 'Aria', offerta: 0, minima: 1000, offerte: 0, resta: 86_400 }); expect(x!.oggetto).toEqual(spada); expect((await elenco<PaginaAste>(b, 'aste', { incisioni: [{ tipo: 'critico %', valore: 6 }] })).righe).toEqual([]);
   expect(await di(a, { azione: 'offri', n: x!.n, prezzo: 1000 })).toMatchObject({ ok: false, motivo: 'aurei' }); expect(await di(b, { azione: 'offri', n: x!.n, prezzo: 999 })).toMatchObject({ ok: false, motivo: 'aste.poco', dati: { n: 1000 } }); expect(aurei('Boro')).toBe(5000);

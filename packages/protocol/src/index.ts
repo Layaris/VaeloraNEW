@@ -54,7 +54,7 @@ export type Comando =
   | { t: 'vendi'; op: string; casella: number; quanti: number }
   | { t: 'potenzia'; op: string; casella: number; aiuti: string[] }
   /** Frammenti d'Eco dal Fabbro (docs/06.6). metti: `frammento` (id) nella casella d'eco `quale` del pezzo in `casella`, esito dati {riuscito}; ripara: la casella d'eco incrinata, in Aurei; togli: il frammento torna intero (spento finché non c'è il prezzo); fondi: 3 `frammento` uguali = 1 del grado dopo */
-  | /** i servizi del Borgo che si pagano (docs/41): il carro verso una fermata, la lettura delle stelle, una pagina in più del magazzino */ { t: 'villaggio'; op: string; fai: 'carro' | 'stelle' | 'pagina'; luogo?: string }
+  | /** i servizi del Borgo che si pagano (docs/41): il carro verso una fermata, la lettura delle stelle, una pagina in più del magazzino */ { t: 'villaggio'; op: string; fai: 'carro' | 'stelle' | 'pagina' | 'fuochi'; /** la fermata, o quale fuoco */ luogo?: string }
   | /** alla bottega delle stoffe: tinge l'armatura che si ha addosso; null = torna com'era, gratis */ { t: 'tingi'; op: string; id: string | null }
   | { t: 'frammento'; op: string; azione: 'metti' | 'togli' | 'ripara' | 'fondi'; casella?: number; quale?: number; frammento?: string }
   | { t: 'caratteristica'; quale: 'vit' | 'int' | 'for' | 'des' }
