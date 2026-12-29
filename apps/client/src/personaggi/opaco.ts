@@ -117,7 +117,7 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
       buio = .85; filoLuce = .1; // la nuca dipinta sotto i ciuffi
 #endif
       if (!gl_FrontFacing) { chiaro = 0.; buio = .7; filoLuce = .1; }
-      c = mix(c, mix(vec3(.0076, .0062, .0055) * buio, vec3(.0255, .0212, .0192), chiaro), sCapo * scuri); roughnessFactor = mix(roughnessFactor, .74, scuri * sCapo); }
+      c = mix(c, mix(vec3(.0076, .0062, .0055) * buio, vec3(.0205, .0170, .0154), chiaro), sCapo * scuri); roughnessFactor = mix(roughnessFactor, .74, scuri * sCapo); }
 #ifdef USE_NORMALMAP_TANGENTSPACE
     filoCapo = normalize(tbn[1] + tbn[0] * (fili - .5) * .25);
 #endif
