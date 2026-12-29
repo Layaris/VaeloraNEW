@@ -131,7 +131,7 @@ SEGUE = 1.      # quanto il corpo aspetta i piedi quando torna dalla mossa prima
 class Vero:
     """Una mossa nostra. pezzi: [(istante nostro in secondi, fonte, clip, istante originale)…]; un cambio di clip si sfuma in `sfuma_s` secondi.
     strada: metri che il gioco fa fare, uno ogni 1/240 s; via: quanta strada in più o in meno si dà ai piedi mentre sono in aria. mano: 'spada' = la destra stringe il ferro."""
-    ciclo = False; due = False; giri = None; continua = False; corto = {}; quali = 'lr'; regge = (); daccapo = False; volta = {}; tocco = {}; vera_g = None; entra_g = esce_g = 0.; suolo = None; basso = 0.      # vera_g: la guardia da cui si parte (entra_g secondi) e a cui si torna (esce_g). suolo: la punta non scende sotto questa quota.
+    ciclo = False; due = False; giri = None; continua = False; corto = {}; quali = 'lr'; regge = (); daccapo = False; volta = {}; tocco = {}; vera_g = None; entra_g = esce_g = 0.; suolo = None; basso = 0.; molla = None      # vera_g: la guardia da cui si parte (entra_g secondi) e a cui si torna (esce_g). suolo: la punta non scende sotto questa quota. molla (di fianco, avanti, giù; metri): in guardia il peso passa da un piede all'altro e le ginocchia cedono due volte per giro
     # volta: {gruppo: gradi}, quel pezzo guarda da un'altra parte. tocco: correzioni di mani e lama rispetto al petto, vedi _tocca
     # daccapo: se nello stesso clip il tempo torna indietro comincia un pezzo nuovo (un altro giro)
     def __init__(s, nome, durata, pezzi, coda=0., eventi=(), fps=60, ciclo=False, tagli=None, giu=0., piega=(0, 0, 0), sfuma_s=.12, gira=0., fine=None, extra=None, strada=None, largo=0., inizio=None, colpo=None, tiene=None, centro=None, alto=1., salto=None, posto=None, passo=1., polso=10, sfumi=None):
@@ -198,6 +198,7 @@ class Vero:
             if s.n > 40: B[:, 1] -= st; B[:] = disteso(B, s.fps); B[:, 1] += st
         else:          # sul posto: il gioco fa camminare
             m = B[:, 1].mean(); B[:, 1] -= m; B[:, 2] -= s.basso
+            if s.molla: u = np.arange(len(B)) / (len(B) - 1) * 2 * math.pi; x, y, z = s.molla; B[:, 0] += x * np.sin(u); B[:, 1] += y * np.sin(u); B[:, 2] -= z * (1 - np.cos(2 * u)) / 2
             for l in 'lr': P[l][:, 1] -= m
             s.B = B
         if s.salto:      # (da, a, metri): il corpo intero vola come un sasso lanciato, i piedi con lui
@@ -450,11 +451,11 @@ A, U1, U2 = 'anime.json', 'ual1.json', 'ual2.json'
 # in guardia la lama non sta orizzontale come una canna da pesca: la mano sale davanti all'anca, il gomito è piegato e la punta guarda il petto di chi sta davanti
 # e respira: il petto si apre, la mano sale di un dito, la punta ondeggia con mezzo tempo di ritardo
 PORTA_G = dict(destra=[(0, (-.25, -.34, -.37), .12), (.12, (-.25, -.34, -.37), .12), (.58, (-.26, -.35, -.31), .12), (1, (-.25, -.34, -.37), .12)], lama=[(0, (.12, -.86, .47), 1), (.22, (.13, -.86, .44), 1), (.72, (.07, -.84, .53), 1), (1, (.12, -.86, .47), 1)])
-RESPIRO = [(0, 3, 0, -2), (.5, -.5, 0, 0), (1, 3, 0, -2)]
+RESPIRO = [(0, 3, 0, -2), (.27, 1.5, 1.6, -1), (.5, -.5, 0, 0), (.77, 1.5, -1.6, -1), (1, 3, 0, -2)]
 def serie(sk, D):
     """I cinque colpi del Guerriero con la spada. Ogni colpo comincia dove è arrivato quello prima."""
     M = {}; f = lambda n: D + n
-    G = M['guardia'] = Vero('guardia', 142 / 60, [(0, f(A), 'Idle', 0), (142 / 60, f(A), 'Idle', 142 / 60)], ciclo=True, fps=30, strada=np.zeros(1200)); G.tocco = PORTA_G; G.piega = RESPIRO; G.basso = .035; W, X = G.campiona(sk); G.finale = finita(sk, W[0], X[0]); g = G.dove(0)
+    G = M['guardia'] = Vero('guardia', 142 / 60, [(0, f(A), 'Idle', 0), (142 / 60, f(A), 'Idle', 142 / 60)], ciclo=True, fps=30, strada=np.zeros(1200)); G.tocco = PORTA_G; G.piega = RESPIRO; G.basso = .035; G.molla = (.020, -.016, .020); W, X = G.campiona(sk); G.finale = finita(sk, W[0], X[0]); g = G.dove(0)
     def colpo(n, d, coda, pezzi, prima=None, scia=(.25, .60), c=.40, poi=(), **k):
         va = k.pop('continua', False); re = k.pop('regge', ()); da = k.pop('daccapo', False); co = k.pop('corto', None); vo = k.pop('volta', None); to = k.pop('tocco', None); x = M[n] = Vero(n, d, [(t * d, f(a), b, o) for t, a, b, o in pezzi], coda=coda, eventi=[*([(scia[0], 'scia_inizio')] if scia else []), (c, 'colpo'), *([(scia[1], 'scia_fine')] if scia else []), *poi], inizio=prima and M[prima].dove(M[prima].durata), fine=g, colpo=c * d, tiene=k.pop('tiene', .80) * d, alto=k.pop('alto', .66), **k); x.continua = va; x.regge = re; x.daccapo = da; x.corto = co or {}; x.volta = vo or {}; x.tocco = to or {}; x.vera_g = G.finale; x.esce_g = min(.34, coda); x.entra_g = 0. if n.startswith('attacco') or n == 'urlo_guerra' else .09; x.campiona(sk); return x
     # finito il taglio il corpo non aspetta: comincia subito il caricamento del colpo dopo, che nell'originale parte dalla stessa posa. Prima restava fermo un quarto di secondo (Daniele, 27/12: "a scatti"). La coda serve solo a chi smette
