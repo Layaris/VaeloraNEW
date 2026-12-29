@@ -34,22 +34,41 @@ class Paio(Due):
         r = s.righe[i]; p = {'pugnor': 1., 'due': 1.}; sk.P, sk.D, sk.info = P, D, {}
         for l in 'rl': p['e_' + l], p['s_' + l + '_'], p['q_' + l] = s.scelte['e_' + l][i], s.scelte['s_' + l][i], r['p_' + l]; sk._deciso(p, l, Rt, r['g_' + l], r['b_' + l], testa)
         info.update(sk.info); info['b'], info['f'] = r['b_r'], s.scelte['e_r'][i]
+class Ritocchi:
+    """Due correzioni sopra il movimento dell'animatore (29/12), spente se non si chiedono.
+    mani: [(da, a, 'r' o 'l', braccio, avambraccio)…] in frazioni della durata: lì il braccio si sposta di quel tanto. Nell'originale le lame si incrociavano davanti al bacino: da dietro sparivano, e una entrava nella coscia.
+    leva: metri. Un piede che l'originale trascina rasoterra si alza di quel tanto finché cammina, e poi si posa."""
+    mani = (); leva = 0.
+    def originale(s, sk, t):
+        q = super().originale(sk, t)
+        for da, a, k, su, giu in s.mani:
+            from agili import ruota_braccio
+            u = t / s.durata; w = float(liscio(da, da + .16, u) * (1 - liscio(a - .16, a, u)))
+            if w > 0: q = ruota_braccio(q, k, V(*su) * w, V(*giu) * w, .8)
+        return q
+    def _cuci(s, P, B, t, st):
+        super()._cuci(P, B, t, st)
+        for l in 'lr' if s.leva else '':
+            X = P[l][:, :2] - np.stack([0 * st, st], 1); v = np.hypot(*np.gradient(X, 1 / s.fps, axis=0).T); w = np.convolve(np.pad(liscio(.10, .45, v), 4, 'edge'), np.array([1, 2, 3, 4, 5, 4, 3, 2, 1]) / 25, 'valid'); w = np.maximum(w, liscio(.10, .45, v)) * liscio(0, .03, t)
+            P[l][:, 2] += w * s.leva * np.exp(-np.maximum(P[l][:, 2], 0) / .03)
+class Serie(Ritocchi, Paio): pass
+Serie.__name__ = 'Paio'      # per mosse.py è sempre la stessa famiglia: movimenti veri
 def serie(sk, D, G):
     """I cinque colpi. G: la nostra guardia, già calcolata. 1 e 2 incrociano le due lame una dopo l'altra, 3 le porta insieme, 4 riapre di colpo le braccia incrociate, 5 si gira di schiena e affonda con tutte e due."""
     from pugnali_avanti import RITMI, CODA
     M = {}; f = D + A; W, _ = G.campiona(sk); P = {n: v for n, v in G.info[0]['P'].items()}; pg = {k: np.array(G.pose[0][k], float) for k in ('pl', 'pr')}; g = da_mossa(sk, W[0], P, pg); fine = dict(b=g.bac.copy(), **{k: v.copy() for k, v in pg.items()}); mia = {l: (np.asarray(G.pose[0]['e_' + l], float), 0.) for l in 'rl'}
     def colpo(n, pezzi, prima=None, tagli=None, scia=(.22, .62), **k):
-        re = k.pop('regge', ()); d, c = k.pop('ritmo', None) or RITMI[n.rstrip('cf')]; coda = k.pop('coda', CODA); stretto = k.pop('corto', {}); x = M[n] = Paio(n, d, [(t * d, f, b, o) for t, b, o in pezzi], coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine'), *k.pop('poi', ())], inizio=prima and M[prima].dove(M[prima].durata), fine=fine, colpo=c * d, tiene=k.pop('tiene', .82) * d, guardia=g, capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), entra=k.pop('entra_', 0. if prima else .10), esce=k.pop('esce', .44), alto=k.pop('alto', .60), passo=k.pop('passo', .8), polso=k.pop('polso', 4), sfuma_s=k.pop('sfuma_s', .10), centro=k.pop('centro', (0, -.36)), tagli=tagli or {'r': [scia], 'l': [scia]}, **k); x.corto, x.regge, x.sguardo = stretto, re, .6; x.tondo = True; x.campiona(sk); return x
+        re, mani = k.pop('regge', ()), k.pop('mani', ()); d, c = k.pop('ritmo', None) or RITMI[n.rstrip('cf')]; coda = k.pop('coda', CODA); stretto = k.pop('corto', {}); x = M[n] = Serie(n, d, [(t * d, f, b, o) for t, b, o in pezzi], coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine'), *k.pop('poi', ())], inizio=prima and M[prima].dove(M[prima].durata), fine=fine, colpo=c * d, tiene=k.pop('tiene', .82) * d, guardia=g, capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), entra=k.pop('entra_', 0. if prima else .10), esce=k.pop('esce', .44), alto=k.pop('alto', .60), passo=k.pop('passo', .8), polso=k.pop('polso', 4), sfuma_s=k.pop('sfuma_s', .10), centro=k.pop('centro', (0, -.36)), tagli=tagli or {'r': [scia], 'l': [scia]}, **k); x.corto, x.regge, x.sguardo, x.mani, x.leva = stretto, re, .6, mani, .022; x.tondo = True; x.campiona(sk); return x
     # allo specchio (`~`, vero.py): così il primo colpo parte col piede sinistro già avanti, com'è la guardia, e l'ultimo ci torna. Prima i piedi si scambiavano due volte in due decimi (29/12)
     A1, A2, A3, H1, RA = 'SS_DW_Light_Attack_01~', 'SS_DW_Light_Attack_02~', 'SS_DW_Light_Attack_03~', 'SS_DW_Charge01_Heavy~', 'SS_DW_Run_Attack~'
     # dopo ogni colpo la lama torna in guardia per la via più corta: per questo l'ultimo istante di ogni clip non è la sua fine
     # finito il taglio comincia subito il caricamento del colpo dopo, che nell'originale parte dalla stessa posa: niente attese (Daniele, 27/12: "a scatti")
     colpo('attacco1', [(0, A1, 0), (.12, A1, .14), (.23, A1, .30), (.31, A1, .385), (.40, A1, .465), (.52, A1, .54), (.62, A1, .60), (.75, A2, .055), (1, A2, .24), (1.24, A1, .76), (2, A1, .84)], polso=7, sfuma_s=.12, entra_=.15, tagli={'l': [(.30, .56)], 'r': [(.26, .54)]}, regge=[(.64, 1.05, 'r')])
     colpo('attacco2', [(0, A2, .24), (.16, A2, .32), (.27, A2, .38), (.40, A2, .445), (.54, A2, .535), (.62, A2, .59), (.75, A3, .055), (1, A3, .24), (1.24, A2, .82), (2, A2, .90)], 'attacco1', sfuma_s=.12, tagli={'l': [(.28, .60)], 'r': [(.28, .56)]}, regge=[(0, .22, 'r'), (.64, 1.05, 'l')])
-    colpo('attacco3', [(0, A3, .24), (.16, A3, .33), (.28, A3, .385), (.40, A3, .465), (.54, A3, .54), (.62, A3, .59), (.70, RA, .15), (1, RA, .29), (1.24, A3, .72), (1.84, A3, .80)], 'attacco2', sfuma_s=.08, tagli={'l': [(.26, .60)], 'r': [(.26, .60)]}, regge=[(0, .20, 'l'), (.66, 1.05, 'r')])
-    colpo('attacco4', [(0, RA, .29), (.16, RA, .365), (.27, RA, .41), (.40, RA, .465), (.54, RA, .53), (.64, RA, .575), (.72, A3, .08), (1, A3, .155), (1.24, RA, .67), (1.84, RA, .75)], 'attacco3', sfuma_s=.09, centro=(0, -.36), tagli={'l': [(.26, .60)], 'r': [(.26, .60)]})
-    colpo('attacco5', [(0, A3, .155), (.06, A3, .17), (.14, H1, .36), (.25, H1, .44), (.33, H1, .485), (.40, H1, .54), (.50, H1, .60), (.58, H1, .635), (.66, H1, .70), (1, H1, .80), (1.12, RA, .56), (1.6, RA, .68)], 'attacco4', centro=(0, -.40), sfuma_s=.07, sfumi={1: .17}, scia=(.20, .66), tagli={'l': [(.24, .60)], 'r': [(.24, .60)]})
-    colpo('attacco3f', [(0, A3, .24), (.16, A3, .33), (.28, A3, .385), (.40, A3, .465), (.54, A3, .54), (.62, A3, .59), (.72, A1, .06), (1, A1, .17), (1.24, A3, .72), (1.84, A3, .80)], 'attacco2', sfuma_s=.08, sfumi={1: .20}, tagli={'l': [(.26, .60)], 'r': [(.26, .60)]}, regge=[(0, .20, 'l'), (.66, 1.05, 'r')])
+    colpo('attacco3', [(0, A3, .24), (.16, A3, .33), (.28, A3, .385), (.40, A3, .474), (.51, A3, .546), (.60, A3, .595), (.70, RA, .15), (1, RA, .29), (1.24, A3, .72), (1.84, A3, .80)], 'attacco2', sfuma_s=.08, tagli={'l': [(.26, .60)], 'r': [(.26, .60)]}, regge=[(0, .20, 'l'), (.66, 1.05, 'r')], mani=[(.34, .92, 'r', (-.05, -.14, .80), (-.10, 0, .60)), (.34, .86, 'l', (0, -.10, .36), (.10, 0, .24))])
+    colpo('attacco4', [(0, RA, .29), (.16, RA, .365), (.27, RA, .41), (.40, RA, .465), (.54, RA, .53), (.64, RA, .575), (.72, A3, .08), (1, A3, .155), (1.24, RA, .67), (1.84, RA, .75)], 'attacco3', sfuma_s=.09, centro=(0, -.36), tagli={'l': [(.26, .60)], 'r': [(.26, .60)]}, mani=[(-.2, .40, 'r', (-.05, -.10, .45), (0, 0, .35)), (-.2, .40, 'l', (0, -.10, .16), (0, 0, .10)), (.62, 1.4, 'r', (-.20, .05, .10), (-.15, 0, .10))])
+    colpo('attacco5', [(0, A3, .155), (.06, A3, .17), (.14, H1, .36), (.25, H1, .44), (.33, H1, .485), (.40, H1, .54), (.48, H1, .59), (.56, RA, .39), (.66, RA, .465), (.80, RA, .54), (1, RA, .60), (1.2, RA, .66), (1.6, RA, .78)], 'attacco4', centro=(0, -.40), sfuma_s=.07, sfumi={1: .17, 2: .12}, scia=(.20, .80), tagli={'l': [(.24, .48), (.62, .80)], 'r': [(.24, .48)]}, mani=[(.40, .84, 'r', (-.05, -.10, .45), (-.05, 0, .30))])      # affonda con tutte e due, poi le riapre larghe: da dietro il colpo che chiude finiva nascosto dal corpo
+    colpo('attacco3f', [(0, A3, .24), (.16, A3, .33), (.28, A3, .385), (.40, A3, .474), (.51, A3, .546), (.60, A3, .595), (.79, A1, .09), (1, A1, .17), (1.24, A3, .72), (1.84, A3, .80)], 'attacco2', sfuma_s=.08, sfumi={1: .15}, tagli={'l': [(.26, .60)], 'r': [(.26, .60)]}, regge=[(0, .20, 'l'), (.66, 1.05, 'r')], mani=[(.34, .92, 'r', (-.05, -.14, .80), (-.10, 0, .60)), (.34, .86, 'l', (0, -.10, .36), (.10, 0, .24)), (.62, 1.0, 'l', (.10, -.35, .20), (.10, -.45, .40))])
     colpo('attacco1c', [(0, A1, .17), (.12, A1, .25), (.23, A1, .325), (.31, A1, .39), (.40, A1, .465), (.52, A1, .54), (.62, A1, .60), (.75, A2, .055), (1, A2, .24), (1.24, A1, .76), (2, A1, .84)], 'attacco3f', polso=7, sfuma_s=.12, tagli={'l': [(.30, .56)], 'r': [(.26, .54)]}, regge=[(.64, 1.05, 'r')])
     # le abilità: tempi e istanti dei colpi sono quelli della simulazione (gioco/azioni.ts). Le altre restano quelle di pugnali_avanti.py: lì non si taglia da vicino
     H2 = 'SS_DW_Charge02_Heavy~'
