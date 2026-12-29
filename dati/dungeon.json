@@ -17,8 +17,8 @@
     4
    ],
    "durataMinuti": [
-    12,
-    18
+    5,
+    14
    ],
    "limiteMinuti": 40,
    "ingresso": "1 Sigillo della Cripta (mostri dei Tumuli e della Gola, cacce 19 e 22)",
@@ -58,8 +58,8 @@
     },
     "forziere": { "scelte": 3, "secondo": 0.35, "cuore": 0.2 },
     "proposte": {
-     "_nota": "SPENTE (docs/29): valgono solo con accese = true, tutte insieme. attesaVuota: secondi che un capo aspetta, a sala vuota, prima di tornare a posto e guarire (oggi 3). custodeVita e ondate prendono il posto di custode.vita e ossari.ondate.",
-     "accese": false,
+     "_nota": "ACCESE da Daniele il 29/12/2026 (docs/29, punto 57): valgono con accese = true, tutte insieme. attesaVuota: secondi che un capo aspetta, a sala vuota, prima di tornare a posto e guarire (senza: 3). custodeVita e ondate prendono il posto di custode.vita e ossari.ondate.",
+     "accese": true,
      "attesaVuota": 8,
      "custodeVita": 10,
      "ondate": [8, 11, 14, 17]
