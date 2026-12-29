@@ -241,10 +241,12 @@ export async function creaPaesani(scena: THREE.Scene, opzioni: OpzioniPaesani = 
   const regola: Regola = REGOLE[(opzioni.qualita ?? 'alta') as keyof typeof REGOLE] ?? REGOLE.alta, gente = PERSONE_BORGO, macchie = new Macchie(gente.length + GIRI_PAESANI.length), scintille = new Scintille(); scena.add(macchie.mesh, scintille.punti); finoOra.value = regola.fino;
   /** Prima serie: chi si vede appena si entra, con il suo quadro di colori. Seconda e terza (missioni e mestieri): un quadro a testa, si caricano a gioco già partito. */
   const nascenti: { a: Paesano; nuovo: THREE.Material; vero: THREE.Material }[] = [];
-  const metti = (serie: number, trame: THREE.Object3D) => { const tinte = new Map<number, THREE.Material>(), materiale = (t = 0xffffff) => { let m = tinte.get(t); if (!m) { m = preparaMateriale(trame, t); tinte.set(t, m); } return m; }; return Promise.all(gente.map(async (p, i) => {
-    if ((MOSSE_PAESANI[p.modello]?.serie ?? (MOSSE_PAESANI[p.modello] ? 1 : 0)) !== serie) return;
+  /** Della prima serie, chi non parla e chi sta oltre venti metri da dove si nasce arriva appena dentro, a retino: 0,6 MB in meno prima di giocare. */
+  const conChi = new Set(mappa.png.map((p) => p.id)), dopoDentro = (p: { id: string; x: number; z: number }) => !conChi.has(p.id) || Math.hypot(p.x - mappa.nascita.x, p.z - mappa.nascita.z) > 20;
+  const metti = (serie: number, trame: THREE.Object3D, tardi = serie > 1) => { const tinte = new Map<number, THREE.Material>(), materiale = (t = 0xffffff) => { let m = tinte.get(t); if (!m) { m = preparaMateriale(trame, t); tinte.set(t, m); } return m; }; return Promise.all(gente.map(async (p, i) => {
+    if ((MOSSE_PAESANI[p.modello]?.serie ?? (MOSSE_PAESANI[p.modello] ? 1 : 0)) !== serie || (serie === 1 && dopoDentro(p) !== tardi)) return;
     try {
-      const colore = p.modello === 'fabbro' ? PELLE_FABBRO : (p.tinta ?? MOSSE_PAESANI[p.modello].tinta) ? parseInt((p.tinta ?? MOSSE_PAESANI[p.modello].tinta)!.slice(1), 16) : undefined, vero = materiale(colore), nuovo = serie > 1 ? preparaMateriale(trame, colore) : null; if (nuovo) (nuovo.userData.nasce as { value: number }).value = 0;
+      const colore = p.modello === 'fabbro' ? PELLE_FABBRO : (p.tinta ?? MOSSE_PAESANI[p.modello].tinta) ? parseInt((p.tinta ?? MOSSE_PAESANI[p.modello].tinta)!.slice(1), 16) : undefined, vero = materiale(colore), nuovo = tardi ? preparaMateriale(trame, colore) : null; if (nuovo) (nuovo.userData.nasce as { value: number }).value = 0;
       const modello = await caricaModello(`${DOVE}${MOSSE_PAESANI[p.modello].come ?? p.modello}.glb`), a = new Paesano(p.id, p.modello, { scene: clonaScheletro(modello.scene), animations: modello.animations }, nuovo ?? vero, p.modello === 'fabbro' ? 0.66 : (i * 0.37) % 1, regola, p.modello === 'fabbro' ? 1 : 0.92 + 0.16 * ((i * 0.618) % 1));
       a.radice.position.set(p.x, mappa.altezza(p.x, p.z), p.z); a.radice.rotation.y = p.dir; scena.add(a.radice); a.radice.updateMatrixWorld(true); tutti.set(p.id, a); if (nuovo) nascenti.push({ a, nuovo, vero });
     } catch (e) { console.error('paesano', p.id, e); }
@@ -263,7 +265,7 @@ export async function creaPaesani(scena: THREE.Scene, opzioni: OpzioniPaesani = 
   /** Chi sta fermo guarda chi gli passa davanti; chi cammina guarda chi incontra. L'eroe vicino viene prima di tutti. */
   const mira = (a: Paesano, eroe: { x: number; z: number }, dEroe: number): [{ x: number; z: number }, number] => { if (a.cammino?.guarda) return [a.cammino.guarda, 1.5]; if (dEroe < 4.5) return [eroe, dEroe]; let m = eroe, d = dEroe; const p = a.radice.position; for (const c of cammini) { if (c === a.cammino) continue; const q = Math.hypot(c.x - p.x, c.z - p.z); if (q < Math.min(d, 6)) { m = c; d = q; } } return [m, d]; };
   const vicini: { a: Paesano; d: number }[] = [];
-  const arriva = async () => { for (const [n, l] of dopo) await caricaModello(DOVE + `trame_${l}.glb`).then((t) => metti(n, t.scene)).catch((e) => console.error('paesani, serie', n, e)); }; if (dopo.length) poi(arriva, true);
+  const arriva = async () => { for (const [n, l] of dopo) await caricaModello(DOVE + `trame_${l}.glb`).then((t) => metti(n, t.scene)).catch((e) => console.error('paesani, serie', n, e)); }; if (dopo.length) poi(arriva, true); poi(() => metti(1, trame.scene, true), true);
   poi(vivi); poi(inGiro); poi(vivi); /* la seconda volta per chi è arrivato nel frattempo */
   const r: Paesani = {
     evento: opzioni.evento, folla: 0, cammini,
