@@ -43,7 +43,7 @@ def cordone(nome, p, r, dentro=.0034, tieni=None):
     """Bordo grosso: un cordone mezzo tondo lungo il contorno della lamina, con l'oro che il bordo ha già dipinto."""
     F = p.f[:p.extra.get('dritto', len(p.f))]; N_ = normali_vertici(p.v, F); suc = dict(orlo_di(F)); v, f, uv, W = [], [], [], {k: [] for k in p.pesi}; ang = np.radians([-75, -20, 40, 100, 160]); n = len(ang)
     onda = lambda k: .62 + .38 * math.sin(k * .9 + len(v) * .7) * math.sin(k * .37 + 1.3)
-    buio = lambda k: 1 + 1.6 * float(liscio(-.02, -.22, .6 * math.sin(k * .55 + .8) + .6 * math.sin(k * .21 + 2)))      # a tratti il cordone prende la pittura scura di dentro: oro consumato, non una riga sola
+    buio = lambda k: 1 + 1.6 * float(liscio(.16, -.08, .6 * math.sin(k * .55 + .8) + .6 * math.sin(k * .21 + 2)))      # a tratti il cordone prende la pittura scura di dentro: oro consumato, non una riga sola
     while suc:
         g = [next(iter(suc))]
         while g[-1] in suc: g.append(suc.pop(g[-1]))
@@ -81,7 +81,7 @@ def bracciale_stretto(p, c):
 CORNA = {}
 TESTA = .150      # dove comincia il teschio lungo la piastra; la pittura (pittura.d_placca) legge lo stesso numero
 def teschio_su(nome, placca, appoggio, _, Lg, pesi=None):
-    v, q, F = teschio.maglia(corna_=pesi is None); P, N = appoggio(v[:, 0] / 1e3, v[:, 1] / 1e3); X = P + N * (v[:, 2:] * (1.22 if pesi is None else 1.) / 1e3); _, uv, w = Carta(placca, 'tav')(np.stack([.5 + q[:, 0] / 96, TESTA + q[:, 1] / 1e3 / Lg], 1))
+    v, q, F = teschio.maglia(corna_=pesi is None, filo=None if pesi is None else teschio.FILO_BASSO); P, N = appoggio(v[:, 0] / 1e3, v[:, 1] / 1e3); X = P + N * (v[:, 2:] * (1.22 if pesi is None else 1.) / 1e3); _, uv, w = Carta(placca, 'tav')(np.stack([.5 + q[:, 0] / 96, TESTA + q[:, 1] / 1e3 / Lg], 1))
     if pesi is None:
         i0, n0 = teschio.corna(); o = placca.gemello or placca; q0 = uv[len(uv) + i0:len(uv) + i0 + n0] / np.asarray(o.dim) * np.array(o.rett[2:]) + np.array(o.rett[:2]); CORNA.update(corna=[*(q0.min(0) - .6), *(q0.max(0) + .6)])      # dove leggono la pittura: finisci.mjs le riconosce da lì e non le semplifica
     versi = lambda k: sum(np.cross(X[f[1]] - X[f[0]], X[f[2]] - X[f[0]]) @ N[f[0]] for f in k); F = F if versi(F[:900]) > 0 else [f[::-1] for f in F]; return nuovo(nome, X, F, uv, {k: np.full(len(v), float(x)) for k, x in pesi.items()} if pesi else w, placca, 48)

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { filtroScelto } from '../grafica/carica.ts';
 
 /** dove sta un punto sul corpo a riposo, in metri del Guerriero (testa a 1,701): la matrice che ci porta, e quanto c'è di testa (0 = ferro o pezzo senza testa, 1 = uomo, 1,25 = Guerriero, con il volto misurato e dipinto sulla tavola: gli bastano meno aiuti, 2 = donna) */
-interface Metri { uMetri: { value: THREE.Matrix4 }; /** dal riposo ai numeri compressi di quella maglia, e l'osso con cui si è misurato: serve a chi porta lo stesso materiale su un'altra maglia */ uRif: { value: THREE.Matrix4; osso: string }; uTesta: { value: number }; /** strati di stoffa che stanno sopra gli altri: rettangolo nell'immagine, e di quanti metri si disegnano più vicini */ uStrati: { value: THREE.Vector4[] }; uSopra: { value: number[] }; /** le due ossa delle ginocchiere in questo scheletro, -1 se non ci sono */ uGin: { value: THREE.Vector2 } }
+interface Metri { uMetri: { value: THREE.Matrix4 }; /** dal riposo ai numeri compressi di quella maglia, e l'osso con cui si è misurato: serve a chi porta lo stesso materiale su un'altra maglia */ uRif: { value: THREE.Matrix4; osso: string }; uTesta: { value: number }; /** strati di stoffa che stanno sopra gli altri: rettangolo nell'immagine, e di quanti metri si disegnano più vicini */ uStrati: { value: THREE.Vector4[] }; uSopra: { value: number[] }; /** le due ossa delle ginocchiere in questo scheletro, -1 se non ci sono */ uGin: { value: THREE.Vector2 }; /** 1 sull'armatura pesante: lì il metallo è oro vivo, non bronzo */ uOro: { value: number } }
 const QUANTI = 6, NESSUNO = Array.from({ length: QUANTI }, () => new THREE.Vector4(2, 2, 2, 2)), PARI = NESSUNO.map(() => 0);
 /** quello che c'è scritto nel file del corpo (art/sorgenti/personaggi/ritocchi.mjs) */
 function strati(k: THREE.Object3D): number[][] { let o: THREE.Object3D | null = k; while (o) { const s = o.userData.strati as number[][] | undefined; if (s) return s; o = o.parent; } return []; }
@@ -25,7 +25,7 @@ const SOPRA = `#include <project_vertex>
   if (abs(skinIndex.x - uGin.x) < .5 || abs(skinIndex.x - uGin.y) < .5) su = .024 * skinWeight.x; // la ginocchiera: a gamba piegata i calzoni si gonfiano e ne coprirebbero la cornice
 #endif
   if (su != 0.) { su *= smoothstep(-.1, .25, dot(normalize(transformedNormal), normalize(-mvPosition.xyz))); vec4 qui = projectionMatrix * vec4(mvPosition.xyz * (1. - su / max(.3, length(mvPosition.xyz))), 1.); gl_Position.z = qui.z / qui.w * gl_Position.w; } }`;
-const DICHIARA = `uniform float uTesta; varying vec3 vMt; varying vec3 vNt;
+const DICHIARA = `uniform float uTesta, uOro; varying vec3 vMt; varying vec3 vNt;
 float caso3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 #ifdef SENZA_GRANA
 float nube(vec3 p) { return .5; } // telefoni piccoli: solo i materiali, niente grana
@@ -84,15 +84,17 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
     if (eroe > .5) { // incavo sotto il sopracciglio, bruno caldo; e i giri dell'orecchio: conca e dietro stanno più in dentro del bordo, di lato la luce non li trova
       p *= mix(vec3(1.), vec3(.30, .21, .17), step(.05, vMt.z) * min(1., .95 * bolla(vec2(ax - .034, vMt.y - 1.7535), vec2(.023, .0058)) + .60 * bolla(vec2(ax - .0165, vMt.y - 1.7490), vec2(.0070, .0075))));
       p *= 1. - .30 * step(.05, vMt.z) * smoothstep(.0011, .0002, abs(ax - .0040 - .10 * (vMt.y - 1.752))) * smoothstep(1.7450, 1.7500, vMt.y) * smoothstep(1.7640, 1.7570, vMt.y); // due pieghe leggere fra le sopracciglia
-      float bordo = mix(.0835, .0705, smoothstep(.027, .050, vMt.z)), cavo = smoothstep(bordo - .003, bordo - .014, ax) * smoothstep(.060, .066, ax + .5 * max(0., .030 - vMt.z)) * smoothstep(.010, .022, vMt.z) * smoothstep(.054, .046, vMt.z) * smoothstep(1.704, 1.716, vMt.y) * smoothstep(1.772, 1.764, vMt.y); float conca = bolla(vec2(vMt.z - .036 - .10 * (vMt.y - 1.735), vMt.y - 1.733), vec2(.0095, .0150)); p = mix(p, vec3(.262, .124, .076) * (1. - .82 * conca) * (1. - .30 * cavo), .92 * orecchio); } // un'ombra sola, sfumata, nella conca: la pittura e il cotto ne facevano tre a macchie
+      // i giri dell'orecchio stanno dove li ha la rete: il solco sotto il bordo, la conca a mezzaluna, il buco dietro il trago
+      vec2 q = vec2(vMt.z - .0395, vMt.y - 1.7445); float giro = smoothstep(.20, .05, abs(length(q / vec2(.0148, .0152)) - 1.)) * smoothstep(-.35, .30, (q.y * .9 - q.x * .5) / .0155), conca = smoothstep(1.12, .50, length((q + vec2(-.0010, .0035)) / vec2(.0098, .0078))) * mix(.62, 1., smoothstep(-.006, .002, q.y)), buco = bolla(q - vec2(.0072, -.0098), vec2(.0030, .0060)), dietro = smoothstep(.022, .015, vMt.z + .25 * max(0., 1.735 - vMt.y));
+      p = mix(p, vec3(.285, .136, .084) * (1. - .50 * giro) * (1. - .52 * conca) * (1. - .66 * buco) * (1. - .35 * dietro), .92 * orecchio); } // la pittura e il cotto facevano macchie, una sfumatura sola era una chiazza
     c = mix(c, p, sPelle); float poro = nube(vMt * 1050.) * .65 + nube(vMt * 420.) * .35; roughnessFactor = mix(roughnessFactor, .60 - .15 * unto + .10 * (poro - .5) * vicino, sPelle); if (vicino > .01) salto += vec2(dFdx(poro), dFdy(poro)) * .00030 * vicino * sPelle; }
   // ---- sopracciglia del Guerriero: peli uno per uno, dritti verso il naso e coricati verso la tempia; fra un pelo e l'altro si vede la pelle, il capo interno sfuma in quattro millimetri
-  float sulC = vMt.y - 1.7480 - .37 * min(ax, .050) + .0062 * smoothstep(.050, .0625, ax);
+  float sulC = vMt.y - 1.7480 - .37 * min(ax, .047) - .14 * max(0., ax - .047);
 #ifndef USE_ALPHATEST
   if (faccia > .5 && abs(sulC) < .0080 && ax > .004 && ax < .066) {
-    float mezzo = .0037 * mix(.52, 1., smoothstep(.0060, .0150, ax)) * mix(1., .16, smoothstep(.030, .061, ax)), e = abs(sulC) / mezzo, g = mix(1.15, .30, smoothstep(.008, .034, ax)) + .22 * smoothstep(.0, .0035, sulC), pelo = nube(vec3((ax - sulC / tan(g)) * 1500., sulC * 160., 11.)) * .6 + .4 * nube(vec3((ax - sulC / tan(g)) * 3300., sulC * 300., 9.));
-    pelo = mix(.5, pelo, smoothstep(.0010, .0004, passo)); c = mix(c, max(c, dot(texture2D(map, vMapUv, 4.6).rgb, vec3(.2126, .7152, .0722)) * vec3(1.95, .87, .51)), smoothstep(2.3, 1.5, e)); // sotto si toglie la pittura: la forma la fa tutta il disegno
-    float a = smoothstep(1.22, .74, e + (.5 - pelo) * .85) * smoothstep(.0052, .0125, ax + (pelo - .5) * .0045) * smoothstep(.0640, .0560, ax); // piena in mezzo, i peli si contano solo sul bordo
+    float mezzo = .0037 * mix(.34, 1., smoothstep(.0045, .0165, ax)) * mix(1., .72, smoothstep(.030, .044, ax)) * (1. - .97 * clamp((ax - .042) / .0195, 0., 1.)), e = abs(sulC) / mezzo, g = mix(1.15, .30, smoothstep(.008, .034, ax)) + .22 * smoothstep(.0, .0035, sulC), pelo = nube(vec3((ax - sulC / tan(g)) * 1500., sulC * 160., 11.)) * .6 + .4 * nube(vec3((ax - sulC / tan(g)) * 3300., sulC * 300., 9.));
+    pelo = mix(.5, pelo, smoothstep(.0010, .0004, passo)); c = mix(c, max(c, dot(texture2D(map, vMapUv, 4.6).rgb, vec3(.2126, .7152, .0722)) * vec3(1.95, .87, .51)), max(smoothstep(2.3, 1.5, e), smoothstep(.0078, .0060, abs(sulC)) * smoothstep(.036, .044, ax))); // sotto si toglie la pittura: la forma la fa tutta il disegno
+    float a = smoothstep(1.22, .74, e + (.5 - pelo) * .85) * smoothstep(.0045, .0150, ax + (pelo - .5) * .0065) * smoothstep(.0610, .0585, ax); // piena in mezzo, i peli si contano solo sul bordo
     c = mix(c, vec3(.0088, .0056, .0044) * (.70 + .6 * pelo), .97 * a); sPelle *= 1. - a; roughnessFactor = mix(roughnessFactor, .8, a); }
 #endif
 #ifdef SENZA_GRANA
@@ -114,6 +116,7 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
       if (vMapUv.x < .2315) { buio = .85; filoLuce = .1; } // il pieno sotto i ciuffi: ombra, mai nero
       else { float mosso = nube(vec3(vMapUv.x * 900., vMapUv.y * 14., 5.)) - .5, z = (t - .43 - .11 * mosso - .02 * sin(st * 2.4)) / .15; chiaro = exp(-z * z) * smoothstep(1.05, .30, abs(a - .10)) * smoothstep(-.65, .50, su) * (st < .5 ? .30 : .70 + .075 * st) * mix(1., .55 + .9 * fili, fini);
         buio = mix(.42, 1., smoothstep(.0, .34, t)) * mix(.50, 1., smoothstep(1.02, .55, abs(a))) * (st < .5 ? .72 : .75 + .07 * st) * mix(1., .72 + .56 * fili, fini); chiaro = mix(chiaro * (1. + .7 * smoothstep(.02, -.02, vMt.z)), .42 * smoothstep(.05, .75, su) * (.7 + .5 * fili), taglio); filoLuce = mix(.15 + 1.1 * chiaro, .22, taglio); buio = mix(buio, .85, .8 * taglio); }
+      { float nodo = (1. - taglio) * smoothstep(.034, .008, min(distance(vMt, vec3(.029, 1.842, .160)), distance(vMt, vec3(.004, 1.872, .006)) + .005)); buio *= 1. - .62 * nodo; chiaro *= 1. - .9 * nodo; filoLuce *= 1. - .8 * nodo; } // dove i ciuffi nascono (il vortice sulla fronte e la corona) c'è ombra: le radici non si contano
 #else
       buio = .85; filoLuce = .1; // la nuca dipinta sotto i ciuffi
 #endif
@@ -134,10 +137,10 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
   // ---- cuoio: grana a chicchi, lucido dove è liso
   if (sCuoio > .01) {
     float g = nube(vMt * 520.) * .6 + nube(vMt * 210.) * .4, liso = smoothstep(.02, .09, dot(largo, vec3(.2126, .7152, .0722))), v = nube(vMt * 34.); c *= 1. + sCuoio * ((v - .5) * .26 + (g - .5) * .30 * vicino); roughnessFactor = mix(roughnessFactor, .66 - .20 * liso - .12 * (v - .5), sCuoio); if (vicino > .01) salto += vec2(dFdx(g), dFdy(g)) * .00055 * vicino * sCuoio; }
-  vec3 colore0 = c; float lume0 = lume, filoBr = 0., bronzo = eroe * max(step(.27, ax), step(vMt.y, .66)) * (1. - sPelle) * (1. - sCapo) * metalnessFactor;
+  vec3 colore0 = c; float lume0 = lume, filoBr = 0., bronzo = eroe * max(step(.27, ax), step(vMt.y, .66)) * (1. - sPelle) * (1. - sCapo) * metalnessFactor * (1. - uOro);
   // ---- lacca nera con i filetti chiari disegnati: diventa cuoio e ferro bruniti (non sulle armature tinte: ossidiana e smalti hanno il loro colore, tinte.ts); il filetto è bronzo in rilievo e la luce resta solo dove è consumato
 #ifndef TINTA_SERIE
-  { float duro = (1. - faccia) * max(metalnessFactor, max(sCuoio, sPanno * smoothstep(.12, .05, dot(largo, vec3(.2126, .7152, .0722))) * smoothstep(1.02, 1.2, rb) * step(vMt.y, .62) * testa)) * (1. - sCapo) * (1. - sPelle) * (1. - occhi), lg = dot(texture2D(map, vMapUv, 4.).rgb, vec3(.2126, .7152, .0722)), filo = duro * smoothstep(.03, .13, lume - lg) * smoothstep(.55, .30, lg) * smoothstep(7., 4.5, c.r / max(c.b, 1e-3)), buio = testa * duro * smoothstep(.075, .02, lume);
+  { float duro = (1. - eroe * uOro) * (1. - faccia) * max(metalnessFactor, max(sCuoio, sPanno * smoothstep(.12, .05, dot(largo, vec3(.2126, .7152, .0722))) * smoothstep(1.02, 1.2, rb) * step(vMt.y, .62) * testa)) * (1. - sCapo) * (1. - sPelle) * (1. - occhi), lg = dot(texture2D(map, vMapUv, 4.).rgb, vec3(.2126, .7152, .0722)), filo = duro * smoothstep(.03, .13, lume - lg) * smoothstep(.55, .30, lg) * smoothstep(7., 4.5, c.r / max(c.b, 1e-3)), buio = testa * duro * smoothstep(.075, .02, lume);
     filoBr = filo; if (filo + buio > .01) { float cons = nube(vMt * 55.) * .6 + nube(vMt * 170.) * .4, vivi = smoothstep(.52, .74, cons), caldo = smoothstep(1.08, 1.30, c.r / max(c.b, 1e-3)); vec3 br = mix(vec3(.19, .195, .21), vec3(.225, .135, .066), caldo);
       c = mix(c, br * (.45 + 1.15 * vivi), filo * .95); c = mix(c, mix(vec3(.023, .023, .029), vec3(.026, .0195, .0155), smoothstep(1.05, 1.35, rb)) * (.65 + .7 * cons) + c * .5, buio * .85); metalnessFactor = mix(metalnessFactor, .18, buio * .9); roughnessFactor = mix(roughnessFactor, .74 - .20 * vivi, max(buio, filo) * .9); lume = mix(lume, .10, filo); }
     if (duro > .01) { float h = dot(texture2D(map, vMapUv, .8).rgb, vec3(.2126, .7152, .0722)); salto += vec2(dFdx(h), dFdy(h)) * .0045 * duro; pieghe = max(pieghe, duro * smoothstep(.004, .002, passo)); } }
@@ -148,8 +151,12 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
   // bracciali e gambe del Guerriero: bronzo antico della tavola. Quasi nero negli incavi, bruno sul corpo, la luce solo sulle creste consumate, con graffi
 #ifndef TINTA_SERIE
   bronzo = max(bronzo, filoBr * eroe * max(step(.27, ax), step(vMt.y, .66)));
-  if (bronzo > .01) { float g = nube(vMt * vec3(900., 90., 900.)) * .5 + nube(vMt * vec3(110., 1000., 300.)) * .5, v = nube(vMt * 60.), l = lume0 * (.75 + .5 * v), tratti = smoothstep(.45, .59, nube(vMt * 26.) * .62 + nube(vMt * 90.) * .38), cr = smoothstep(.07, .25, l) * mix(1., .55 + .8 * g, vicino) * mix(.12, 1., tratti) * mix(.34, 1.78, smoothstep(-.25, .42, dot(normal, viewMatrix[1].xyz))); colore0 = mix(colore0, dot(colore0, vec3(.2126, .7152, .0722)) * vec3(1.38, .95, .61), .80) * (.153 / (l + .115)) * mix(.62, 1.05, nube(vMt * 44.)); /* un bronzo solo per bracciale, schiniere e ginocchiera; la luce resta a tratti */ vec3 b = mix(colore0 * (1.35 + .5 * smoothstep(.02, .06, l)) + vec3(.0022, .0018, .0015), vec3(.530, .312, .150), min(1., cr));
-    c = mix(c, b, bronzo); metalnessFactor = mix(metalnessFactor, mix(.52, .80, cr), bronzo); roughnessFactor = mix(roughnessFactor, mix(.62, .33, min(1., cr)) + (g - .5) * .24 * vicino, bronzo); }
+  if (bronzo > .01) { float g = nube(vMt * vec3(900., 90., 900.)) * .5 + nube(vMt * vec3(110., 1000., 300.)) * .5, v = nube(vMt * 60.), l = lume0 * (.75 + .5 * v), tratti = smoothstep(.45, .59, nube(vMt * 26.) * .62 + nube(vMt * 90.) * .38), gamba = step(vMt.y, .66), polso = (1. - gamba) * (1. - filoBr) * smoothstep(.75, .79, dot(vec3(ax, vMt.yz) - vec3(.428, 1.282, .016), vec3(1.81, -1.72, 2.57))), cr = smoothstep(mix(.08, .07, gamba), mix(.21, .25, gamba), l) * mix(1.18 - .55 * polso, 1., gamba) * mix(1., .55 + .8 * g, vicino) * mix(.12, 1., tratti) * mix(.34, 1.78, smoothstep(-.25, .42, dot(normal, viewMatrix[1].xyz))) * mix(1., mix(.30, 1., gamba), filoBr); /* un bronzo solo per bracciale, schiniere e ginocchiera: bruno caldo sulle piastre, quasi nero negli incavi, la luce a tratti sulle creste */ vec3 b = mix(vec3(.150, .106, .074) * mix(.07, 1., smoothstep(.010, .040, lume0)) * mix(.40, 1.45, nube(vMt * 44.)) * (.85 + .3 * g), mix(vec3(.98, .65, .37), vec3(1.40, 1.07, .74), smoothstep(.55, 1.10, cr)), min(1., cr));
+    if (gamba > .5) { colore0 = mix(colore0, dot(colore0, vec3(.2126, .7152, .0722)) * vec3(1.38, .95, .61), .80) * (.153 / (l + .115)) * mix(.62, 1.05, nube(vMt * 44.)); b = mix(colore0 * (1.35 + .5 * smoothstep(.02, .06, l)) + vec3(.0022, .0018, .0015), vec3(.530, .312, .150), min(1., cr)); } // schiniere e ginocchiera tengono il loro bronzo bruno
+    c = mix(c, b, bronzo); metalnessFactor = mix(metalnessFactor, mix(.52, .80, cr), bronzo); roughnessFactor = mix(roughnessFactor, mix(mix(.56, .30, min(1., cr)), mix(.62, .33, min(1., cr)), gamba) + (g - .5) * .26 * vicino, bronzo); }
+  if (eroe * uOro > .5) { // armatura pesante: oro caldo e vivo sui rilievi, sporco solo in fondo; le lamine blu e l'acciaio restano loro
+    float oro = smoothstep(.12, .35, metalnessFactor) * smoothstep(1.9, 2.9, colore0.r / max(colore0.b, 1e-3)) * (1. - sPelle), g = nube(vMt * vec3(900., 90., 900.)) * .5 + nube(vMt * vec3(110., 1000., 300.)) * .5, su = smoothstep(.03, .26, lume0) * mix(1., .70 + .5 * g, vicino) * mix(.42, 1.05, smoothstep(.36, .58, nube(vMt * 38.) * .6 + nube(vMt * 120.) * .4));
+    c = mix(c, mix(vec3(.046, .021, .007), vec3(.80, .455, .150), su), oro); metalnessFactor = mix(metalnessFactor, .86, oro); roughnessFactor = mix(roughnessFactor, mix(.55, .30, su), oro); }
 #endif
   float bulbo = eroe * step(.5914, vMapUv.x) * step(vMapUv.x, .6200) * step(.9410, vMapUv.y) * step(vMapUv.y, .9696); if (bulbo > .5 && (length(vec2((ax - .0345) / .0200, (vMt.y - 1.7450) / .0085)) > 1. || vMt.y < 1.7395 + .16 * (ax - .0333))) discard; // dove l'occhio sbuca dalla palpebra non si disegna: dietro c'è la pelle
   if (eroe > .5 && testa > .5 && vMt.y > 1.70) sOcchio = 0.; // sulle ciglia restava una scheggia di luce azzurra
@@ -216,7 +223,7 @@ export function suMisura(m: THREE.MeshStandardMaterial, k: THREE.SkinnedMesh): T
 }
 /** @param k la maglia che lo porta, ancora a riposo: senza, niente grana (folla, mantello) */
 export function opaco(m: THREE.MeshStandardMaterial, k?: THREE.Mesh) {
-  if (k) { if (!metri.has(m)) metri.set(m, { uMetri: { value: new THREE.Matrix4() }, uRif: { value: new THREE.Matrix4(), osso: '' }, uTesta: { value: 0 }, uStrati: { value: NESSUNO }, uSopra: { value: PARI }, uGin: { value: new THREE.Vector2(-1, -1) } }); misura(m, k); } const u = metri.get(m) ?? null;
+  if (k) { if (!metri.has(m)) metri.set(m, { uMetri: { value: new THREE.Matrix4() }, uRif: { value: new THREE.Matrix4(), osso: '' }, uTesta: { value: 0 }, uStrati: { value: NESSUNO }, uSopra: { value: PARI }, uGin: { value: new THREE.Vector2(-1, -1) }, uOro: { value: m.name.startsWith('pesante') ? 1 : 0 } }); misura(m, k); } const u = metri.get(m) ?? null;
   m.onBeforeCompile = (x) => applica(x, u);
   m.customProgramCacheKey = () => (u ? 'personaggio-2' : 'guerriero-opaco');
 }
