@@ -388,8 +388,22 @@ class Cucita(Vero):
                 w = k * math.sin(math.pi * u); f = fondi(q, porta_a(g, (q.bac - g.bac)[:2]), w); z = q.bac[2]; f.piede_l = q.piede_l * (1 - w * .5) + f.piede_l * w * .5; f.piede_r = q.piede_r * (1 - w * .5) + f.piede_r * w * .5
                 d = V(q.bac[0], q.bac[1], 0); q = porta_a(f, -d); q.D = dict(q.D); s._ruota(q, rz(math.radians(gr * (u + float(liscio(0, 1, u)) * 2) / 3))); q = porta_a(q, d)
         if s.entra and t < s.entra: q = fondi(porta_a(g, (q.bac - g.bac)[:2]), q, float(liscio(0, s.entra, t)), s.ricorda('entra', t))
-        if s.esce and t > s.tot - s.esce: q = fondi(q, porta_a(g, (q.bac - g.bac)[:2]), float(liscio(s.tot - s.esce, s.tot - .02, t)), s.ricorda('esce', t))
+        if s.esce and t > s.tot - s.esce:
+            o = q; q = fondi(q, porta_a(g, (q.bac - g.bac)[:2]), float(liscio(s.tot - s.esce, s.tot - .02, t)), s.ricorda('esce', t))
+            if s.tocca: q.piede_l, q.piede_r = o.piede_l, o.piede_r
+        if s.tocca:      # il piede è già girato come in guardia quando tocca: dopo non si gira più
+            for l in 'lr':
+                w = float(liscio(0, s.tocca[l], t)); q.D = dict(q.D)
+                for n in ('foot_' + l, 'ball_' + l): q.D[n] = mescola(s.righe_[min(len(s.righe_) - 1, int(round(t * s.fps)))].D[n], g.D[n], w)
         return q
+    tocca = None      # {'l': secondi, 'r': secondi}: le frenate. Ogni piede tocca terra una volta sola, già al posto che avrà in guardia, e da lì non si muove più (29/12: prima atterrava dove capitava e poi scivolava di quaranta centimetri)
+    def _cuci(s, P, B, t, st):
+        if not s.tocca: return super()._cuci(P, B, t, st)
+        n = len(t); V2 = lambda v: np.asarray(v, float)[:2]; ar = V2((0, -st[-1])); k = np.arange(n); p1 = int(round(s.tiene * s.fps)); b = liscio(p1, n - 1, k)[:, None]; B[:, :2] += (V2(s.fine['b']) + ar - B[-1, :2]) * b
+        for l in 'lr':
+            i = int(round(s.tocca[l] * s.fps)); m = V2(s.fine['p' + l]) + ar; P[l][:, :2] += (m - P[l][i, :2]) * liscio(0, i, k)[:, None]; P[l][i:, :2] = m; P[l][i:, 2] = P[l][i, 2] + (s.fine['p' + l][2] - P[l][i, 2]) * liscio(i, i + 4, k[i:]); P[l][:, 1] += st
+        B[:, 1] += st; s.B = B
+PIANTA = dict(arresto=(.167, .283), ferma=(.150, .300))      # quando toccano il primo e il secondo piede di una frenata, secondi: gli stessi di FRENATA in personaggi/index.ts
 def crolla(sk, D, g, fine, lama=(-.62, -.10, .78), **k):
     """La seconda morte: cede un ginocchio, resta su un momento, poi va giù in avanti e la lama gli scivola di mano sul terreno. fine: dove stanno bacino e piedi in guardia; g: la guardia."""
     f = D + 'anime.json'; c = 'Death'; d = 1.4; a, z = leggi(sk, Fonte(f), c, .06), leggi(sk, Fonte(f), c, .516); v = (a.bac - g.bac) * V(1, 1, 0); m = Vero('morte_b', d, [(t * d * .86, f, c, o) for t, o in ((0, .06), (.12, .15), (.26, .24), (.40, .315), (.56, .352), (.66, .392), (.76, .45), (.83, .485), (.90, .503), (1., .516))], coda=0., eventi=[(.32, 'passo'), (.74, 'passo')], fps=24, sfuma_s=.05, strada=np.zeros(1200), passo=1., alto=1., colpo=.35, tiene=1.35, inizio=fine, fine=dict(b=z.bac - v, pl=z.piede_l - v, pr=z.piede_r - v), **k)
@@ -403,7 +417,7 @@ def ricuci(sk, G, mosse, solo=None, vola=None, avvita=None):
         if solo and n not in solo: continue
         if n == 'colpito_forte': M[n] = Cucita(m, sk, g, fine, sopra=(1.08, .75))
         elif n.startswith('colpito'): M[n] = Cucita(m, sk, g, fine, sopra=(1.08, .72))
-        elif n in ('arresto_lg', 'arresto_rg', 'ferma_lg', 'ferma_rg'): M[n] = Cucita(m, sk, g, fine, inizia=False, colpo=.02, tiene=m.durata * .30, esce=m.tot - m.durata * .30)
+        elif n in ('arresto_lg', 'arresto_rg', 'ferma_lg', 'ferma_rg'): M[n] = Cucita(m, sk, g, fine, inizia=False, colpo=.02, tiene=m.durata * .30, esce=m.tot - m.durata * .30); a, b = PIANTA[n.split('_')[0]]; M[n].tocca = {'l': a, 'r': b} if n[-2] == 'l' else {'l': b, 'r': a}
         elif n == 'schivata': M[n] = Cucita(m, sk, g, fine, entra=.07, esce=.30, colpo=.10, tiene=.32); M[n].vola, M[n].avvita = vola, avvita
         elif n == 'salto': M[n] = Cucita(m, sk, g, fine, entra=.10, esce=.40, colpo=.30, tiene=.62)
         elif n == 'caduta': M[n] = Cucita(m, sk, g, fine, entra=.12, esce=.50, colpo=.30, tiene=1.70); M[n].suolo = .012
