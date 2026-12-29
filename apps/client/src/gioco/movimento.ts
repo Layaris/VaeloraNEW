@@ -4,7 +4,8 @@ import type { MappaSim } from '@vaelora/protocol';
 
 export const PASSO_MOTO = 1 / 60;
 export const CORSA = 6.2, SCHIVATA_V = 14, SCHIVATA_T = 0.34, GRAVITA = 20, SALTO_V = 6.6;
-const terreni = new WeakMap<MappaSim, Terreno>(), terrenoDi = (m: MappaSim) => { let t = terreni.get(m); if (!t) terreni.set(m, (t = creaTerreno(m))); return t; };
+const terreni = new WeakMap<MappaSim, Terreno>();
+/** il terreno di una mappa, uno solo per tutti: eroe e famigli */ export const terrenoDi = (m: MappaSim) => { let t = terreni.get(m); if (!t) terreni.set(m, (t = creaTerreno(m))); return t; };
 const qui = { tipo: 'giocatore', x: 0, z: 0 };
 
 export interface StatoMoto { x: number; y: number; z: number; vx: number; vz: number; vy: number; dir: number; aTerra: boolean; schiva: number; schivaDir: number; /** metri al secondo fatti davvero: contro un muro o una salita è zero anche con il tasto premuto, e il corpo non corre sul posto */ fatta: number }

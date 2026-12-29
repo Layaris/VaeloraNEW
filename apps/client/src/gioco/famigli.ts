@@ -14,7 +14,7 @@ interface Padrone { x: number; z: number; dir: number; si: boolean }
 interface Voce { chiave: string; corpo: Famiglio | null; via: boolean; x: number; z: number; v: number; morso: number; aspetta?: () => void; f: AspettoFamiglio; /** solo se nei dati il carattere è acceso */ indole?: Indole; lotta: number }
 export interface Mondo {
   attori: ReadonlyMap<IdEntita, { scheda: SchedaEntita; x: number; z: number; dir: number; azione: string; via: number; corpo: { radice: THREE.Object3D } | null }>;
-  io(): { id: IdEntita; x: number; z: number; dir: number }; altezza(x: number, z: number): number;
+  io(): { id: IdEntita; x: number; z: number; dir: number }; altezza(x: number, z: number): number; /** sposta fuori dagli ostacoli */ fuori?(p: { x: number; z: number }, raggio: number): void;
   /** oro che sale (nasce, cresce, si fonde) o fumo (fusione fallita) */ luce?(x: number, y: number, z: number, riuscito: boolean, quanto: number): void;
   /** che cosa succede attorno: lampi, notte, fuochi. Si chiede solo se qualcuno ha un carattere */ qui?(): Attorno;
   /** quanto è buio dove si è, 0..1: decide quanta luce fanno i rari */ buio?(): number;
@@ -65,7 +65,7 @@ export class Famigli {
       void this.crea(f.specie, f.stadio).then(async (c) => {
         await this.mondo.prepara?.(c.radice); if (prima?.corpo) { da?.copy(prima.corpo.radice.position); this.scena.remove(prima.corpo.radice); prima.corpo.libera(); prima.corpo = null; }
         const q = this.voci.get(id) === v ? this.dove(id) : null; if (!q) { c.libera(); if (this.voci.get(id) === v) this.voci.delete(id); return; }
-        c.suolo = this.mondo.altezza; c.paura = !!f.paura; v.corpo = c; v.x = q.x; v.z = q.z; this.scena.add(c.radice); c.arriva(q, q.dir); if (cresce && da) { c.radice.position.copy(da); cresce(); }
+        c.suolo = this.mondo.altezza; if (this.mondo.fuori) c.fuori = this.mondo.fuori; c.paura = !!f.paura; v.corpo = c; v.x = q.x; v.z = q.z; this.scena.add(c.radice); c.arriva(q, q.dir); if (cresce && da) { c.radice.position.copy(da); cresce(); }
       }).catch((e) => { console.error('famiglio', chiave, e); if (this.voci.get(id) === v) this.voci.delete(id); });
     }
   }
