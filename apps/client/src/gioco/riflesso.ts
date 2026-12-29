@@ -47,3 +47,12 @@ export function cedeDa(clip: THREE.AnimationClip, osso = 'bacino'): [number, num
 export function tonfoDi(clip: THREE.AnimationClip, osso = 'bacino'): number {
   const t = clip.tracks.find((x) => x.name === osso + '.position'); if (!t || t.times.length < 4) return clip.duration * 0.6; const h = t.values[1]!, fine = t.values[t.values.length - 2]!; for (let i = 0; i < t.times.length; i++) if (t.values[i * 3 + 1]! < fine + (h - fine) * 0.12) return t.times[i]!; return clip.duration * 0.6;
 }
+
+/** Da che parte va giù un corpo che muore: dal bacino alla testa, a terra, visto dal personaggio (x sinistra, z davanti; lungo 0..1). Si misura una volta, mentre si carica; la mossa allo specchio va dall'altra parte. */
+const cadute = new WeakMap<THREE.AnimationClip, [number, number]>();
+export const cadeVerso = (clip: THREE.AnimationClip): [number, number] => cadute.get(clip) ?? [0, 0];
+export function versoCaduta(clip: THREE.AnimationClip, specchio: THREE.AnimationClip, scena: THREE.Object3D) {
+  const punto = (nome: string) => { const catena: THREE.Object3D[] = []; for (let o: THREE.Object3D | null | undefined = scena.getObjectByName(nome); o && o !== scena; o = o.parent) catena.unshift(o); const q = I(), p = Z(), v = Z(), g = I();
+    for (const o of catena) { const fine = (via: string, n: number) => { const t = clip.tracks.find((x) => x.name === `${o.name}.${via}`); return t ? [...t.values.slice(-n)] : undefined; }, t = fine('position', 3), r = fine('quaternion', 4); p.add((t ? v.fromArray(t) : v.copy(o.position)).applyQuaternion(q)); q.multiply(r ? g.fromArray(r) : g.copy(o.quaternion)); } return p; };
+  const d = punto('testa').sub(punto('bacino')), l = Math.max(0.35, Math.hypot(d.x, d.y, d.z)); cadute.set(clip, [d.x / l, d.z / l]); cadute.set(specchio, [-d.x / l, d.z / l]);
+}
