@@ -2,8 +2,8 @@
 La guardia è di fianco, la lama indietro e la mano vuota avanti verso il nemico; i primi due colpi sono un andata e ritorno dal basso, poi un affondo, un giro largo e un fendente."""
 import numpy as np
 import movimenti as mv
-from movimenti import V, liscio
-from vero import Vero, Posa, Fonte, leggi, fondi, passi as passi_, ricuci, finita, A, U1, U2
+from movimenti import V, liscio, norm, rz
+from vero import Vero, Posa, Fonte, leggi, fondi, passi as passi_, ricuci as ricuci_, finita, gira_verso, A, U1, U2
 from vero_paio import Paio
 from vero_due import presa
 def tieni_spada(q, g):
@@ -30,7 +30,8 @@ class Luna(Paio):
 def serie(sk, D):
     from eclissario import RITMI, CODA
     M = {}; f = lambda n: D + n; SI = 'Sword_Idle'; n, _ = Fonte(f(U1))[SI]; g_ = leggi(sk, Fonte(f(U1)), SI, 0.); L = (n - 1) / 60 * 1.5
-    G = M['guardia'] = Luna('guardia', L, [(0, f(U1), SI, 0), (L, f(U1), SI, (n - 1) / 60)], ciclo=True, fps=30, strada=np.zeros(1200), entra=0.); W, X = G.campiona(sk); G.finale = finita(sk, W[0], X[0]); g = G.dove(0); mia = presa(G.scelte, 0)
+    G = M['guardia'] = Luna('guardia', L, [(0, f(U1), SI, 0), (L, f(U1), SI, (n - 1) / 60)], ciclo=True, fps=30, strada=np.zeros(1200), entra=0., piega=(-10, 0, -15)); W, X = G.campiona(sk); g_ = G.finale = finita(sk, W[0], X[0]);      # il petto e lo sguardo salgono: guardava per terra davanti ai piedi (29/12)
+    g = G.dove(0); mia = presa(G.scelte, 0)
     def colpo(n, pezzi, prima=None, ritmo=None, scia=(.25, .60), poi=(), **k):
         re = k.pop('regge', ()); mg = k.pop('magia', False); d, c = ritmo or RITMI[n.rstrip('cfv')]; coda = k.pop('coda', CODA); x = M[n] = Luna(n, d, [(t * d, f(a), b, o) for t, a, b, o in pezzi], coda=coda, eventi=[*([(scia[0], 'scia_inizio')] if scia else []), (c, 'colpo'), *([(scia[1], 'scia_fine')] if scia else []), *poi], inizio=prima and M[prima].dove(M[prima].durata), fine=g, colpo=c * d, tiene=k.pop('tiene', .80) * d, alto=k.pop('alto', .8), guardia=g_, prima=prima and M[prima], entra=k.pop('entra', .10), capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), **k); x.regge = re; x.magia = mg; x.campiona(sk); return x
     RA, RB, C2, C1, RO = 'Sword_Regular_A', 'Sword_Regular_B', 'SS_Main_Charge02_Heavy', 'SS_Main_Charge01_Heavy', 'SS_Main_Roll_Attack'
@@ -63,4 +64,12 @@ def serie(sk, D):
     colpo('velo_cinereo', larghe(D3 + '~'), piega=(-20, 0, 0), **B)
     colpo('patto_sangue', [(0, A, D3, .08), (.28, A, D3, .20), (.56, A, D3, .32), (.80, A, T2, .28), *scende], piega=(-14, 0, 0), **B)
     return M
-def passi(sk, D, mosse): return passi_(sk, D, mosse)
+def portamento(q, e, prima, c):
+    """L'Eclissario non cammina come il Guerriero: la mano vuota sta davanti all'anca, aperta, pronta a prendere l'ombra, e il ferro va basso e in fuori; correndo il braccio vuoto resta indietro e quasi disteso, pompa poco. e: da -1 (sinistro avanti) a 1."""
+    p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); S = q.D['spine_03']; r = np.radians; corsa = c == 'Sprint'
+    u, v = (norm(V(.46, .50, -.74)), norm(V(.36, .02, -.93))) if corsa else (norm(V(.34, .16, -.93)), norm(V(.10, -.86, -.50))); k, h = (-15., -20.) if corsa else (-6., -7.)
+    u, v = S @ mv.rx(r(k * e)) @ u, S @ mv.rx(r(k * e * .5 + h * prima)) @ v; a, b, w = q.braccio_l; A1, B1 = gira_verso(a, u, 1), gira_verso(b, v, 1); d = norm(u + v * .9); x = u - d * (u @ d)
+    p.D['upperarm_l'] = A1 @ q.D['upperarm_l']; p.D['hand_l'] = B1 @ q.D['hand_l']; p.lama_l = tuple(B1 @ z for z in q.lama_l); p.braccio_l = (u, v, x * .3)
+    G = S @ (rz(r(-16)) @ mv.rx(r(3)) if corsa else rz(r(-24)) @ mv.rx(r(15))) @ S.T; p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = tuple(G @ z for z in q.lama_r); return p
+def passi(sk, D, mosse): return passi_(sk, D, mosse, portamento)
+def ricuci(sk, G, mosse): return ricuci_(sk, G, mosse, vola=(.03, .30, .14))      # la schivata è un balzo radente: prima strisciava un piede per tre metri

@@ -187,6 +187,14 @@ def abilita(M):
         P(.75, bac=(.0, -.05, -.06), bacr=(-6, 0, -2), pet=(-24, 0, -4), tes=(-18, 0, 0), r=(-.58, .06, .81, 1.0), rb=(-.2, .3, .8), rk=.90, l=(.52, -.08, .85, 1.0), lb=(-.7, .3, .3), **ALTE, sr=(20, 0), sl=(20, 0), tl=8, tr=10),
         P(1.3, bac=(.0, -.05, -.12), bacr=(-4, 0, -2), pet=(-20, 0, -4), tes=(-16, 0, 0), r=(-.64, .06, .76, 1.0), rb=(-.2, .3, .8), rk=.90, l=(.58, -.08, .80, 1.0), lb=(-.7, .3, .3), sr=(18, 0), sl=(18, 0), tl=0, tr=0),
         P(1.6, bac=(.0, -.05, -.18), bacr=(0, 0, -6), pet=(-8, 0, -10), tes=(-6, 0, 0), r=(-.86, .04, .20, 1.0), rb=(-.2, .3, .9), rk=.90, l=(.86, -.20, .10, 1.0), lb=(-.3, -.6, .5))], APRE, CHIUDE, .75, coda=.74)
+def andatura(M):
+    """Passo felpato: un piede quasi davanti all'altro, bacino più basso e petto in avanti; in corsa più lungo e più chinato del Guerriero (29/12: camminavano uguali)."""
+    for n, m in M.items():
+        if n.startswith('cammina'): x, b, r, p, t = .42, -.024, 2, 6, 1
+        elif n.startswith('corre'): x, b, r, p, t = .80, -.030, 3, 8, 0
+        else: continue
+        g = m.g; g['bac'] = g['bac'] + V(0, 0, b); g['bacr'] = g['bacr'] + V(r, 0, 0); g['pet'] = g['pet'] + V(p, 0, 0); g['tes'] = g['tes'] + V(t, 0, 0)
+        for k in ('pl', 'pr'): g[k] = g[k] * np.array([x, 1, 1, 1, 1])
 def ritocca(M):
     pu_ritocca(M)
     for n, m in M.items():
@@ -196,5 +204,4 @@ def ritocca(M):
         if hasattr(m, 'can'): m.can['pugno'] = ([0.], [V(.40)])
 def tutte():
     for k in ('FERMO', 'GUARDIA', 'PF', 'PG', 'riposo', 'allerta', 'cammina', 'corre', 'colpi', 'ritocca', 'abilita'): setattr(pu, k, globals()[k])
-    pu.UNA_LAMA = True
-    return pu.tutte()
+    pu.UNA_LAMA = True; M = pu.tutte(); andatura(M if isinstance(M, dict) else {m.nome: m for m in M}); return M

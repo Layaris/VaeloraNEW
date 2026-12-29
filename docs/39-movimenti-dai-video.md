@@ -198,3 +198,11 @@ Restano sopra i 60 gradi in un sessantesimo, tutti dentro il taglio (la lama è 
 **Le magie dell'Eclissario sono della mano sinistra.** Artiglio, Globo e Fuoco del Vuoto: la destra tiene la spada in guardia (`magia=True` in `vero_luna.py`), il corpo si carica e la sinistra graffia, lancia o spinge. Prima erano fendenti di spada con sopra l'effetto.
 
 **`piega` ha una quarta colonna**: di quanto il petto si gira verso il nemico. Serve quando il movimento di partenza finisce di fianco (Furia): il gesto si apre verso chi si ha davanti.
+
+**L'Eclissario si muove a modo suo.** Camminava e correva identico al Guerriero. Ora il passo è felpato (un piede quasi davanti all'altro, bacino più basso, petto in avanti), la mano vuota sta davanti all'anca pronta alla magia, la lama va bassa e in fuori e si vede anche da dietro; in corsa il braccio vuoto resta indietro e largo. `vezzo` in `passi` (`vero.py`), `portamento` (`vero_luna.py`), `andatura` (`eclissario.py`). In guardia guarda il nemico, non più per terra.
+
+**Primo colpo della spada**: dalla guardia la lama sale dietro la spalla e poi taglia. Prima si caricava appena e sembrava una spinta.
+
+**Schivata.** Prima il corpo restava fermo in posa e un piede strisciava per tre metri e mezzo. Ora il Guerriero si tuffa, rotola sulla spalla e si rialza già nella corsa (stessa durata, stessa strada, stessi istanti). La lama sta di traverso, lungo l'asse del giro: non tocca né terra né corpo; lo spadone resta in due mani. L'Eclissario invece fa un balzo radente, staccato da terra (`vola` in `Cucita`).
+
+**Attese dello spadone.** Fra un colpo e l'altro le mani restavano quasi ferme per un decimo e mezzo: il confine fra i due movimenti è spostato prima, il caricamento non si ferma del tutto.
