@@ -71,13 +71,16 @@ if __name__ == '__main__':
     t0 = time.time(); sk = leggi(sys.argv[1]); mv.SK = sk; mv.DATI = os.path.dirname(os.path.abspath(sys.argv[1])) + '/'; out = {}; arma = os.environ.get('ARMA', '')
     if arma: import importlib; q = importlib.import_module({'pugnali': 'pugnali_avanti'}.get(arma, arma)); sk.elsa, sk.lama, sk.coppia = q.ELSA, q.LAMA, getattr(q, 'COPPIA', None); sk.coppia_r = getattr(q, 'COPPIA_R', 1); sk.arriva, sk.molla = getattr(q, 'ARRIVA', (.040, .86)); sk.vuota = getattr(q, 'VUOTA', False); sk.tira = getattr(q, 'TIRA', False)
     mosse = (q if arma else mv).tutte()
-    if not arma: import vero; nuove = vero.serie(sk, mv.DATI); vecchie = vero.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); nuove.update(vero.ricuci(sk, nuove['guardia'], vecchie)); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
-    if arma == 'spadone': import vero_due; nuove = vero_due.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
-    if arma == 'pugnali': import vero_paio; nuove = vero_paio.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
-    if arma == 'spada_ninja': import vero_lampo; nuove = vero_lampo.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
-    if arma == 'eclissario': import vero_luna; nuove = vero_luna.serie(sk, mv.DATI); vecchie = vero_luna.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); nuove.update(vero_luna.ricuci(sk, nuove['guardia'], vecchie)); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
-    if arma == 'ventaglio': import vero_vento; nuove = vero_vento.serie(sk, mv.DATI); vero_vento.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
-    if arma in ('pugnali', 'spada_ninja', 'arco', 'ventaglio'): import agili; mosse = agili.finisci(sk, mv.DATI, arma, mosse)
+    SOLO = os.environ.get('SOLO')
+    if SOLO:      # per provare qualche colpo in pochi secondi: solo quelli, il resto non si calcola
+        import vero; mosse = list((importlib.import_module({'spadone': 'vero_due', 'pugnali': 'vero_paio', 'ventaglio': 'vero_vento', 'eclissario': 'vero_luna'}[arma]).serie(sk, mv.DATI, *([next(m for m in mosse if m.nome == 'guardia')] if arma in ('spadone', 'pugnali') else [])) if arma else vero.serie(sk, mv.DATI)).values())
+    elif not arma: import vero; nuove = vero.serie(sk, mv.DATI); vecchie = vero.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); nuove.update(vero.ricuci(sk, nuove['guardia'], vecchie)); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if arma == 'spadone' and not SOLO: import vero_due; nuove = vero_due.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if arma == 'pugnali' and not SOLO: import vero_paio; nuove = vero_paio.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if arma == 'spada_ninja' and not SOLO: import vero_lampo; nuove = vero_lampo.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if arma == 'eclissario' and not SOLO: import vero_luna; nuove = vero_luna.serie(sk, mv.DATI); vecchie = vero_luna.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); nuove.update(vero_luna.ricuci(sk, nuove['guardia'], vecchie)); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if arma == 'ventaglio' and not SOLO: import vero_vento; nuove = vero_vento.serie(sk, mv.DATI); vero_vento.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if arma in ('pugnali', 'spada_ninja', 'arco', 'ventaglio'): import agili; mosse = [agili.distese(m) if arma != 'arco' and not m.ciclo else m for m in mosse] if SOLO else agili.finisci(sk, mv.DATI, arma, mosse)
     import filo_lama; OSSA = json.load(open(sys.argv[1]))
     for m in mosse:
         if len(sys.argv) > 3 and m.nome not in sys.argv[3:]: continue
