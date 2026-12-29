@@ -119,7 +119,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   const armaMia = () => note.get(io ?? -1)?.arma, armaturaMia = () => note.get(io ?? -1)?.armatura;
   /** la mossa si vede partire adesso: aria, stoffa, voce e magia con la cima sul contatto. impatti: secondi da adesso */
   function mossa(id: IdEntita, nome: string, durata: number, impatti: readonly number[], dove?: Punto) {
-    const chi = note.get(id), p = id === io ? undefined : dove ?? chi, sua = id === io, vol = sua ? 0.8 : 0.42, ab = ABILITA.get(nome); if (sua && impatti.length) mo?.largo(0.55, 0.05, impatti[0]); // il fondo comincia a scendere prima che la lama arrivi
+    const chi = note.get(id), p = id === io ? undefined : dove ?? chi, sua = id === io, vol = sua ? 0.75 : 0.4, ab = ABILITA.get(nome); if (sua && impatti.length) mo?.largo(0.45, 0.05, impatti[0]); // il fondo comincia a scendere prima che la lama arrivi
     if (ab) { suona(ab, p, sua ? 1 : 0.6, CONTATTO[ab] === undefined || !impatti.length ? 0 : impatti[0] - CONTATTO[ab]); return; }
     if (nome === 'schivata') { suona('schivata', p, sua ? 1 : 0.6); return; }
     // colpi base: il peso dell'arma, e la voce con sforzi corti e uno lungo a fine serie (docs/38)
@@ -134,7 +134,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     if (tempo - raffica.t < 0.07) { raffica.n++; if (raffica.n > (mio ? 3 : 1)) return; vol *= [1, 0.62, 0.45, 0.35][raffica.n]; ritardo = raffica.n * 0.021 + Math.random() * 0.008; } else raffica = { t: tempo, n: 0 };
     const fam = MOSTRI.get(chi?.modello ?? '')?.modelloBase, arma = armaDi(note.get(da)?.arma), n = +(/^base(\d)/.exec(nome)?.[1] ?? 0), forza = abi ? 1.25 : n >= 4 || (n === 3 && arma !== 'pugnali') ? 1.3 : 1;
     if (!mo?.ha('s_netto')) { suona(chi?.tipo === 'pietra' ? 'colpo_pietra' : critico ? 'colpo_critico' : fam && /scheletro/.test(fam) ? 'colpo_osso' : 'colpo', p, vol); return; }
-    const m = chi?.tipo === 'pietra' ? 'pietra' : materiaDi(fam, !!chi && diFerro(chi.modello)); if (mio) { mo.copri(mioGesto); mioGesto = null; mo.largo(critico ? 0.32 : forza > 1 ? 0.42 : 0.5, critico ? 0.3 : 0.12); }
+    const m = chi?.tipo === 'pietra' ? 'pietra' : materiaDi(fam, !!chi && diFerro(chi.modello)); if (mio) { mo.copri(mioGesto); mioGesto = null; mo.largo(critico ? 0.3 : forza > 1 ? 0.36 : 0.42, critico ? 0.3 : 0.12); }
     componi('colpo', contatto(m, arma, forza, critico, n), p, vol, ritardo, 1, { priorita: mio ? 1 : 3, eco: critico ? 0.22 : 0.1 });
   }
   const dov = (id: IdEntita | undefined, dato?: Punto): Punto | undefined => (id !== undefined && id === io ? undefined : dato ?? (id === undefined ? undefined : note.get(id)));
