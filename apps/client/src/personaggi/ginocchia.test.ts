@@ -61,9 +61,9 @@ describe('ginocchiere', () => {
       } calf.quaternion.copy(q0);
     }
   });
-  it('oltre i 60 gradi (il Guerriero anche a gamba tesa), vista di lato, fra piastra e gamba restano meno di 15 millimetri, a destra e a sinistra', async () => {
+  it('da gamba tesa a tutta piegata, vista di lato, fra piastra e gamba restano meno di 15 millimetri, a destra e a sinistra', async () => {
     const tutti = { ...corpi }; for (const n of ['guerriero_l0', 'guerriera_l0', 'pesante_l0', 'pesante_f_l0']) tutti[n] = await corpo(n); for (const n of Object.keys(tutti)) tutti[n + ' destra'] = await corpo(n, 'r');
     for (const [n, c] of Object.entries(tutti)) { const calf = c.ossa.get('calf_' + c.lato)!, q0 = calf.quaternion.clone(), asse = new THREE.Vector3(1, 0, 0).applyQuaternion(c.dritto);
-      for (const g of [...(n.startsWith('guerriero') ? [0, 15, 30, 45] : []), 60, 75, 90, 105, 120, 130]) { calf.quaternion.copy(q0).multiply(new THREE.Quaternion().setFromAxisAngle(asse, g * Math.PI / 180)); c.ginocchia.aggiorna(); expect(vuoto(c), `${n} ${g}°`).toBeLessThan(15); } calf.quaternion.copy(q0); }
+      for (const g of [0, 15, 30, 45, 60, 75, 90, 105, 120, 130]) { calf.quaternion.copy(q0).multiply(new THREE.Quaternion().setFromAxisAngle(asse, g * Math.PI / 180)); c.ginocchia.aggiorna(); expect(vuoto(c), `${n} ${g}°`).toBeLessThan(15); } calf.quaternion.copy(q0); }
   });
 });
