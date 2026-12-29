@@ -27,7 +27,7 @@ def raccolta(q):
     return r(r(q, 'r', (-.02, .10, -.46), (.20, .02, .46)), 'l', (.10, .06, .10), (-.04, -.20, .12))
 class Attesa(Vento):
     """la guardia: il braccio non è mai del tutto teso, respira; due giri dell'originale per un giro nostro"""
-    def originale(s, sk, t): n, f = Fonte(mv.DATI + U1)[SI][0], mv.DATI + U1; q = fondi(leggi(sk, Fonte(f), SI, t % ((n - 1) / 60)), leggi(sk, Fonte(f), IN, .19), .5); return vive(raccolta(q), t / s.tot)
+    def originale(s, sk, t): n, f = Fonte(mv.DATI + U1)[SI][0], mv.DATI + U1; q = fondi(leggi(sk, Fonte(f), SI, t % ((n - 1) / 60)), leggi(sk, Fonte(f), IN, .19), .5); return vive(raccolta(q), t / s.tot, 1.5, 1.35)
 def serie(sk, D):
     from ventaglio import RITMI, CODA
     M = {}; f = lambda n: D + n; n, _ = Fonte(f(U1))[SI]; L = (n - 1) / 60
