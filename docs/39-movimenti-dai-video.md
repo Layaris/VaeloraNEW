@@ -243,3 +243,23 @@ Tempi, istanti dei colpi e distanze sono quelli di prima. Le funzioni comuni (`v
 **La schivata dell'Eclissario** è una piroetta intera in aria: il ferro e il mantello restano indietro e disegnano il giro (`avvita` in `Cucita`). Stessa durata e stessa strada.
 
 **La seconda morte** (`morte_b`, funzione `crolla`): cede un ginocchio, resta su un momento, va giù in avanti. Sceglie il corpo disegnato, non la simulazione: alle spalle sempre questa; da davanti un colpo forte rovescia indietro come prima, uno leggero una volta sì e una no.
+
+### Decimo giro (29/12/2026): i piedi, il peso dei colpi, le morti dei mostri
+
+**Con onestà:** le gambe dei colpi di spada, spadone e primo colpo di pugnale sono ora scritte a mano (`passi_veri.py`), non vengono da persone vere; busto, braccia e lama restano quelli degli animatori (librerie CC0 in `CREDITS.md`). Il passo di lato di scheletro e Re viene da un animatore (CC0), le loro morti sono scritte a mano e le stoffe calcolate.
+
+| Che cosa | Prima | Dopo |
+|---|---|---|
+| Piede in aria girandosi subito dopo la partenza (`index.ts`) | 27 m/s | 18 m/s a 60 fotogrammi, 17 a 30: come nella corsa |
+| Fermate in guardia di spada ed Eclissario: quanto striscia un piede (`tocca` in `vero.py`) | fino a 56 cm | al massimo 2,6 cm |
+| Colpi di spada: striscio / bacino più basso | fino a 154 cm / 0,86 m | sotto 1 cm / 0,68-0,74 m |
+| Colpi di spadone: striscio / bacino più basso | fino a 136 cm / 0,84 m | sotto 3 cm / 0,65-0,71 m |
+| Primo colpo di pugnale: giro della coscia in un fotogramma | 49° | 13° |
+| Quinto colpo della Sciamana: bacino nel primo decimo | 0,1 m/s | 0,2-1,4 m/s, sale |
+| Petto di chi muore, nei primi due decimi, dalla parte del colpo | 3-15 cm | 15-19 cm |
+
+**Come si scrive un passo.** `piante = dict(l=[(da, a, x, avanti, giro)…], r=[…], bacino=[(quando, x, avanti, giù)…])`: per ogni piede quando si alza, quando si posa e dove; per il bacino dove pesa. `SOLO=attacco1,attacco2` rifà solo quelli in pochi secondi.
+
+**Scheletri e Re Sepolto** (`art/sorgenti/mostri/ossa_nuove.py`): girano di lato col petto verso il nemico; `morte2` e `morte3` nuove. Al soldato d'ossa il teschio si stacca e rotola, al Re si spegne la luce nel petto.
+
+**Che cosa resta:** Sciamana, quarto colpo: il piede sinistro gira di 57° in un fotogramma, e nel quinto i piedi strisciano ancora di 9 e 15 cm; pugnali, terzo colpo: coscia 34° in un fotogramma. A 30 fotogrammi la rissa ha ancora salti di eroe e mostri come prima.
