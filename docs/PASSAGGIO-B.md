@@ -37,7 +37,7 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 - Mercato: nascono circa 350 Aurei ogni 100 che spariscono, i prezzi scendono (docs/29, 95, 96 e 163).
 - Folla in piazza ad alta qualità vicina al limite (1,49 milioni su 1,5).
 - Aste: spegnendo aste e ordini la cassa non si ritira; il registro delle vendite cresce senza limite.
-- Telefono dritto: i nomi sulle teste finiscono a volte sotto i pulsanti.
+- Telefono dritto: i nomi sulle teste sotto i pulsanti: rimisurato il 29/12 in caccia e nel Borgo, non succede più (evitano anche la levetta).
 - Mai provati: Cloudflare vero, telefoni veri, tante persone vere. Niente è pubblicato.
 
 ## Scelte che aspettano Daniele, con la proposta
