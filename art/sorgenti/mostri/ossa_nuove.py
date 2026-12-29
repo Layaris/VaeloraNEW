@@ -6,7 +6,23 @@ import sys, json, math, re
 import numpy as np
 import mosse_umane as U, morti_umane as M, passo_laterale as P
 V, unita, minima, frazione = U.V, U.unita, U.minima, U.frazione
-CHI = {'scheletro': dict(arma=(.80, .03), lama=.95, lento=1., teschio=True, largo=.72, svelto=2.4, morti=dict(morte2='morte2s', morte3='morte3')), 're_scheletro': dict(arma=(1.40, .05), lama=1.4, lento=1.35, teschio=False, largo=.64, svelto=2.1, morti=dict(morte2='morte2s', morte3='morte2'))}
+CHI = {'scheletro': dict(arma=(.80, .03), lama=.95, lento=1., teschio=True, largo=.72, svelto=2.4, morti=dict(morte2='ossa_dietro', morte3='ossa_fianco')), 're_scheletro': dict(arma=(1.40, .05), lama=1.4, lento=1.1, teschio=False, largo=.64, svelto=2.1, morti=dict(morte2='trono'))}
+def rifai(nome, tempi, cambi=()):
+    """La stessa caduta con i tempi suoi (gli istanti sono quelli della clip finita) e qualche tappa cambiata."""
+    dura, T = M.MORTI[nome]; return (tempi[-1] - .08, [(t - (.03 if i == 0 else .08), g, dict(q, **dict(cambi).get(i, {}))) for i, (t, (_, g, q)) in enumerate(zip(tempi, T))])
+# il soldato d'ossa non pesa: le ginocchia si rompono in due decimi e mezzo, a mezzo secondo il busto e' gia' storto, a nove decimi e' giu'
+M.MORTI['ossa_dietro'] = rifai('morte2s', (.10, .30, .46, .72, .80, .97, 1.39), [(0, dict(r=(-4, -4, 0), lo=(0, 0, 0), do=(0, -2, 0), to=(-4, -2, 0), ts=(0, 62, 0), td=(0, 56, 0), fs=(4, -38, 4), fd=(-4, -30, -5))), (1, dict(r=(-7, -8, -3), lo=(0, -2, 0), do=(0, -2, 0), to=(-3, -3, 0), te=(0, 4, -4))), (2, dict(r=(-10, -24, -5), lo=(0, -4, 0), do=(0, -5, 0), to=(-3, -5, 0), co=(0, 4, 0), te=(0, 4, -6)))])
+M.MORTI['ossa_fianco'] = rifai('morte3', (.10, .28, .46, .74, .82, .99, 1.39), [(0, dict(r=(6, 8, 2), lo=(0, 5, 0), do=(2, 6, 0), to=(4, 6, 0), ts=(0, 60, 0), td=(0, 56, 0))), (1, dict(r=(22, 9, -5), lo=(3, 7, -2), do=(4, 8, -2), to=(6, 7, -2), te=(4, 4, -4))), (2, dict(r=(38, 8, -20), lo=(3, 9, -5), do=(4, 9, -4), to=(6, 8, -4), te=(4, 6, -8)))])
+# il Re, quando non s'inginocchia, ricade seduto: resta su, il capo piegato con la corona, la spada stesa accanto
+_m = lambda s, d: dict(bs=s, bd=d)
+M.MORTI['trono'] = (1.70, [
+  (.10, 0, dict(r=(-3, 2, 0), lo=(0, 5, 0), do=(0, 6, 0), to=(-3, 6, 0), co=(0, 4, 0), te=(0, 4, 0), fs=(5, -44, 5), ts=(0, 66, 0), ps=(0, -24, 0), fd=(-5, -34, -6), td=(0, 58, 0), pd=(0, -24, 0), **_m(((.50, -.72, .3), (.1, -.35, .85)), ((-.55, -.70, .25), (-.3, -.45, .7))))),
+  (.30, 0, dict(r=(-6, 6, -1), lo=(0, 8, 0), do=(0, 8, 0), to=(-4, 6, 0), co=(0, 4, 0), te=(0, 4, -2), fs=(8, -84, 8), ts=(0, 104, 0), ps=(0, -26, 0), fd=(-10, -72, -10), td=(0, 100, 0), pd=(0, -26, 0), **_m(((.60, -.70, .1), (.35, -.75, .5)), ((-.62, -.70, .15), (-.55, -.55, .55))))),
+  (.52, 1, dict(r=(-8, -14, -3), lo=(0, 8, 0), do=(0, 9, 0), to=(-4, 8, 0), co=(0, 8, 0), te=(0, 6, -4), fs=(12, -86, 12), ts=(0, 44, 0), ps=(0, 14, 0), fd=(-16, -106, -14), td=(0, 88, 0), pd=(0, 30, 0), **_m(((.66, -.72, -.15), (.5, -.80, .2)), ((-.72, -.66, .10), (-.62, -.60, .45))))),
+  (.68, 0, dict(r=(-9, -20, -4), lo=(0, 4, 0), do=(0, 4, 0), to=(-4, 2, 0), co=(0, 2, 0), te=(0, -6, -5), fs=(14, -84, 14), ts=(0, 28, 0), ps=(0, 18, 0), fd=(-18, -108, -16), td=(0, 80, 0), pd=(0, 46, 0), **_m(((.64, -.74, -.18), (.45, -.85, .15)), ((-.74, -.66, .05), (-.60, -.66, .40))))),
+  (1.10, 0, dict(r=(-10, -14, -5), lo=(2, 15, -2), do=(2, 16, -2), to=(0, 14, -2), co=(0, 14, 0), te=(4, 12, -6), fs=(14, -91, 16), ts=(0, 30, 0), ps=(0, 22, 0), fd=(-20, -115, -18), td=(0, 80, 0), pd=(0, 49, 0), **_m(((.50, -.84, .10), (.30, -.86, .35)), ((-.62, -.76, .12), (-.62, -.62, .42))))),
+  (1.45, 0, dict(r=(-10, -13, -6), lo=(3, 17, -3), do=(3, 18, -3), to=(0, 16, -3), co=(2, 17, 0), te=(6, 14, -9), fs=(14, -92, 16), ts=(0, 30, 0), ps=(0, 24, 0), fd=(-20, -116, -18), td=(0, 80, 0), pd=(0, 49, 0), **_m(((.46, -.87, .12), (.28, -.86, .38)), ((-.60, -.78, .12), (-.62, -.60, .44)))))])
+LIBERI = {'trono': ('omero_s', 'omero_d', 'femore_d', 'femore_s')}
 def prepara(d):
     N = d['nodi']; ix = {n['nome']: i for i, n in reversed(list(enumerate(N)))}; y = V(0, -math.sin(math.radians(26)), math.cos(math.radians(26))); R = np.stack([V(1, 0, 0), y, np.cross(V(1, 0, 0), y)], 1); g = np.array(N[ix['dita_d']]['t'], float)
     dorso = dict(nome='dorso', padre=ix['lombi'], t=[0, 0, 0], q=[0, 0, 0, 1], s=[1, 1, 1]); k = ix['torace']; sposta = lambda i: i + (i >= k)
@@ -62,19 +78,18 @@ def antenato(N, x, D):
     while x['nome'] not in D: x = N[x['padre']]
     return x['nome']
 def rotola(c, T, D, X, k):
-    """Il teschio: quando il petto tocca terra si stacca dal collo, rotola avanti e di lato e si ferma sulla tempia."""
-    R, p = D['testa'], X['testa']; off = V(0, .095, .02) * k; C = p + np.einsum('nij,j->ni', R, off); r = .092 * k; h = T[1] - T[0]; i0 = next(i for i in range(4, len(T)) if C[i][1] < C[4:, 1].min() + .05); v = (C[i0] - C[i0 - 2]) / (2 * h); d = v * V(1, 0, 1); lat = np.cross(V(0, 1, 0), unita(d)); d = unita(unita(d) + 1.1 * lat); s0 = min(2.3, max(1.9, np.hypot(v[0], v[2]))); vy = max(v[1], -2.); y = C[i0][1]; fatto = 0.; R0 = R[i0].copy(); C = C.copy(); R = R.copy(); asse = np.cross(V(0, 1, 0), d); vai = unita(v * V(1, 0, 1))
+    """Il teschio: quando il corpo sbatte si stacca dal collo, fa un salto, rotola di lato fuori dalla sagoma e si ferma sulla tempia."""
+    R, p = D['testa'], X['testa']; off = V(0, .095, .02) * k; C = p + np.einsum('nij,j->ni', R, off); r = .092 * k; h = T[1] - T[0]; i0 = next(i for i in range(4, len(T)) if C[i][1] < C[4:, 1].min() + .40); v = (C[i0] - C[i0 - 2]) / (2 * h) * V(1, 0, 1); busto = unita((X['testa'][i0] - X['bacino'][i0]) * V(1, 0, 1)); lato = np.cross(V(0, 1, 0), busto); lato = lato if lato @ v > 0 or abs(lato @ v) < .3 and lato[0] < 0 else -lato; d = unita(lato + .25 * busto); dura = T[-1] - T[i0] - .15; s0 = 5.6; vy = 2.1; y = C[i0][1]; fatto = 0.; R0 = R[i0].copy(); C = C.copy(); R = R.copy(); asse = np.cross(V(0, 1, 0), d)
     for i in range(i0 + 1, len(T)):
-        t = T[i] - T[i0]; s = s0 * math.exp(-t / .34); g = min(1., t / .12); dir_ = unita(vai * (1 - g) + d * g); vy -= 9.8 * h; y += vy * h
-        if y < r: y = r; vy = -vy * .28 if vy < -.5 else 0.
-        C[i] = V(C[i - 1][0], 0, C[i - 1][2]) + dir_ * s * h + V(0, y, 0); fatto += s * h / r * min(1, t / .06); R[i] = U.giro(asse, fatto) @ R0
+        t = T[i] - T[i0]; s = s0 * max(0., 1 - t / dura) ** 1.3 * min(1, .4 + t / .08); vy -= 9.8 * h; y += vy * h
+        if y < r: y = r; vy = -vy * .22 if vy < -.8 else 0.
+        C[i] = V(C[i - 1][0], 0, C[i - 1][2]) + d * s * h + V(0, y, 0); fatto += s * h / r * .9 * min(1, t / .08); R[i] = U.giro(asse, fatto) @ R0
     return R, C - np.einsum('nij,j->ni', R, off)
 def morte(c, nome, chi):
-    A = CHI[chi]; T, D, pos = M.muori(c, nome, 1., A['lama']); ossa, pa, D = ripulisci(c, D); T = T[::2] * A['lento']; D = {o: D[o][::2] for o in D}; pos = pos[::2]; J = c.J; X = {}
-    if A['teschio'] and nome == 'morte2s': k = 11; T = np.append(T, T[-1] + (T[1] - T[0]) * np.arange(1, k + 1)); pos = np.vstack([pos, np.repeat(pos[-1:], k, 0)]); D = {o: np.concatenate([D[o], np.repeat(D[o][-1:], k, 0)]) for o in D}      # il corpo e' gia' giu', il teschio ancora rotola
+    A = CHI[chi]; T, D, pos = M.muori(c, nome, 1., A['lama'], LIBERI.get(nome, ())); ossa, pa, D = ripulisci(c, D); T = T[::2] * A['lento']; D = {o: D[o][::2] for o in D}; pos = pos[::2]; J = c.J; X = {}
     for o in ossa: X[o] = pos.copy() if pa[o] is None else X[pa[o]] + np.einsum('nij,j->ni', D[pa[o]], J[o] - J[pa[o]])
     posa_mani(c, D, X, pa); f = lambda a: [round(float(x), 5) for x in np.asarray(a).ravel()]; tr = {'bacino': dict(pos=f(pos))}
-    if A['teschio'] and nome == 'morte2s': D['testa'], p = rotola(c, T, D, X, c.k); tr['testa'] = dict(pos=f(np.einsum('nji,nj->ni', D['collo'], p - X['collo']))); X['testa'] = p; print(f'      il teschio rotola di {np.linalg.norm(p[-1] - p[int(.6 * len(p))]):.2f} m')
+    if A['teschio']: D['testa'], p = rotola(c, T, D, X, c.k); tr['testa'] = dict(pos=f(np.einsum('nji,nj->ni', D['collo'], p - X['collo']))); X['testa'] = p; print(f'      il teschio rotola di {np.linalg.norm(p[-1] - p[int(.6 * len(p))]):.2f} m')
     for o in ossa: tr.setdefault(o, {})['q'] = f(U.quat(D[o] if pa[o] is None else np.swapaxes(D[pa[o]], 1, 2) @ D[o]))
     altre, Y = pende(c, T, D, pos, pa, A, nome)
     for o, (L, t) in altre.items(): tr[o] = dict(q=f(U.quat(L)), **({'pos': f(t)} if t is not None else {}))

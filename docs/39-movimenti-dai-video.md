@@ -263,3 +263,26 @@ Tempi, istanti dei colpi e distanze sono quelli di prima. Le funzioni comuni (`v
 **Scheletri e Re Sepolto** (`art/sorgenti/mostri/ossa_nuove.py`): girano di lato col petto verso il nemico; `morte2` e `morte3` nuove. Al soldato d'ossa il teschio si stacca e rotola, al Re si spegne la luce nel petto.
 
 **Che cosa resta:** Sciamana, quarto colpo: il piede sinistro gira di 57° in un fotogramma, e nel quinto i piedi strisciano ancora di 9 e 15 cm; pugnali, terzo colpo: coscia 34° in un fotogramma. A 30 fotogrammi la rissa ha ancora salti di eroe e mostri come prima.
+
+### Undicesimo giro (29/12/2026): morti che cedono subito, un passo per ogni colpo
+
+Il revisore aveva dato 69 al decimo giro (colpi 76, morti 62): le morti in parte erano peggiorate. **Con onestà:** anche qui le gambe dei colpi, la mano libera e le morti di scheletro e Re sono scritte a mano, non vengono da persone vere.
+
+Colpo da davanti, quattro casi per specie, misure sul corpo disegnato:
+
+| Che cosa | Prima di tutto | Decimo giro | Adesso |
+|---|---|---|---|
+| Re Sepolto: bacino giù a 0,3 / 0,5 s | 8-10 / 4-6 cm | 1-5 / 6-8 cm | 34-36 / 59-63 cm |
+| Soldato d'ossa: bacino giù a 0,3 / 0,5 / 0,9 s | 19-26 / 35-41 / 69-77 cm | 0-4 / 8-19 / 48-64 cm | 25-42 / 44-56 / 72-81 cm |
+| Soldato d'ossa: busto storto a 0,5 s | 69-72° | 27-55° | 35-46° (63-74° se colpito da dietro) |
+| Lupo: petto giù a 0,15 s / muso più in alto | 5-10 cm / 25° | sale di 0-4 cm / 64° | 17-18 cm / 26° |
+| Predone: testa, più in alto e più in basso, primi tre decimi | 29° / -87° | 83° / -85° | 26° / -32° |
+| Spada: bacino di lato in un colpo | - | 9-14 cm | 16-18 cm |
+| Spada: passo più lungo del colpo due | - | 20 cm | 67 cm |
+| Spada: gomito della mano libera nel taglio (colpi 1-3) | - | 77-138° | 134-144° |
+
+**Chi muore** (`Reazione.muore`): sopra la caduta scelta, il corpo scende almeno di quanto dice `CEDE`; la testa resta nei suoi limiti fino a 0,34 s e poi si lascia andare. Il Re crolla su un ginocchio in mezzo secondo e si spegne sulla spada (`RITO`, `INGINOCCHIA` in `creatura.ts`: cinque volte più facile dell'altra); una volta ogni tanto ricade seduto (`trono`). La terza morte del Re, quella distesa, è stata tolta: da lontano era uno straccio. Al soldato d'ossa il teschio salta via e rotola di circa 80 centimetri.
+
+**I passi della spada**: uno, tre e cinque avanzano col destro, due e quattro col sinistro; finito il taglio quel piede torna indietro e il peso passa sull'altro. **Spadone**: nel secondo colpo il destro resta a terra finché il peso non è sul sinistro; in aria il ginocchio punta avanti (`dritto` in `passi_veri.py`).
+
+**Che cosa resta:** nella caduta di fianco delle bestie le zampe si distendono e non si piegano; il petto cede davanti anche quando il colpo arriva da davanti; i difetti di Sciamana e pugnali scritti nel decimo giro non sono stati toccati.

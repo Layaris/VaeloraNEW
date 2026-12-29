@@ -54,5 +54,5 @@ export const cadeVerso = (clip: THREE.AnimationClip): [number, number] => cadute
 export function versoCaduta(clip: THREE.AnimationClip, specchio: THREE.AnimationClip, scena: THREE.Object3D) {
   const punto = (nome: string) => { const catena: THREE.Object3D[] = []; for (let o: THREE.Object3D | null | undefined = scena.getObjectByName(nome); o && o !== scena; o = o.parent) catena.unshift(o); const q = I(), p = Z(), v = Z(), g = I();
     for (const o of catena) { const fine = (via: string, n: number) => { const t = clip.tracks.find((x) => x.name === `${o.name}.${via}`); return t ? [...t.values.slice(-n)] : undefined; }, t = fine('position', 3), r = fine('quaternion', 4); p.add((t ? v.fromArray(t) : v.copy(o.position)).applyQuaternion(q)); q.multiply(r ? g.fromArray(r) : g.copy(o.quaternion)); } return p; };
-  const d = punto('testa').sub(punto('bacino')), l = Math.max(0.35, Math.hypot(d.x, d.y, d.z)); cadute.set(clip, [d.x / l, d.z / l]); cadute.set(specchio, [-d.x / l, d.z / l]);
+  const d = punto('collo') /* non la testa: allo scheletro rotola via */.sub(punto('bacino')), l = Math.max(0.3, Math.hypot(d.x, d.y, d.z)); cadute.set(clip, [d.x / l, d.z / l]); cadute.set(specchio, [-d.x / l, d.z / l]);
 }

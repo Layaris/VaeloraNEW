@@ -1,7 +1,7 @@
 """Le gambe dei colpi (29/12/2026). Busto, braccia e ferro restano quelli dell'animatore; i piedi no: sul posto, senza la sua strada, scivolavano rasoterra anche di mezzo metro e il corpo sembrava senza peso.
 Qui ogni piede o regge, e allora non si muove, o fa un passo vero: si alza, passa, tocca appena prima del colpo. Il bacino va scritto a mano: si carica su una gamba, scende, parte verso l'altra, frena e si rialza.
     piante = dict(l=[(da, a, x, avanti, giro)…], r=[…], bacino=[(quando, x, avanti, giu)…])
-quando, da, a: frazioni della durata. x: metri verso sinistra; avanti: metri davanti al centro; giro: gradi oltre a come il piede sta in guardia; giu: metri sotto (o sopra) l'altezza della guardia.
+quando, da, a: frazioni della durata. x: metri verso sinistra; avanti: metri davanti al centro; giro: gradi oltre a come il piede sta in guardia; dritto: 0..1, quanto il ginocchio punta avanti mentre il piede è in aria. giu: metri sotto (o sopra) l'altezza della guardia.
 La prima riga del bacino e il posto di partenza dei piedi li dà la mossa prima. Nella coda si torna in guardia un piede per volta. Il tallone di chi resta indietro si alza da solo quanto serve: è la gamba che spinge."""
 import math
 import numpy as np
@@ -17,7 +17,7 @@ def pianifica(s, P, B, t, st):
     volano = [l for l in 'lr' if tappe(s, l) and tappe(s, l)[-1][1] > d + .01]; tornano.sort(key=lambda l: l not in volano)      # chi è già in aria torna per primo
     finestre = {tornano[0]: (.03, .50), tornano[1]: (.46, .96)} if len(tornano) == 2 else {l: (.10, .66) for l in tornano}
     for l in 'lr':
-        z0 = float(fine['p' + l][2]); st0 = inizio.get('volo_' + l); q = V(*inizio['p' + l][:2], 0); gi = float(inizio.get('g' + l, 0.)); X = np.zeros((n, 3)); G = np.full(n, gi); A = np.zeros(n); U = np.zeros(n); X[:] = q; casa = V(*fine['p' + l][:2], 0); T = tappe(s, l); fd = int(round(d * s.fps))
+        z0 = float(fine['p' + l][2]); st0 = inizio.get('volo_' + l); q = V(*inizio['p' + l][:2], 0); gi = float(inizio.get('g' + l, 0.)); X = np.zeros((n, 3)); G = np.full(n, gi); A = np.zeros(n); U = np.zeros(n); X[:] = q; casa = V(*fine['p' + l][:2], 0); T = tappe(s, l); fd = int(round(d * s.fps)); stringe = c.get('stringe', 0.) * (1 if l == 'r' else -1)      # stringe: il piede che passa davanti all'altro gli va vicino (metri), non gira al largo
         def vola(i0, b, m, g1, stato, alza=0.):      # il piede già in aria va dove deve partendo dalla velocità che ha
             nonlocal q, gi
             i1 = int(round(b * s.fps)); k_ = np.arange(i0, n); u = np.clip((k_ - i0) / max(1, i1 - i0), 0, 1); D_ = (i1 - i0) / s.fps; Y = np.array([*m[:2], 0., 0., g1]); x0, v0, a0 = stato
@@ -25,7 +25,7 @@ def pianifica(s, P, B, t, st):
             X[k_, :2] = R[:, :2]; X[k_, 2] = np.maximum(0, R[:, 2]) + alza * np.sin(np.pi * u) ** 2; A[k_] = R[:, 3] - 9 * np.sin(np.pi * np.clip((u - .5) / .5, 0, 1)); G[k_] = R[:, 4]; U[k_] = np.where(u < 1, np.sin(np.pi * np.clip(.3 + .7 * u, 0, 1)), 0); q, gi = V(*m[:2], 0), g1
         def passo_(a, b, m, g1):
             nonlocal q, gi
-            u = np.clip((t - a) / (b - a), 0, 1); w = t >= a; e = u ** 3 * (10 - 15 * u + 6 * u * u); L = float(np.linalg.norm(m - q)); X[w] = (q + (m - q) * e[:, None])[w]; G[w] = (gi + (g1 - gi) * e)[w]; X[w, 2] = (min(.13, .035 + .13 * L) * np.sin(np.pi * u) ** 1.25 * (1 - .25 * u))[w]
+            u = np.clip((t - a) / (b - a), 0, 1); w = t >= a; e = u ** 3 * (10 - 15 * u + 6 * u * u); L = float(np.linalg.norm(m - q)); X[w] = (q + (m - q) * e[:, None])[w]; X[w, 0] += (stringe * np.sin(np.pi * u) ** 2)[w] if L > .5 else 0.; G[w] = (gi + (g1 - gi) * e)[w]; X[w, 2] = (min(.13, .035 + .13 * L) * np.sin(np.pi * u) ** 1.25 * (1 - .25 * u))[w]
             f = min(1, .35 + L / .5) * np.interp(u, [0, .12, .30, .62, .84, 1], [0, 20, 30, 2, -11, 0]); A[w] = np.where((u > 0) & (u < 1), sfuma(f[:, None], 1.)[:, 0], 0)[w]; U[w] = np.where((u > 0) & (u < 1), np.sin(np.pi * u) ** .5, 0)[w]; q, gi = m, g1
         def stato(i): Z = np.c_[X[:, :3], A, G]; return Z[i].copy(), (Z[i + 1] - Z[i - 1]) / 2 * s.fps, (Z[i + 1] - 2 * Z[i] + Z[i - 1]) * s.fps ** 2
         volo = None
@@ -53,4 +53,4 @@ def piede(s, sk, l, i, a, s0):
         hi = 62.
         for _ in range(16): m = (lo + hi) / 2; lo, hi = (m, hi) if np.linalg.norm(prova(m)[1] - a) > L else (lo, m)
     F, _ = prova(hi); T = asse(ax, math.radians(hi if hi < 0 else hi * .45 * U[i])) @ T0
-    fuori = V(1 if l == 'l' else -1, 0, 0); return F, T, d + fuori * .16
+    fuori = V(1 if l == 'l' else -1, 0, 0); v = U[i] * s.piante.get('dritto', 0.); return F, T, norm(d * (1 - v) + V(0, -1, 0) * v) + fuori * .16 * (1 - v)      # dritto: in aria il ginocchio passa in avanti, sopra la punta; da solo seguiva il piede girato in fuori e la gamba si apriva
