@@ -9,6 +9,7 @@ import { AL_CHIUSO, fondi, nomePezzo, restituisci, svanito, type Fusa, type Svan
 import { Reazione } from './reazione.ts';
 import { Vivo } from './vivo.ts';
 import { aTerraDopo, cedeDa, rifletti } from './riflesso.ts';
+import { mescola, type Andatura } from './trotto.ts';
 import { PosaContinua } from './posa.ts';
 
 /** Quello che il regista sa fare con chiunque si muova: mostri e altri giocatori. */
@@ -67,7 +68,8 @@ function misura(specie: string, maglie: THREE.Mesh[]) {
 const fuse = new Map<string, Promise<Fusa & { clip: THREE.AnimationClip[]; tinta?: Tinta; passi: Passi }>>();
 /** Le mosse allo specchio di un modello (nome + ALTRO), una volta per tutte le sue specie: cade, incassa e morde da una parte o dall'altra. Un respiro tra l'una e l'altra: si fanno mentre si gioca. Chi porta un'arma non colpisce con la mano sbagliata */
 const ALTRO = '|', specchi = new WeakMap<THREE.AnimationClip[], Promise<THREE.AnimationClip[]>>();
-function conSpecchio(clip: THREE.AnimationClip[], scena: THREE.Object3D) { let q = specchi.get(clip); if (!q) { const bestia = !!scena.getObjectByName('scapola_s'); specchi.set(clip, (q = (async () => { const nuove = [...clip]; for (const n of ['colpito', 'caduto', 'morte', ...(bestia ? ['attacca1', 'attacca3'] : [])]) { const c = clip.find((x) => x.name === n); if (!c) continue; await new Promise((f) => setTimeout(f, 0)); nuove.push(rifletti(c, scena, n + ALTRO)); } return nuove; })())); } return q; }
+function conSpecchio(clip: THREE.AnimationClip[], scena: THREE.Object3D) { let q = specchi.get(clip); if (!q) { const bestia = !!scena.getObjectByName('scapola_s'); specchi.set(clip, (q = (async () => { const nuove = [...clip]; for (const n of ['colpito', 'caduto', 'morte', ...(bestia ? ['attacca1', 'attacca3'] : [])]) { const c = clip.find((x) => x.name === n); if (!c) continue; await new Promise((f) => setTimeout(f, 0)); nuove.push(rifletti(c, scena, n + ALTRO)); } const [p, v] = ['cammina', 'corre'].map((n) => clip.find((x) => x.name === n)); if (!bestia && p && v && !clip.some((x) => x.name === 'trotta')) { await new Promise((f) => setTimeout(f, 0)); const m = mescola(p, v, clone(scena), 0.45); if (m) { nuove.push(m.clip); svelti.set(nuove, m.dati); } } return nuove; })())); } return q; }
+/** il passo svelto di chi va su due gambe, nato dal passo e dalla corsa (trotto.ts) */ const svelti = new WeakMap<THREE.AnimationClip[], Andatura>();
 async function fusa(specie: string, base: string) {
   // il corpo lo dice `modello` delle tinte (predone, predona, bruto): `base` viene dai dati, che per tutte le persone dicono "umano"
   const t = (await leggiTinte())[specie] as Tinta | undefined, apri = (m: string) => caricaModello(`/modelli/mostri/${m}.glb`).then((g) => [`/modelli/mostri/${m}`, g] as const), [strada, g] = await (t?.modello && t.modello !== base ? apri(t.modello).catch(() => apri(base)) : apri(base));
@@ -76,7 +78,8 @@ async function fusa(specie: string, base: string) {
   // nella copia restano le ossa e i nodi animati; delle maglie solo quelle che si deformano da sole (la corda dell'arco), se la specie le porta
   sagoma.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const n = nomePezzo(m); if (!m.geometry.morphAttributes.position || (n.startsWith('acc_') && !t?.accessori?.includes(n))) via.push(m); }); for (const o of via) o.removeFromParent();
   const passi: Passi = { modello: strada.replace(/.*\//, ''), passo: 0, trotto: 0, corsa: 0, colpo: {}, giro: {} }, scala = t?.scala ?? 1, b = strada.endsWith('_b'); g.scene.traverse((o) => { const u = o.userData as { velocitaPasso?: number; velocitaTrotto?: number; velocitaCorsa?: number; colpo?: Record<string, number>; appoggi?: Record<string, { As?: string }> }; for (const n of ANDATURE) { const a = u.appoggi?.[n]?.As?.slice(0, -1); if (!a) continue; const t: number[] = []; for (let i = 0; i < a.length; i++) if (a[i] === '1' && a[(i + a.length - 1) % a.length] === '0') t.push(i); if (t.length) passi.giro[n] = [t[0]! / a.length, t.length]; } if (u.velocitaPasso) passi.passo = u.velocitaPasso * scala; if (u.velocitaTrotto) passi.trotto = u.velocitaTrotto * scala; if (u.velocitaCorsa) passi.corsa = u.velocitaCorsa * scala; if (u.colpo) for (const [n, s] of Object.entries(u.colpo)) { const [m, gemello] = n.split('~'); if (b === !!gemello || !(m in passi.colpo)) passi.colpo[m] = s; } });
-  return { ...f, sagoma, clip: await conSpecchio(g.animations, g.scene), tinta: t, passi };
+  const clip = await conSpecchio(g.animations, g.scene), m = svelti.get(clip); if (m) { passi.trotto = m.v * scala; for (const n of ANDATURE) passi.giro[n] = [m.fase[n as keyof typeof m.fase], 1]; }
+  return { ...f, sagoma, clip, tinta: t, passi };
 }
 export class Creatura implements Corpo {
   readonly radice = new THREE.Group(); private mixer!: THREE.AnimationMixer; /** da una mossa all'altra senza salti */ private posa!: PosaContinua; private clip = new Map<string, THREE.AnimationAction>(); private ora = ''; private resto = 0; altezza = 1; lungo = 0.6; morto = false; private una = 0;
@@ -102,7 +105,7 @@ export class Creatura implements Corpo {
   }
   stato(a: Azione, v: number) {
     if (a === 'morto') { if (!this.morto) { this.morto = true; this.muore(); this.acceso = true; this.lampo = Math.max(this.lampo, 0.02); } return; }
-    if (this.morto) { this.morto = false; this.acceso = true; this.accendi(false); } if (a === 'a_terra' && this.cade()) { this.una = Math.max(this.una, 0.1); return; } if (this.una > 0) return; const p = this.passi, nome = p.trotto && v > p.passo * (this.ora === 'trotta' ? 1.4 : 1.6) && v < p.corsa * (this.ora === 'trotta' ? 0.76 : 0.7) ? 'trotta' : a === 'corre' || v > 3 ? 'corre' : a === 'cammina' || v > 0.3 ? 'cammina' : 'fermo'; this.v = v;
+    if (this.morto) { this.morto = false; this.acceso = true; this.accendi(false); } if (a === 'a_terra' && this.cade()) { this.una = Math.max(this.una, 0.1); return; } if (this.una > 0) return; const p = this.passi, nome = p.trotto && v > p.passo * (this.ora === 'trotta' ? 1.4 : 1.6) && v < p.corsa * ((this.ora === 'trotta' ? 0.76 : 0.7) + (this.bestia ? 0 : 0.1)) ? 'trotta' : a === 'corre' || v > 3 ? 'corre' : a === 'cammina' || v > 0.3 ? 'cammina' : 'fermo'; this.v = v;
     if (nome === 'fermo' && this.ora === 'fermo2' && this.clip.get('fermo2')!.isRunning()) return; this.riflesso = false; const da = this.ora, prima = this.azione, tp = prima ? prima.time / prima.getClip().duration : 0; this.vai(nome, false, undefined, 0.2); if (this.ora !== da && (nome !== 'fermo' || ANDATURE.includes(da))) this.innesta(nome, da, tp);
     const suo = nome === 'corre' ? p.corsa : nome === 'trotta' ? p.trotto : nome === 'cammina' ? p.passo : 0; if (suo && v > 0.1) this.clip.get(nome)?.setEffectiveTimeScale(ritmo(v, suo) * (this.vita.indietro ? -1 : 1)); // le zampe vanno alla velocità vera: non scivolano
   }
