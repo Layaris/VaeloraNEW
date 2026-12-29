@@ -206,3 +206,5 @@ Restano sopra i 60 gradi in un sessantesimo, tutti dentro il taglio (la lama è 
 **Schivata.** Prima il corpo restava fermo in posa e un piede strisciava per tre metri e mezzo. Ora il Guerriero si tuffa, rotola sulla spalla e si rialza già nella corsa (stessa durata, stessa strada, stessi istanti). La lama sta di traverso, lungo l'asse del giro: non tocca né terra né corpo; lo spadone resta in due mani. L'Eclissario invece fa un balzo radente, staccato da terra (`vola` in `Cucita`).
 
 **Attese dello spadone.** Fra un colpo e l'altro le mani restavano quasi ferme per un decimo e mezzo: il confine fra i due movimenti è spostato prima, il caricamento non si ferma del tutto.
+
+**Fendente del Sole con lo spadone.** In aria il corpo era la posa da terra sollevata di peso, a gambe ferme. Ora salta a gambe aperte, porta il ferro dietro la nuca e atterra in ginocchio con la lama a terra davanti. **Guardia della spada**: il bacino era immobile; ora il peso passa da un piede all'altro e le ginocchia cedono (`molla` in `vero.py`).
