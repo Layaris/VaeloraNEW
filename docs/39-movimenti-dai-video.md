@@ -210,3 +210,13 @@ Restano sopra i 60 gradi in un sessantesimo, tutti dentro il taglio (la lama è 
 **Fendente del Sole con lo spadone.** In aria il corpo era la posa da terra sollevata di peso, a gambe ferme. Ora salta a gambe aperte, porta il ferro dietro la nuca e atterra in ginocchio con la lama a terra davanti. **Guardia della spada**: il bacino era immobile; ora il peso passa da un piede all'altro e le ginocchia cedono (`molla` in `vero.py`).
 
 **Salto.** Restava otto decimi fermo in aria con l'avambraccio davanti al viso. Ora spinge, raccoglie le ginocchia, distende una gamba verso terra e atterra molleggiando; stessi tempi. Lo spadone resta in due mani; l'Eclissario salta raccolto, la mano vuota aperta di lato.
+
+### Nono giro (29/12/2026): i primi tre colpi visti da dietro, la piroetta, la seconda morte
+
+**I colpi 1, 2 e 3 della spada.** Dalla camera di chi gioca partivano tutti da destra alla stessa altezza e la lama spariva davanti al corpo. Ora sono tre archi che non si somigliano: uno scende dall'alto a destra al basso a sinistra, due passa orizzontale da sinistra a destra col braccio disteso, tre sale dal basso a destra al cielo a sinistra; un giro sì e uno no il tre è un falcione basso e lungo. Ogni colpo finisce nella carica del successivo (`ALTO`, `FIANCO`, `TERRA` in `vero.py`), con la lama fuori dalla sagoma. Il bacino gira circa quindici gradi prima del petto (`anche`), il petto carica e chiude (`piega`), la testa resta sul nemico (`guarda`). Durate, istanti di impatto e scia: gli stessi.
+
+**Come si giudica.** Un filmato vero a sessanta fotogrammi, rallentato quattro volte, dalla camera di gioco dietro le spalle. Di fianco i colpi vecchi sembravano già diversi: da dietro no.
+
+**La schivata dell'Eclissario** è una piroetta intera in aria: il ferro e il mantello restano indietro e disegnano il giro (`avvita` in `Cucita`). Stessa durata e stessa strada.
+
+**La seconda morte** (`morte_b`, funzione `crolla`): cede un ginocchio, resta su un momento, va giù in avanti. Sceglie il corpo disegnato, non la simulazione: alle spalle sempre questa; da davanti un colpo forte rovescia indietro come prima, uno leggero una volta sì e una no.
