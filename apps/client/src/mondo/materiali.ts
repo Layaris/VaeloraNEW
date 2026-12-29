@@ -14,7 +14,7 @@ export const uniformi = {
   uVento: { value: new THREE.Vector4(0.8, 0, 0.55, 1) },                 // direzione xz (x,z), forza (w)
   uGiocatore: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uAlt: { value: null as THREE.Texture | null },   // uAlt: quote del terreno, le mette index.ts
   uSole: { value: DIR_SOLE },
-  uFoschia: { value: new THREE.Color(0.064, 0.158, 0.385) }, uFoschiaSole: { value: new THREE.Color(0.20, 0.29, 0.44) }, uDensita: { value: 0.0066 },
+  uFoschia: { value: new THREE.Color(0.074, 0.150, 0.315) }, uFoschiaSole: { value: new THREE.Color(0.205, 0.275, 0.385) }, uDensita: { value: 0.0066 },
   /** foschia che sta bassa sul terreno: colore, forza, e la quota da cui sale (quella dell'eroe). La muove l'aria di ogni zona. */
   uBruma: { value: new THREE.Vector4(0.3, 0.34, 0.4, 0) }, uPiano: { value: 0 }, /** cielo velato (Tumuli) */ uVelo: { value: 0 },
   // ora e tempo (atmosfera.ts). uLuce moltiplica le luci scritte a mano nei materiali: 1 di giorno, blu e basso di notte
@@ -28,7 +28,7 @@ uniform vec3 uCam; uniform vec3 uFoschia; uniform vec3 uFoschiaSole; uniform vec
 vec3 foschia(vec3 c, vec3 p){
   float bor=1.-smoothstep(34.,58.,length(uCam.xz+vec2(0.,6.))), lu=dot(c,vec3(.2126,.7152,.0722)); c*=mix(mix(.66,1.,bor),1.,smoothstep(.0,.13,lu)); c+=bor*uLuce*vec3(.0108,.0088,.0074)*(1.-smoothstep(.0,.12,lu)); // valle: neri pieni; Borgo: ombre aperte come nella bozza. I mezzi toni restano dove sono
   vec3 v=p-uCam; float d=length(v); float h=max(p.y,0.); vec3 r=v/max(d,.001);
-  float q=max(0.,d-78.); float f=1.-exp(-pow(q*uDensita*(.46+.58*exp(-h*.024)),1.2)); f=min(f,.80); f=max(f,.46*(1.-exp(-max(0.,d-24.)*.028))*bor); // nel Borgo un velo azzurro che comincia prima del portale stacca i piani, come nella bozza
+  float q=max(0.,d-78.); float f=1.-exp(-pow(q*uDensita*(.46+.58*exp(-h*.024)),1.2)); f=min(f,.66); f=max(f,.46*(1.-exp(-max(0.,d-24.)*.028))*bor); // nel Borgo un velo azzurro che comincia prima del portale stacca i piani, come nella bozza
  
   float s=max(0.,dot(normalize(vec3(r.x,0.,r.z)),normalize(vec3(uSole.x,0.,uSole.z)))); vec3 a=mix(uFoschia,uFoschiaSole,.25+.35*s*s);
   a=mix(a,a*vec3(1.28,1.18,1.06),exp(-h*.03)); a=mix(vec3(.135,.205,.300)*uLuce,a,smoothstep(30.,170.,d)); c=mix(c,vec3(.185,.190,.205)*uLuce,.05*smoothstep(70.,150.,d)); c=mix(c,a,f);
