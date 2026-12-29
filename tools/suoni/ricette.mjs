@@ -203,6 +203,7 @@ export const PACCHI = {
     volpe_verso: v([[173208, 0.46, 0.9], [173208, 0.72, 1.4], [445658, 6.24, 6.45]], ([id, d, f]) => pz(id, d, f, { tono: 1.05, alto: 520, su: 0.01, giu: 0.06 })),
     volpe_attacco: v([[445658, 2.84, 3.3], [445658, 6.22, 6.46]], ([id, d, f], i) => pz(id, d, f, { tono: 1.12 - i * 0.2, alto: 260, su: 0.012, giu: 0.12 })),
     uccello: v([[434024, 0, 1.3], [434024, 5.1, 5.9], [434024, 9.95, 10.8], [434024, 16.0, 16.95]], ([id, d, f]) => pz(id, d, f, { alto: 1200, su: 0.02, giu: 0.1 })),
+    gallo: v([[331442, 7.45, 9.9]], ([id, d, f]) => pz(id, d, f, { alto: 500, su: 0.03, giu: 0.3 })),
     gallina: v([[456803, 0.05, 1.1], [456803, 1.15, 1.75], [456803, 6.35, 7.0]], ([id, d, f]) => pz(id, d, f, { alto: 450, su: 0.02, giu: 0.1 })),
     cinghiale_verso: v([[4.4, 4.56], [5.56, 5.9], [4, 4.28], [7.8, 8.03]], ([d, f]) => pz(352698, d, f, { tono: 0.72, giu: 0.06 })),
     cinghiale_dolore: v([[352698, 1.56, 2.17], [233177, 0.14, 0.7]], ([id, d, f]) => pz(id, d, f, { tono: 0.8, giu: 0.1 })),
@@ -241,7 +242,7 @@ export const PACCHI = {
   luoghi: {
     letto_vento: [() => pz(176252, 6, 22, { basso: 6000, su: 0.001, giu: 0.001 }), () => pz(176252, 40, 56, { basso: 6000, su: 0.001, giu: 0.001 })],
     letto_acqua: [() => pz(446019, 8, 22, { su: 0.001, giu: 0.001 })],
-    letto_villaggio: [() => pz(331442, 20, 44, { alto: 120, su: 0.001, giu: 0.001 })],
+    letto_villaggio: [() => pz(634880, 3, 25, { alto: 220, su: 0.001, giu: 0.001 })],
     letto_grilli: [() => pz(522298, 40, 54, { su: 0.001, giu: 0.001 })],
     letto_pioggia: [() => pz(171980, 12, 23, { alto: 120, su: 0.001, giu: 0.001 })],
     tuono: v([[712017, 0.1, 6.2, 9000], [581125, 4, 10.5, 2600], [414050, 1.6, 8.2, 5200]], ([id, d, f, b]) => pz(id, d, f, { basso: b, su: 0.01, giu: 1.8 })), // vicino, lontano, a mezza strada

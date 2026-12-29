@@ -16,14 +16,14 @@ const SINONIMI: Record<string, string> = {
 };
 const LUOGHI: Record<string, { brano: string | null; letti: [string, number][]; rari: [string, number, number][] }> = {
   // rari: suono, volume, metri di distanza massima
-  borgo: { brano: 'borgo', letti: [['letto_vento', 0.45], ['letto_villaggio', 0.9]], rari: [['uccello', 1, 25], ['uccello', 0.8, 30], ['gallina', 1, 18], ['stoffa', 1, 10], ['ramo', 0.6, 14]] },
-  valle: { brano: 'valle', letti: [['letto_vento', 1]], rari: [['uccello', 1, 30], ['uccello', 0.8, 40], ['corvo', 0.8, 50], ['ramo', 0.8, 18], ['lupo_ululato', 0.35, 90]] },
-  notte: { brano: 'notte', letti: [['letto_vento', 0.7], ['letto_grilli', 1]], rari: [['ramo', 0.8, 18], ['lupo_ululato', 0.45, 90], ['corvo', 0.4, 60]] },
+  borgo: { brano: 'borgo', letti: [['letto_vento', 0.3], ['letto_villaggio', 2.1]], rari: [['uccello', 2, 25], ['uccello', 2, 30], ['uccello', 1.6, 18], ['gallina', 0.8, 18], ['gallina', 0.8, 24], ['gallo', 0.8, 42], ['stoffa', 1, 10], ['ramo', 0.6, 14]] },
+  valle: { brano: 'valle', letti: [['letto_vento', 0.65]], rari: [['uccello', 2, 24], ['uccello', 2, 32], ['uccello', 1.6, 18], ['uccello', 2, 40], ['corvo', 0.8, 50], ['ramo', 0.8, 18], ['lupo_ululato', 0.35, 90]] },
+  notte: { brano: 'notte', letti: [['letto_vento', 0.5], ['letto_grilli', 1.6]], rari: [['ramo', 0.8, 18], ['lupo_ululato', 0.45, 90], ['corvo', 0.4, 60]] },
   cripta: { brano: 'cripta', letti: [['letto_vento', 0.3]], rari: [['ossa_verso', 0.16, 26], ['ramo', 0.25, 14]] },
   cedri: { brano: 'cedri', letti: [['letto_vento', 1]], rari: [['corvo', 0.9, 40], ['ramo', 1, 16], ['corvo', 0.6, 60], ['lupo_ululato', 0.3, 90]] },
   tumuli: { brano: 'tumuli', letti: [['letto_vento', 1.2]], rari: [['corvo', 0.8, 45], ['ossa_verso', 0.12, 30], ['ramo', 0.5, 20]] },
   braci: { brano: 'braci', letti: [['letto_vento', 0.7]], rari: [['pietra_crepa', 0.10, 40], ['ramo', 0.4, 16]] },
-  lago: { brano: 'lago', letti: [['letto_vento', 0.6]], rari: [['uccello', 1, 30], ['uccello', 0.8, 40], ['stoffa', 0.4, 12]] },
+  lago: { brano: 'lago', letti: [['letto_vento', 0.5]], rari: [['uccello', 2, 24], ['uccello', 2, 36], ['stoffa', 0.4, 12]] },
   torri: { brano: 'torri', letti: [['letto_vento', 0.8]], rari: [['corvo', 0.7, 40], ['stoffa', 0.8, 9]] },
   interno: { brano: null, letti: [['fuoco', 0.8]], rari: [['ramo', 0.4, 6]] },
   silenzio: { brano: null, letti: [], rari: [] },
@@ -100,7 +100,7 @@ export interface AudioVaelora extends Audio3D {
 export const creaAudio = ((banco?: BaseAudioContext) => {
   let ctx: BaseAudioContext | null = null, mo: Motore | null = null, io: IdEntita | null = null, luogo = 'silenzio', notte = 0, piove = 0;
   /** il luogo com'è adesso: di notte i grilli al posto degli uccelli e del brusio, con la pioggia tacciono tutti e si sente l'acqua */
-  const adesso = () => { const l = LUOGHI[luogo]; if (luogo === 'silenzio' || luogo === 'interno' || luogo === 'cripta') return l; const buio = notte > 0.55, bagna = piove > 0.25; let letti = l.letti, rari = l.rari; if (buio) { letti = letti.filter(([x]) => x !== 'letto_villaggio'); if (!bagna) letti = [...letti, ['letto_grilli', luogo === 'borgo' ? 0.6 : 1]]; rari = LUOGHI.notte.rari; } if (bagna) { letti = [...letti, ['letto_pioggia', 0.5 + 0.6 * piove]]; rari = rari.filter(([x]) => x === 'ramo' || x === 'stoffa'); } return { brano: buio && !CUPI.has(luogo) ? 'notte' : l.brano, letti, rari }; };
+  const adesso = () => { const l = LUOGHI[luogo]; if (luogo === 'silenzio' || luogo === 'interno' || luogo === 'cripta') return l; const buio = notte > 0.55, bagna = piove > 0.25; let letti = l.letti, rari = l.rari; if (buio) { letti = letti.filter(([x]) => x !== 'letto_villaggio'); if (!bagna) letti = [...letti, ['letto_grilli', luogo === 'borgo' ? 1.2 : 1.6]]; rari = LUOGHI.notte.rari; } if (bagna) { letti = [...letti, ['letto_pioggia', 0.5 + 0.6 * piove]]; rari = rari.filter(([x]) => x === 'ramo' || x === 'stoffa'); } return { brano: buio && !CUPI.has(luogo) ? 'notte' : l.brano, letti, rari }; };
   let vistoRaro = false; let orecchio = { x: 0, y: 0, z: 0, dir: 0 }, tempo = 0, prossimoRaro = 6, silenzio = 0, ultimoScontro = -99, primaVita = 1, primiAurei: number | null = null, battito = 0, livelloPericolo = false, dolore = 0, premio = false, squadra = -1;
   let segnala: () => void; const pronto = new Promise<void>((f) => { segnala = f; });
   const note = new Map<IdEntita, Conosciuta>(), letti = new Map<string, Continuo>(), canti = new Map<IdEntita, Continuo>(), versi_ = new Map<IdEntita, number>();
@@ -231,7 +231,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     // luogo: letti continui ed eventi rari
     const l = adesso();
     for (const [id, vol] of l.letti) if (!letti.has(id) && m.ha(id)) { const c = m.continuo(id, undefined, vol, 'ambiente'); if (c) letti.set(id, c); }
-    if (l.rari.length && (prossimoRaro -= dt) <= 0) { prossimoRaro = 5 + Math.random() * 16; const [id, vol, dist] = l.rari[Math.floor(Math.random() * l.rari.length)], a = Math.random() * Math.PI * 2, d = dist * (0.4 + Math.random() * 0.4); suona(id, { x: orecchio.x + Math.sin(a) * d, y: orecchio.y + 3, z: orecchio.z + Math.cos(a) * d }, vol * volumi.ambiente); }
+    if (l.rari.length && (prossimoRaro -= dt) <= 0) { prossimoRaro = 2.5 + Math.random() * 7; const [id, vol, dist] = l.rari[Math.floor(Math.random() * l.rari.length)], a = Math.random() * Math.PI * 2, d = dist * (0.4 + Math.random() * 0.4); const li = { x: orecchio.x + Math.sin(a) * d, y: orecchio.y + 3, z: orecchio.z + Math.cos(a) * d }; suona(id, li, vol * volumi.ambiente); /* un altro uccello risponde da un'altra parte */ if (id === 'uccello' && Math.random() < 0.5) suona(id, { x: orecchio.x - Math.cos(a) * d * 1.2, y: li.y, z: orecchio.z + Math.sin(a) * d * 1.2 }, vol * volumi.ambiente * 0.8, 0.9 + Math.random() * 0.9, 1.08); }
     for (const p of punti.values()) { const d = Math.hypot(p.dove.x - orecchio.x, p.dove.z - orecchio.z), lim = RICETTE[p.id]?.portata ?? 45; if (!p.c && d < lim && m.ha(p.id)) p.c = m.continuo(p.id, p.dove, p.volume, 'ambiente'); else if (p.c && d > lim * 1.15) { p.c.ferma(1); p.c = null; } else p.c?.muovi(); }
     // canto delle Pietre vicine: sale e trema quando la vita scende
     let pietraVicina = false;

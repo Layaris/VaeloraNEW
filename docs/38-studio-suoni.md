@@ -55,4 +55,6 @@ Daniele: i colpi di spada "non sembrano un impatto vero". Misurati uno per uno (
 
 **Interfaccia.** I pulsanti danno un tocco di legno, le finestre un fruscio di cuoio quando si aprono e si chiudono: lo fa da solo `ascoltaPagina` in `audio/index.ts`, l'interfaccia non deve chiamare niente. La cima arriva entro 50 millesimi dal dito.
 
+**Borgo e campagna.** Il fondo del borgo era vento con lo stesso gallo ogni undici secondi: ora è un brusio di voci lontane, e il gallo canta di rado. In campagna meno vento e più uccelli, che si rispondono da due parti.
+
 **Per provare senza orecchie**: `node tools/suoni/scena.mjs note.json uscita.wav 6` suona una scena con il motore vero del gioco. Il giudizio finale resta all'orecchio di Daniele.
