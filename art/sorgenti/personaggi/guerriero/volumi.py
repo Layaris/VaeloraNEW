@@ -43,6 +43,7 @@ def cordone(nome, p, r, dentro=.0034, tieni=None):
     """Bordo grosso: un cordone mezzo tondo lungo il contorno della lamina, con l'oro che il bordo ha già dipinto."""
     F = p.f[:p.extra.get('dritto', len(p.f))]; N_ = normali_vertici(p.v, F); suc = dict(orlo_di(F)); v, f, uv, W = [], [], [], {k: [] for k in p.pesi}; ang = np.radians([-75, -20, 40, 100, 160]); n = len(ang)
     onda = lambda k: .62 + .38 * math.sin(k * .9 + len(v) * .7) * math.sin(k * .37 + 1.3)
+    buio = lambda k: 1 + 1.6 * float(liscio(-.02, -.22, .6 * math.sin(k * .55 + .8) + .6 * math.sin(k * .21 + 2)))      # a tratti il cordone prende la pittura scura di dentro: oro consumato, non una riga sola
     while suc:
         g = [next(iter(suc))]
         while g[-1] in suc: g.append(suc.pop(g[-1]))
@@ -55,7 +56,7 @@ def cordone(nome, p, r, dentro=.0034, tieni=None):
         P, N, q = p.v[g], N_[g], p.uv[g]; T = norm(np.roll(P, -1, 0) - np.roll(P, 1, 0)) if chiuso else norm(np.gradient(P, axis=0)); B = norm(np.cross(T, N)); t = np.roll(q, -1, 0) - np.roll(q, 1, 0) if chiuso else np.gradient(q, axis=0); d = np.stack([-t[:, 1], t[:, 0]], 1); d /= np.linalg.norm(d, axis=1)[:, None] + 1e-9; o = len(v)
         ar = sum((lambda q: (q[1] - q[0])[0] * (q[2] - q[0])[1] - (q[1] - q[0])[1] * (q[2] - q[0])[0])(p.uv[list(k[:3])]) for k in F); segno = np.sign(ar); d = d * segno      # verso il dentro anche se la pittura è girata
         for i in range(len(g)):
-            for a in ang: v.append(P[i] - N[i] * r * .35 + (N[i] * math.cos(a) + B[i] * math.sin(a)) * r * (.56 + .76 * onda(i))); uv.append(dipinta(p, q[i], d[i] * dentro)); [W[k].append(p.pesi[k][g[i]]) for k in W]
+            for a in ang: v.append(P[i] - N[i] * r * .35 + (N[i] * math.cos(a) + B[i] * math.sin(a)) * r * (.56 + .76 * onda(i))); uv.append(dipinta(p, q[i], d[i] * dentro * buio(i))); [W[k].append(p.pesi[k][g[i]]) for k in W]
         for i in range(len(g) if chiuso else len(g) - 1):
             a, b = o + i * n, o + ((i + 1) % len(g)) * n
             if tieni is not None and not (tieni(P[i]) and tieni(P[(i + 1) % len(g)])): continue
