@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 from mathutils import Vector
 from geo import *
+from trama import hx
 import corpo, vestiti, busto, gambe, capelli, trama, disegni, pittura, tagli, fisionomia, ciuffi, volumi, volto_dipinto
 
 def rasterizza(pezzi, lato):
@@ -142,6 +143,7 @@ if __name__ == '__main__':
         for p in pz:      # l'occhio sta in una conca: la cottura lo farebbe nero
             if p.gemello is None and p.nome.startswith('occhio'): x, y, w, h = p.rett; ORM[y:y + h, x:x + w, 0] = np.maximum(ORM[y:y + h, x:x + w, 0], .85)
             if p.gemello is None and p.mat in ('capelli', 'massa'): x, y, w, h = p.rett; ORM[y:y + h, x:x + w, 0] = 1 - .16 * (1 - ORM[y:y + h, x:x + w, 0])      # fra le ciocche passa luce: senza, all'ombra i capelli sono una macchia nera
+            if p.nome == 'testa': x, y, w, h = p.rett; q = np.s_[y:y + h, x:x + w]; f = disegni.sfoca((C[q].max(-1) < hx('#1A1512').max()).astype(float), 1.5); ORM[q + (0,)] = np.maximum(ORM[q + (0,)], .8 * f)      # la nuca dipinta sotto i capelli: coperta dai ciuffi la cottura la fa un buco nero
         for m in mats: m.node_tree.nodes.remove(m.node_tree.nodes.active)
         Image.fromarray((np.clip(ORM, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(lav, 'guerriero_orm.png')); orm.reload(); print('occlusione', round(time.time() - t0, 1), 's')
     me = ob.data; bpy.data.objects.remove(ob); bpy.data.meshes.remove(me); volumi.applica(pz, c); ob = mesh('guerriero', pz, lato, ao, mats)      # dopo la cottura: se no il drago fa nera la pittura che ha sotto, che è anche la sua

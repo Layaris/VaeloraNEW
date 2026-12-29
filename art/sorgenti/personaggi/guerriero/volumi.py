@@ -4,10 +4,9 @@ import math
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-import scultura
-from disegni import sfoca
+import teschio
 from geo import Pezzo, V, norm, normali_vertici, bvh_pezzi, liscio
-import gambe
+import gambe, busto
 class Carta:
     """Il dritto di un pezzo steso sulle sue due coordinate: a ogni (u, v) risponde con punto, pittura e pesi."""
     def __init__(s, p, nome):
@@ -22,31 +21,6 @@ def nuovo(nome, v, f, uv, pesi, su, angolo=50):
     o = su
     while o.gemello is not None: o = o.gemello
     p = Pezzo(nome, v, f, uv, su.mat, pesi, su.dens, angolo=angolo, gemello=o); p.rett, p.ppm = o.rett, o.ppm; return p
-def muso_a(u, w):
-    a = MUSO.setdefault('h', sfoca(scultura.muso()['h'], 5)); h, l = a.shape; x, y = np.clip((u * .5 + .5) * (l - 1), 0, l - 1.01), np.clip(w * (h - 1), 0, h - 1.01); i, j = x.astype(int), y.astype(int); fx, fy = x - i, y - j; return a[j, i] * (1 - fx) * (1 - fy) + a[j, i + 1] * fx * (1 - fy) + a[j + 1, i] * (1 - fx) * fy + a[j + 1, i + 1] * fx * fy
-MUSO = {}
-def testa(nome, placca, base, alto, sotto=.006, nu=31, nv=35):
-    """Testa di drago: corna, fronte, canna del naso, mascella. base(U, W) -> punti d'appoggio, versi in fuori, pesi (None = quelli della piastra)."""
-    U, W = np.meshgrid(np.linspace(-.80, .80, nu), np.linspace(.115, .60, nv)); H = muso_a(U, W); c = H - .205; f = []
-    P0, uv, pesi = Carta(placca, 'tav')(np.stack([U * .5 + .5, W], -1)); B, N, w = base(U, W, P0); s = np.clip((H - .17) / .42, 0, 1).ravel() ** .8
-    P = B + N * (alto * (.18 + .82 * s))[:, None]; q = np.stack([U, W], -1).reshape(-1, 2); X = np.c_[P, uv, B, N, np.stack([*(w or pesi).values()], 1)]; c = c.ravel(); X = X.copy(); C = c.copy()
-    for a, b in [(i, i + 1) for i in range(nu * nv) if (i + 1) % nu] + [(i, i + nu) for i in range(nu * (nv - 1))]:      # il contorno passa dove finisce il muso, non a scalini
-        if (c[a] > 0) != (c[b] > 0):
-            i, o = (a, b) if abs(c[a]) < abs(c[b]) else (b, a); t = c[i] / (c[i] - c[o])
-            if C[i] != 0: X[i] = X[i] + (X[o] - X[i]) * t; C[i] = 0
-    for j in range(nv - 1):
-        for i in range(nu - 1):
-            a = j * nu + i; q = (a, a + 1, a + nu + 1, a + nu)
-            for g in ((q,) if C[list(q)].min() >= 0 else ((q[0], q[1], q[2]), (q[0], q[2], q[3]), (q[1], q[2], q[3]), (q[0], q[1], q[3]))):
-                if C[list(g)].min() >= 0 and C[list(g)].max() > 0: f.append(g); break
-    # solo l'isola più grande: i denti staccati restano dipinti
-    capo = list(range(nu * nv)); su = lambda i: i if capo[i] == i else su(capo[i])
-    for g in f:
-        for k in g[1:]: capo[su(k)] = su(g[0])
-    n = {}; [n.__setitem__(su(g[0]), n.get(su(g[0]), 0) + 1) for g in f]; m = max(n, key=n.get); f = [g for g in f if su(g[0]) == m]
-    if (normali_vertici(X[:, :3], f) * X[:, 8:11]).sum() < 0: f = [g[::-1] for g in f]
-    e = orlo_di(f); us = sorted({i for g in f for i in g}); k = {i: j for j, i in enumerate(us)}; b = sorted({i for x in e for i in x}); kb = {i: len(us) + j for j, i in enumerate(b)}; v = np.vstack([X[us, :3], X[b, 5:8] - X[b, 8:11] * sotto]); Y = X[us + b]
-    F = [tuple(k[i] for i in g) for g in f] + [(k[y], k[x], kb[x], kb[y]) for x, y in e]; return nuovo(nome, v, F, Y[:, 3:5], {o: Y[:, 11 + i].copy() for i, o in enumerate((w or pesi))}, placca, 55)
 def orlo_di(f):
     e = {}
     for q in f:
@@ -82,26 +56,47 @@ def fuori(q, asse):
     n = normali_vertici(q.v, q.f); 
     if (n * asse).sum() < 0: q.f = [x[::-1] for x in q.f]
     return q
+def bracciale_stretto(p, c):
+    """La piastra del bracciale, un quarto più stretta: in alto uno scudetto che finisce a punta oltre il gomito, due coste sotto il teschio, l'orlo svasato sul polso. Ritorna dove si appoggia il teschio (x, y in metri) e i versi."""
+    A, d, Lg, x, y = c.avamb; av = norm(V(0, -1, 0) - d * (d @ V(0, -1, 0))); fu = np.cross(d, av); fu = -fu if fu[0] < 0 else fu; K = np.array(busto.RB); n = len(p.v) // 2
+    def G(u, w, basso=0.):
+        b = np.abs(u); q = u * np.interp(w, [0, .05, .12, .22, .34, .50, .70, .80, .90, 1], [.16, .52, .80, .92, .84, .66, .62, .68, .86, .74]) + .34; t = 1 + w - (.058 * (1 - b) + .012) / Lg * liscio(.15, 0, w) + .020 / Lg * liscio(.86, 1, w) * (1 - b); co = np.exp(-((b - .34) / .11) ** 2) * liscio(.44, .54, w) * liscio(.88, .82, w)
+        r = np.interp(np.maximum(1 + w, 1.1), K[:, 0], K[:, 1]) + .0085 + .006 * np.maximum(0, 1 - b * 1.6) + .0045 * co + .013 * liscio(.17, 0, w) + .010 * liscio(.80, 1, w) ** 2 - basso; D = fu * np.cos(q)[:, None] + av * np.sin(q)[:, None]; return A + d * (Lg * (t - 1))[:, None] + D * r[:, None], D
+    u, w = p.att['tav'][:, 0] * 2 - 1, p.att['tav'][:, 1]; p.v = np.vstack([G(u[:n], w[:n])[0], G(u[n:], w[n:], .005)[0]])
+    def appoggio(x, y): w = TESTA + y / Lg; s = np.interp(w, [0, .05, .12, .22, .34, .50, .70], [.16, .52, .80, .92, .84, .66, .62]) * .062; return G(np.clip(x / s, -1.15, 1.15), w)
+    return appoggio, None
+TESTA = .125      # dove comincia il teschio lungo la piastra; la pittura (pittura.d_placca) legge lo stesso numero
+def teschio_su(nome, placca, appoggio, _, Lg, pesi=None):
+    v, q, F = teschio.maglia(); P, N = appoggio(v[:, 0] / 1e3, v[:, 1] / 1e3); X = P + N * (v[:, 2:] * 1.08 / 1e3); _, uv, w = Carta(placca, 'tav')(np.stack([.5 + q[:, 0] / 96, TESTA + q[:, 1] / 1e3 / Lg], 1))
+    a, b, c = X[F[40][0]], X[F[40][1]], X[F[40][2]]; F = F if np.cross(b - a, c - a) @ N[F[40][0]] > 0 else [f[::-1] for f in F]; return nuovo(nome, X, F, uv, {k: np.full(len(v), float(x)) for k, x in pesi.items()} if pesi else w, placca, 24)
 def applica(pz, c):
     """I pezzi nuovi, a sinistra e a destra, in fondo alla lista."""
     P = {p.nome: p for p in pz}; A, d, Lg, x, y = c.avamb; L = []; raggi = lambda p: norm((p - A) - np.outer((p - A) @ d, d)); pl = P['placca_l']
-    L.append(testa('drago_l', pl, lambda U, W, p: (p, raggi(p), None), .021))
+    L.append(teschio_su('drago_l', pl, *bracciale_stretto(pl, c), Lg))
     # cinghie del bracciale: la striscia rossa già dipinta si alza dal cuoio
     b = P['bracciale_l']; C = Carta(b, 'tav')
-    for i, q in enumerate((.14, .52, .86)):
-        for j, (a0, a1, n) in enumerate(((.775, .9995, 8), (.0005, .56, 17))):
-            a = np.linspace(a0, a1, n); m = .0112 / .22; righe = [(-m, -.001), (-m, .0036), (-m * .72, .0052), (m * .72, .0052), (m, .0036), (m, -.001)]; v, uv, w = C(np.stack([np.repeat(np.clip(q + np.array([r[0] for r in righe]), 0, 1)[None], n, 0), np.repeat(a[:, None], 6, 1)], -1)); v = v + raggi(v) * np.tile([r[1] for r in righe], n)[:, None]
+    for i, (q, la) in enumerate(((.14, .0150), (.52, .0085), (.86, .0125))):      # larga in alto, sottile al centro, media al polso
+        for j, (a0, a1, n) in enumerate(((.790, .9995, 7), (.0005, .60, 18))):
+            a = np.linspace(a0, a1, n); m, g_ = .0106 / .22, la / .22; righe = [(-1, -.001), (-1, .0036), (-.72, .0056), (.72, .0056), (1, .0036), (1, -.001)]; Q = lambda m: np.stack([np.repeat(np.clip(q + m * np.array([r[0] for r in righe]), 0, 1)[None], n, 0), np.repeat(a[:, None], 6, 1)], -1); v = C(Q(g_))[0]; _, uv, w = C(Q(m)); v = v + raggi(v) * np.tile([r[1] for r in righe], n)[:, None]
             s = nuovo(f'tira{i}{j}_l', v, [(k * 6 + h, k * 6 + h + 1, k * 6 + h + 7, k * 6 + h + 6) for k in range(n - 1) for h in range(5)], uv, w, b, 40); L.append(fuori(s, raggi(v)))
-        f = P[f'fibb_{"fgh"[i]}_l'], P[f'fibb_{"fgh"[i]}_r']; t = raggi(f[0].v.mean(0)[None])[0] * .0050; f[0].v = f[0].v + t; f[1].v = f[1].v + t * V(-1, 1, 1)
-    # testa di drago sullo stinco, sotto lo scudo del ginocchio
-    K = np.array(sorted(gambe.RG)); t = bvh_pezzi(P['ala_l'], P['schiniero_l'])
-    def stinco(U, W, p):
-        th = U * .66; z = .447 - (W - .115) / .485 * .150; cen = np.array([gambe.ax(k) + V(0, np.interp(k, K[:, 0], K[:, 4]), 0) for k in z[:, 0]])[:, None] * V(1, 1, 0) + np.stack([0 * z, 0 * z, z], -1); di = np.stack([np.sin(th), -np.cos(th), 0 * th], -1); R = np.zeros(U.shape)
-        for i in np.ndindex(U.shape): h = t.ray_cast(Vector(cen[i] + di[i] * .3), Vector(-di[i]), .3); R[i] = .3 - h[3] if h[0] is not None else .09
-        for _ in range(12): Q = np.pad(R, 1, mode='edge'); R = np.maximum(R, (Q[:-2, 1:-1] + Q[2:, 1:-1] + Q[1:-1, :-2] + Q[1:-1, 2:]) / 4)
-        n = (di + V(0, 0, .12)).reshape(-1, 3); return (cen + di * (R + .001)[..., None]).reshape(-1, 3), norm(n), {'calf_l': np.ones(U.size)}
-    L.append(testa('dragos_l', pl, stinco, .034, .012))
-    for nome, k, r in (('placca_l', 'orlo_l', .0050), ('dorso_l', 'orlod_l', .0032), ('ala_l', 'orloa_l', .0046), ('schiniero_l', 'orlos_l', .0040), ('cavigliera_l', 'orloc_l', .0046)): p = P[nome]; L.append(cordone(k, p, r, .0070 if nome == 'placca_l' else .0034))
+        f = P[f'fibb_{"fgh"[i]}_l'], P[f'fibb_{"fgh"[i]}_r']; t = raggi(f[0].v.mean(0)[None])[0] * .0022; f[0].v = f[0].v + t; f[1].v = f[1].v + t * V(-1, 1, 1)
+    # la belva sta sulla ginocchiera; lo stinco resta pulito con due coste, alla caviglia una punta
+    t = bvh_pezzi(P['scudo_l'], P['scudetto_l']); cx = gambe.ax(.495)[0] + .006
+    def ginocchio(x, y):
+        z = .520 + .057 - y * .92; X = np.linspace(-.05, .05, 13); Z = np.linspace(.455, .60, 15); R = np.array([[(lambda h: -h.y if h else np.nan)(t.ray_cast(Vector((cx + a, -.5, b)), Vector((0, 1, 0)))[0]) for a in X] for b in Z]); R = np.where(np.isnan(R), np.nanmin(R), R)
+        for _ in range(5): Q = np.pad(R, 1, mode='edge'); R = (Q[:-2, 1:-1] + Q[2:, 1:-1] + Q[1:-1, :-2] + Q[1:-1, 2:]) / 4
+        i, j = np.clip((z - Z[0]) / (Z[1] - Z[0]), 0, 13.99), np.clip((x * .92 - X[0]) / (X[1] - X[0]), 0, 11.99); a, b = i.astype(int), j.astype(int); f, g = i - a, j - b; r = (R[a, b] * (1 - g) + R[a, b + 1] * g) * (1 - f) + (R[a + 1, b] * (1 - g) + R[a + 1, b + 1] * g) * f; return np.stack([cx + x * .92, -r - .001, z], 1), np.tile(norm(V(0, -1, .10)), (len(x), 1))
+    L.append(teschio_su('dragos_l', pl, ginocchio, None, Lg, {'calf_l': 1.0}))
+    s = P['schiniero_l']; C = Carta(s, 'uw'); r_ = lambda p: norm((p - np.array([gambe.ax(z) for z in p[:, 2]])) * V(1, 1, 0))
+    for k, lato in enumerate((-1, 1)):
+        n = 9; w_ = np.linspace(.10, .93, n); u0 = lato * np.interp(w_, [0, .5, 1], [.50, .40, .36]); righe = [(-1, -.001), (-.8, .0042), (0, .0062), (.8, .0042), (1, -.001)]; q = np.stack([np.stack([u0 + a * .062, w_], 1) for a, _ in righe], 1); v, uv, w = C(q); v = v + r_(v) * np.tile([b for _, b in righe], n)[:, None]
+        o = nuovo(f'costa{k}_l', v, [(i * 5 + h, i * 5 + h + 1, i * 5 + h + 6, i * 5 + h + 5) for i in range(n - 1) for h in range(4)], uv, w, s, 30); L.append(fuori(o, r_(v)))
+    p = P['cavigliera_l']; a = np.abs(p.att['uw'][:, 0]); w_ = p.att['uw'][:, 1]; k = np.clip(1 - a / .62, 0, 1); p.v = p.v + r_(p.v) * (.011 * k * (1 - .35 * w_))[:, None] + V(0, 0, .016) * (np.clip(1 - a / .40, 0, 1) * (1 - w_))[:, None]
+    for nome, k, r in (('placca_l', 'orlo_l', .0050), ('dorso_l', 'orlod_l', .0032), ('ala_l', 'orloa_l', .0046), ('schiniero_l', 'orlos_l', .0040), ('cavigliera_l', 'orloc_l', .0046)): p = P[nome]; L.append(cordone(k, p, r, .0040 if nome == 'placca_l' else .0034))
+    # fibbie delle scarpe posate sul cuoio (viste di taglio erano aghi per aria); colletto dritto e più alto, come nella tavola
+    for n in ('fibb_d', 'fibb_e'):
+        for l, s in (('l', 1), ('r', -1)): P[f'{n}_{l}'].v = P[f'{n}_{l}'].v - norm(V(.75 * s, -.10, .65)) * .0105
+    for l in 'lr': p = P['bavero_' + l]; k = np.maximum(0, p.v[:, 2] - 1.602); p.v = p.v + V(0, 0, .60) * k[:, None]
     for p in L: pz.append(p)
     for p in L: s = p.specchia(p.nome[:-2] + '_r'); s.gemello, s.rett, s.ppm = p.gemello, p.rett, p.ppm; pz.append(s)
     print('volumi', {p.nome: sum(len(q) - 2 for q in p.f) for p in L})
