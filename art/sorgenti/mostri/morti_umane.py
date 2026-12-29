@@ -49,7 +49,7 @@ def tappa(c, q):
 def stendi(D, X, a, b, giu, w, pavimento):
     """L'osso che va da a a b ruota finche' b sta sul terreno (w=1) o almeno non sotto."""
     d = X[b] - X[a]; n = np.linalg.norm(d); y = X[b][1]; meta = max(y, pavimento) * (1 - w) + pavimento * w; dy = np.clip(meta - X[a][1], -n * .999, n * .999); o = math.hypot(d[0], d[2]); r = math.sqrt(n * n - dy * dy); e = V(d[0] / o * r, dy, d[2] / o * r) if o > 1e-5 else V(0, dy, r); return minima(d, e)
-def muori(c, nome, grosso=1.):
+def muori(c, nome, grosso=1., lama=1.):
     dura, tappe = MORTI[nome]; dura += .08; tappe = [(t + (.03 if i == 0 else .08), g, q) for i, (t, g, q) in enumerate(tappe)]; k = c.k; ch = [(0., c.L0)] + [(t * (1 + .5 * (k - 1)), cade, tappa(c, q)) for t, cade, q in tappe]; dura *= 1 + .5 * (k - 1); tt = [0.]; Q = {o: [U.quat(c.L0[o])[0]] for o in c.ossa}
     for t, cade, L in ch[1:]:      # chi cade accelera: tappe in mezzo sempre piu' distanti
         t0 = tt[-1]
@@ -92,7 +92,7 @@ def muori(c, nome, grosso=1.):
                     verso[a + l] = unita(q[b + l] - q[a + l])
         for l, o in (('_d', 'arma'), ('_s', 'arco')):
             if o in c.ossa: gira('mano' + l, stendi(D, q, 'mano' + l, o, None, w, .028 * k))
-        for m, o, lung in (('mano_d', 'arma', 1.), ('mano_s', 'arco', .7)):
+        for m, o, lung in (('mano_d', 'arma', lama), ('mano_s', 'arco', .7)):
             if o not in c.ossa: continue
             d = D[o][i] @ (c.G[o].T @ c.G[o][:, 1]); H = q[o]; lo = -(H[1] - .03 * k) / (lung * k); wa = np.clip((t - ultimo + .14) / .16, 0, 1); wa = wa * wa * (3 - 2 * wa); y = max(d[1], lo) * (1 - wa) + lo * wa; oo = math.hypot(d[0], d[2]); s = math.sqrt(max(0, 1 - y * y)); R = minima(d, V(d[0] / oo * s, y, d[2] / oo * s)); gira(o, R)
             if wa > 0:      # e si posa di piatto
