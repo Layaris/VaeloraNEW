@@ -321,7 +321,7 @@ Revisore sul dodicesimo: spada 78, spadone 70, due gambe 76, bestie 68, Re 75.
 | Spadone: colpi in cui cambia la gamba avanti | 0 su 5 | 5 su 5, striscio 0,0 cm |
 | Spadone: cariche diverse | 3 su 5 | 5 su 5; il quarto sale dal basso al cielo |
 | Spadone: bacino più basso nella serie | 0,54 m | 0,60 m |
-| Spada: mano più veloce nel quinto colpo | 34 m/s | 6 m/s |
+| Spada: mano più veloce nel quinto colpo, fuori dal taglio (dentro il taglio 27 m/s) | 34 m/s | 7 m/s |
 | Due gambe: bacino sceso a 0,3 s / a 0,5 s | quasi tutto fra 0,30 e 0,50 s | 36-39% / 71-84% |
 | Cinghiale a 0,3 s | scende dritto | petto giù del 35%, bacino del 16%: cede davanti, poi si rovescia sul fianco |
 | Re: altezza della testa a terra | 26% | 17% |
