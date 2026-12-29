@@ -55,7 +55,7 @@ def cordone(nome, p, r, dentro=.0034, tieni=None):
         P, N, q = p.v[g], N_[g], p.uv[g]; T = norm(np.roll(P, -1, 0) - np.roll(P, 1, 0)) if chiuso else norm(np.gradient(P, axis=0)); B = norm(np.cross(T, N)); t = np.roll(q, -1, 0) - np.roll(q, 1, 0) if chiuso else np.gradient(q, axis=0); d = np.stack([-t[:, 1], t[:, 0]], 1); d /= np.linalg.norm(d, axis=1)[:, None] + 1e-9; o = len(v)
         ar = sum((lambda q: (q[1] - q[0])[0] * (q[2] - q[0])[1] - (q[1] - q[0])[1] * (q[2] - q[0])[0])(p.uv[list(k[:3])]) for k in F); segno = np.sign(ar); d = d * segno      # verso il dentro anche se la pittura è girata
         for i in range(len(g)):
-            for a in ang: v.append(P[i] - N[i] * r * .35 + (N[i] * math.cos(a) + B[i] * math.sin(a)) * r * (.7 + .5 * onda(i))); uv.append(dipinta(p, q[i], d[i] * dentro)); [W[k].append(p.pesi[k][g[i]]) for k in W]
+            for a in ang: v.append(P[i] - N[i] * r * .35 + (N[i] * math.cos(a) + B[i] * math.sin(a)) * r * (.56 + .76 * onda(i))); uv.append(dipinta(p, q[i], d[i] * dentro)); [W[k].append(p.pesi[k][g[i]]) for k in W]
         for i in range(len(g) if chiuso else len(g) - 1):
             a, b = o + i * n, o + ((i + 1) % len(g)) * n
             if tieni is not None and not (tieni(P[i]) and tieni(P[(i + 1) % len(g)])): continue
@@ -80,7 +80,7 @@ def bracciale_stretto(p, c):
 CORNA = {}
 TESTA = .150      # dove comincia il teschio lungo la piastra; la pittura (pittura.d_placca) legge lo stesso numero
 def teschio_su(nome, placca, appoggio, _, Lg, pesi=None):
-    v, q, F = teschio.maglia(corna_=pesi is None); P, N = appoggio(v[:, 0] / 1e3, v[:, 1] / 1e3); X = P + N * (v[:, 2:] * 1.08 / 1e3); _, uv, w = Carta(placca, 'tav')(np.stack([.5 + q[:, 0] / 96, TESTA + q[:, 1] / 1e3 / Lg], 1))
+    v, q, F = teschio.maglia(corna_=pesi is None); P, N = appoggio(v[:, 0] / 1e3, v[:, 1] / 1e3); X = P + N * (v[:, 2:] * (1.22 if pesi is None else 1.) / 1e3); _, uv, w = Carta(placca, 'tav')(np.stack([.5 + q[:, 0] / 96, TESTA + q[:, 1] / 1e3 / Lg], 1))
     if pesi is None:
         i0, n0 = teschio.corna(); o = placca.gemello or placca; q0 = uv[len(uv) + i0:len(uv) + i0 + n0] / np.asarray(o.dim) * np.array(o.rett[2:]) + np.array(o.rett[:2]); CORNA.update(corna=[*(q0.min(0) - .6), *(q0.max(0) + .6)])      # dove leggono la pittura: finisci.mjs le riconosce da lì e non le semplifica
     versi = lambda k: sum(np.cross(X[f[1]] - X[f[0]], X[f[2]] - X[f[0]]) @ N[f[0]] for f in k); F = F if versi(F[:900]) > 0 else [f[::-1] for f in F]; return nuovo(nome, X, F, uv, {k: np.full(len(v), float(x)) for k, x in pesi.items()} if pesi else w, placca, 48)
@@ -90,7 +90,7 @@ def applica(pz, c):
     L.append(teschio_su('drago_l', pl, *bracciale_stretto(pl, c), Lg))
     # cinghie del bracciale: la striscia rossa già dipinta si alza dal cuoio
     b = P['bracciale_l']; C = Carta(b, 'tav')
-    for i, (q, la) in enumerate(((.14, .0185), (.52, .0090), (.86, .0125))):      # larga in alto, sottile al centro, media al polso
+    for i, (q, la) in enumerate(((.14, .0195), (.52, .0085), (.86, .0120))):      # larga in alto, sottile al centro, media al polso
         for j, (a0, a1, n) in enumerate(((.790, .9995, 7), (.0005, .60, 18))):
             a = np.linspace(a0, a1, n); m, g_ = .0106 / .22, la / .22; righe = [(-1, -.001), (-1, .0036), (-.72, .0056), (.72, .0056), (1, .0036), (1, -.001)]; Q = lambda m: np.stack([np.repeat(np.clip(q + m * np.array([r[0] for r in righe]), 0, 1)[None], n, 0), np.repeat(a[:, None], 6, 1)], -1); v = C(Q(g_))[0]; _, uv, w = C(Q(m)); v = v + raggi(v) * np.tile([r[1] for r in righe], n)[:, None]
             s = nuovo(f'tira{i}{j}_l', v, [(k * 6 + h, k * 6 + h + 1, k * 6 + h + 7, k * 6 + h + 6) for k in range(n - 1) for h in range(5)], uv, w, b, 40); L.append(fuori(s, raggi(v)))

@@ -6,7 +6,7 @@ def _curva(a, b, giro=5.):
     """una linea per punti, ammorbidita"""
     t = np.arange(a[0] - 20, a[-1] + 20, .5); q = np.interp(t, a, b); k = np.exp(-np.arange(-24, 25) ** 2 / (2 * giro ** 2)); return t, np.convolve(np.pad(q, 24, mode='edge'), k / k.sum(), 'valid')
 FINE = -14, 124
-FILO = _curva([-14, 0, 12, 28, 42, 54, 72, 92, 104, 112, 119, 124], [0, 5, 13, 20, 15, 19, 16, 14, 19, 17, 8, 0])      # linea di mezzo
+FILO = _curva([-14, 0, 12, 28, 42, 54, 72, 92, 104, 112, 119, 124], [0, 5, 13, 20, 17, 22, 22, 21, 24, 21, 10, 0])      # linea di mezzo
 LARGO = _curva([-14, 0, 10, 24, 38, 48, 58, 70, 84, 98, 106, 114, 120, 124], [9, 17, 25, 31, 36, 34, 25, 16.5, 13.0, 15.5, 16.5, 14, 9, 3])      # mezza larghezza
 CRESTE = [      # punti (x, y), mezza larghezza e altezza all'inizio e alla fine
     ([(0, -14), (0, 8), (0, 30)], 3.2, 3.6, 3.0, 5.5),                                 # lama sulla fronte
@@ -14,8 +14,8 @@ CRESTE = [      # punti (x, y), mezza larghezza e altezza all'inizio e alla fine
     ([(12, 26), (20, 12), (25, -3)], 3.0, 3.6, 3.0, 5.0),                               # seconda arcata, corno piccolo
     ([(7, 55), (17, 55), (28, 49), (36, 38)], 3.0, 3.4, 3.5, 6.5),                       # bordo di sotto dell'orbita
     ([(4, 58), (6.5, 76), (8.0, 94), (7.0, 107)], 2.8, 3.4, 2.5, 5.0),                     # costa del muso
-    ([(37, 34), (35, 50), (29, 66), (24, 88), (21.5, 116), (20, 152)], 6.2, 1.7, 10.0, .7),          # dallo zigomo giù nella piastra
-    ([(0, 117), (0, 136), (0, 160)], 5.5, 1.5, 9.0, .5)]                               # dalla punta del muso giù
+    ([(37, 34), (35, 50), (29, 66), (24, 88), (21.5, 116), (20, 150), (18, 184)], 6.4, 1.6, 9.5, .5),          # dallo zigomo giù nella piastra
+    ([(0, 117), (0, 150), (0, 190)], 5.8, 1.5, 9.5, .5)]                               # dalla punta del muso giù
 def _corda(x, y, P, l0, l1, h0, h1):
     """costa a spigolo lungo una linea: altezza nel punto"""
     P = np.array(P, float); t = np.linspace(0, 1, len(P)); n = max(9, 3 * len(P)); u = np.linspace(0, 1, n); P = np.stack([np.interp(u, t, P[:, i]) for i in (0, 1)], 1)
@@ -35,7 +35,7 @@ def buio(x, y):
     """fondo delle orbite, delle narici e della bocca, per la pittura"""
     a = np.abs(x); q = np.hypot(((a - 20) * np.cos(-.55) + (y - 42.5) * np.sin(-.55)) / 10, (-(a - 20) * np.sin(-.55) + (y - 42.5) * np.cos(-.55)) / 6.2); return np.maximum(liscio(1.05, .75, q), np.maximum(liscio(1.2, .7, np.hypot((a - 6) / 2.8, (y - 111) / 4.2)), .8 * liscio(1.3, .5, np.abs(a - 13.8 + .02 * (y - 92)) / 1.5) * liscio(66, 76, y) * liscio(116, 110, y)))
 #        curva (x, y, h) dalla radice alla punta, raggio alla radice
-CORNA = [([(35, 15, 7), (44, 5, 13), (51, -12, 16), (50, -34, 10), (44, -50, 1)], 5.6), ([(22, 9, 9), (28, -5, 13), (29, -20, 10)], 3.4)]
+CORNA = [([(31, 17, 6), (37, 6, 14), (39, -9, 19), (35, -26, 17), (28, -42, 9)], 7.2), ([(18, 9, 10), (22, -4, 15), (21, -18, 13)], 4.2)]
 ZANNE = [([(14.5, 84, 6), (17.0, 91, 4), (16.6, 98, -1)], 2.2), ([(14.5, 97, 7), (17.2, 105, 5), (16.0, 114, -1)], 2.6), ([(10, 113, 8), (11.5, 121, 6), (9.5, 130, -1)], 2.4)]
 def _cono(P, r, n, lati=5):
     from geo import norm
@@ -47,7 +47,7 @@ def _cono(P, r, n, lati=5):
     for i in range(n - 1):
         for j in range(lati): a, b = i * lati + j, i * lati + (j + 1) % lati; f.append((a, b, b + lati, a + lati))
     return np.array(v), f, np.repeat(t, lati)
-def maglia(passo=(3.15, 3.5), fino=162, corna_=True):
+def maglia(passo=(3.15, 3.5), fino=194, corna_=True):
     """punti (x, y, h), punti da cui prendere la pittura (x, y), facce; il bordo affonda appena nella piastra"""
     X = np.r_[np.arange(-44.2, 44.3, passo[0])]; X = X - X.mean(); Y = np.arange(-15, fino, passo[1]); x, y = np.meshgrid(X, Y); h, m = quota(x, y); H = np.where(h > .15, h, -1.6); n = len(X); vivo = h > .15; idx = np.arange(x.size).reshape(x.shape); F = []
     for i in range(len(Y) - 1):
