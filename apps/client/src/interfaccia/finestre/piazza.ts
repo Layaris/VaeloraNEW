@@ -2,7 +2,7 @@
 // Ogni numero arriva dal server: qui si fanno solo i conti alla rovescia, da quanto mancava quando è arrivata la risposta.
 import { leggibili, misure } from '../misure.ts';
 import type { CassaPiazza, Comando, Evento, MiaPiazza, NovitaPiazza, Oggetto, PaginaAste, PaginaOrdini, RigaAsta, RigaOrdine, ValorePiazza } from '@vaelora/protocol';
-import { asteAccese, CATALOGO, type Categoria, conLivello, DATI, ordinabile, ordiniAccesi, piazzaAccesa, PREZZO_MASSIMO, voceCatalogo } from '@vaelora/shared';
+import { asteAccese, CATALOGO, type Categoria, conLivello, DATI, ordinabile, ordiniAccesi, PREZZO_MASSIMO, ritiroAperto, voceCatalogo } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
 import { bottone, classe, copia, decimali, el, num, scrivi, t, tr } from '../dom.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
@@ -51,7 +51,7 @@ const PILE: string[] = [...CATALOGO.keys()].filter(ordinabile), TIPI_PILE = [...
 
 /** Le linguette attorno alla finestra di sempre */
 export const conPiazza = (banchi: Costruttore): Costruttore => (cx, f, dati) => {
-  if (!piazzaAccesa()) return banchi(cx, f, dati); stile(); if ((parte === 'aste' && !asteAccese()) || (parte === 'ordini' && !ordiniAccesi())) parte = 'bancarelle';
+  if (!ritiroAperto()) return banchi(cx, f, dati); stile(); if ((parte === 'aste' && !asteAccese()) || (parte === 'ordini' && !ordiniAccesi())) parte = 'bancarelle';
   const dentro = el('div', 'dentro-p'), ling = el('div', 'linguette'), nodo = el('div', 'pz', ling, dentro); let c: Corpo | null = null; const voci = (['bancarelle', 'aste', 'ordini', 'mie'] as const).filter((p) => (p !== 'aste' || asteAccese()) && (p !== 'ordini' || ordiniAccesi())), tasti = new Map(voci.map((p) => [p, bottoneL(p)]));
   function bottoneL(p: Parte) { const b = el('button', '', t('aste.parte.' + p)); b.addEventListener('click', () => vai(p)); return b; }
   const ha = (k: CassaPiazza) => classe(tasti.get('mie')!, 'ha', !!k.aurei || k.cose.length > 0);
@@ -181,7 +181,7 @@ function leMie(cx: Contesto, f: Finestre, ha: (k: CassaPiazza) => void): Corpo {
   const gruppo = (titolo: string, conta: string, righe: HTMLElement[], vuoto: string) => [el('h4', '', t(titolo), el('small', '', conta)), el('div', 'gruppo-p', ...(righe.length ? righe : [el('p', 'spiega', t(vuoto))]))];
   function disegna() {
     if (!cx.arch.stato) return; f.nascondiScheda(true); oro.azzera(); if (!m) return tutto.replaceChildren(attesa('aste.cerco', guasto, chiede)); const via = adesso() - arrivata, col = [...tutto.children, tutto].map((n) => n.scrollTop), dopo = chiede, asta = (r: RigaAsta) => rigaAsta(cx, f, { ...r, resta: r.resta - via }, oro, { offri: () => offri(cx, f, r, dopo), compra: () => compraSubito(cx, f, r, dopo), lascia: () => lascia(cx, f, r, dopo) });
-    tutto.replaceChildren(el('div', 'colonna-p scorre', ...(asteAccese() ? [...gruppo('aste.mie_offerte', '', m.offerte.map(asta), 'aste.nessuna_mia_offerta'), ...gruppo('aste.mie_aste', t('aste.su', { n: m.aste.length, su: A.aTesta }), m.aste.map(asta), 'aste.nessuna_mia_asta')] : []), ...(ordiniAccesi() ? gruppo('aste.miei_ordini', t('aste.su', { n: m.ordini.length, su: O.aTesta }), m.ordini.map((r) => rigaOrdine(cx, f, { ...r, resta: r.resta - via }, oro, { vendi: () => {}, annulla: () => annulla(cx, f, r, dopo) })), 'aste.nessun_mio_ordine') : [])),
+    tutto.replaceChildren(el('div', 'colonna-p scorre', ...(asteAccese() || m.offerte.length || m.aste.length ? [...gruppo('aste.mie_offerte', '', m.offerte.map(asta), 'aste.nessuna_mia_offerta'), ...gruppo('aste.mie_aste', t('aste.su', { n: m.aste.length, su: A.aTesta }), m.aste.map(asta), 'aste.nessuna_mia_asta')] : []), ...(ordiniAccesi() || m.ordini.length ? gruppo('aste.miei_ordini', t('aste.su', { n: m.ordini.length, su: O.aTesta }), m.ordini.map((r) => rigaOrdine(cx, f, { ...r, resta: r.resta - via }, oro, { vendi: () => {}, annulla: () => annulla(cx, f, r, dopo) })), 'aste.nessun_mio_ordine') : [])),
       el('div', 'colonna-p scorre', ...gruppo('aste.novita', '', m.novita.map((x) => el('div', 'novita-p' + (x.nuova ? ' nuova' : '') + (x.che === 'superato' ? ' brutta' : BELLE.has(x.che) ? ' bella' : ''), el('span', '', dettoDi(x)), el('small', '', passato(x.fa + via)))), 'aste.nessuna_novita')));
     [...tutto.children, tutto].forEach((n, i) => { n.scrollTop = col[i] ?? 0; });
   }

@@ -1,7 +1,7 @@
 // Ordini d'acquisto e aste (docs/13.2): regole, avvisi, e soprattutto il conto. Quello che esce da una borsa deve ritrovarsi, sempre, in un posto solo.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Comando, Evento, MiaPiazza, Oggetto, PaginaAste, PaginaOrdini, ValorePiazza } from '@vaelora/protocol';
-import { accendiPiazza, CASELLE, creaCaso, DATI, offertaMinima, PILE_SACCA, voceCatalogo } from '@vaelora/shared';
+import { accendiPiazza, apriRitiro, CASELLE, creaCaso, DATI, offertaMinima, PILE_SACCA, voceCatalogo } from '@vaelora/shared';
 import { CHIUSURA } from '@vaelora/sim/src/codifica/index.ts';
 import type { EsitoPratica, Scheda } from './ambiente.ts';
 import { accese, cosa, dentro, regno, respira, tra } from './banco-prova.ts';
@@ -36,6 +36,20 @@ test('spento: il gioco è quello di oggi, nessuna tabella, nessuna richiesta, il
   const t = (r.MERCATO.getByName('tutto') as unknown as { sql(t: string): { name: string }[] }).sql("SELECT name FROM sqlite_master WHERE type = 'table'").map((x) => x.name).sort(); expect(t).toEqual(['banco', 'merce', 'vendita']); expect(detti(l[0]!)).toEqual([]);
 });
 
+test('spente dopo essere state usate: niente di nuovo, ma ognuno riprende il suo', async () => {
+  const { r, l: [a, b, c] } = await piazza(); prepara('Aria', 30_000); prepara('Boro', 0, [schegge(80), cosa()]); prepara('Ciro', 0);
+  await di(a, { azione: 'ordina', cosa: 'scheggia_mistica', quanti: 50, prezzo: 400 }); const o = (await elenco<PaginaOrdini>(b, 'ordini')).righe[0]!; await di(b, { azione: 'vendi', n: o.n, casella: 180, quanti: 10, prezzo: 400 });
+  const casella = borsa('Boro').findIndex((x) => x && x.id !== 'scheggia_mistica'); expect(await di(b, { azione: 'metti', casella, prezzo: 1000 })).toMatchObject({ ok: true });
+  accendiPiazza(false); try {
+    expect(await di(a, { azione: 'ritira' })).toMatchObject({ ok: false, motivo: 'non_valida' }); apriRitiro();
+    for (const azione of ['aste', 'ordini', 'metti', 'ordina', 'vendi', 'offri']) expect(await di(a, { azione, n: o.n, casella: 0, prezzo: 400, cosa: 'scheggia_mistica', quanti: 1 })).toMatchObject({ ok: false, motivo: 'non_valida' });
+    expect(await di(a, { azione: 'ritira' })).toMatchObject({ ok: true, dati: { cose: 1, restano: 0 } }); expect(ha('Aria', 'scheggia_mistica')).toBe(10);
+    const m = await elenco<MiaPiazza>(a, 'mie'); expect(await di(a, { azione: 'annulla', n: m.ordini[0]!.n })).toMatchObject({ ok: true, dati: { aurei: 16_000 } }); expect(aurei('Aria')).toBe(26_000);
+    const n = (await elenco<MiaPiazza>(b, 'mie')).aste[0]!.n; expect(await di(b, { azione: 'lascia', n })).toMatchObject({ ok: true }); expect(borsa('Boro').filter((x) => x && x.id !== 'scheggia_mistica')).toHaveLength(1);
+    expect(await di(c, { azione: 'ritira' })).toMatchObject({ ok: false, motivo: 'aste.niente_da_ritirare' }); await respira(2500); expect(conta(r)).toMatchObject({ tutto: 30_000, pile: { scheggia_mistica: 80 } });
+  } finally { apriRitiro(false); }
+});
+
 test('ordine: gli Aurei escono subito, chi ha le Schegge vende all’istante, il resto si annulla', async () => {
   const { r, l: [a, b, c] } = await piazza(); prepara('Aria', 30_000); prepara('Boro', 0, [schegge(80)]); prepara('Ciro', 0, [schegge(5)]);
   expect(await di(a, { azione: 'ordina', cosa: 'scheggia_mistica', quanti: 50, prezzo: 400 })).toMatchObject({ ok: true }); expect(aurei('Aria')).toBe(10_000);
@@ -61,7 +75,7 @@ test('ordine: niente spade, niente più di quello che si ha, mai con sé stessi,
 });
 
 test('asta: partenza, rilancio del 5%, chi è superato riha tutto e lo sa, si vince a scadenza, la tassa è di chi vende', async () => {
-  const { r, l: [a, b, c] } = await piazza(), spada = cosa('spada_10', { piu: 4, rarita: 'raro', incisioni: [{ tipo: 'critico %', valore: 5 }] }); prepara('Aria', 0, [spada]); prepara('Boro', 5000); prepara('Ciro', 5000);
+  const { r, l: [a, b, c] } = await piazza(), spada = cosa('spada_10', { piu: 4, rarita: 'raro', incisioni: [{ tipo: 'critico %', valore: 5 }] }); prepara('Aria', 0, [spada]); prepara('Boro', 5000); prepara('Ciro', 0);
   expect(await di(a, { azione: 'metti', casella: 0, prezzo: 1000, subito: 1000 })).toMatchObject({ ok: false, motivo: 'aste.subito_basso' }); expect(await di(a, { azione: 'metti', casella: 0, prezzo: 1000 })).toMatchObject({ ok: true }); expect(dove('Aria', spada.uid)).toBe(-1);
   const [x] = (await elenco<PaginaAste>(b, 'aste', { tipo: 'arma', piuMin: 4, incisioni: [{ tipo: 'critico %', valore: 5 }] })).righe; expect(x).toMatchObject({ di: 'Aria', offerta: 0, minima: 1000, offerte: 0, resta: 86_400 }); expect(x!.oggetto).toEqual(spada); expect((await elenco<PaginaAste>(b, 'aste', { incisioni: [{ tipo: 'critico %', valore: 6 }] })).righe).toEqual([]);
   expect(await di(a, { azione: 'offri', n: x!.n, prezzo: 1000 })).toMatchObject({ ok: false, motivo: 'aurei' }); expect(await di(b, { azione: 'offri', n: x!.n, prezzo: 999 })).toMatchObject({ ok: false, motivo: 'aste.poco', dati: { n: 1000 } }); expect(aurei('Boro')).toBe(5000);

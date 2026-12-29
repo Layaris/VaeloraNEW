@@ -6,7 +6,7 @@
 //   3. quello che torna entra in borsa e la pratica si toglie, di nuovo in una scrittura sola.
 // Se ci si ferma tra 1 e 3 la pratica è ancora nella scheda: chi la ritrova (qui, in un altro canale, domani) richiede con lo stesso numero, e l'archivio risponde quello che aveva già risposto.
 import type { Oggetto } from '@vaelora/protocol';
-import { asteAccese, DATI, ordinabile, ordiniAccesi, piazzaAccesa, PREZZO_MASSIMO } from '@vaelora/shared';
+import { asteAccese, DATI, ordinabile, ordiniAccesi, PREZZO_MASSIMO, ritiroAperto } from '@vaelora/shared';
 import type { Entita, IdEntita, Simulazione } from '@vaelora/sim';
 import { inCitta } from '@vaelora/sim/src/bancarella/index.ts';
 import { copia, metti } from '@vaelora/sim/src/oggetti/borsa.ts';
@@ -63,12 +63,12 @@ export function creaPiazzaZona<P extends Piazzista>(o: OpzioniPiazzaZona<P>) {
   return {
     /** dopo che le altre zone sanno che è qui: una notizia di adesso lo trova. Spento: nessuna richiesta */
     async entrato(p: P) {
-      if (!o.archivio) return; if (p.pratica) await concludi(p, p.pratica, true); if (!piazzaAccesa()) return; const e = entita(p); if (!e) return;
+      if (!o.archivio) return; if (p.pratica) await concludi(p, p.pratica, true); if (!ritiroAperto()) return; const e = entita(p); if (!e) return;
       try { const s = await o.archivio().saluta(e.nome), x = entita(p); if (!x) return; if (s.novita.length > TANTE) annuncia(x, 'mentre_via', { quante: s.novita.length }); else for (const n of s.novita) dillo(x, n); if (s.aurei || s.cose) annuncia(x, s.cose ? (s.aurei ? 'aspettano' : 'aspettano_cose') : 'aspettano_aurei', { n: s.aurei, cose: s.cose }); } catch (y) { errore(y); }
     },
     comando(p: P, c: Parameters<Simulazione['comando']>[1]): boolean {
       if (c.t !== 'aste') return false; const e = entita(p), s = o.sim(); if (!e || !s) return true; const no = (motivo: string) => o.esito(p, { t: 'esito', op: c.op, ok: false, motivo }, false);
-      if (!o.archivio || !piazzaAccesa()) no('non_valida'); else if (!inCitta(s.mondo, e)) no('mercato.non_qui'); else void (LEGGE.has(c.azione) ? guarda(p, c) : esegui(p, c)).catch(errore); return true;
+      if (!o.archivio || !ritiroAperto() || (c.azione === 'aste' && !asteAccese()) || (c.azione === 'ordini' && !ordiniAccesi())) no('non_valida'); else if (!inCitta(s.mondo, e)) no('mercato.non_qui'); else void (LEGGE.has(c.azione) ? guarda(p, c) : esegui(p, c)).catch(errore); return true;
     },
     /** notizie dall'archivio per chi gioca qui */
     arriva(l: DettoPiazza[]): number[] { const qui = new Map<string, Entita>(); for (const p of o.persone()) { const e = entita(p); if (e) qui.set(chiave(e.nome), e); } return l.flatMap((x) => { const e = qui.get(x.a); if (!e) return []; dillo(e, x); return [x.n]; }); },
