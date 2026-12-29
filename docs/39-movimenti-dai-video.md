@@ -173,4 +173,40 @@ Alito di Fuoco della Sciamana: due ventate larghe con tutto il corpo, prima rest
 
 Restano sopra i 60 gradi in un sessantesimo, tutti dentro il taglio (la lama è continua, gira solo il polso): quinto colpo della spada, Carica del Leone, Affondo Ruggente, quarto colpo del ventaglio.
 
-28/12, più tardi: anche grido e pelle di bronzo del Guerriero (spada e spadone) vengono da un animatore (`urlo_guerra`, `pelle_bronzo` in `vero.py` e `vero_due.py`). Ancora pose nostre: ruota della tempesta, furia, lama ardente, pestone, spirito indomito, pioggia di lame e tutto l'arco.
+28/12, più tardi: anche grido e pelle di bronzo del Guerriero (spada e spadone) vengono da un animatore (`urlo_guerra`, `pelle_bronzo` in `vero.py` e `vero_due.py`). Ancora pose nostre: pestone, pioggia di lame e tutto l'arco (le altre quattro del Guerriero sono state rifatte il 29/12, qui sotto).
+
+## Ottavo giro (29/12/2026): una guardia sola, e le ultime abilità rifatte
+**La sforbiciata.** Dopo il quinto giro la guardia della spada aveva il piede destro avanti, ma ogni mossa scritta prima (colpi subiti, fermate, schivata, salto, caduta, morte e cinque abilità) partiva e finiva nella guardia vecchia, con il sinistro avanti: a ogni colpo preso i piedi si scambiavano di 40 centimetri e la lama saltava di 77. Lo stesso, più piccolo, per l'Eclissario. Adesso ogni mossa comincia e finisce entro due centimetri dalla guardia vera.
+
+| Pezzo | Dove |
+|---|---|
+| `Cucita`: una mossa scritta a mano attaccata alla guardia vera, i piedi ci vanno mentre sono in aria; con `sopra` il colpo subito si somma alla guardia e i piedi restano piantati | `vero.py`, elenco in `ricuci` |
+| `vera_g`, `entra_g`, `esce_g`: da che guardia si parte, a quale si torna | `vero.py` |
+| `tocco`: porta mano, lama o palmo in un punto preciso rispetto al petto (`scorre`: il palmo corre sulla lama) | `vero.py` |
+| `volta`, `daccapo`: lo stesso giro ripetuto due volte | `vero.py` |
+| `armi`, `drizza`: il corpo da un movimento, braccia e spadone da un altro; dove punta il ferro | `vero_due.py` |
+| `dondola`: al passo le braccia pendolano contro le gambe, la lama resta quasi ferma | `vero.py` |
+
+**Abilità.** Ruota: due giri veri su un piede, la gamba raccolta, e un affondo che ferma tutto. Furia: si chiude con le braccia incrociate e si spalanca. Lama Ardente: il palmo corre sulla lama dall'elsa alla punta e l'accende, poi il taglio; con lo spadone si accende dritto davanti al viso. Spirito Indomito: giù su un ginocchio, poi la lama al cielo. Tempi, istanti dei colpi e numeri non cambiano.
+
+**Quarto colpo della spada**: non è più il secondo rifatto. Si raccoglie basso con la lama al fianco sinistro e sale di rovescio fino al cielo.
+
+**Controllo**: la prima e l'ultima posa di ogni mossa si misurano contro la guardia. Se una mossa nuova parte da un'altra guardia, va in `ricuci`.
+
+**Due chiusure che si alternano (`attacco3v`).** Fino al livello 30 i colpi sono tre: il giro si ripeteva identico ogni due secondi. Ora la terza battuta ha due versioni, stessi tempi e stesso istante del colpo: la prima volta la solita, la seconda un'altra, poi da capo (`Personaggio.altra` in `personaggi/index.ts`). Spada: la lama va dietro il fianco e parte un affondo a tutta gamba. Spadone: il ferro passa sopra la spalla e cade davanti. Eclissario: diagonale dall'alto con il corpo che si allunga dietro.
+
+**Le magie dell'Eclissario sono della mano sinistra.** Artiglio, Globo e Fuoco del Vuoto: la destra tiene la spada in guardia (`magia=True` in `vero_luna.py`), il corpo si carica e la sinistra graffia, lancia o spinge. Prima erano fendenti di spada con sopra l'effetto.
+
+**`piega` ha una quarta colonna**: di quanto il petto si gira verso il nemico. Serve quando il movimento di partenza finisce di fianco (Furia): il gesto si apre verso chi si ha davanti.
+
+**L'Eclissario si muove a modo suo.** Camminava e correva identico al Guerriero. Ora il passo è felpato (un piede quasi davanti all'altro, bacino più basso, petto in avanti), la mano vuota sta davanti all'anca pronta alla magia, la lama va bassa e in fuori e si vede anche da dietro; in corsa il braccio vuoto resta indietro e largo. `vezzo` in `passi` (`vero.py`), `portamento` (`vero_luna.py`), `andatura` (`eclissario.py`). In guardia guarda il nemico, non più per terra.
+
+**Primo colpo della spada**: dalla guardia la lama sale dietro la spalla e poi taglia. Prima si caricava appena e sembrava una spinta.
+
+**Schivata.** Prima il corpo restava fermo in posa e un piede strisciava per tre metri e mezzo. Ora il Guerriero si tuffa, rotola sulla spalla e si rialza già nella corsa (stessa durata, stessa strada, stessi istanti). La lama sta di traverso, lungo l'asse del giro: non tocca né terra né corpo; lo spadone resta in due mani. L'Eclissario invece fa un balzo radente, staccato da terra (`vola` in `Cucita`).
+
+**Attese dello spadone.** Fra un colpo e l'altro le mani restavano quasi ferme per un decimo e mezzo: il confine fra i due movimenti è spostato prima, il caricamento non si ferma del tutto.
+
+**Fendente del Sole con lo spadone.** In aria il corpo era la posa da terra sollevata di peso, a gambe ferme. Ora salta a gambe aperte, porta il ferro dietro la nuca e atterra in ginocchio con la lama a terra davanti. **Guardia della spada**: il bacino era immobile; ora il peso passa da un piede all'altro e le ginocchia cedono (`molla` in `vero.py`).
+
+**Salto.** Restava otto decimi fermo in aria con l'avambraccio davanti al viso. Ora spinge, raccoglie le ginocchia, distende una gamba verso terra e atterra molleggiando; stessi tempi. Lo spadone resta in due mani; l'Eclissario salta raccolto, la mano vuota aperta di lato.
