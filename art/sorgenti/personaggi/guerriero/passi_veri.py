@@ -7,6 +7,13 @@ import math
 import numpy as np
 from scheletro import V, norm, rz, asse, liscio, curva, sfuma
 VIC = .012      # sotto questa distanza un piede non fa un passo per tornare al suo posto
+def alterna(dur, piedi, n, bac, dopo=None, prima=None, av=.50, dietro=-.04, tocca=.35, via=.55, resta=None, x=dict(l=.16, r=-.18)):
+    """Le gambe di un colpo dentro una serie in cui a ogni colpo cambia la gamba avanti. dur: secondi dei colpi; piedi: chi sta avanti nei dispari e chi nei pari; prima, dopo: i colpi vicini (il volo cominciato in uno finisce nell'altro);
+    resta: dove si raccoglie il piede davanti se la serie si chiude qui e riparte dal primo. bac è scritto per il piede sinistro avanti, per l'altro si specchia da solo."""
+    a, b = piedi if n % 2 else piedi[::-1]; giro = dict(l=-14, r=-20); avanti = dict(l=-8, r=0); D = lambda k: dur[f'attacco{k}']; r = {a: [(-.13 * D(prima) / D(n) if prima else .06, tocca, x[a], av, avanti[a])], b: []}
+    if resta is not None: r[a].append((.62, .94, x[a], resta, 0))
+    elif dopo: r[a].append((via, via + .32, x[a], dietro, giro[a])); r[b].append((.87, 1 + tocca * D(dopo) / D(n), x[b], av, avanti[b]))
+    k = 1 if a == 'l' else -1; return dict(stringe=.05, bacino=[(u, k * v, z, y) for u, v, z, y in bac], **r)
 def tappe(s, l):
     """i passi di un piede in secondi: (da, a, dove, giro), coda compresa"""
     c = s.piante; d, k = s.durata, s.coda; R = [(u0 * d, u1 * d, V(x, -z, 0), float(g[0]) if g else 0.) for u0, u1, x, z, *g in c.get(l, ())]; return [r for r in R if r[0] < s.tot]
