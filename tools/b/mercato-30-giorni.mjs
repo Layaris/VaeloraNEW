@@ -41,7 +41,7 @@ const attesoCon = (aurei) => { const caso = mulberry(7), t = [{ aurei: 0, mat: 0
 const CATENA = [...new Set(SERIE.map((s) => slug(s.materialePotenziamento)))];
 /** cose belle che non danno forza: prezzi SOLO di prova, da far vedere a Daniele */
 export const LUSSO = { tintura: 40000, scale: [40000, 120000, 300000, 700000, 1500000, 3000000, 6000000, 12000000, 25000000], perScalino: 5, ingredienti: { materiali: 250, schegge: 30, pergamene: 8 } };
-/** quanto costa ogni passo del Fabbro nella prova `fabbroalto`: studio del 29/12 (docs/41), prezzi da far vedere a Daniele */ const PASSI_ALTI = [600, 1200, 2500, 5000, 10000, 20000, 30000, 45000, 75000];
+/** quanto costa ogni passo del Fabbro nella prova `fabbroalto`: studio del 29/12 (docs/41), prezzi da far vedere a Daniele */ const PASSI_ALTI = [300, 600, 1000, 3000, 7000, 15000, 30000, 45000, 75000];
 /** prove: numeri diversi SOLO qui dentro, per misurare una proposta. Il gioco non li legge. */
 export const PROVE = {
   oggi: {},
@@ -54,7 +54,7 @@ export const PROVE = {
   uscita20: { che: 'un’uscita che toglie ogni giorno il 20% di quello che resta in tasca', uscita: 0.20 },
   belle: { che: 'cose belle in Aurei, senza forza (tinture, mantelli, aspetti, stendardi), 5 per ogni prezzo', lusso: { ...LUSSO, ingredienti: null } },
   artigiane: { che: 'le stesse cose belle, fatte con Aurei e con i materiali, le Schegge e le Pergamene che avanzano', lusso: LUSSO },
-  fabbroalto: { che: 'il Fabbro costa da 600 a 75.000 per passo (oggi da 300 a 14.000), sempre per il fattore di livello', passi: PASSI_ALTI },
+  fabbroalto: { che: 'il Fabbro costa come oggi fino al +3, poi sale fino a 75.000 per il +9 (oggi 14.000), sempre per il fattore di livello', passi: PASSI_ALTI },
   servizi: { che: 'le persone del villaggio si pagano: carro 1.000 ogni 5 livelli, azzerare i punti 5.000 + 1.000 per livello, pagine del magazzino, affitto della sala della Compagnia', servizi: true },
   yang: { che: 'Fabbro più caro e servizi del villaggio insieme', passi: PASSI_ALTI, servizi: true },
   yangbelle: { che: 'Fabbro più caro, servizi del villaggio e cose belle fatte con Aurei e materiali', passi: PASSI_ALTI, servizi: true, lusso: LUSSO },
