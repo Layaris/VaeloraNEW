@@ -49,7 +49,7 @@ def tappa(c, q):
 def stendi(D, X, a, b, giu, w, pavimento):
     """L'osso che va da a a b ruota finche' b sta sul terreno (w=1) o almeno non sotto."""
     d = X[b] - X[a]; n = np.linalg.norm(d); y = X[b][1]; meta = max(y, pavimento) * (1 - w) + pavimento * w; dy = np.clip(meta - X[a][1], -n * .999, n * .999); o = math.hypot(d[0], d[2]); r = math.sqrt(n * n - dy * dy); e = V(d[0] / o * r, dy, d[2] / o * r) if o > 1e-5 else V(0, dy, r); return minima(d, e)
-def muori(c, nome, grosso=1., lama=1.):
+def muori(c, nome, grosso=1., lama=1., liberi=()):
     dura, tappe = MORTI[nome]; dura += .08; tappe = [(t + (.03 if i == 0 else .08), g, q) for i, (t, g, q) in enumerate(tappe)]; k = c.k; ch = [(0., c.L0)] + [(t * (1 + .5 * (k - 1)), cade, tappa(c, q)) for t, cade, q in tappe]; dura *= 1 + .5 * (k - 1); tt = [0.]; Q = {o: [U.quat(c.L0[o])[0]] for o in c.ossa}
     for t, cade, L in ch[1:]:      # chi cade accelera: tappe in mezzo sempre piu' distanti
         t0 = tt[-1]
@@ -68,7 +68,7 @@ def muori(c, nome, grosso=1., lama=1.):
         X_.append(X)
     a0 = c.P['bacino'][1]; b0 = max(r(o, D[o][0]) - X_[0][o][1] for o in tocca); sc = a0 - b0      # in guardia: esattamente com'e'
     # chi e' sul fianco o sulla schiena pesa su anca, spalla e testa: le gambe non reggono piu' niente, si posano
-    molla = np.clip((T - ch[3][0]) / (ch[4][0] - ch[3][0]) * 1.15, 0, 1) * (nome != 'morte2'); lascia = lambda o, i: .6 * k * molla[i] ** 1.5 * (o.split('_')[0] in ('tibia', 'piede', 'punta'))
+    molla = np.clip((T - ch[3][0]) / (ch[4][0] - ch[3][0]) * 1.15, 0, 1) * (nome not in ('morte2', 'trono')); lascia = lambda o, i: .6 * k * molla[i] ** 1.5 * (o.split('_')[0] in ('tibia', 'piede', 'punta'))
     for i, X in enumerate(X_): ys.append(max(r(o, D[o][i]) - X[o][1] - lascia(o, i) for o in tocca) + sc * max(0, 1 - T[i] / .25))
     ys = np.array(ys); g = np.exp(-.5 * (np.arange(-4, 5) / 1.6) ** 2); g /= g.sum(); lis = np.convolve(np.pad(ys, 4, mode='edge'), g, 'valid'); lis[0] = ys[0]; ys = np.maximum(lis, ys - .004 * k)
     for i, X in enumerate(X_):
@@ -85,7 +85,7 @@ def muori(c, nome, grosso=1., lama=1.):
         for l in ('_s', '_d'):
             sotto = p['omero' + l][1] < .20 * k; su = .055 * k if sotto or nome == 'morte2' else .10 * k
             for a, b, y in (('omero', 'avambraccio', su), ('avambraccio', 'mano', .035 * k), ('femore', 'tibia', .058 * k), ('tibia', 'piede', .058 * k), ('piede', 'punta', .012 * k)):
-                gira(a + l, stendi(D, q, a + l, b + l, None, w * (.0 if a == 'piede' else 1.), y))
+                gira(a + l, stendi(D, q, a + l, b + l, None, w * (.0 if a == 'piede' or a + l in liberi else 1.), y))
                 if a in ('avambraccio', 'tibia'):      # passando sotto il corpo cambierebbe verso di colpo: gira al massimo di tanto per fotogramma
                     d = unita(q[b + l] - q[a + l]); v = verso.get(a + l, d); g = math.acos(np.clip(d @ v, -1, 1))
                     if g > .19: gira(a + l, minima(d, U.giro(np.cross(v, d), .19) @ v))

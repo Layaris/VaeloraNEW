@@ -32,7 +32,7 @@ it.each(['predone', 'predone_b', 'bruto', 'bruto_b', 'predona', 'gobbo', 'schele
     expect(fermi / n, clip).toBeGreaterThan(0.85) /* quasi sempre almeno un piede è piantato */; const largo = p.map((x) => x[0]!.x - x[1]!.x); expect(Math.min(...largo), clip).toBeLessThan(-0.1); expect(Math.max(...largo), clip).toBeGreaterThan(0.3); for (let k = 0; k < 3; k++) expect(p[0]![k]!.distanceTo(p[n]![k]!), clip).toBeLessThan(0.02); }
 });
 
-it.each(['predone', 'predone_b', 'bruto', 'bruto_b', 'predona', 'gobbo', 'scheletro', 're_scheletro'])('le altre due morti di %s: finisce steso, fermo, niente sotto terra, e in una posa diversa', async (nome) => {
+it.each(['predone', 'predone_b', 'bruto', 'bruto_b', 'predona', 'gobbo', 'scheletro'])('le altre due morti di %s: finisce steso, fermo, niente sotto terra, e in una posa diversa', async (nome) => {
   const g = await apri(nome), mixer = new THREE.AnimationMixer(g.scene), ossa: THREE.Object3D[] = []; g.scene.traverse((o) => { if (/^(bacino|lombi|dorso|torace|collo|testa|arma|(omero|avambraccio|mano|femore|tibia|piede|punta)_[sd])$/.test(o.name)) ossa.push(o); });
   const posa = (clip: string, t: number) => { mixer.stopAllAction(); const c = g.animations.find((x) => x.name === clip)!; mixer.clipAction(c).play(); mixer.setTime(Math.min(t, c.duration - 1e-4)); g.scene.updateMatrixWorld(true); return { p: ossa.map((o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)), petto: new THREE.Vector3(0, 0, 1).transformDirection(g.scene.getObjectByName('torace')!.matrixWorld) }; };
   const vecchia = posa('morte', 9).petto, versi: THREE.Vector3[] = [];
@@ -40,4 +40,11 @@ it.each(['predone', 'predone_b', 'bruto', 'bruto_b', 'predona', 'gobbo', 'schele
     for (let i = 0; i <= n; i++) for (const [k, v] of posa(clip, i / 30).p.entries()) expect(v.y, `${clip} ${i} ${ossa[k]!.name}`).toBeGreaterThan(-0.03);
     const a = posa(clip, c.duration - 0.12), b = posa(clip, 9); for (const [k, v] of b.p.entries()) { expect(v.y, `${clip} ${ossa[k]!.name}`).toBeLessThan(0.55); expect(v.distanceTo(a.p[k]!), `${clip} ${ossa[k]!.name}`).toBeLessThan(0.03); } versi.push(b.petto); }
   expect(versi[0]!.angleTo(versi[1]!)).toBeGreaterThan(0.5); for (const v of versi) expect(v.angleTo(vecchia)).toBeGreaterThan(0.6);
+});
+
+it('il Re Sepolto muore da re: ricade seduto, corona e spalle restano in alto, la spada è a terra, e si ferma lì', async () => {
+  const g = await apri('re_scheletro'), mixer = new THREE.AnimationMixer(g.scene), c = g.animations.find((x) => x.name === 'morte2')!, ossa: THREE.Object3D[] = []; mixer.clipAction(c).play(); g.scene.traverse((o) => { if (/^(bacino|lombi|dorso|torace|collo|testa|arma|(omero|avambraccio|mano|femore|tibia|piede|punta)_[sd])$/.test(o.name)) ossa.push(o); });
+  const posa = (t: number) => { mixer.setTime(Math.min(t, c.duration - 1e-4)); g.scene.updateMatrixWorld(true); return new Map(ossa.map((o) => [o.name, new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)])); }, su = posa(0).get('bacino')!.y;
+  for (let i = 0; i <= c.duration * 30; i++) for (const [n, v] of posa(i / 30)) expect(v.y, `${i} ${n}`).toBeGreaterThan(-0.03); expect(su - posa(0.5).get('bacino')!.y, 'a mezzo secondo sta già cadendo').toBeGreaterThan(0.3);
+  const a = posa(c.duration - 0.12), b = posa(9); for (const [n, v] of b) expect(v.distanceTo(a.get(n)!), n).toBeLessThan(0.03); if (process.env.MISURA) console.log([...b].map(([n, v]) => `${n} ${v.y.toFixed(2)}`).join(' ')); expect(b.get('testa')!.y, 'la corona si vede').toBeGreaterThan(0.6); expect(b.get('collo')!.y, 'le spalle pure').toBeGreaterThan(0.55); expect(b.get('bacino')!.y, 'è seduto').toBeLessThan(0.5); expect(b.get('mano_d')!.y, 'la mano con la spada è a terra').toBeLessThan(0.25);
 });
