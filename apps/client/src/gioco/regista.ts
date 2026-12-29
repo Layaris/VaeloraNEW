@@ -106,8 +106,9 @@ export class Regista {
   /** la lama del proprio eroe tocca adesso: il corpo reagisce subito, il danno arriva quando lo dice la simulazione (docs/21.7) */
   anticipa(nome: string, x: number, z: number, dir: number, colpo = 1) {
     const zona = PORTATA[nome]; if (!zona || nome === 'carica_leone') return; const m = nome === 'attacco' ? 'base' : nome;
+    /* un proiettile ferma sul primo che incontra (il bersaglio scelto, se è a tiro), una linea è stretta anche da lontano: senza, reagiva anche chi il server non colpiva */ const linea = nome === 'freccia_perforante' ? 0.5 : 0; let uno: Attore | null = null, vicino = 1e9; if (nome === 'lama_volante') { for (const a of this.attori.values()) { if (!this.nemico(a) || a.azione === 'morto' || a.via) continue; const q = Math.hypot(a.x - x, a.z - z), g = Math.atan2(a.x - x, a.z - z) - dir; if (q > zona[0] || Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) > zona[1]) continue; const v = a.scheda.id === this.bersaglio ? -1 : q; if (v < vicino) { vicino = v; uno = a; } } if (!uno) return; }
     for (const a of this.attori.values()) {
-      if (!this.nemico(a) || a.azione === 'morto' || a.via) continue;
+      if (!this.nemico(a) || a.azione === 'morto' || a.via || (uno && a !== uno)) continue; if (linea && Math.abs((a.x - x) * Math.cos(dir) - (a.z - z) * Math.sin(dir)) > linea + this.largo(a)) continue;
       /* si misura fino al fianco, come nella simulazione: di un orso o di una Pietra la lama tocca la pelle, non il centro */ const d = Math.max(0, Math.hypot(a.x - x, a.z - z) - Math.max(0, (a.pietra ? 1.5 : Math.min(1.5, (a.corpo?.altezza ?? 1) * 0.55)) - 0.55)), g = Math.atan2(a.x - x, a.z - z) - dir, k = Math.abs(Math.atan2(Math.sin(g), Math.cos(g))); if (d > zona[0] * 0.94 || (k > zona[1] * 0.9 && d > 1.2)) continue;
       const v = a.visto; if (v && v.mossa === m && v.quanti < 0 && this.t - v.t < PRIMA) { v.quanti++; continue; } // la simulazione è arrivata prima
       if (v && v.mossa === m && v.quanti > 0 && this.t - v.t < 0.4) { v.quanti++; v.t = this.t; } else a.visto = { mossa: m, t: this.t, quanti: 1 };
