@@ -1,4 +1,5 @@
-"""Altri due modi di morire per i corpi umani (predoni, bruti, gobbo, predona), disegnati per loro: tutti finivano nella stessa posa, sulla schiena.
+"""NON PIU IN USO dal 29/12: le morti dei mostri le calcola il gioco (apps/client/src/gioco/crollo.ts). Se si rilancia questo, poi si passa senza_morti.mjs.
+Altri due modi di morire per i corpi umani (predoni, bruti, gobbo, predona), disegnati per loro: tutti finivano nella stessa posa, sulla schiena.
  morte2: le gambe cedono, resta un attimo in ginocchio con le braccia che pendono, poi cade in avanti a faccia in giu', la testa girata di lato.
  morte3: si piega sul ventre, si gira su se stesso, scende su un ginocchio e crolla sul fianco, rannicchiato.
 Le tappe dicono solo come sono piegate le ossa. Il resto lo fa il terreno: il corpo appoggia sempre su qualcosa, e quello che appoggia non scivola; mani, gomiti, ginocchia e lama non lo attraversano e alla fine ci si posano.
