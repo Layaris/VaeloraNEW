@@ -44,7 +44,7 @@ export function ripartisci(voci: readonly Voce[], bilancio: number): number[] {
 }
 
 // ------------------------------------------------ i movimenti in texture
-const RIGHE = 64, PIANI = 72, SALTA = /^(arresto|ferma)_|_(su|giu)$|^attacco\d[cfv]$/, PRIMA = ['fermo', 'guardia', 'corre', 'cammina', 'attacco1', 'attacco2', 'attacco3', 'attacco4', 'attacco5', 'colpito', 'caduta', 'morte', 'morte_b'];
+const RIGHE = 64, PIANI = 72, SALTA = /^(arresto|ferma)_|_(su|giu)$|^attacco\d[cfv]$|^morte2$/, PRIMA = ['fermo', 'guardia', 'corre', 'cammina', 'attacco1', 'attacco2', 'attacco3', 'attacco4', 'attacco5', 'colpito', 'caduta', 'morte', 'morte_b'];
 interface Tratto { da: number; n: number; durata: number; giro: boolean }
 export interface Posa { r0: number; r1: number; m: number }
 /** Le mosse di ogni corredo, un fotogramma per riga e un osso ogni tre punti. Si cuociono dalle stesse clip dei corpi veri, un pezzetto per volta. */

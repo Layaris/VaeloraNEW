@@ -228,6 +228,9 @@ Guardando i fotogrammi di fila (camminata, corsa, guardia, primo colpo, colpo ri
 | Alla fine di fermate, schivata, salto e caduta il corpo arrivava solo vicino alla posa dopo e i piedi scivolavano | l'ultimo tratto porta esattamente alla posa dopo; ogni piede si corregge mentre è in aria | `approda` in `agili.py` |
 | Sciamana: camminava a braccia larghe come chi porta una spada | ventaglio raccolto davanti alla vita, manica che dondola, bacino sopra la gamba che porta, piedi quasi in fila | `portamento` e `fianchi` in `agili.py` |
 | Gomiti e mani che si rovesciavano in un fotogramma | il giro si spalma su pochi fotogrammi, la mano resta dov'è; i versi si mescolano a velocità costante | `distese` in `agili.py`, `versi` in `vero.py` |
+| Sciamana: nel giro del quarto colpo il braccio passava in un fotogramma (44 m/s), il quinto caricava fermo a braccia alte | il tempo dell'originale rallenta dove la mano corre di più (27 m/s, sale e scende); il quinto parte dalle ginocchia e apre il ventaglio dal fianco fin sopra la spalla, col bacino davanti alla manica | `attacco4` e `attacco5` in `vero_vento.py` |
+| Pugnali da dietro: al terzo colpo le lame sparivano davanti al bacino e una entrava nella coscia; al primo passo i piedi strisciavano | le braccia incrociano più in alto e le lame escono dai due lati; il quinto affonda e poi si riapre largo; il piede che l'originale trascina si alza di due centimetri | `Ritocchi` in `vero_paio.py` |
+| Tutti morivano allo stesso modo | la Sciamana cade in ginocchio e si piega in avanti; il Ninja ha anche `morte2`, sbalzato sulla schiena: il gioco le alterna (non con l'arco) | `muore` in `agili.py`, `index.ts` |
 
 Tempi, istanti dei colpi e distanze sono quelli di prima. Le funzioni comuni (`vero.py`) hanno solo opzioni nuove che, lasciate stare, danno il movimento di prima.
 

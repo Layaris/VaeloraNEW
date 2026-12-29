@@ -81,7 +81,7 @@ export const passaggio = (eventi: readonly (readonly [number, string])[], durata
 const GIRO_MANO = 31.4;
 /** dopo un colpo pesante l'attacco ripreso può arrivare in ritardo di tanto, secondi (fino a 0,3 se così riparte dall'inizio): meglio un gesto intero che uno scatto */
 const RITARDO = 0.2;
-const TOCCA_TERRA = /^(fendente_sole|spirito_indomito|caduta|morte(_b)?)$/;
+const TOCCA_TERRA = /^(fendente_sole|spirito_indomito|caduta|morte(_b|2)?)$/;
 const FRENATA = { arresto: { vel: 6.2, minima: 0.37, strada: 0.66, spegni: 9.4, pianta: 0.16, secondo: 0.285 }, ferma: { vel: 1.55, minima: 0.10, strada: 0.20, spegni: 7.75, pianta: 0.15, secondo: 0.295 } };
 let sfasa = 0;
 /** quanta fatica costa ogni cosa: con quattro o cinque colpi di fila si resta senza fiato */ const FATICA = { colpo: 0.16, preso: 0.12, abilita: 0.24 }, sposta = new THREE.Vector3();
@@ -265,13 +265,13 @@ export class Personaggio {
     const prima = this.azione; this.azione = azione; this.vel = velocita; if (azione === prima) return;
     const giu = this.corso?.nome === 'caduta' && this.corso.t < this.corso.durata * 0.7;      // chi muore mentre è già a terra ci resta
     if ((azione === 'a_terra' || azione === 'morto') && this.lavori?.inSella) this.scendi(false);
-    if (azione === 'a_terra') this.mossa('caduta', this.corredo.mosse.caduta.durata); else if (azione === 'morto') { if (!giu) { const n = this.cade && this.corredo.mosse.morte_b && this.corredo.clip.has('morte_b') ? 'morte_b' : 'morte'; this.mossa(n, this.corredo.mosse[n].durata); } this.cade = false; }
+    if (azione === 'a_terra') this.mossa('caduta', this.corredo.mosse.caduta.durata); else if (azione === 'morto') { if (!giu) { const n = this.cade && this.corredo.mosse.morte_b && this.corredo.clip.has('morte_b') ? 'morte_b' : this.voci.has('morte2') && (this.morti++ & 1) ? 'morte2' : 'morte'; /* chi ne ha due senza verso le alterna */ this.mossa(n, this.corredo.mosse[n].durata); } this.cade = false; }
     else if ((prima === 'morto' || prima === 'a_terra') && this.corso?.nome.startsWith('morte')) this.smetti(7);
     if (azione === 'colpito') this.mossa('colpito', this.corredo.mosse.colpito.durata); else if (azione === 'schiva') this.mossa('schivata', this.corredo.mosse.schivata.durata);
   }
 
   /** quanti colpi ha la sequenza di questo personaggio: si impara guardandolo. L'ultimo riporta l'arma dove il primo la carica (attacco3f), e il primo riparte da lì (attacco1c) invece che dalla guardia */
-  private sequenza = 3; /** chi ha tre colpi li ripete per ore: un giro sì e uno no la chiusura è un'altra (attacco3v), con lo stesso tempo e lo stesso istante */ private altra = true;
+  private sequenza = 3; private morti = 0; /** chi ha tre colpi li ripete per ore: un giro sì e uno no la chiusura è un'altra (attacco3v), con lo stesso tempo e lo stesso istante */ private altra = true;
   /**
    * Suona un attacco o un'abilità nella durata voluta, a partire da questo fotogramma. Oltre la durata continua la coda (il rientro in guardia), che ogni comando
    * o il movimento interrompono. k: quanta della strada disegnata il gioco percorre davvero (0..1); i piedi si correggono da soli.
@@ -761,7 +761,7 @@ export class Personaggio {
       this.piedi.forEach((p, i) => { const v = va[i], regge = 1 - THREE.MathUtils.smoothstep(alto[1 - i], 0.012, 0.035), vuole = v > 0.6 && v < 40 && v > va[1 - i] ? regge * Math.max(0, 0.085 * THREE.MathUtils.smoothstep(v, 0.6, 4) - Math.max(0, alto[i])) : pieno && !piantato && !apre && !p.fermo && p.passo <= 0 && aTerra && alto[i] <= alto[1 - i] && alto[i] > 0.012 ? -Math.min(alto[i], 0.09) * (1 - THREE.MathUtils.smoothstep(alto[i], 0.09, 0.15)) /* nessuno dei due regge e non è un salto: il più basso torna a terra */ : 0; p.volo += (vuole - p.volo) * (1 - Math.exp(-(vuole > p.volo ? 30 : p.fermo || regge < 0.5 ? 70 : 22) * dt)); if (Math.abs(p.volo) < 1e-4) p.volo = 0; });
     }
     for (const p of this.piedi) {
-      const salto = (this.avvio > 0 && p === this.piedi[1 - this.perno] ? Math.sin(Math.PI * (1 - this.avvio / this.avvioDura)) * 0.02 : 0) + (p.passo > 0 ? Math.max(0, Math.sin(Math.PI * (1 - p.passo / p.dura)) ** 0.7 * (0.05 + 0.10 * Math.min(0.5, p.scarto.length())) - (apre ? Math.max(0, v0.setFromMatrixPosition(p.pianta.matrixWorld).y - y0 - SUOLA) : 0)) : !p.fermo && p.via > 0 ? Math.sin(Math.PI * (1 - p.via / RILASCIO)) ** 0.6 * Math.min(0.05, Math.max(pieno && tempo < 0.2 ? 0.03 : 0, p.resto.length() * 0.3)) : 0) + p.volo + Math.max(0, aTerra && c?.nome !== 'morte' ? SUOLA + y0 + giu - p.dritto - v0.setFromMatrixPosition(p.pianta.matrixWorld).y : 0); if (p.scarto.lengthSq() < 1e-6 && Math.abs(p.alto) < 0.004 && Math.abs(p.dritto) < 0.002 && giu > -0.004 && !regge && salto === 0 && Math.abs(p.pende.w) > 0.99996) continue;
+      const salto = (this.avvio > 0 && p === this.piedi[1 - this.perno] ? Math.sin(Math.PI * (1 - this.avvio / this.avvioDura)) * 0.02 : 0) + (p.passo > 0 ? Math.max(0, Math.sin(Math.PI * (1 - p.passo / p.dura)) ** 0.7 * (0.05 + 0.10 * Math.min(0.5, p.scarto.length())) - (apre ? Math.max(0, v0.setFromMatrixPosition(p.pianta.matrixWorld).y - y0 - SUOLA) : 0)) : !p.fermo && p.via > 0 ? Math.sin(Math.PI * (1 - p.via / RILASCIO)) ** 0.6 * Math.min(0.05, Math.max(pieno && tempo < 0.2 ? 0.03 : 0, p.resto.length() * 0.3)) : 0) + p.volo + Math.max(0, aTerra && !c?.nome.startsWith('morte') ? SUOLA + y0 + giu - p.dritto - v0.setFromMatrixPosition(p.pianta.matrixWorld).y : 0); if (p.scarto.lengthSq() < 1e-6 && Math.abs(p.alto) < 0.004 && Math.abs(p.dritto) < 0.002 && giu > -0.004 && !regge && salto === 0 && Math.abs(p.pende.w) > 0.99996) continue;
       // la suola segue la pendenza: il piede gira attorno alla pianta, che resta dov'è
       const meta = new THREE.Vector3().setFromMatrixPosition(p.piede.matrixWorld), perno = v1.setFromMatrixPosition(p.pianta.matrixWorld); meta.sub(perno).applyQuaternion(p.gira).add(perno).add(p.scarto); meta.y += p.alto + p.dritto - giu + salto; meta.x -= dx; meta.z -= dz; if (p.fermo && !pieno && this.velMorbida > 3) { const a = v1.setFromMatrixPosition(p.coscia.matrixWorld), b = v2.setFromMatrixPosition(p.stinco.matrixWorld), c = v3.setFromMatrixPosition(p.piede.matrixWorld); if (meta.distanceTo(a) > (a.distanceTo(b) + b.distanceTo(c)) * 0.999) { p.teso = true; p.fermo = false; p.via = RILASCIO; p.resto.copy(p.scarto); p.altoDa = p.alto; } } gamba(p, meta);
       if (Math.abs(p.pende.w) < 0.99999) { p.piede.getWorldQuaternion(qb); p.pianta.getWorldQuaternion(qd).premultiply(p.pende); qb.premultiply(p.gira); p.stinco.getWorldQuaternion(qa); p.piede.quaternion.copy(qa.invert()).multiply(qb); p.pianta.quaternion.copy(qb.invert()).multiply(qd); p.piede.updateMatrixWorld(true); }
