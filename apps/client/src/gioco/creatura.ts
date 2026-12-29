@@ -8,7 +8,7 @@ import { caricaModello } from '../grafica/carica.ts';
 import { AL_CHIUSO, fondi, nomePezzo, restituisci, svanito, type Fusa, type Svanito, type Tinta } from './fusa.ts';
 import { Reazione } from './reazione.ts';
 import { Vivo } from './vivo.ts';
-import { aTerraDopo, rifletti } from './riflesso.ts';
+import { aTerraDopo, cedeDa, rifletti } from './riflesso.ts';
 import { PosaContinua } from './posa.ts';
 
 /** Quello che il regista sa fare con chiunque si muova: mostri e altri giocatori. */
@@ -89,11 +89,11 @@ export class Creatura implements Corpo {
     if (f.ombra) { const n = soloOmbra(lega(f.ombra, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); n.name = 'fusa_ombra'; c.ombra.push(n); }
     for (const [n, k] of Object.entries(t?.ossa ?? {})) { const b = perNome.get(n); if (b) c.ossa.push([b, k]); }
     corpo.scale.multiplyScalar(t?.scala ?? 1); c.radice.add(corpo); c.vicino = vicino; c.mostra(vicino);
-    corpo.updateMatrixWorld(true); const [alto, lungo] = misura(specie, c.livelli[0]); c.altezza = Math.max(0.5, alto); c.lungo = Math.max(0.4, lungo); c.reazione = new Reazione(c.radice, perNome, Math.min(1.9, c.altezza), corpo); c.vita = new Vivo(corpo, perNome, PESANTI[f.passi.modello] ?? 1); { // fuori dal quadro non si disegna: una sfera larga che contiene anche salti e cadute
+    corpo.updateMatrixWorld(true); const [alto, lungo] = misura(specie, c.livelli[0]); c.altezza = Math.max(0.5, alto); c.lungo = Math.max(0.4, lungo); c.reazione = new Reazione(c.radice, perNome, Math.min(1.9, c.altezza), corpo); c.vita = new Vivo(corpo, perNome, PESANTI[f.passi.modello] ?? 1); c.bestia = perNome.has('scapola_s'); { // fuori dal quadro non si disegna: una sfera larga che contiene anche salti e cadute
       const r = c.altezza + c.lungo + 0.8, su = new THREE.Vector3(), g = new THREE.Vector3(); for (const m of [...c.livelli.flat(), ...c.ombra]) { m.getWorldScale(g); (m as THREE.SkinnedMesh).boundingSphere = new THREE.Sphere(m.worldToLocal(su.set(0, c.altezza * 0.5, 0)).clone(), r / Math.max(1e-4, Math.min(g.x, g.y, g.z))); m.frustumCulled = (m as THREE.SkinnedMesh).isSkinnedMesh === true; } }
     c.mixer = new THREE.AnimationMixer(corpo); c.posa = new PosaContinua(f.clip, perNome); for (const a of f.clip) c.clip.set(a.name, c.mixer.clipAction(a)); c.attacchi = t?.attacchi; if (specie === 'iena_ridente') c.risata = 4 + Math.random() * 14; c.passi = f.passi; c.stato('fermo', 0); c.mixer.update(Math.random() * (c.clip.get('fermo')?.getClip().duration ?? 3)); /* un gruppo appena nato non sta tutto nella stessa posa */ rendiPigro(c.radice); return c;
   }
-  private vicino = 0;
+  private vicino = 0; /** cammina su quattro zampe */ private bestia = false;
   private mostra(l: number) { while (l > 0 && !this.livelli[l].length) l--; if (l === this.vivo) return; this.vivo = l; this.livelli.forEach((q, i) => { for (const m of q) m.visible = i === l; }); }
   /** la mossa che va adesso è quella allo specchio */ private riflesso = false; private azione?: THREE.AnimationAction; private vai(nome: string, unaVolta: boolean, durata?: number, passaggio = 0.12) {
     const a = (this.riflesso && this.clip.get(nome + ALTRO)) || this.clip.get(nome); if (!a || (this.ora === nome && !unaVolta)) return; const prima = this.azione; this.azione = a;
@@ -125,7 +125,7 @@ export class Creatura implements Corpo {
   /** le cadute dei modelli vanno sul fianco destro: allo specchio se il colpo spinge a sinistra. Da davanti o da dietro capita */
   private verso() { const s = Math.sin(this.botta.dir - this.radice.rotation.y - this.vita.giro); return Math.abs(s) < 0.35 ? Math.random() < 0.5 : s > 0; }
   /** Due modi di morire e due lati: con un colpo normale le zampe cedono; con uno forte vola a terra di schianto e ci resta. Nessuno muore uguale a chi gli sta accanto. */
-  private muore() { const c = this.clip.get('caduto'), m = this.clip.get('morte'); this.riflesso = this.verso(); if (!m) return; const intero = !c || m.getClip().tracks.length > c.getClip().tracks.length + 12 /* gli scheletri si sfasciano */; if (!intero && Math.random() < (this.botta.forza > 1 ? 0.85 : 0.35)) { this.vai('caduto', true, undefined, 0.05); this.azione!.timeScale = 0.95 + Math.random() * 0.2; this.giace = aTerraDopo(this.azione!.getClip()); } else { this.vai('morte', true); this.azione!.timeScale = 0.95 + Math.random() * 0.25; } }
+  private muore() { const c = this.clip.get('caduto'), m = this.clip.get('morte'); this.riflesso = this.verso(); if (!m) return; const intero = !c || m.getClip().tracks.length > c.getClip().tracks.length + 12 /* gli scheletri si sfasciano */; if (!intero && Math.random() < (this.botta.forza > 1 ? 0.85 : 0.35)) { this.vai('caduto', true, undefined, 0.05); this.azione!.timeScale = 0.95 + Math.random() * 0.2; this.giace = aTerraDopo(this.azione!.getClip()); } else { this.vai('morte', true, undefined, 0.12); const a = this.azione!, k = 0.95 + Math.random() * 0.25; a.timeScale = k; if (!intero && !this.bestia) { /* le persone prima si raddrizzavano e restavano mezzo secondo in piedi, già morte: si parte da quando le gambe cedono, e fino al crollo si va più svelti */ const [da, giu] = cedeDa(a.getClip()); a.time = da; a.timeScale = k * 1.35; this.cambio = { a, t: giu, k }; } } }
   /** muore cadendo: a questo istante della caduta è a terra, e lì resta */ private giace = 0;
   /** il corpo colpito sbianca per un attimo: due materiali pronti per specie, nessuno nasce durante il combattimento */
   /** solo al caricamento: tutto visibile, spento o colpito */ provino(acceso: boolean) { for (const l of this.livelli) for (const m of l) m.visible = true; this.accendi(acceso); }

@@ -36,3 +36,9 @@ export function aTerraDopo(clip: THREE.AnimationClip, osso = 'bacino'): number {
   const t = clip.tracks.find((x) => x.name === osso + '.position'); if (!t || t.times.length < 4) return clip.duration * 0.35; let min = 1e9, max = -1e9; for (let i = 1; i < t.values.length; i += 3) { min = Math.min(min, t.values[i]!); max = Math.max(max, t.values[i]!); }
   for (let i = 0; i < t.times.length; i++) if (t.values[i * 3 + 1]! < min + (max - min) * 0.12) return Math.min(clip.duration * 0.6, t.times[i]! + 0.2); return clip.duration * 0.35;
 }
+
+/** Quando le gambe cedono e quando il corpo sta già crollando, in una morte che comincia in piedi: [ultimo istante col bacino ancora alto, primo istante sotto i tre quarti]. */
+export function cedeDa(clip: THREE.AnimationClip, osso = 'bacino'): [number, number] {
+  const t = clip.tracks.find((x) => x.name === osso + '.position'); if (!t || t.times.length < 4) return [0, 0]; const h = t.values[1]!; let da = 0, giu = 0;
+  for (let i = 0; i < t.times.length; i++) { const y = t.values[i * 3 + 1]!; if (y >= h * 0.97) da = t.times[i]!; if (y < h * 0.75) { giu = t.times[i]!; break; } } return [Math.min(da, clip.duration * 0.4), giu];
+}
