@@ -77,8 +77,17 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
   // ---- sopracciglia del Guerriero: la macchia dipinta si rompe in peli, alti verso il naso e coricati verso la tempia
   float sulC = vMt.y - 1.7476 - .37 * min(ax, .050);
   if (faccia > .5 && abs(sulC) < .0068 && ax > .004 && ax < .063) {
-    float d = smoothstep(.062, .010, dot(c, vec3(.2126, .7152, .0722))) * smoothstep(-.0056, -.0034, sulC) * smoothstep(.0068, .0050, sulC), g = mix(1.20, .34, smoothstep(.007, .034, ax)); vec2 v = vec2(cos(g), sin(g)), q = vec2(ax, vMt.y); float pelo = nube(vec3(dot(q, vec2(-v.y, v.x)) * 2100., dot(q, v) * 210., 4.)), a = mix(d, smoothstep(.38, .80, d * 1.10 + (pelo - .5) * .55), smoothstep(.0009, .0004, passo));
-    c = mix(mix(c, max(c, vec3(.17, .080, .046)), smoothstep(.0, .25, d) * (1. - a)), vec3(.0088, .0058, .0044) * (.55 + .9 * pelo), a); sPelle *= 1. - a; roughnessFactor = mix(roughnessFactor, .8, a); }
+#ifdef SENZA_GRANA
+    float nero = smoothstep(.085, .022, dot(texture2D(map, vMapUv, 1.6).rgb, vec3(.2126, .7152, .0722))); // l'immagine piccola è a quadretti: il contorno si legge sfumato
+    c = max(c, vec3(.17, .080, .046) * (1. - nero));
+#else
+    float nero = smoothstep(.062, .010, dot(c, vec3(.2126, .7152, .0722)));
+#endif
+    float d = nero * mix(.58, 1., smoothstep(.0070, .0125, ax)) * smoothstep(-.0056, -.0034, sulC) * smoothstep(.0068, .0050, sulC), g = mix(1.20, .34, smoothstep(.007, .034, ax)); vec2 v = vec2(cos(g), sin(g)), q = vec2(ax, vMt.y); float pelo = nube(vec3(dot(q, vec2(-v.y, v.x)) * 2100., dot(q, v) * 210., 4.)), a = mix(d, smoothstep(.38, .80, d * 1.10 + (pelo - .5) * .55), smoothstep(.0009, .0004, passo));
+    c = mix(mix(c, max(c, vec3(.105, .050, .029)), smoothstep(.0, .25, d) * (1. - a)), vec3(.0088, .0058, .0044) * (.55 + .9 * pelo), a); sPelle *= 1. - a; roughnessFactor = mix(roughnessFactor, .8, a); }
+#ifdef SENZA_GRANA
+  if (faccia > .5 && ax < .040 && vMt.y > 1.636 && vMt.y < 1.714) { float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(c, l * vec3(1.83, .815, .476), .8 * smoothstep(2.0, 1.4, c.r / max(c.g, 1e-4))); } // compressa forte, intorno alla bocca la carne diventava grigia
+#endif
   // ---- capelli: neri con i fili sottili, non a righe
   if (sCapo > .01) {
     vec3 media = texture2D(map, vMapUv, 4.5).rgb; float lm = dot(media, vec3(.2126, .7152, .0722));
@@ -90,11 +99,15 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
     // il Guerriero: ciuffi grandi quasi neri, bruni e non viola; i fili si vedono solo dove prende la luce
     if (eroeCapo > .5) { float sotto = nube(vec3(vMapUv.x * 3600., vMapUv.y * 40., 5.)), f2 = smoothstep(.9, .25, px * 2.6), riga = mix(1., .40 + 1.2 * fili, fini) * mix(1., .55 + .9 * sotto, f2) * (.65 + .7 * ciocche); neroCapo = scuri;
 #ifndef USE_ALPHATEST
-      riga = 1.5; // la nuca dipinta: sotto i ciuffi, senza fili suoi
+      riga = 1.5; sotto = -1.; // la nuca dipinta: sotto i ciuffi, senza fili suoi
 #else
-      if (vMapUv.x < .2315 && vMapUv.y > .85 && vMapUv.y < .95) riga *= .9; // il pieno sotto i ciuffi sta in ombra
+      if (vMapUv.x < .2315 && vMapUv.y > .85 && vMapUv.y < .95) { riga *= .9; sotto = -1.; } // il pieno sotto i ciuffi sta in ombra
 #endif
-      c = mix(c, vec3(.0058, .0045, .0039) * riga, sCapo * scuri); filoLuce = riga; roughnessFactor = mix(roughnessFactor, .74, scuri * sCapo); }
+      c = mix(c, vec3(.0058, .0045, .0039) * riga, sCapo * scuri); filoLuce = sotto < 0. ? .15 : riga;
+#ifdef SENZA_GRANA
+      filoLuce *= .35;
+#endif
+      roughnessFactor = mix(roughnessFactor, .74, scuri * sCapo); }
 #ifdef USE_NORMALMAP_TANGENTSPACE
     filoCapo = normalize(tbn[1] + tbn[0] * (fili - .5) * .25);
 #endif
