@@ -135,3 +135,5 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 03:45: carta sulla richiesta 5: **«Sì, uniscila»**, dopo l'ultimo controllo. Non è un sì a metterla in rete.
 - 03:45: carta sulla Cripta: **«Sì, più lunga»**. Accesa: Custode dieci volte più forte e più ondate.
 - 03:46: «Lancia 6 agenti insieme e continua a sviluppare il gioco per le prossime 5 ore. Comunque ancora non ci siamo con i movimenti, con i dettagli dei personaggi, con animazioni, suoni, è ancora tutto migliorabile. Aggiornami dopo 5 ore.» (fino alle 08:46 UTC)
+- 11:22: carta sui branchi: **«Sì, tre branchi per specie»**. Fatto nella Valle.
+- 11:23: «riduci man mano che finisci i task 2 agenti alla volta»: al massimo due agenti insieme, da adesso.

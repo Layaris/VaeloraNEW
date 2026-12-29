@@ -24,7 +24,7 @@
 
 /* ---- scambio: le cose offerte si toccano, quindi sono grandi; prima le cose, poi i posti vuoti, e il riquadro scorre */
 .vi.tocco .f-scambio .sc-posti{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));overflow:hidden auto;touch-action:pan-y;align-content:start;scrollbar-width:none;gap:3px}.vi.tocco .f-scambio .sc-posti>*{aspect-ratio:1}.vi.tocco .f-scambio .sc-posti>.pezzo{order:-1}
-.vi.tocco .f-scambio .sc-lato{grid-template-rows:auto minmax(0,1fr) auto;min-height:0}.vi.verticale .f-scambio .sc-posti{max-height:max(214px,24vh)}.vi.verticale.corto .f-scambio .sc-posti{max-height:148px}.vi.tocco .sc-lato h4{flex-wrap:wrap}.vi.tocco .sc-lato h4 small{line-height:1.05}
+.vi.tocco .f-scambio .sc-lato{grid-template-rows:auto minmax(0,1fr) auto;min-height:0}.vi.verticale .f-scambio .sc-posti{max-height:max(214px,24vh)}.vi.verticale.corto .f-scambio .sc-posti{max-height:98px}.vi.tocco .sc-lato h4{flex-wrap:wrap}.vi.tocco .sc-lato h4 small{line-height:1.05}
 .vi.tocco .f-scambio .sc-tolti .pezzo{width:44px;height:44px}.tocco:not(.verticale) .f-scambio .sc-tolti{padding:0 9u}
 .tocco:has(>.f-scambio) .avvisi{top:auto;bottom:calc(var(--sb) - 4px);height:auto;left:0;right:0;width:auto;justify-items:center}.tocco:has(>.f-scambio) .avviso{max-width:80vw;font-size:15u;line-height:1.1;padding:0 22u;border:0;background:linear-gradient(90deg,#0000,#2a1d0f 12%,#2a1d0f 88%,#0000)}
 
