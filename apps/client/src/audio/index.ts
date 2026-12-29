@@ -3,6 +3,7 @@ import type { Evento, IdEntita } from '@vaelora/protocol';
 import { DATI, MOSTRI } from '@vaelora/shared';
 import type { Audio3D, CreaAudio } from '../contratti.ts';
 import { addobbo, addosso, armaDi, cade, COMPOSTI, contatto, DAI_BRANI, gesto, materiaDi, schianto, type Parte } from './colpi.ts';
+import { passoSu } from './passi.ts';
 import { creaMotore, type Continuo, type Motore, type Punto, type Voce as Suonata } from './motore.ts';
 import { leggiIndice, registrati } from './registrati.ts';
 import { COME, cuoci, RICETTE } from './ricette.ts';
@@ -12,7 +13,7 @@ interface Istanza { t: string; premio?: unknown; tua?: number; fatto?: { cosa: s
 /** nomi comodi per chi chiama suona(): quelli del contratto e i più naturali */
 const SINONIMI: Record<string, string> = {
   tocco: 'ui_tocco', clic: 'ui_tocco', apri: 'ui_apri', chiudi: 'ui_chiudi', errore: 'ui_errore', interfaccia_apri: 'ui_apri', interfaccia_chiudi: 'ui_chiudi', interfaccia_tocco: 'ui_tocco', interfaccia_errore: 'ui_errore',
-  colpo_carne: 'colpo', critico: 'colpo_critico', passo: 'passo_terra', passo_strada: 'passo_terra', passo_prato: 'passo_erba', passo_acqua: 'passo_erba', pietra_caduta: 'pietra_cade', martello: 'fabbro_martello', atterraggio: 'atterra',
+  colpo_carne: 'colpo', critico: 'colpo_critico', passo: 'passo_terra', passo_strada: 'passo_terra', passo_prato: 'passo_erba', pietra_caduta: 'pietra_cade', martello: 'fabbro_martello', atterraggio: 'atterra',
 };
 const LUOGHI: Record<string, { brano: string | null; letti: [string, number][]; rari: [string, number, number][] }> = {
   // rari: suono, volume, metri di distanza massima
@@ -152,7 +153,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   let ultimoPasso = -9; function cammina(n: Conosciuta, metri: number) {
     if (!mo || metri < 0.05 || metri > 2 || (n.tipo !== 'mostro' && n.tipo !== 'giocatore')) return; const mostro = n.tipo === 'mostro'; if (mostro && /spettro|rapace/.test(versi(n.modello).verso)) return; const peso = mostro ? stazza(n.modello) : 0.95, falcata = 1.7 / peso; n.strada = (n.strada ?? Math.random() * falcata) + metri; if (n.strada < falcata) return; n.strada = 0;
     if (tempo - ultimoPasso < 0.07 || Math.hypot(n.x - orecchio.x, n.z - orecchio.z) > 13) return; ultimoPasso = tempo; if (mostro && /ossa/.test(versi(n.modello).verso)) { componi('passo', [['s_schiocco', 0.16, 0, 0.8], ['s_schiocco', 0.1, 0.05, 1.2]], n, 1, 0, 1, { priorita: 4 }); return; }
-    if (peso < 0.8) componi('passo', [['s_cade', 0.34 / peso, 0, 1.2 * peso]], n, 1, Math.random() * 0.06, 1, { priorita: 4 }); suona(luogo === 'borgo' || luogo === 'cripta' ? 'passo_pietra' : 'passo_erba', n, mostro ? 0.28 / peso : 0.34, Math.random() * 0.06, mostro ? 0.55 + 0.4 * peso : 1);
+    if (peso < 0.8) componi('passo', [['s_cade', 0.34 / peso, 0, 1.2 * peso]], n, 1, Math.random() * 0.06, 1, { priorita: 4 }); suona(luogo === 'cripta' || luogo === 'interno' ? 'passo_pietra' : luogo === 'torri' ? 'passo_erba' : passoSu(n.x, n.z), n, mostro ? 0.28 / peso : 0.34, Math.random() * 0.06, mostro ? 0.55 + 0.4 * peso : 1);
   }
 
   function evento(e: Evento, dove?: Punto): void {

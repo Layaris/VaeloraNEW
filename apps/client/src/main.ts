@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Azione, Classe, Fattezze, Trasporto } from '@vaelora/protocol';
-import { DATI_LUMERIA, dalLago, LAGO, mappaCripta, PERSONE_BORGO, pesiSuolo, zonaDi } from '@vaelora/mappe';
+import { DATI_LUMERIA, dalLago, LAGO, mappaCripta, PERSONE_BORGO, zonaDi } from '@vaelora/mappe';
 import type { TrasportoRete } from '../../../packages/sim/src/rete.ts';
 import type { AzioneGioco } from './contratti.ts';
 import { mappaViva } from './cripta/passaggio.ts';
@@ -18,6 +18,7 @@ import { daLontano, portataArma } from './gioco/portata.ts';
 import { sfidabile } from './gioco/ostili.ts';
 import { daScaldare } from './personaggi/passaggio.ts';
 import { annotaSuoni } from './audio/annota.ts';
+import { passoSu } from './audio/passi.ts';
 import { SuoniLuoghi } from './gioco/suoni-luoghi.ts';
 import { ToccoScena } from './gioco/tocco-scena.ts';
 import { collegaComandi } from './comandi/tastiera.ts';
@@ -109,7 +110,7 @@ async function avvia() {
   const potenziamenti = new Potenziamenti(scena, qualita, renderer); let bagliore = potenziamenti.per(eroe, regno, true); const diProva = parametri.has('piuArma') || parametri.has('piuArmatura') ? { arma: 'prova', piuArma: numero('piuArma', 0), piuArmatura: numero('piuArmatura', 0) } : null;
   potenziamenti.altezza = mappa.altezza; // le rune del +9 si stendono sul terreno
   let frenata = ''; // il tallone che frena alza la polvere in avanti, l'altro piede arriva piano
-  eroe.evento = (n: string) => { if (n === 'passo') { const mossa: string = eroe.mossaInCorso ?? ''; if (mossa.startsWith('arresto_') && frenata !== mossa) { frenata = mossa; effetti.frenata(pos.x, pos.z, moto.dir); } else { if (!mossa.startsWith('arresto_')) frenata = ''; effetti.passo(pos.x, pos.z, Math.hypot(moto.vx, moto.vz) > 3.5, moto.dir); } if (!eroe.aCavallo) { const [verde, lastre] = passaggio.guerra ? [1, 0] : passaggio.dentro ? [0, 1] : pesiSuolo(pos.x, pos.z); partita?.audio?.suona(lastre > 0.5 ? 'passo_pietra' : verde > 0.45 ? 'passo_erba' : 'passo_terra', undefined, 0.6); } } else if (n === 'scia_inizio') effetti.scia.attiva = true; else if (n === 'scia_fine') effetti.scia.attiva = false; };
+  eroe.evento = (n: string) => { if (n === 'passo') { const mossa: string = eroe.mossaInCorso ?? ''; if (mossa.startsWith('arresto_') && frenata !== mossa) { frenata = mossa; effetti.frenata(pos.x, pos.z, moto.dir); } else { if (!mossa.startsWith('arresto_')) frenata = ''; effetti.passo(pos.x, pos.z, Math.hypot(moto.vx, moto.vz) > 3.5, moto.dir); } if (!eroe.aCavallo) { partita?.audio?.suona(passaggio.guerra ? 'passo_erba' : passaggio.dentro ? 'passo_pietra' : passoSu(pos.x, pos.z), undefined, 0.6); } } else if (n === 'scia_inizio') effetti.scia.attiva = true; else if (n === 'scia_fine') effetti.scia.attiva = false; };
   const SUONO_LAVORO: Record<string, [string, number]> = { piccone: ['piccone', 0.9], lancio: ['fendente_leggero', 0.6], tuffo: ['tuffo', 0.6], abbocca: ['tuffo', 0.5], strappo: ['tuffo', 1], raccolto: ['erba_colta', 1], cavallo_arriva: ['cavallo_nitrito', 1], cavallo_parte: ['cavallo_sbuffo', 1], zoccolo: ['zoccolo', 0.8] };
   eroe.fatto = (f: string, x: number, y: number, z: number, k?: number) => { effetti.lavoro(f, x, y, z, k, eroe.radice.rotation.y); const s = SUONO_LAVORO[f]; if (s) partita?.audio?.suona(s[0], undefined, s[1]); }; const sguardo0 = vista.altezzaSguardo; // pesca, scavo, raccolta; a cavallo la visuale sale
 
