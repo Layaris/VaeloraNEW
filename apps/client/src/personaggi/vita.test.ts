@@ -28,4 +28,8 @@ describe('il corpo vivo', () => {
   it('correndo in curva e tornando indietro il piede che regge non sprofonda', () => {
     const s = scena(); let sotto = 9; const guarda = () => { for (const f of dentro(s).piedi) if (f.fermo) sotto = Math.min(sotto, posto(f.pianta).y); }; for (const [x, z, t] of [[0, 1, 1.1], [1, 0, 0.8], [0, -1, 0.8], [0, 1, 0.9], [-0.7, 0.7, 0.7], [0, 0, 0.7]] as const) { s.v.dx = x; s.v.dz = z; s.passo(t, guarda); } expect(sotto).toBeGreaterThan(-0.006);
   });
+  it('correndo a zig zag e partendo il busto non si butta mai di colpo, né a 60 né a 30 fotogrammi al secondo', () => {
+    for (const ogni of [1, 2]) { const s = scena(), vero = s.p.aggiorna.bind(s.p); let n = 0; s.p.aggiorna = (_dt, m) => { if (++n % ogni === 0) vero(ogni / 60, m); }; const corpo = (s.p as unknown as { corpo: THREE.Object3D }).corpo; let prima: number[] | null = null, peggio = 0, era = [0, 0]; const guarda = () => { if (n % ogni) return; const ora = [corpo.rotation.x, corpo.rotation.z]; if (prima) { const v = ora.map((a, i) => a - prima![i]!); peggio = Math.max(peggio, ...v.map((a, i) => Math.abs(a - era[i]!))); era = v; } prima = ora; };
+      s.passo(0.5, guarda); for (const [x, z, t] of [[0, 1, 1], [0.7, 0.7, 0.5], [-0.7, 0.7, 0.5], [0.7, 0.7, 0.5], [0, 0, 0.6], [0, -1, 0.8], [1, 0, 0.6], [0, 0, 0.5]] as const) { s.v.dx = x; s.v.dz = z; s.passo(t, guarda); } expect((peggio * 180) / Math.PI, `gradi, ${60 / ogni} al secondo`).toBeLessThan(ogni === 1 ? 3 : 7); }
+  });
 });
