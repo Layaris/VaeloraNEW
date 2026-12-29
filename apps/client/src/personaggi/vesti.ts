@@ -56,7 +56,7 @@ const kit = new Map<string, Promise<THREE.Object3D[]>>();
 /** i pezzi di una serie per un corpo: vicino, medio e lontano nello stesso file */
 export function caricaPezzi(corpo: string, serie: number): Promise<THREE.Object3D[]> {
   const k = `${corpo}_${nomeSerie(serie)}`; let p = kit.get(k); if (p) return p;
-  p = caricaModello(`${DOVE_PEZZI}${k}.glb`).then((g) => { rifinisci(g.scene); const m = maglieDi(g.scene); return ['serie', 'serie_l1', 'serie_l2'].map((n) => m.find((q) => q.name === n)!); }); kit.set(k, p); p.catch(() => { kit.delete(k); }); return p;
+  p = caricaModello(`${DOVE_PEZZI}${k}.glb`).then((g) => { if (/^(sciamana|eclissario)/.test(corpo)) g.scene.userData.strati = [[-9, -9, 9, 9, 0.036]]; /* le gonne si disegnano un dito più avanti (opaco.ts): i pezzi cuciti sopra devono stare più avanti ancora */ rifinisci(g.scene); const m = maglieDi(g.scene); return ['serie', 'serie_l1', 'serie_l2'].map((n) => m.find((q) => q.name === n)!); }); kit.set(k, p); p.catch(() => { kit.delete(k); }); return p;
 }
 
 /** Quello che il guardaroba deve sapere di un corpo. Gli elenchi delle maglie sono quelli veri: cambiando armatura cambia il loro contenuto. */
