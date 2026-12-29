@@ -44,8 +44,35 @@ function viso(d, mire) {
     // la luce segue la forma: la normale gira con la derivata dello spostamento (trasposta dell'inversa)
     const h = 5e-4, D = [0, 1, 2].map((c) => { const u = [...a]; u[c] += h; return meno(va(u), b).map((v) => v / h); }), n = unita(per(M, L.getElement(i, []), 0)), co = [croce(D[1], D[2]), croce(D[2], D[0]), croce(D[0], D[1])], nn = unita([0, 1, 2].map((r) => co[0][r] * n[0] + co[1][r] * n[1] + co[2][r] * n[2])); L.setElement(i, unita(per(G, nn, 0))); A.setElement(i, per(G, piu(a, meno(b, a), Math.min(1, s)))); } }
 }
+/** ascelle: la manica della Sciamana e il busto sono due pezzi aperti che si sfiorano; a braccio mosso si allontanavano e dal buco si vedeva lo sfondo. La manica prosegue dentro il busto con un fondo che segue il petto, e anche il foro del busto ha il suo fondo: da nessuna parte si guarda più attraverso. */
+function ascelle(d) {
+  const R = d.getRoot(), skin = R.listSkins()[0], J = skin.listJoints(), N = J.map((n) => n.getName()), p = R.listMeshes().flatMap((m) => m.listPrimitives()).filter((q) => q.getMaterial().getAlphaMode() === 'OPAQUE').sort((a, b) => b.getIndices().getCount() - a.getIndices().getCount())[0], M = molt(J[0].getWorldMatrix(), skin.getInverseBindMatrices().getElement(0, [])), G = inversa(M);
+  const A = p.getAttribute('POSITION'), I = p.getIndices().getArray(), sem = p.listSemantics(), leggi = (i) => Object.fromEntries(sem.map((n) => [n, p.getAttribute(n).getElement(i, [])])), Q = [], nome = [], id = new Map(); for (let i = 0; i < A.getCount(); i++) { const q = per(M, A.getElement(i, [])), k = q.map((v) => Math.round(v * 5000)).join(); if (!id.has(k)) id.set(k, id.size); Q.push(q); nome.push(id.get(k)); }
+  // i bordi aperti, con il verso che hanno nella faccia e il terzo punto (per il colore della stoffa)
+  const lati = new Map(); for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const a = I[t + k], b = I[t + (k + 1) % 3], x = nome[a], y = nome[b]; if (x === y) continue; const s = x < y ? `${x}_${y}` : `${y}_${x}`; if (!lati.has(s)) lati.set(s, []); lati.get(s).push([a, b, I[t + (k + 2) % 3]]); }
+  const bordi = [...lati.values()].filter((v) => v.length === 1).map((v) => v[0]), capo = new Map(), su = (x) => { while (capo.get(x) !== x) x = capo.get(x); return x; }; for (const [a, b] of bordi) { for (const x of [nome[a], nome[b]]) if (!capo.has(x)) capo.set(x, x); capo.set(su(nome[a]), su(nome[b])); }
+  const gruppi = new Map(); for (const b of bordi) { const r = su(nome[b[0]]); if (!gruppi.has(r)) gruppi.set(r, []); gruppi.get(r).push(b); }
+  // sotto l'ascella dell'uomo era rimasto un lembo di pelle nuda, staccato da tutto: prende il colore della manica
+  const isola = [...id.values()], cima = (x) => { while (isola[x] !== x) x = isola[x] = isola[isola[x]]; return x; }; for (let t = 0; t < I.length; t += 3) { isola[cima(nome[I[t]])] = cima(nome[I[t + 1]]); isola[cima(nome[I[t + 1]])] = cima(nome[I[t + 2]]); }
+  const isole = new Map(); nome.forEach((x, i) => { const r = cima(x); if (!isole.has(r)) isole.set(r, []); isole.get(r).push(i); });
+  const punti = [], facce = []; let n = 0;
+  for (const l of ['l', 'r']) {
+    const o = J[N.indexOf('upperarm_' + l)].getWorldMatrix().slice(12, 15), verso = Math.sign(o[0]), ossa = [N.indexOf('spine_03'), N.indexOf('clavicle_' + l), N.indexOf('upperarm_' + l), 0];
+    for (const g of gruppi.values()) {
+      const q = g.map(([a]) => Q[a]), c = [0, 1, 2].map((k) => q.reduce((s, v) => s + v[k], 0) / q.length), largo = (k) => Math.max(...q.map((v) => v[k])) - Math.min(...q.map((v) => v[k])); if (g.length < 5 || largo(1) < 0.04 || largo(0) > 0.05 || Math.abs(c[0] - o[0]) > 0.11 || Math.hypot(c[1] - o[1], c[2] - o[2]) > 0.09) continue; n++;
+      const manica = g.reduce((s, [a, b, t]) => s + (Q[t][0] - Q[a][0]) * verso, 0) > 0, dentro = [-verso, 0, 0]; // la manica va verso fuori, il busto verso dentro
+      const giri = manica ? [[0, 0, null], [0.022, 0.12, [0.45, 0.25, 0.30, 0]], [0.050, 1, [0.75, 0.25, 0, 0]]] : [[0, 0, null], [0.030, 1, [0.8, 0.2, 0, 0]]], orlo = manica ? c[0] : verso * Math.min(...q.map((v) => v[0] * verso));
+      for (const [a, b, t] of g) { const base = punti.length; giri.forEach(([giu, stringe, pesi], k) => (k === giri.length - 1 ? [a] : [a, b]).forEach((i) => { const e = leggi(i), r = Q[i], z = piu(r, meno(c, r), stringe), fuori = unita([0, r[1] - c[1], r[2] - c[2]]); if (pesi) { z[0] = (k === giri.length - 1 ? orlo : r[0]) - verso * giu; e.POSITION = per(G, z); e.NORMAL = unita(per(G, manica ? piu(k === 1 ? fuori : [0, 0, 0], dentro, k === 1 ? 0.5 : 1) : [verso, 0, 0], 0)); e.JOINTS_0 = ossa; e.WEIGHTS_0 = pesi; if (k === giri.length - 1) e.TEXCOORD_0 = leggi(t).TEXCOORD_0; } punti.push(e); }));
+        if (manica) facce.push([base + 1, base, base + 2], [base + 1, base + 2, base + 3], [base + 3, base + 2, base + 4]); else facce.push([base + 1, base, base + 2]); }
+      if (manica) { const UV = p.getAttribute('TEXCOORD_0'), panno = UV.getElement(g[0][2], []); for (const v of isole.values()) if (v.every((i) => Math.abs(Q[i][0] - o[0]) < 0.12 && Math.abs(Q[i][1] - o[1]) < 0.16)) { const uv = v.map((i) => UV.getElement(i, [])), m = [0, 1].map((k) => uv.reduce((s, x) => s + x[k], 0) / uv.length); v.forEach((i, j) => UV.setElement(i, [0, 1].map((k) => panno[k] + (uv[j][k] - m[k]) * 0.05))); console.log('   lembo', l, v.length); } }
+      console.log('  ', l, manica ? 'manica' : 'busto', g.length);
+    }
+  }
+  if (n !== 4) throw new Error('ascelle: bordi non trovati'); cuci(d, p, punti, facce);
+}
+/** a quale giro si chiudono le ascelle */ const ASCELLE = { sciamana: 3, sciamana_f: 2 };
 /** ritocchi: quanti giri ha già avuto quel file; si fanno solo quelli che mancano */
 for (const c of new Set([...POLSI, ...Object.keys(VISI), ...Object.keys(STRATI)])) for (const l of [0, 1, 2]) {
-  const f = `${P}/${c}_l${l}.glb`, d = await io.read(f), s = d.getRoot().listScenes()[0], x = s.getExtras(), fatti = x.ritocchi ?? 0, giri = Math.max(1, VISI[c]?.length ?? 0), prima = statSync(f).size; if (fatti >= giri) { console.log('già fatto', c, l); continue; }
-  if (!fatti && POLSI.includes(c)) polsi(d, l); for (const g of (VISI[c] ?? []).slice(fatti)) viso(d, g); s.setExtras({ ...x, ...(STRATI[c] ? { strati: STRATI[c] } : {}), ritocchi: giri }); await io.write(f, d); console.log(c, l, prima, '->', statSync(f).size);
+  const f = `${P}/${c}_l${l}.glb`, d = await io.read(f), s = d.getRoot().listScenes()[0], x = s.getExtras(), fatti = x.ritocchi ?? 0, giri = Math.max(1, VISI[c]?.length ?? 0, ASCELLE[c] ?? 0), prima = statSync(f).size; if (fatti >= giri) { console.log('già fatto', c, l); continue; }
+  if (!fatti && POLSI.includes(c)) polsi(d, l); for (const g of (VISI[c] ?? []).slice(fatti)) viso(d, g); if (ASCELLE[c]) ascelle(d); s.setExtras({ ...x, ...(STRATI[c] ? { strati: STRATI[c] } : {}), ritocchi: giri }); await io.write(f, d); console.log(c, l, prima, '->', statSync(f).size);
 }
