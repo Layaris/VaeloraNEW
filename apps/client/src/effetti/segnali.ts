@@ -41,7 +41,7 @@ void main(){ // non è un disegno: è la terra che si rompe in zolle, grandi e p
  // la zolla: ha uno spessore. Lo spigolo dalla parte del sole è chiaro, quello opposto in ombra; in più ognuna pende a modo suo
  vec2 rel=(g-c1)/ZOLLE, giu=normalize(h2(c1+19.)-.5+1e-4); float smusso=1.-smoothstep(.0,.085,fuga), pende=dot(rel,giu)*3.6*(.5+.5*caso)+dot(normalize(rel+1e-4),luce)*smusso*(.25+.90*pieni);
  float cotta=exp(-max(0.,b)*2.1); vec3 suolo=mix(vec3(.118,.080,.047),vec3(.058,.037,.023),max(pieni,cotta*.75))*(.70+.60*caso)*(.50+.85*grana)*clamp(1.+pende,.22,2.1);
- float a=dentro*(.50+.40*max(pieni,cotta)+.12*grana)*mix(.6,1.,pieno1);
+ float a=dentro*(.10+.50*cotta*(.55+.45*grana)+.62*pieni+.16*grana*n(q*1.1+63.))*mix(.6,1.,pieno1); a=min(a,.94); /* dove il colpo non è ancora arrivato si vede l'erba, solo un poco bruciata: il piatto di fango coperto tutto dal primo istante era un coperchio (29/12) */
  float largo=mix(.004,.011,pieni)+(.012+.030*(1.-u))*n(q*4.+9.)*n(q*11.)*(.4+.6*pieni), taglio=(1.-smoothstep(largo,largo+af+.006,fuga))*dentro, rotta=max(pieni,smoothstep(.40,.68,n(q*1.5+41.))*.8), solco=(1.-smoothstep(largo,largo+.05,fuga))*rotta; taglio*=rotta; // prima che arrivi la brace le crepe sono poche e interrotte: tutte insieme sembravano un selciato
  vec3 col=suolo*mix(1.,.35,solco*.8);
  // in fondo alle fughe: nero dove è ancora freddo, brace dove il colpo sta arrivando, più calda al centro
