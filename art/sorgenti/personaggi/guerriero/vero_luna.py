@@ -23,14 +23,14 @@ class Luna(Paio):
         return fondi(q, s._da(sk, lambda t: s.guardia, s.tot - s.esce / 2, t), float(liscio(s.tot - s.esce, s.tot - .02, t)), s.ricorda('esce', t, lambda: (Vero.originale(s, sk, s.tot - s.esce / 2), s.guardia))) if t > s.tot - s.esce else q
     def _braccia(s, sk, *a): Paio._braccia(s, sk, *a); Vero._braccia(s, sk, *a)
     def _posa(s, sk, q, bac, pl, pr, t):
-        k = (1. if s.prima else float(liscio(0, .14, t))) * (1 - float(liscio(s.tot - s.esce, s.tot - .02, t))); pg, s.piega = s.piega, tuple(np.array(s.piega, float) * k)      # busto: raddrizza o piega l'originale solo durante il colpo
+        k = 1. if s.ciclo else (1. if s.prima else float(liscio(0, .14, t))) * (1 - float(liscio(s.tot - s.esce, s.tot - .02, t))); pg, s.piega = s.piega, tuple(np.array(s.piega, float) * k)      # busto: raddrizza o piega l'originale solo durante il colpo
         if s.prima and t < .16: w = float(liscio(0, .16, t)); s.piega = tuple(np.array(s.prima.piega, float) * (1 - w) + np.array(pg, float) * w)
         try: return super()._posa(sk, q, bac, pl, pr, t)
         finally: s.piega = pg
 def serie(sk, D):
     from eclissario import RITMI, CODA
     M = {}; f = lambda n: D + n; SI = 'Sword_Idle'; n, _ = Fonte(f(U1))[SI]; g_ = leggi(sk, Fonte(f(U1)), SI, 0.); L = (n - 1) / 60 * 1.5
-    G = M['guardia'] = Luna('guardia', L, [(0, f(U1), SI, 0), (L, f(U1), SI, (n - 1) / 60)], ciclo=True, fps=30, strada=np.zeros(1200), entra=0., piega=(-10, 0, -15)); W, X = G.campiona(sk); g_ = G.finale = finita(sk, W[0], X[0]);      # il petto e lo sguardo salgono: guardava per terra davanti ai piedi (29/12)
+    G = M['guardia'] = Luna('guardia', L, [(0, f(U1), SI, 0), (L, f(U1), SI, (n - 1) / 60)], ciclo=True, fps=30, strada=np.zeros(1200), entra=0., piega=(-14, 0, -20)); W, X = G.campiona(sk); g_ = G.finale = finita(sk, W[0], X[0]);      # il petto e lo sguardo salgono: guardava per terra davanti ai piedi (29/12)
     g = G.dove(0); mia = presa(G.scelte, 0)
     def colpo(n, pezzi, prima=None, ritmo=None, scia=(.25, .60), poi=(), **k):
         re = k.pop('regge', ()); mg = k.pop('magia', False); d, c = ritmo or RITMI[n.rstrip('cfv')]; coda = k.pop('coda', CODA); x = M[n] = Luna(n, d, [(t * d, f(a), b, o) for t, a, b, o in pezzi], coda=coda, eventi=[*([(scia[0], 'scia_inizio')] if scia else []), (c, 'colpo'), *([(scia[1], 'scia_fine')] if scia else []), *poi], inizio=prima and M[prima].dove(M[prima].durata), fine=g, colpo=c * d, tiene=k.pop('tiene', .80) * d, alto=k.pop('alto', .8), guardia=g_, prima=prima and M[prima], entra=k.pop('entra', .10), capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), **k); x.regge = re; x.magia = mg; x.campiona(sk); return x
