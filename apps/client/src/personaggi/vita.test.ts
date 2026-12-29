@@ -32,4 +32,16 @@ describe('il corpo vivo', () => {
     for (const ogni of [1, 2]) { const s = scena(), vero = s.p.aggiorna.bind(s.p); let n = 0; s.p.aggiorna = (_dt, m) => { if (++n % ogni === 0) vero(ogni / 60, m); }; const corpo = (s.p as unknown as { corpo: THREE.Object3D }).corpo; let prima: number[] | null = null, peggio = 0, era = [0, 0]; const guarda = () => { if (n % ogni) return; const ora = [corpo.rotation.x, corpo.rotation.z]; if (prima) { const v = ora.map((a, i) => a - prima![i]!); peggio = Math.max(peggio, ...v.map((a, i) => Math.abs(a - era[i]!))); era = v; } prima = ora; };
       s.passo(0.5, guarda); for (const [x, z, t] of [[0, 1, 1], [0.7, 0.7, 0.5], [-0.7, 0.7, 0.5], [0.7, 0.7, 0.5], [0, 0, 0.6], [0, -1, 0.8], [1, 0, 0.6], [0, 0, 0.5]] as const) { s.v.dx = x; s.v.dz = z; s.passo(t, guarda); } expect((peggio * 180) / Math.PI, `gradi, ${60 / ogni} al secondo`).toBeLessThan(ogni === 1 ? 3 : 7); }
   });
+  it('comandi a caso per due minuti: corsa, soste, colpi e botte. Bacino e testa non scattano mai', () => {
+    let seme = 7; const caso = () => (seme = (seme * 48271) % 2147483647) / 2147483647; const peggio = { pelvis: [0, ''], head: [0, ''] } as Record<string, [number, string]>;
+    for (let k = 0; k < 10; k++) {
+      seme = 100 + k * 977; const s = scena(), storia: string[] = []; let t = 0; s.p.allerta = k % 2 === 1; const era: Record<string, THREE.Vector3[]> = {};
+      const guarda = () => { t += 1 / 60; const q = new THREE.Vector3(s.m.x, s.m.y, s.m.z); for (const n of ['pelvis', 'head']) { const o = osso(s, n).sub(q), e = (era[n] ??= []); if (e.length === 2) { const a = o.clone().addScaledVector(e[1]!, -2).add(e[0]!).length() * 60; if (a > peggio[n]![0]) peggio[n] = [a, `caso ${k} a ${t.toFixed(2)}: ${storia.slice(-3).join(' | ')}`]; e.shift(); } e.push(o); } };
+      s.passo(0.5, guarda); while (t < 12) { const u = caso(); if (u < 0.5) { const a = (Math.floor(caso() * 8) * Math.PI) / 4; s.v.dx = Math.sin(a); s.v.dz = Math.cos(a); s.v.moltiplicatore = caso() < 0.2 ? 0.25 : 1; storia.push(`va ${Math.round(a * 57.3)}`); s.passo(0.15 + caso() * 0.8, guarda); }
+        else if (u < 0.65) { s.v.dx = s.v.dz = 0; storia.push('fermo'); s.passo(0.12 + caso() * 0.7, guarda); }
+        else if (u < 0.88) { const n = 'attacco' + (1 + Math.floor(caso() * 4)), m = s.v.moltiplicatore; storia.push(n); s.p.mossa(n, 0.6); s.v.moltiplicatore = 0.35; s.passo(0.4 + caso() * 0.25, guarda); s.v.moltiplicatore = m; }
+        else { const a = caso() * 6.28; storia.push('botta'); s.p.colpitoDa({ x: s.m.x + Math.sin(a) * 2, z: s.m.z + Math.cos(a) * 2 }, caso() < 0.3); s.passo(0.15 + caso() * 0.4, guarda); } }
+    }
+    expect(peggio.pelvis![0], peggio.pelvis![1]).toBeLessThan(6); expect(peggio.head![0], peggio.head![1]).toBeLessThan(12);
+  });
 });
