@@ -68,6 +68,8 @@ def deforma(P,w=None,nome=''):
         # le pieghe secche che la rete aveva ai lati del mento e sulle guance
         x,D,z=np.abs(P[:,0])*1e3,-P[:,1]*1e3,P[:,2]*1e3; fa=[list(q) for q in _rete['t'][1]]
         m=liscio(20,27,x)*liscio(72,60,x)*liscio(1716,1700,z)*liscio(50,70,D)*(1-liscio(1688,1692,z)*liscio(24,20,x)); m=np.maximum(m,liscio(10,15,x)*liscio(1662,1656,z)*liscio(90,110,D)*.9); zb=np.interp(-Q[:,1]*1e3,*zip(*BORDO)); m=m*liscio(1,7,Q[:,2]*1e3-zb); Q=Q+(liscia(Q,fa,7,.5)-Q)*m[:,None]      # non sul filo: lì la pelle si cuce al collo
+        # l'orecchio della tavola è largo quasi una volta e mezza il nostro (35 mm contro 25) e di profilo si vede intero: si allarga verso la nuca, il lobo si riempie, il bordo si stacca dalla testa
+        x,D,z=Q[:,0]*1e3,-Q[:,1]*1e3,Q[:,2]*1e3; m=liscio(1.45,1.0,np.hypot((D-41)/15,(z-1737)/33))*liscio(56,62,np.abs(x)); lobo=np.exp(-((z-1714)/8)**2)*liscio(56,48,D)*m; Q=Q.copy(); Q[:,1]-=((D-55)*.34*m-4.5*lobo)/1e3; Q[:,0]+=np.sign(x)*3.0*m*liscio(50,30,D)/1e3
         for l in (1,-1): c=OCCHIO*[l,1,1]; d=Q-c; n=np.linalg.norm(d,axis=1); k=(n<RAGGIO+.0014)&(n>RAGGIO*.35)&(d[:,1]<RAGGIO*.2); Q[k]=c+d[k]/n[k][:,None]*(RAGGIO+.0014)
     return Q
 def applica(pezzi, corti=False):
