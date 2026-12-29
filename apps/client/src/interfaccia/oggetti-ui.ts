@@ -36,6 +36,11 @@ export function schedaBreve(o: Oggetto, st: StatoGiocatore | null): HTMLElement 
   const v = voceCatalogo(o.id), s = statisticheOggetto(o), addosso = v.posto && st ? st.indossato[v.posto] : undefined, c = addosso ? statisticheOggetto(addosso) : { attArma: 0, difesa: 0 }, primo = s.attArma >= s.difesa ? (['attacco', s.attArma, c.attArma] as const) : (['difesa', s.difesa, c.difesa] as const);
   const n = el('div', 'breve', el('b', 'nome-b', nomeOggetto(o)), primo[1] ? riga(t('stat.' + primo[0]), primo[1], primo[2]) : el('div', 'riga', el('span', '', effettoOggetto(v) || t('ogg.livello', { n: v.livello })))); n.style.setProperty('--rar', coloreRarita(o)); return n;
 }
+/** Una riga sola per gli elenchi delle botteghe: "Attacco 120 ▲ 14" rispetto a quello che si porta. Niente se il pezzo non ha attacco né difesa. */
+export function valoreInRiga(o: Oggetto, st: StatoGiocatore | null): HTMLElement | null {
+  const v = voceCatalogo(o.id), s = statisticheOggetto(o), n = Math.max(s.attArma, s.difesa); if (!v.posto || !n) return null; const k = s.attArma >= s.difesa ? 'attArma' : 'difesa', a = st?.indossato[v.posto], d = Math.round(n) - Math.round(a ? statisticheOggetto(a)[k] : 0), r = el('small', 'vale', t('stat.' + (k === 'attArma' ? 'attacco' : 'difesa')) + ' ', el('b', '', num(n)));
+  if (st && v.classi.includes(st.classe)) r.append(el('i', d > 0 ? 'su' : d < 0 ? 'giu' : 'pari', d ? (d > 0 ? ' ▲ ' : ' ▼ ') + num(Math.abs(d)) : ' =')); return r;
+}
 /** Scheda completa, con confronto con quello che si indossa. */
 export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indossato?: boolean; /** vuoto: non è roba mia, quanto vale non interessa */ prezzo?: string; /** grana dell'icona */ icona?: number } = {}): HTMLElement {
   const v = voceCatalogo(o.id), s = statisticheOggetto(o), addosso = !opz.indossato && v.posto && st ? st.indossato[v.posto] : undefined, c = addosso ? statisticheOggetto(addosso) : v.posto && !opz.indossato ? { attArma: 0, difesa: 0 } : null;

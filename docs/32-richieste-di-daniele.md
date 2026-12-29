@@ -137,3 +137,7 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 03:46: «Lancia 6 agenti insieme e continua a sviluppare il gioco per le prossime 5 ore. Comunque ancora non ci siamo con i movimenti, con i dettagli dei personaggi, con animazioni, suoni, è ancora tutto migliorabile. Aggiornami dopo 5 ore.» (fino alle 08:46 UTC)
 - 11:22: carta sui branchi: **«Sì, tre branchi per specie»**. Fatto nella Valle.
 - 11:23: «riduci man mano che finisci i task 2 agenti alla volta»: al massimo due agenti insieme, da adesso.
+- 15:56: «continua a sviluppare il gioco per le prossime 16 ore con i 2 agenti» (fino al 30/12 07:56 UTC, poi il rapporto).
+- 15:57: «cosa sono gli aurei? La moneta del gioco? **Dobbiamo fare come gli Yang di metin2, studiali**». Studio e proposta in `docs/41-aurei-e-villaggio.md`; i prezzi si accendono solo dopo il suo sì.
+- 15:58: «bisogna mettere anche le **armi base dai mercanti**, armi, armature ecc. e le **funzioni degli npc** di metin2 della mappa del primo villaggio». Armi e armature base c'erano già (sei serie, livelli 1-26); aggiunto il confronto in ogni riga. Funzioni: docs/41.
+- 15:58: «vedi se ci è sfuggito qualcosa **tranne il sistema scartato dell'alchimia**»: elenco in docs/41, lui sceglie.

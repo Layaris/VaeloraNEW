@@ -7,7 +7,7 @@ import type { Contesto } from '../contesto.ts';
 import { iconaAbilita } from '../icone-abilita.ts';
 import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { nomeTasto, NOMI, TASTI_BASE, type AzioneTasto } from '../impostazioni.ts';
-import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
+import { iconaDi, nomeOggetto, schedaOggetto, valoreInRiga } from '../oggetti-ui.ts';
 import { rigaPersa } from '../protezioni.ts';
 import { ritratto } from '../ritratti.ts';
 import { borsa } from './borsa.ts';
@@ -31,7 +31,7 @@ export const negozio: Costruttore = (cx, f, chi = 'mercante_generale') => {
   function disegna() {
     const s = cx.arch.stato; if (!s) return; const lingua = (k: string, si: boolean, vai: () => void) => { const b = el('button', si ? 'si' : '', t(k)); b.addEventListener('click', () => { f.nascondiScheda(); vai(); lista.scrollTop = 0; disegna(); }); return b; }, linguette = () => el('div', 'linguette', lingua('negozio.merce', !mia && !dietro, () => { mia = null; dietro = false; }), lingua('negozio.riacquista', !mia && dietro, () => { mia = null; dietro = true; }), cx.tocco && lingua('negozio.mia_borsa', !!mia, () => { mia ??= borsa(cx, f); }));
     if (mia) return nodo.replaceChildren(linguette(), el('div', 'f-borsa', mia.nodo)); const alto = lista.scrollTop, riga = (o: Oggetto, prezzo: number, nome: string, compra: (q: number) => void, dieci: boolean, scritta: string) => {
-      const v = voceCatalogo(o.id), puo = s.aurei >= prezzo, mini = el('div', 'miniatura', iconaDi(o.id, o.piu, 56)), n = el('div', 'voce' + (puo ? '' : ' cara') + (s.livello < v.livello ? ' tardi' : ''), mini, el('div', 'chi', el('span', '', nome), el('small', '', t('nome.livello', { n: v.livello }))), el('div', 'prezzo', copia(iconaOggetto('aurei', 1, 0, 32)), num(prezzo)));
+      const v = voceCatalogo(o.id), puo = s.aurei >= prezzo, mini = el('div', 'miniatura', iconaDi(o.id, o.piu, 56)), n = el('div', 'voce' + (puo ? '' : ' cara') + (s.livello < v.livello ? ' tardi' : ''), mini, el('div', 'chi', el('span', '', nome), el('small', '', t('nome.livello', { n: v.livello })), valoreInRiga(o, s)), el('div', 'prezzo', copia(iconaOggetto('aurei', 1, 0, 32)), num(prezzo)));
       if (dieci) { const d = bottone('x10', () => compra(10), 'dieci'); d.append(el('small', '', num(prezzo * 10))); d.disabled = s.aurei < prezzo * 10; n.append(d); } const b = bottone(scritta, () => compra(1), 'forte'); b.disabled = !puo; n.append(b);
       const scheda = () => schedaOggetto(o, s, { prezzo: t('negozio.costa', { n: num(prezzo) }) }); f.suggerisci(mini, scheda); if (cx.tocco) mini.addEventListener('click', () => f.mostraScheda(scheda(), n.getBoundingClientRect(), true)); return n;
     };
