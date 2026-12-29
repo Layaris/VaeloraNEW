@@ -25,15 +25,9 @@ def ciuffi():
     L = []; c = lambda via, w, n=2, **k: L.append((via, w, n, k)); su_ = dict(posa=.42, alza=4, gancio=.22); giu = dict(posa=.62, alza=2.5, gancio=.36, div=6)
     # dal vortice in su: una massa di ciuffi larghi che si accavallano, salgono sulla sommità e alzano la punta; a sinistra del vortice (la sua) stanno più dritti
     sopra = dict(posa=.50, alza=7, gancio=.34, div=6, cono=1)
-    c([(14, 158, 1839), (-6, 156, 1880), (-9, 150, 1912)], 66, 3, **sopra)
-    c([(27, 158, 1838), (25, 166, 1870), (31, 166, 1899)], 54, 2, **sopra)
-    c([(-4, 157, 1842), (-36, 146, 1876), (-46, 142, 1900)], 58, 2, **sopra)
-    c([(-20, 156, 1842), (-60, 132, 1868), (-75, 116, 1892)], 52, 2, **sopra)
-    c([(-36, 153, 1838), (-76, 124, 1850), (-97, 90, 1868)], 46, 3, **sopra)
-    c([(38, 156, 1834), (54, 162, 1858), (52, 180, 1878)], 44, 2, cono=1, div=6, **su_)
-    c([(46, 153, 1830), (74, 138, 1850), (80, 134, 1880)], 42, 2, cono=1, div=6, **su_)
-    c([(56, 147, 1827), (84, 118, 1836), (101, 100, 1850)], 40, 2, cono=1, div=6, **su_)
-    for v, w in (([(20, 160, 1838), (4, 170, 1862), (-18, 160, 1884)], 24), ([(-14, 158, 1842), (-52, 148, 1856), (-80, 128, 1870)], 22)): c(v, w, 1, posa=.6, alza=11, gancio=.5)
+    alza = dict(posa=.46, alza=6, gancio=.42, div=6, cono=1, ap=.62)      # cinque ciocche sollevate, ognuna per conto suo: fra l'una e l'altra resta un varco, niente nodo
+    c([(-26, 151, 1842), (-66, 140, 1858), (-92, 108, 1892)], 40, 3, **alza); c([(0, 158, 1845), (-14, 168, 1878), (-60, 142, 1906)], 42, 3, **alza)
+    c([(20, 158, 1846), (30, 172, 1876), (12, 156, 1916)], 40, 2, **alza); c([(33, 157, 1844), (52, 164, 1882), (74, 138, 1900)], 32, 2, **alza); c([(46, 153, 1838), (76, 142, 1850), (104, 100, 1862)], 36, 2, **alza)
     # sommità: dalla corona in avanti, tre file sfalsate di ciuffi larghi; ogni punta è un cono, si legge da davanti e di lato
     for r, t, w in (((-2, 40, 1885), (-14, 112, 1927), 70), ((-46, 34, 1872), (-52, 94, 1908), 52), ((34, 46, 1880), (48, 110, 1912), 60), ((56, 40, 1868), (69, 104, 1892), 44), ((-20, 8, 1876), (-42, 66, 1926), 66), ((12, 92, 1884), (18, 140, 1914), 48), ((-32, 88, 1880), (-31, 134, 1908), 48), ((10, -6, 1868), (8, 52, 1937), 74), ((-44, -4, 1862), (-55, 46, 1903), 46), ((40, -6, 1864), (46, 49, 1907), 48)):
         r, t = np.array(r, float), np.array(t, float); c([r, r + (t - r) * [.5, .62, .34], t], w, 3 if w > 51 and w < 64 else 2, posa=.46, alza=6, gancio=.50 if w > 58 else .32, div=5 if w > 64 else 6, cono=1)
@@ -42,28 +36,29 @@ def ciuffi():
         k = lambda *p: [np.array(q, float) * [s, 1, 1] + [0, 4 * s, -2 * s] for q in p]
         # spalla della testa: salgono di lato
         c(k((50, 30, 1870), (74, 60, 1874), (84, 92, 1889)), 34, 2, posa=.5, alza=4, cono=1); c(k((52, -10, 1860), (76, 14, 1864), (96, 40, 1874)), 34, 2, posa=.7, alza=4, cono=1); c(k((38, -18, 1860), (66, -12, 1858), (84, 0, 1858)), 34, 2, posa=.8, alza=3)
-        # sotto il solco: tre piani sfalsati che vanno indietro e in giù; solo cinque punte per parte si staccano dal contorno
-        c(k((70, 126, 1844), (88, 86, 1848), (90, 36, 1852)), 42, 3, **piano); c(k((80, 72, 1850), (86, 34, 1848), (106, -6, 1862)), 52, 2, cono=1, **grandi); c(k((66, 26, 1858), (76, -8, 1850), (76, -34, 1836)), 40, 3, **piano)
-        c(k((62, 146, 1830), (88, 106, 1830), (92, 58, 1824)), 42, 3, **piano); c(k((86, 94, 1828), (90, 50, 1822), (109, 6, 1826)), 52, 2, cono=1, **grandi); c(k((84, 40, 1832), (82, -2, 1818), (90, -40, 1800)), 44, 2, **giu)
-        c(k((76, 126, 1812), (88, 90, 1808), (91, 46, 1796)), 38, 2, **piano); c(k((90, 72, 1808), (88, 24, 1798), (98, -14, 1782)), 44, 2, cono=.8, **giu); c(k((86, 28, 1804), (78, -10, 1784), (76, -38, 1750)), 40, 3, **piano)
-        c(k((84, 16, 1784), (76, -8, 1754), (78, -30, 1722)), 36, 2, **giu); c(k((78, 8, 1760), (69, -8, 1726), (64, -14, 1688)), 30, 2, **giu)
-        # ciocche sottili che passano sopra quelle larghe, un poco di traverso: senza, i ciuffi sembrano foglie
-        for v, w in ((((66, 134, 1834), (90, 88, 1838), (97, 40, 1838)), 15), (((84, 84, 1836), (90, 44, 1834), (99, 2, 1828)), 14), (((80, 40, 1842), (82, 0, 1836), (88, -34, 1818)), 14), (((82, 108, 1814), (90, 66, 1812), (95, 24, 1802)), 14), (((88, 50, 1812), (84, 6, 1804), (84, -30, 1772)), 14), (((58, 60, 1874), (72, 96, 1878), (76, 130, 1888)), 14)): c(k(*v), w, 1, posa=1., alza=6, gancio=.6)
-        c(k((83, 90, 1806), (86, 72, 1792), (86, 50, 1777)), 26, 2, posa=1., alza=2, gancio=.2)      # l'attaccatura sopra l'orecchio: senza, resta un quadretto di pelle
-        # basetta: quattro ciocche a punta, di lunghezza diversa
-        for r, g, t, w in (((66, 138, 1816), (78, 118, 1782), (71, 104, 1742), 36), ((76, 112, 1808), (79, 94, 1766), (70, 84, 1724), 32), ((82, 92, 1800), (79, 78, 1758), (69, 65, 1708), 26), ((84, 78, 1796), (80, 66, 1766), (75, 58, 1734), 20)): c([np.array(p, float) * [s, 1, 1] + [0, 0, 3 * s] for p in (r, g, t)], w, 1, posa=0, alza=0, gancio=.12)
+        # sotto il solco: poche ciocche lunghe che scendono all'indietro seguendo il cranio, sfalsate; tre punte per parte si staccano dal contorno
+        c(k((62, 138, 1846), (94, 74, 1856), (82, -14, 1846)), 46, 3, **piano); c(k((56, 66, 1868), (82, 16, 1862), (92, -36, 1838)), 46, 2, cono=.7, **giu)
+        c(k((68, 138, 1830), (96, 74, 1832), (94, -18, 1816)), 46, 2, cono=.7, **giu); c(k((72, 40, 1850), (86, -4, 1838), (74, -44, 1796)), 44, 3, **piano)
+        c(k((76, 122, 1816), (94, 62, 1814), (90, -20, 1786)), 42, 3, **piano); c(k((86, 78, 1806), (92, 30, 1800), (88, -28, 1760)), 42, 2, cono=.6, **giu)
+        c(k((86, 40, 1804), (84, -2, 1778), (70, -32, 1716)), 40, 3, **piano); c(k((82, 12, 1780), (74, -8, 1744), (64, -20, 1686)), 32, 2, **giu)
+        for v, w in ((((64, 134, 1838), (96, 70, 1844), (92, -8, 1834)), 14), (((80, 104, 1820), (96, 50, 1820), (94, -16, 1802)), 14), (((76, 30, 1844), (86, -10, 1826), (78, -44, 1776)), 13)): c(k(*v), w, 1, posa=1., alza=6, gancio=.5)
+        c(k((82, 92, 1808), (85, 70, 1796), (85, 46, 1779)), 26, 2, posa=1., alza=1.5, gancio=.2)      # l'attaccatura sopra l'orecchio
+        # basetta: tre ciocche corte e aderenti, così di fronte si vede l'orecchio
+        for r, g, t, w in (((67, 134, 1812), (71, 116, 1782), (66, 106, 1752), 24), ((72, 112, 1806), (73, 96, 1774), (67, 86, 1734), 22), ((76, 92, 1800), (75, 80, 1770), (69, 70, 1744), 17)): c([np.array(p, float) * [s, 1, 1] + [0, 0, 3 * s] for p in (r, g, t)], w, 1, posa=0, alza=0, gancio=.12)
     # dietro: dalla corona, ciocche lunghe che finiscono a quote sempre diverse, con le punte che escono dalla massa
     for via, w in (([(-30, -24, 1846), (-46, -36, 1800), (-46, -50, 1744)], 44), ([(34, -24, 1848), (52, -36, 1800), (56, -50, 1736)], 44), ([(4, -28, 1838), (2, -38, 1786), (-4, -44, 1722)], 48), ([(-18, -30, 1822), (-24, -38, 1780), (-24, -44, 1712)], 40), ([(24, -30, 1826), (30, -38, 1786), (32, -45, 1716)], 38),
         ([(14, -14, 1862), (30, -34, 1838), (42, -57, 1788)], 40), ([(-12, -10, 1864), (-34, -30, 1840), (-54, -54, 1800)], 42), ([(38, 2, 1864), (62, -22, 1844), (80, -48, 1812)], 38), ([(-34, 6, 1864), (-60, -14, 1848), (-84, -42, 1822)], 38), ([(0, -20, 1858), (-6, -38, 1826), (-16, -56, 1768)], 40), ([(22, -4, 1868), (26, -34, 1846), (16, -47, 1806)], 30)): c(via, w, 3 if w > 41 else 2, posa=.62, alza=3, gancio=.24, cono=int(via[-1][2] > 1760))
-    # corona vista da dietro: pochi ciuffi grandi che partono sfalsati, salgono a raggiera e cadono verso l'esterno; uno solo è il più alto
-    for via, w in (([(-6, 14, 1876), (-17, -8, 1892), (-28, -22, 1915)], 50), ([(14, 10, 1876), (26, -10, 1888), (39, -20, 1903)], 46), ([(-22, 6, 1870), (-48, -10, 1878), (-76, -24, 1895)], 48), ([(28, 6, 1870), (56, -10, 1872), (87, -22, 1887)], 48)): c(via, w, 2, posa=.36, alza=3, gancio=.5, cono=1)
-    c([(2, 4, 1874), (4, -20, 1866), (-6, -52, 1850)], 44, 3, posa=.6, alza=3, gancio=.3, div=6, cono=1)
-    for via, w in (([(-12, -14, 1862), (-26, -42, 1846), (-30, -58, 1812)], 34), ([(18, -14, 1862), (22, -42, 1846), (30, -58, 1818)], 34)): c(via, w, 2, posa=.6, alza=2, gancio=.3, div=6)
+    # corona vista da dietro: due ciuffi alti, gli altri si sdraiano e scendono lunghi sul cranio, senza stella
+    for via, w in (([(-6, 14, 1876), (-15, -4, 1892), (-22, -14, 1914)], 50), ([(16, 10, 1876), (26, -6, 1888), (36, -14, 1902)], 46)): c(via, w, 2, posa=.36, alza=3, gancio=.5, cono=1)
+    for via, w in (([(2, 8, 1876), (4, -32, 1858), (-8, -56, 1796)], 50), ([(-24, 6, 1870), (-48, -26, 1850), (-54, -52, 1786)], 48), ([(28, 6, 1870), (52, -26, 1848), (62, -50, 1790)], 48), ([(-40, 14, 1866), (-72, -14, 1852), (-82, -44, 1812)], 44), ([(42, 14, 1866), (74, -14, 1850), (84, -44, 1816)], 44)): c(via, w, 3, posa=.8, alza=4, gancio=.3, div=6)
+    for via in ([(-8, 0, 1872), (-26, -34, 1846), (-30, -56, 1792)], [(16, 0, 1872), (28, -34, 1846), (26, -56, 1782)]): c(via, 15, 1, posa=.9, alza=7, gancio=.5)
     # nuca: punte lunghe da una a tre volte, vicine al collo
     for y, z0, z1, w in ((-50, 1752, 1692, 28), (-36, 1764, 1670, 30), (-20, 1756, 1696, 28), (-6, 1770, 1676, 32), (9, 1758, 1693, 28), (22, 1768, 1666, 30), (36, 1756, 1690, 28), (50, 1762, 1677, 28)): D = -25 + .0095 * y * y; c([(y * 1.2, -32, z0), (y * 1.1, D - 5, (z0 + z1) / 2 + 4), (y + 3 * math.sin(y), D + 7, z1)], w, 2, posa=.8, alza=1, gancio=.2)
     # fronte: ciuffi larghi che nascono lungo il solco e si aprono a ventaglio, con le punte lunghe e sottili
-    for r, g, t, w, n in (((2, 160, 1840), (-60, 146, 1808), (-71, 112, 1737), 42, 3), ((41, 158, 1835), (70, 140, 1806), (71, 112, 1744), 36, 2), ((12, 162, 1845), (-42, 166, 1808), (-52, 146, 1752), 40, 2), ((38, 161, 1836), (55, 160, 1806), (50, 150, 1765), 28, 2), ((23, 163, 1845), (-16, 176, 1808), (-30, 162, 1761), 38, 2), ((31, 164, 1844), (15, 180, 1804), (-5, 172, 1753), 32, 2), ((35, 163, 1844), (38, 172, 1812), (31, 164, 1780), 28, 1)): c([r, g, t], w, n, posa=0, arco=1, alza=0, gancio=.14, div=6)
-    for r, g, t, w in (((4, 162, 1840), (-50, 160, 1810), (-61, 134, 1748), 14), ((17, 166, 1846), (0, 181, 1806), (-17, 170, 1762), 13), ((37, 162, 1837), (62, 152, 1808), (62, 134, 1754), 13)): c([r, g, t], w, 1, posa=0, arco=1, alza=3, gancio=.3)
+    # sei ciocche tutte diverse, a una punta sola: fra l'una e l'altra si vede la fronte; la terza arriva fra le sopracciglia
+    for r, g, t, w in (((-2, 159, 1842), (-66, 140, 1818), (-77, 108, 1750), 40), ((8, 161, 1844), (-46, 166, 1818), (-46, 154, 1756), 32), ((21, 163, 1845), (-15, 179, 1812), (-7, 169, 1750), 30), ((33, 163, 1845), (30, 177, 1812), (14, 170, 1777), 21), ((39, 160, 1843), (60, 158, 1815), (45, 157, 1753), 31), ((45, 157, 1839), (73, 138, 1812), (72, 110, 1744), 36)): c([r, g, t], w, 1, posa=0, arco=1, alza=0, gancio=.13, div=4 if w < 32 else 5, ap=.42)
+    # sotto, quattro ciocche corte e coricate sulla fronte: coprono l'attaccatura, se no fra una ciocca e l'altra si vedeva una fascia dritta
+    for r, g, t, w in (((-8, 157, 1841), (-62, 134, 1822), (-74, 118, 1788), 30), ((8, 158, 1842), (-36, 159, 1824), (-60, 142, 1797), 28), ((24, 160, 1843), (4, 169, 1825), (-26, 164, 1799), 28), ((36, 159, 1843), (46, 163, 1825), (27, 166, 1792), 32), ((44, 156, 1840), (66, 144, 1822), (55, 148, 1788), 32)): c([r, g, t], w, 1, posa=0, arco=1, alza=-3, gancio=.10, div=5, ap=.55)
     return L
 def scopri(P):
     """l'orecchio resta fuori: chi gli passa davanti si ferma appena sopra"""
@@ -101,7 +96,7 @@ def crea(pelle, solo=None):
         for _ in range(3): B[1:-1] = norm(B[:-2] + 2 * B[1:-1] + B[2:])
         z = B[6, 2]; verso = np.sign(z) if abs(z) > .35 else lato; lato = -verso; P = P + B * (verso * w * k.get('gancio', .2) * (t ** 3.5 - t))[:, None]; LINEE.append(P); T = norm(np.gradient(P, axis=0))      # la punta si piega in su, come una fiamma
         N = norm(np.cross(B, T)); N = np.where((N * R).sum(1, keepdims=True) < 0, -N, N); K = 9 if w > 43 else 7 if w > 27 else 5 if w > 18 else 3; a = np.linspace(-1, 1, K); al = w * k.get('piatto', .20)
-        solchi = np.array([(-1) ** i for i in range(K)]) * .12; solchi[[0, -1]] = 0; b = (1 - a * a) ** .75 + solchi - .12; b[[0, -1]] = -.12; zig = np.array([(-1) ** (i + col) for i in range(K)]) * (.60 if K > 3 else 0); la = w / 2 * np.interp(t, *APRE); s0 = k.get('div', 5 if n > 1 else 7); e_ = np.interp(t, [0, .2, 1], [.5, 1, .9])
+        solchi = np.array([(-1) ** i for i in range(K)]) * .12; solchi[[0, -1]] = 0; b = (1 - a * a) ** .75 + solchi - .12; b[[0, -1]] = -.12; zig = np.array([(-1) ** (i + col) for i in range(K)]) * (.60 if K > 3 else 0); la = w / 2 * np.maximum(np.interp(t, *APRE), k.get('ap', 0)); s0 = k.get('div', 5 if n > 1 else 7); e_ = np.interp(t, [0, .2, 1], [.5, 1, .9])
         X = P[:, None] + B[:, None] * (a[None, :, None] * la[:, None, None]) + N[:, None] * (b[None, :, None] * (al * e_)[:, None, None]); no = norm(B[:, None] * (a * .85 + zig)[None, :, None] + N[:, None] * (1.05 - .35 * a * a)[None, :, None]); no = norm(no * .62 + R[:, None] * .5); ww = liscio(.15, 1, t) * .8; vv = .10 + .17 * t
         rg = [0, 2, 4, s0] if s0 > 5 else [0, 2, s0]; foglio(X[rg], no[rg], (col, np.repeat((a * .8)[None], len(rg), 0)), vv[rg], ww[rg], osso)
         # le punte: il foglio si divide in due o tre lingue, ognuna si chiude per conto suo

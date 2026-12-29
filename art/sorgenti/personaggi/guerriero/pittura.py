@@ -172,8 +172,8 @@ def d_placca(r):
     import teschio, volumi
     u, w = r.p.Amap['tav'][..., 0] * 2 - 1, r.p.Amap['tav'][..., 1]; x, y = u * 48, (w - volumi.TESTA) * r.ctx.avamb[2] * 1e3; H, m = teschio.quota(x, y); a = np.abs(u); L_ = r.ctx.avamb[2] * 1e3
     e1, e2 = (w - .835) * L_, (.985 - w) * L_; po = liscio(-.4, .4, e1); lab = np.maximum(np.clip(1 - np.abs(e1 - 2) / 2.2, 0, 1), np.clip(1 - np.abs(e1 - 7) / 1.1, 0, 1) * .5); pun = np.clip(1 - (a * 48 / 13 + np.abs(w - .915) * L_ / 11), 0, 1); H = np.maximum(H, po * (1.2 + 3.4 * lab + 5.0 * pun))      # al polso: una fascia piana, due fili rilevati e una punta piatta nel mezzo
-    d = lamiera(r); k = bronzo_vivo(r, H); bu = teschio.buio(x, y) * m; lu = liscio(17, 31, sfoca(H, .0012 * r.ppm)); k['c'] = k['c'] * ((.80 + .70 * lu) * (1 - .90 * bu))[..., None]; k['r'] = k['r'] + .3 * bu; f = np.maximum(sfoca(m, .0004 * r.ppm), po)
-    om = np.clip(sfoca(m, .0035 * r.ppm) * 1.5, 0, 1) * (1 - m); d['c'] = d['c'] * (1 - .60 * om)[..., None]; h0 = d['h']; d = su(d, k, f); d['h'] = h0 * (1 - f) + f * k['h']; return bordo_oro(d, r, r.g_b, .0018, .0014, 'belva', .15, .0)
+    d = lamiera(r); k = bronzo_vivo(r, H); bu = teschio.buio(x, y) * m; lu = liscio(17, 31, sfoca(H, .0012 * r.ppm)); k['c'] = k['c'] * ((.80 + .70 * lu) * (1 - .90 * bu))[..., None]; k['r'] = k['r'] + .3 * bu; f = np.maximum(np.clip(sfoca(m, .0012 * r.ppm) * 2.2, 0, 1), po)
+    om = np.clip(sfoca(m, .0035 * r.ppm) * 1.5, 0, 1) * (1 - m); d['c'] = d['c'] * (1 - .60 * om)[..., None]; h0 = d['h']; d = su(d, k, f); d['h'] = h0 * (1 - f) + f * k['h']; return bordo_oro(d, r, r.g_b, .0032, .0016, 'belva', .15, .0)
 def d_bracciale(r):
     """Cuoio nero a fasce sovrapposte, cinghie rosse con fibbiette dorate."""
     d = cuoio(r, '#15110F', .5, .50); v = r.p.Amap['tav'][..., 0]; 
