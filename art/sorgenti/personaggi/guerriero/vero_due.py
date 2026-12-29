@@ -5,7 +5,7 @@ import math
 import numpy as np
 import movimenti as mv
 from movimenti import V, norm, liscio
-from vero import Vero, Posa, gira_verso, fondi, porta_a, A, DORSO, U2
+from vero import Vero, Posa, gira_verso, fondi, porta_a, crolla, A, DORSO, U2
 def da_mossa(sk, W, P, piedi):
     """Una posa delle nostre, scritta come se l'avesse data l'animatore: serve per partire dalla guardia e tornarci."""
     q = Posa(); H = sk.H; q.bac = P['pelvis'] - H('pelvis'); q.D = {n: W[n] for n in (*DORSO, *(a + l for l in 'lr' for a in ('clavicle_', 'upperarm_', 'thigh_', 'hand_', 'foot_', 'ball_')))}
@@ -104,4 +104,5 @@ def serie(sk, D, G):
     RO = (D + 'ual1.json', 'Roll'); colpo('schivata', [(0, ID, 0), (.10, RO, .06), (.26, RO, .27), (.48, RO, .50), (.70, RO, .72), (.90, RO, .88), (1.12, RO, 1.0), (1.45, RO, 1.12), (1.88, RO, 1.24)], ritmo=(.34, .5), coda=.30, scia=None, sfuma_s=.05, tiene=.98, alto=1., passo=1., armi=[(0, ID, 0), (1.88, ID, .6)], drizza=[(0, (-.9, -.3, .1), 0), (.18, (-.94, -.28, .12), 1), (1.0, (-.94, -.28, .12), 1), (1.4, (-.5, -.6, .6), 0), (1.88, (-.5, -.6, .6), 0)]); M['schivata'].eventi = [(.05, 'passo'), (.62, 'passo')]
     # il salto: gambe vere, lo spadone resta stretto in due mani davanti alla spalla
     JS, JL = (D + 'ual1.json', 'Jump_Start'), (D + 'ual1.json', 'Jump_Land'); colpo('salto', [(0, ID, 0), (.05, JS, .11), (.17, JS, .29), (.42, JS, .60), (.62, JS, .92), (.72, JL, .0), (.79, JL, .10), (.90, JL, .24), (1.10, JL, .50), (1.356, JL, .88)], ritmo=(.90, .5), coda=.32, scia=None, sfuma_s=.10, tiene=.98, alto=1., passo=1., armi=[(0, ID, 0), (1.356, ID, 1.2)], drizza=[(0, (-.45, -.45, .77), 0), (.17, (-.50, -.62, .60), 1), (.45, (-.50, -.40, .77), 1), (.70, (-.45, -.75, .50), 1), (.95, (-.45, -.60, .66), .5), (1.356, (-.45, -.45, .77), 0)]); M['salto'].eventi = [(.02, 'passo'), (.73, 'passo')]
+    M['morte_b'] = crolla(sk, D, g, fine)      # la seconda morte: in ginocchio e poi in avanti; la sinistra lascia l'elsa per parare la terra
     return M
