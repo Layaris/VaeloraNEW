@@ -28,7 +28,7 @@ const SCIA = 0.72;
 /** Il grembo di chi siede: i teli davanti e di fianco si posano sulle cosce e oltre il ginocchio scendono con le gambe. */
 const stesa = (n: string): [number, number, number] => { const m = /^(tab_a|falda|rosso)_(\d)(?:_([lr]))?$/.exec(n); if (!m) return [0, 0, 0]; const l = m[3] === 'l' ? 1 : m[3] === 'r' ? -1 : 0, i = +m[2]!; return m[1] === 'falda' ? (i === 1 ? [0.92, 0, l] : [0.05, 0.92, l]) : i < 4 ? [0.95, 0, 0] : [0, 0.95, 0]; };
 const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), testa = new THREE.Vector3(), meta = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), s = new THREE.Vector3(), dir = new THREE.Vector3(), gamba = new THREE.Vector3();
-const s2 = new THREE.Vector3(); let quota = 0;
+const s2 = new THREE.Vector3(); let quota = 0; const MANTO = /^(blu|rosso|strac)_/;
 /** il punto del mezzo della capsula più vicino a p; a che altezza sta resta in `quota` */ const vicino = (c: Capsula, p: THREE.Vector3, a: THREE.Vector3) => { s2.copy(c.pb).sub(c.pa); quota = THREE.MathUtils.clamp(a.copy(p).sub(c.pa).dot(s2) / s2.lengthSq(), 0, 1); return a.copy(c.pa).addScaledVector(s2, quota); };
 
 export class Molle {
@@ -36,7 +36,7 @@ export class Molle {
   private radici = new Map<THREE.Bone, { q: THREE.Quaternion; p: THREE.Vector3; s: THREE.Vector3 }>();
   private bacino = { y: 0, v: 0, a: 0, osso: null as THREE.Bone | null, p: new THREE.Vector3() };
   /** i teli lunghi di dietro: correndo il tallone sale e li solleva, come succede a una gonna vera. Prima il polpaccio li bucava a metà */ private dietro = new Map<Punto, Telo>(); private indietro = new THREE.Vector3(0, 0, -1);
-  constructor(private radice: THREE.Object3D, ossa: Map<string, THREE.Bone>) {
+  constructor(private radice: THREE.Object3D, ossa: Map<string, THREE.Bone>, /** porta un mantello lungo e leggero sulla schiena (l'Eclissario): correndo l'aria lo alza e ondeggia, invece di restare appeso come un grembiule di cuoio */ private manto = false) {
     const indice = new Map<THREE.Object3D, number>();
     radice.traverse((o) => {
       if (!(o as THREE.Bone).isBone || !SECONDARIE.test(o.name)) return;
@@ -44,7 +44,7 @@ export class Molle {
       const asse = figlio ? figlio.position.clone() : new THREE.Vector3(0, osso.position.length() > 0.02 && indice.has(osso.parent!) ? osso.position.length() : 0.1, 0);
       const lung = asse.length(); indice.set(osso, this.punti.length); let n = 0; for (let g = osso.parent; g && indice.has(g); g = g.parent) n++;
       const t = TIPI.find(([r]) => r.test(osso.name))![1], stoffa = STOFFA.test(osso.name), lunga = stoffa || /^capelli_coda/.test(osso.name), k = Math.min(n, 3);
-      this.punti.push({ osso, padre: indice.get(osso.parent!) ?? -1, apre: stoffa ? APRE[k] : lunga ? CODA[k] : 0, reggi: osso.parent as THREE.Bone, fila: new THREE.Quaternion(), dritto: new THREE.Vector3(), tar: lunga ? { ...t, molla: t.molla * RITARDO[k] } : t, asse: asse.normalize(), lung, stesa: stesa(osso.name), riposoQ: osso.quaternion.clone(), riposoP: osso.position.clone(), p: new THREE.Vector3(), v: new THREE.Vector3(), fase: this.punti.length * 0.7, lim: [] });
+      this.punti.push({ osso, padre: indice.get(osso.parent!) ?? -1, apre: stoffa ? APRE[k] * (manto && MANTO.test(osso.name) ? 1.55 : 1) : lunga ? CODA[k] : 0, reggi: osso.parent as THREE.Bone, fila: new THREE.Quaternion(), dritto: new THREE.Vector3(), tar: lunga ? { ...t, molla: t.molla * RITARDO[k] } : t, asse: asse.normalize(), lung, stesa: stesa(osso.name), riposoQ: osso.quaternion.clone(), riposoP: osso.position.clone(), p: new THREE.Vector3(), v: new THREE.Vector3(), fase: this.punti.length * 0.7, lim: [] });
       const su = this.punti[this.punti[this.punti.length - 1].padre], io = this.punti[this.punti.length - 1]; if (su) { io.reggi = su.reggi; io.fila.copy(su.fila); } io.fila.multiply(io.riposoQ); io.dritto.copy(io.asse).applyQuaternion(io.fila);
       const g = osso.parent as THREE.Bone; if (!indice.has(g) && !this.radici.has(g)) this.radici.set(g, { q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3() });
     });
@@ -106,7 +106,7 @@ export class Molle {
       meta.copy(dir).multiplyScalar(k.lung).add(testa);
       if (this.fermo || k.p.distanceToSquared(testa) > 4) { k.p.copy(meta); k.v.set(0, 0, 0); }
       else if (!soloMira) {
-        const t = k.tar; k.v.multiplyScalar(t.freno).addScaledVector(this.corsa, (1 - t.freno) * SCIA); k.v.addScaledVector(e.copy(meta).sub(k.p), t.molla); k.v.y -= t.peso * 9.8 * PASSO * PASSO;
+        const t = k.tar; k.v.multiplyScalar(t.freno).addScaledVector(this.corsa, (1 - t.freno) * (this.manto && MANTO.test(k.osso.name) ? 0.30 : SCIA)); k.v.addScaledVector(e.copy(meta).sub(k.p), t.molla); k.v.y -= t.peso * 9.8 * PASSO * PASSO;
         if (t.sbalzo > 0) { const a = -this.bacino.a, f = (t.sbalzo * a) / (1 + Math.abs(a) / 3) * PASSO * PASSO; e.copy(meta).sub(this.bacino.p).setY(0); const l = e.length(); if (l > 0.02) k.v.addScaledVector(e, f / l); }
         const w = t.vento * raffica * 0.00055; k.v.x += w * (0.8 + Math.sin(this.t * 2.3 + k.fase)); k.v.z += w * Math.sin(this.t * 1.7 + k.fase * 1.3);
         const m = k.v.length(); if (m > 0.22) k.v.multiplyScalar(0.22 / m); k.p.add(k.v);

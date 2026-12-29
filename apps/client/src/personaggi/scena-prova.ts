@@ -10,10 +10,12 @@ import { MOSSE_SPADONE } from './mosse-spadone.ts';
 import { MOSSE_PUGNALI } from './mosse-pugnali.ts';
 import { MOSSE_SPADA_NINJA } from './mosse-spada_ninja.ts';
 import { MOSSE_ARCO } from './mosse-arco.ts';
+import { MOSSE_ECLISSARIO } from './mosse-eclissario.ts';
+import { MOSSE_VENTAGLIO } from './mosse-ventaglio.ts';
 import { Personaggio, type ModelloPersonaggio } from './index.ts';
 
 let modello: ModelloPersonaggio;
-export let spadone: Corredo; export let pugnali: Corredo; export let spadaNinja: Corredo; export let arco: Corredo;
+export let spadone: Corredo; export let pugnali: Corredo; export let spadaNinja: Corredo; export let arco: Corredo; export let luna: Corredo; export let ventaglio: Corredo;
 /** corpo, ferri e mosse veri letti dal disco: solo ossa, senza pelle né tavole di colori */
 export async function caricaProva() {
   const file = (n: string) => { const b = readFileSync(new URL(`../../public/modelli/personaggi/${n}.glb`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
@@ -27,6 +29,7 @@ export async function caricaProva() {
   const arma = punti('sciabola'); spadone = monta(punti('spadone'), (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse_spadone'), '')).animations, MOSSE_SPADONE);
   pugnali = monta(punti('pugnali'), (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse_pugnali'), '')).animations, MOSSE_PUGNALI, 'pugnali');
   spadaNinja = monta(punti('sciabola'), (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse_spada_ninja'), '')).animations, MOSSE_SPADA_NINJA, 'spada_ninja');
+  luna = monta(punti('spada_luna'), (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse_eclissario'), '')).animations, MOSSE_ECLISSARIO, 'spada_luna'); ventaglio = monta(punti('ventaglio'), (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse_ventaglio'), '')).animations, MOSSE_VENTAGLIO, 'ventaglio');
   // l'arco: solo i punti e una scheggia per pezzo, la forma vera qui non serve
   const legno = new THREE.Group(); for (const n of ['arco', 'freccia']) { const o = new THREE.Group(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0.8, -0.1, 0, -0.5, -0.1], 3)); o.name = n; const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial()); m.name = n + '_l0'; o.add(m); legno.add(o); }
   arco = monta(legno, (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse_arco'), '')).animations, MOSSE_ARCO, 'arco');

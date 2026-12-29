@@ -14,9 +14,9 @@ import { haPesante, serieDi } from '../personaggi/vesti.ts';
 type Lavoro = 'pesca' | 'scava' | 'coglie'; type DatiLavoro = { fase?: never; dove?: never; preso?: boolean };
 export class AltroGiocatore implements Corpo {
   readonly altezza = 1.85; private forte = false; private pesante = false; private vuole = { vel: 0, dir: 0 };
-  constructor(private p: { readonly conArco?: boolean; sa?(nome: string): boolean; impugna?(id: string | undefined): unknown; daCapo?(): void; indossa?(id: string | undefined): void; copri?(si: boolean): void; intento?: { vel: number; dir: number } | null; colpitoDa?(da: { x: number; z: number } | null, forte?: boolean, pesante?: boolean): void; puntaLama?: Object3D; baseLama?: Object3D; evento?: (n: 'passo' | 'scia_inizio' | 'scia_fine' | 'colpo') => void; radice: Corpo['radice']; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void; lavora?(fa: Lavoro | null, dati?: DatiLavoro): void; gesto?(id: string, con?: { x: number; z: number }): void; canta?(id: string, acceso: boolean, con?: { x: number; z: number }): void; cavalca?(stadio: number): void; alzati?(): void; fatto?: (f: never, x: number, y: number, z: number, forza: number) => void }, private regno: 'solenne' | 'umbrar' = 'solenne') { vestiRegno(p.radice, regno); p.evento = (n) => { if (n === 'scia_inizio') this.taglia = true; else if (n === 'scia_fine') this.taglia = false; }; }
+  constructor(private p: { sguardo?: { x: number; y: number; z: number } | null; readonly conArco?: boolean; sa?(nome: string): boolean; impugna?(id: string | undefined): unknown; daCapo?(): void; indossa?(id: string | undefined): void; copri?(si: boolean): void; intento?: { vel: number; dir: number } | null; colpitoDa?(da: { x: number; z: number } | null, forte?: boolean, pesante?: boolean): void; puntaLama?: Object3D; baseLama?: Object3D; evento?: (n: 'passo' | 'scia_inizio' | 'scia_fine' | 'colpo') => void; radice: Corpo['radice']; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void; lavora?(fa: Lavoro | null, dati?: DatiLavoro): void; gesto?(id: string, con?: { x: number; z: number }): void; canta?(id: string, acceso: boolean, con?: { x: number; z: number }): void; cavalca?(stadio: number): void; alzati?(): void; fatto?: (f: never, x: number, y: number, z: number, forza: number) => void }, private regno: 'solenne' | 'umbrar' = 'solenne') { vestiRegno(p.radice, regno); p.evento = (n) => { if (n === 'scia_inizio') this.taglia = true; else if (n === 'scia_fine') this.taglia = false; }; }
   /** quello che la folla legge e scrive per passare da figura a corpo senza salti (vedi Comparse) */ get corpo() { return this.p as unknown as Personaggio; }
-  /** un corpo già fatto passa a un altro giocatore */ passa(regno: 'solenne' | 'umbrar') { this.daCapo(); this.regno = regno; this.taglia = false; vestiRegno(this.p.radice, regno); if (this.bagliore) this.bagliore.regno = regno; }
+  /** un corpo già fatto passa a un altro giocatore */ passa(regno: 'solenne' | 'umbrar') { this.daCapo(); this.contro = null; this.p.sguardo = null; this.regno = regno; this.taglia = false; vestiRegno(this.p.radice, regno); if (this.bagliore) this.bagliore.regno = regno; }
   /** adesso si può colpire: un filo di luce del suo regno sul contorno */ nemico(si: boolean) { vestiRegno(this.p.radice, this.regno, si); if (this.bagliore?.acceso) this.bagliore.vesti(true); }
   /** la lama sta tagliando: la scia nasce dalla sua lama vera, come la nostra */ taglia = false;
   lama(punta: Vector3, base: Vector3) { if (!this.p.puntaLama || !this.p.baseLama) return false; this.p.radice.updateMatrixWorld(true); posaPronta(this.p.radice); this.p.puntaLama.getWorldPosition(punta); this.p.baseLama.getWorldPosition(base); return true; }
@@ -38,7 +38,11 @@ export class AltroGiocatore implements Corpo {
   colpito(forte = false, _cade?: boolean, pesante = false) { this.forte = forte; this.pesante = pesante; if (!this.p.colpitoDa) this.p.mossa('colpito', 0.35); }
   /** da che parte arriva il colpo: chi attacca sta dalla parte opposta alla spinta */
   frusta(dir: number) { const q = this.p.radice.position; this.p.colpitoDa?.({ x: q.x - Math.sin(dir), z: q.z - Math.cos(dir) }, this.forte, this.pesante); }
-  aggiorna(dt: number, distanza: number) { this.p.aggiorna(dt, distanza); }
+  /** con chi si batte: come il nostro eroe, tiene la testa su di lui. Lo si sa solo dai colpi, quindi vale per qualche secondo dopo l'ultimo */ mira(chi: Parameters<NonNullable<Corpo['mira']>>[0]) { this.contro = chi; this.fresco = 3.5; } private contro: Parameters<NonNullable<Corpo['mira']>>[0] | null = null; private fresco = 0; private punto = { x: 0, y: 0, z: 0 };
+  aggiorna(dt: number, distanza: number) {
+    const c = this.contro; if (c) { const q = this.p.radice.position; this.fresco -= dt; if (this.fresco <= 0 || Math.hypot(c.x - q.x, c.z - q.z) > 14) { this.contro = null; this.p.sguardo = null; } else { this.punto.x = c.x; this.punto.y = c.y + (c.corpo?.altezza ?? 1.6) * 0.7; this.punto.z = c.z; this.p.sguardo = this.punto; } }
+    this.p.aggiorna(dt, distanza);
+  }
   libera() { if (this.bagliore) this.officina?.togli(this.bagliore); this.p.libera?.(); }
 }
 
@@ -60,6 +64,7 @@ export class Presenza implements Corpo {
   mossa(id: string, durata: number) { this.figura.mossa(this.figura.sa(id) ? id : nomeMossa(id), durata); this.vero?.mossa(id, durata); }
   colpito(forte = false, cade?: boolean, pesante = false) { this.forte = forte; if (this.vero) this.vero.colpito(forte, cade, pesante); else this.figura.colpito(forte); }
   frusta(dir: number) { if (this.vero) this.vero.frusta(dir); }
+  mira(chi: Parameters<NonNullable<Corpo['mira']>>[0]) { this.vero?.mira(chi); }
   get taglia() { return !!this.vero?.taglia; } lama(punta: Vector3, base: Vector3) { return !!this.vero && !this.cede && this.vero.lama(punta, base); }
   /** la scia di chi ha due lame: il regista la legge da qui */ get p() { return this.vero?.corpo; }
   /** la radice è già al suo posto: la seguono figura e corpo */
