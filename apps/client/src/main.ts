@@ -217,7 +217,7 @@ async function avvia() {
   // ------------------------------------------------ un passo di gioco
   let contro = 0;
   function passo(dt: number) {
-    tempo += dt; accumulo += dt; while (attese.length && tempo > attese[0].t) attese.shift()!.f(); copione?.(tempo, azione, vista); if (aPassi) aPassi.avanza(dt); if (partita) azioni.colpiCombo = (partita.stato?.livello ?? 1) >= 50 ? 5 : (partita.stato?.livello ?? 1) >= 30 ? 4 : 3;
+    tempo += dt; accumulo += dt; while (attese.length && tempo > attese[0].t) attese.shift()!.f(); copione?.(tempo, azione, vista); if (aPassi) aPassi.avanza(dt); if (partita) azioni.colpiCombo = (partita.stato?.livello ?? 1) >= 50 ? 5 : (partita.stato?.livello ?? 1) >= 30 ? 4 : 3; eroe.sequenza = azioni.colpiCombo;
     if (cariche < 2 && (ricarica += dt) > 1.1) { cariche++; ricarica = 0; }
     scena3d?.aggiorna(tempo); if (!passaggio.dentro) suoniLuoghi?.aggiorna(dt); versoCamera(); azioni.aggiorna(tempo);
     const m = azioni.ora; const e = azioni.avanzamento(tempo);

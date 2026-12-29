@@ -271,7 +271,7 @@ export class Personaggio {
   }
 
   /** quanti colpi ha la sequenza di questo personaggio: si impara guardandolo. L'ultimo riporta l'arma dove il primo la carica (attacco3f), e il primo riparte da lì (attacco1c) invece che dalla guardia */
-  private sequenza = 3; private morti = 0; /** chi ha tre colpi li ripete per ore: un giro sì e uno no la chiusura è un'altra (attacco3v), con lo stesso tempo e lo stesso istante */ private altra = true;
+  sequenza = 3; private morti = 0; /** chi ha tre colpi li ripete per ore: un giro sì e uno no la chiusura è un'altra (attacco3v), con lo stesso tempo e lo stesso istante */ private altra = true;
   /**
    * Suona un attacco o un'abilità nella durata voluta, a partire da questo fotogramma. Oltre la durata continua la coda (il rientro in guardia), che ogni comando
    * o il movimento interrompono. k: quanta della strada disegnata il gioco percorre davvero (0..1); i piedi si correggono da soli.
