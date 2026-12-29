@@ -1,5 +1,5 @@
 // TRENTA GIORNI DI MERCATO: persone finte che cacciano, spaccano Pietre, vanno dal Fabbro, vendono e comprano. Dice se i prezzi reggono e dove si gonfiano.
-//   node tools/b/mercato-30-giorni.mjs [--gente=1000] [--giorni=30] [--semi=5] [--scena=apertura,avviato,valle,pochi] [--json=file] [--prove=pietre,tassa,uscita15,fabbro,meta,insieme,uscita20,ordini,aste,piazza,piazza10] [--girate] [--da=file.json: rifà solo la pagina] [--pagina=file.html]
+//   node tools/b/mercato-30-giorni.mjs [--gente=1000] [--giorni=30] [--semi=5] [--scena=apertura,avviato,valle,pochi] [--json=file] [--prove=pietre,tassa,uscita15,fabbro,meta,insieme,uscita20,belle,artigiane,scambio,ordini,aste,piazza,piazza10] [--girate] [--da=file.json: rifà solo la pagina] [--pagina=file.html]
 // I NUMERI DEL GIOCO vengono tutti da dati/ e dal catalogo vero (packages/shared): Aurei e cadute dei mostri, Pietre, Fabbro, botteghe, tassa, commissione. Qui non se ne cambia nessuno.
 // LE IPOTESI SULLE PERSONE (quanto giocano, quanto hanno fretta, come fanno i prezzi) sono tutte in IPOTESI, una riga l'una: nessuna è misurata, il gioco non è ancora aperto.
 import { writeFileSync } from 'node:fs';
@@ -24,6 +24,7 @@ export const IPOTESI = {
   prezzi: { che: 'chi vende parte dalla media dei 7 giorni (la mostra il gioco), sta il 2% sotto il più basso ma mai oltre il 15% sotto la media; se lo scaffale si svuota in giornata il giorno dopo tutti chiedono il 10% in più, se c’è roba per più di 3 giorni il 10% in meno; mai sotto quello che paga la bottega', sotto: 0.98, maiSotto: 0.85, invenduto: 0.9, vuoto: 1.1, pieno: 0.9 },
   ordini: { che: 'solo nelle prove con gli ordini: chi non trova una cosa, o la trova troppo cara, lascia un ordine tra il 90% e il 105% della media (mai più di quanto la pagherebbe); chi vende lo accetta se paga almeno il 97% di quello che chiederebbe al banco', da: 0.9, a: 1.05, accetta: 0.97 },
   aste: { che: 'solo nelle prove con le aste: un pezzo Raro va all’asta dal 70% della media; la guarda un terzo di chi ne ha bisogno, vince chi lo vuole di più e paga il 5% più del secondo', da: 0.7, guarda: 0.33 },
+  vanita: { che: 'solo nelle prove col lusso: a 7 persone su 10 piacciono le cose belle; ogni giorno 1 volta su 2 guardano la bottega e prendono la cosa più cara che non hanno se costa meno del 40% di quello che hanno in tasca; una tintura nuova quando cambiano serie; gli ingredienti che mancano si comprano al banco fino al 30% sopra la media', quota: 0.7, guarda: 0.5, parte: 0.4 },
   lontano: { che: 'metà degli acquisti si fa da lontano (+2%)', quota: 0.5 },
 };
 const H = IPOTESI, C = DATI.oggetti.cadute, P = DATI.pietre, R = P.ricompense, POT = DATI.potenziamento, SERIE = DATI.oggetti.serie, TASSA = DATI.commercio.tassa.quota, COMM = DATI.commercio.mercato.commissione, OGGETTI = DATI.commercio.bancarella.oggetti;
@@ -36,6 +37,9 @@ const LIVELLI_PIETRE = P.pietre.map((p) => p.livello), scaglione = (l) => R.scag
 /** Fabbro: quanto si spende in media per arrivare a ogni grado (con l'Ardore), come in strumenti/bilanciamento.mjs */
 const ATTESO = (() => { const caso = mulberry(7), t = [{ aurei: 0, mat: 0, sch: 0, cuo: 0 }]; for (let arrivo = 1; arrivo <= 9; arrivo++) { const s = { aurei: 0, mat: 0, sch: 0, cuo: 0 }; for (let i = 0; i < 4000; i++) { let g = 0, no = 0; while (g < arrivo) { const p = POT.passi[g]; s.aurei += p.aurei; s.mat += p.materiali; s.sch += p.schegge; s.cuo += p.cuori; if (caso() < p.riuscita + (g >= 6 ? Math.min(POT.ardoreDellaForgia.massimo, no * POT.ardoreDellaForgia.perFallimento) : 0)) { g++; no = 0; } else { g = Math.max(0, g - 1); no++; } } } for (const k in s) s[k] /= 4000; t.push(s); } return t; })();
 
+const CATENA = [...new Set(SERIE.map((s) => slug(s.materialePotenziamento)))];
+/** cose belle che non danno forza: prezzi SOLO di prova, da far vedere a Daniele */
+export const LUSSO = { tintura: 40000, scale: [40000, 120000, 300000, 700000, 1500000, 3000000, 6000000, 12000000, 25000000], perScalino: 5, ingredienti: { materiali: 250, schegge: 30, pergamene: 8 } };
 /** prove: numeri diversi SOLO qui dentro, per misurare una proposta. Il gioco non li legge. */
 export const PROVE = {
   oggi: {},
@@ -46,6 +50,9 @@ export const PROVE = {
   meta: { che: 'metà degli Aurei da mostri e Pietre', aurei: 0.5 },
   insieme: { che: 'metà degli Aurei da mostri e Pietre e, in più, un’uscita che toglie ogni giorno il 10% di quello che resta in tasca', aurei: 0.5, uscita: 0.10 },
   uscita20: { che: 'un’uscita che toglie ogni giorno il 20% di quello che resta in tasca', uscita: 0.20 },
+  belle: { che: 'cose belle in Aurei, senza forza (tinture, mantelli, aspetti, stendardi), 5 per ogni prezzo', lusso: { ...LUSSO, ingredienti: null } },
+  artigiane: { che: 'le stesse cose belle, fatte con Aurei e con i materiali, le Schegge e le Pergamene che avanzano', lusso: LUSSO },
+  scambio: { che: 'cinque materiali di una zona = 1 della successiva', materiali: true },
   ordini: { che: 'ordini d’acquisto accesi, tassa di oggi (5%)', ordini: true },
   aste: { che: 'aste accese per i pezzi Rari, tassa di oggi (5%)', aste: true },
   piazza: { che: 'ordini e aste accesi, tassa di oggi (5%)', ordini: true, aste: true },
@@ -126,6 +133,9 @@ export function simula({ gente = 1000, giorni = 30, seme = 1, scena = 'apertura'
       const mieiLibri = ABILITA(p.via), letture = p.oggi > 4 ? 2 : 1; if (p.livello >= 15) for (const [k, ab] of p.abilita.entries()) for (let i = 0; i < letture; i++) { const verso = ab.grado === 'C' ? 'B' : ab.grado === 'B' ? 'A' : null; if (!verso || (ab.passi === 9 && p.livello < G[verso].livelloMinimo)) break; const id = mieiLibri[k];
         if (!(p.borsa[id] > 0)) { const ore = LIBRI.length / perditempo / mieiLibri.length; let ok = compra(p, id, 1, massimi(ore)); if (!ok && prova.ordini) ordina(p, id, 3, massimi(ore)); if (!ok) { const altri = Object.keys(p.borsa).filter((x) => x.startsWith('libro_') && !mieiLibri.includes(x)); const n = altri.reduce((s, x) => s + p.borsa[x], 0); if (n >= LET ? DATI.regole.abilita.saggio.libriDati : 3) { let via = DATI.regole.abilita.saggio.libriDati; for (const x of altri) { const t = Math.min(via, p.borsa[x]); p.borsa[x] -= t; via -= t; if (!via) break; } ok = !via; } } if (!ok) break; } else p.borsa[id]--;
         if (caso() < LET.riuscita[verso] && ++ab.passi >= 10) { ab.passi = 0; ab.grado = verso; } }
+      if (prova.lusso) { p.vanesio ??= caso() < H.vanita.quota; const X = prova.lusso, f = Math.max(1, fattoreDiLivello(p.livello)); const usa = (lista) => { if (!X.ingredienti) return true; for (const [id, n] of lista) { const d = n - (p.borsa[id] ?? 0); if (d > 0) metti(p, id, compra(p, id, d, voce(id).rif * 1.3)); if ((p.borsa[id] ?? 0) < n) return false; } for (const [id, n] of lista) p.borsa[id] -= n; return true; }, matS = [...CATENA.slice(0, CATENA.indexOf(slug(sr.materialePotenziamento)) + 1)]; const ing = (i) => { const v = X.ingredienti; return !v ? [] : [[matS[i % matS.length], v.materiali * (i + 1)], ['scheggia_mistica', v.schegge * i], ['pergamena_dell_incisione', i > 2 ? v.pergamene * (i - 2) : 0]].filter((z) => z[1] > 0); };
+        if (p.vanesio) { if (p.tinta !== p.serie && p.livello >= 10 && p.aurei > X.tintura * f / 0.4 && usa(ing(0))) { p.tinta = p.serie; brucia(p, 'tinture', X.tintura * f); } if (caso() < H.vanita.guarda) { p.mie ??= new Set(); let k = -1; for (let i = 0; i < X.scale.length; i++) for (let c = 0; c < X.perScalino; c++) if (!p.mie.has(i * 100 + c) && X.scale[i] <= p.aurei * H.vanita.parte && (k < 0 || X.scale[i] > X.scale[Math.floor(k / 100)])) k = i * 100 + c; if (k >= 0 && usa(ing(Math.floor(k / 100) + 1))) { p.mie.add(k); brucia(p, 'cose belle', X.scale[Math.floor(k / 100)]); } } } }
+      if (prova.materiali) for (let i = 0; i < CATENA.length - 1; i++) { const a = CATENA[i], b = CATENA[i + 1], ho = (p.borsa[a] ?? 0) - (a === slug(sr.materialePotenziamento) ? H.scorta.materiali : 0); if (ho >= 5 && voce(b).rif * H.prezzi.maiSotto > voce(a).rif * 5) { const n = Math.floor(ho / 5); p.borsa[a] -= n * 5; metti(p, b, n); } }
       if (prova.uscita) brucia(p, 'uscita in più', Math.max(0, p.aurei) * prova.uscita);
       p.giornata = p.aurei - prima; p.speso = speso;
       // ---------- la bancarella: 24 ore, 40 oggetti. Si tiene quello che serve, il resto fuori
