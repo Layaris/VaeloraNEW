@@ -5,7 +5,8 @@ import math
 import numpy as np
 import movimenti as mv
 from movimenti import V, norm, liscio
-from vero import Vero, Posa, gira_verso, fondi, porta_a, crolla, A, DORSO, U2, SOLO
+from scheletro import rz
+from vero import gira_y, Vero, Posa, gira_verso, fondi, porta_a, crolla, A, DORSO, U2, SOLO
 def da_mossa(sk, W, P, piedi):
     """Una posa delle nostre, scritta come se l'avesse data l'animatore: serve per partire dalla guardia e tornarci."""
     q = Posa(); H = sk.H; q.bac = P['pelvis'] - H('pelvis'); q.D = {n: W[n] for n in (*DORSO, *(a + l for l in 'lr' for a in ('clavicle_', 'upperarm_', 'thigh_', 'hand_', 'foot_', 'ball_')))}
@@ -24,14 +25,14 @@ class Due(Vero):
     """entra, esce: secondi per lasciare la guardia e per ritrovarla. terra: quanto la punta può scendere (metri; negativo: entra nel suolo), dove lo dice `pianta` = (da, a) in frazioni."""
     due = True; continua = True; scelte = None; armi = None; drizza = None      # drizza: [(frazione, dove punta la lama rispetto al petto, peso)…]
     # armi: un altro giro di pezzi da cui prendere braccia e ferro, portati dal petto: il corpo gira con un movimento, le mani tengono lo spadone come in un altro
-    def __init__(s, *a, capi=(None, None), guardia=None, entra=.0, esce=.42, terra=.05, pianta=None, filo=1., **k): s.filo = filo; super().__init__(*a, **k); s.capi, s.guardia, s.entra, s.esce, s.terra, s.pianta = capi, guardia, entra, esce, terra, pianta
+    def __init__(s, *a, capi=(None, None), guardia=None, entra=.0, esce=.42, terra=.05, pianta=None, filo=1., mani=None, **k): s.filo, s.mani = filo, mani; super().__init__(*a, **k); s.capi, s.guardia, s.entra, s.esce, s.terra, s.pianta = capi, guardia, entra, esce, terra, pianta
     def originale(s, sk, t):
         q = super().originale(sk, t); q = arma(q, Vero.originale(s.armi, sk, t)) if s.armi else q; q = s._drizza(q, t) if s.drizza else q; q = fondi(s._da(sk, lambda t: s.guardia, 0, 0), q, float(liscio(0, s.entra, t)), s.ricorda('entra', t)) if s.entra and t < s.entra else q
         return fondi(q, s._da(sk, lambda t: s.guardia, s.tot - s.esce / 2, t), float(liscio(s.tot - s.esce, s.tot - .02, t)), s.ricorda('esce', t, lambda: (Vero.originale(s, sk, s.tot - s.esce / 2), s.guardia))) if t > s.tot - s.esce else q
     def _drizza(s, q, t):
         r = mv.curva([x[0] * s.durata for x in s.drizza], [[*x[1], x[2]] for x in s.drizza], np.array([t]))[0]; w = float(np.clip(r[-1], 0, 1))
         if w < .004: return q
-        p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); G = gira_verso(q.lama_r[0], q.D['spine_03'] @ norm(r[:3]), w); p.lama_r, p.lama_l = (tuple(G @ x for x in v) for v in (q.lama_r, q.lama_l)); return p
+        p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); G = gira_verso(q.lama_r[0], (rz(gira_y(q.D['spine_03'])) if s.mani is not None else q.D['spine_03']) @ norm(r[:3]), w); p.lama_r, p.lama_l = (tuple(G @ x for x in v) for v in (q.lama_r, q.lama_l)); return p
     def _da(s, sk, altra, quando, t):
         """l'altra posa, messa dove il corpo si trova già in quell'istante: sfumare fra due posti diversi lo faceva saltare anche di mezzo metro"""
         k = ('da', quando)
@@ -42,6 +43,10 @@ class Due(Vero):
         s.scelte = None; s.righe = [None] * s.n; super().campiona(sk); R = s.righe; b = np.array([r['b'] for r in R]); X = np.array([r['g_r'] for r in R]) + b * sk.lama * .8 - np.stack([0 * s.t, s.metri(s.t), 0 * s.t], 1); v = np.gradient(X, 1 / s.fps, axis=0); u = s.t / s.durata; w = np.zeros(s.n); ev = [e for e, n in s.eventi if n.startswith('scia')]
         for a, z in zip(ev[::2], ev[1::2]): w = np.maximum(w, liscio(a - .06, a + .04, u) * (1 - liscio(z - .02, z + .10, u)))
         v = v - b * (v * b).sum(1, keepdims=True); sp = np.linalg.norm(v, axis=1); s.scelte = dm.scegli(sk, R, s.fps, s.ciclo, (v / np.maximum(sp, 1e-6)[:, None], w * liscio(3, 9, sp) * s.filo), s.capi); return s._tutte(sk)
+    def _una(s, sk, P, Rt, g, polo):
+        """L'originale taglia con una mano sola: qui l'elsa sta dove dicono `mani` (metri dal centro delle spalle, nel verso in cui guarda il petto), così ci arrivano tutte e due; gomiti in fuori."""
+        H = sk.H; t = s.t[s.i]; w = float((liscio(0, s.entra, t) if s.entra else 1.) * (1 - liscio(s.tot - s.esce, s.tot - .02, t))); c = P['spine_03'] + Rt @ ((H('upperarm_l') + H('upperarm_r')) / 2 - H('spine_03')); G = rz(gira_y(Rt)); v = mv.curva([x[0] * s.durata for x in s.mani], [x[1] for x in s.mani], np.array([t]))[0]
+        return g + (c + G @ v - g) * w, {l: norm(polo[l] * (1 - w) + w * (G @ V((1 if l == 'l' else -1) * .75, .10, -.55))) for l in 'lr'}
     def _braccia(s, sk, q, D, P, info, testa):
         H = sk.H; S3 = q.D['spine_03']; Rt = D['spine_03']; X = Rt @ S3.T; i = s.i
         if s.scelte is None:      # primo giro: dove sta l'elsa. In mezzo ai due palmi dell'animatore, con braccia lunghe come le nostre
@@ -50,6 +55,7 @@ class Due(Vero):
                 a = P['spine_03'] + Rt @ (H('upperarm_' + l) - H('spine_03')); u, v, pie = getattr(q, 'braccio_' + l); L1, L2 = np.linalg.norm(H('lowerarm_' + l) - H('upperarm_' + l)), np.linalg.norm(H('hand_' + l) - H('lowerarm_' + l)); palmo[l] = a + X @ (u * L1 + v * L2) + X @ q.D['hand_' + l] @ sk.presa[l]; seg = 1 if l == 'l' else -1
                 e = np.linalg.norm(pie); polo[l] = norm(X @ pie / max(e, 1e-6) * min(1, e / .06) + Rt @ V(seg * .5, .15, -.55) * .8)
             b = norm(X @ q.lama_r[0]); g = palmo['r'] * .7 + (palmo['l'] + b * sk.elsa) * .3; z = s.terra
+            if s.mani: g, polo = s._una(sk, P, Rt, g, polo)
             if s.pianta: k = float(liscio(s.pianta[0], s.pianta[1], s.t[i] / s.durata) * (1 - liscio(s.pianta[2], s.pianta[3], s.t[i] / s.durata))); z = z + (s.pianta[4] - z) * k
             sk.P, sk.D = P, D; g, b = sk._tieni(g, b, 1., Rt, z); r = dict(b=b, g_r=g, g_l=g - b * sk.elsa, p_r=polo['r'], p_l=polo['l'])
             for l in 'rl': r['a_' + l] = sk._clavicola({}, l, Rt, r['g_' + l], testa).copy()
@@ -68,29 +74,32 @@ def serie(sk, D, G):
     def colpo(n, pezzi, prima=None, scia=(.30, .54), **k):
         from spadone import RITMI, CODA
         if SOLO and n not in SOLO: return
-        pi, fr = k.pop('piante', None), k.pop('frena', 0.)
-        re = k.pop('regge', ()); altre = {a: k.pop(a) for a in ('daccapo', 'corto', 'volta', 'continua') if a in k}; armi, sa, dr = k.pop('armi', None), k.pop('sfuma_armi', .14), k.pop('drizza', None); d, c = k.pop('ritmo', None) or RITMI[n.rstrip('cfv')]; coda = k.pop('coda', CODA); x = M[n] = Due(n, d, [(t * d, *(b if isinstance(b, tuple) else (f, b)), o) for t, b, o in pezzi], coda=coda, eventi=[*([(scia[0], 'scia_inizio')] if scia else []), (c, 'colpo'), *([(scia[1], 'scia_fine')] if scia else []), *k.pop('poi', ())], inizio=prima and M[prima].dove(M[prima].durata), fine=fine, colpo=c * d, tiene=k.pop('tiene', .82) * d, guardia=g, capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), entra=0. if prima else .12, alto=k.pop('alto', .60), passo=k.pop('passo', .8), polso=k.pop('polso', 5), **k); x.regge = re; x.piante, x.frena = pi, fr; x.__dict__.update(altre); x.drizza = dr; x.armi = armi and Vero(n + '_armi', d, [(t * d, f, b, o) for t, b, o in armi], coda=coda, sfuma_s=sa); x.campiona(sk); return x
-    # le gambe (29/12), vedi passi_veri.py. Uno: affondo sul sinistro, poi il piede torna sotto. Due: passa il destro e ci cade sopra il peso. Tre: il destro torna indietro, ci si siede sopra e si spinge tutto verso l'alto. Quattro: di nuovo il sinistro. Cinque: il peso indietro, poi tutto addosso al ferro
-    A1P = [(.40, .05, .26, -.115), (.50, .08, .33, -.14), (.62, .06, .29, -.105), (.80, -.04, .12, -.07), (1., -.06, .05, -.07)]
-    P1 = dict(l=[(.06, .36, .25, .60, 0), (.60, .96, .24, .20, 0)], bacino=[(.14, -.14, -.12, -.055), (.28, -.06, .06, -.055), *A1P])
-    P1C = dict(l=P1['l'], bacino=[(.14, -.12, -.06, -.06), (.28, -.05, .08, -.055), *A1P])
-    P2 = dict(dritto=.85, stringe=.13, r=[(.16, .40, -.26, .50, 35), (.72, 1.33, -.31, -.26, 0)], bacino=[(.12, .0, .03, -.09), (.20, .07, .10, -.09), (.30, .04, .21, -.075), (.40, -.04, .32, -.11), (.50, -.09, .37, -.14), (.62, -.085, .34, -.11), (.80, .04, .23, -.08), (1., .08, .15, -.085)])
-    P3F = dict(r=[(-.205, .242, -.31, -.26, 0)], bacino=[(.10, .04, .06, -.12), (.22, -.06, -.05, -.17), (.31, -.04, -.04, -.155), (.40, .03, .08, -.06), (.50, .09, .17, .0), (.62, .11, .19, -.01), (.80, .06, .12, -.05), (1., -.02, .04, -.065)])
-    P3V = dict(r=P3F['r'], bacino=[(.10, .04, .06, -.085), (.22, -.05, -.04, -.07), (.30, -.02, .01, -.07), (.40, .06, .16, -.16), (.50, .10, .22, -.195), (.62, .10, .21, -.15), (.80, .05, .13, -.09), (1., -.02, .04, -.065)])
-    P3 = P3F
-    P4 = dict(l=[(.06, .36, .25, .58, 0)], r=[(.37, .66, -.30, -.04, 10)], bacino=[(.12, -.08, .0, -.10), (.26, -.02, .12, -.14), (.40, .05, .28, -.10), (.52, .09, .34, -.02), (.66, .08, .32, -.02), (1., .0, .18, -.05)])
-    P5 = dict(l=[(.22, .44, .25, .70, 0)], bacino=[(.12, -.06, .08, -.05), (.26, -.12, -.03, -.03), (.36, -.05, .12, -.035), (.45, .04, .32, -.14), (.54, .07, .40, -.20), (.68, .065, .39, -.18), (.84, .05, .35, -.13), (1., .03, .30, -.10)])
-    L1, L2, C1, C2, R = 'SS_TH_Light_Attack_01', 'SS_TH_Light_Attack_02', 'SS_TH_Charge01_Heavy', 'SS_TH_Charge02_Heavy', 'SS_TH_Roll_Attack'
-    # finito il taglio il ferro continua nel caricamento del colpo dopo, che nell'originale parte dalla stessa posa: niente attese (Daniele, 27/12: "a scatti")
-    colpo('attacco1', [(0, L1, .10), (.18, L1, .24), (.27, L1, .37), (.40, L1, .485), (.52, L1, .56), (.62, L1, .63), (.75, L2, .050), (1., L2, .205), (1.20, L1, .92), (2., L1, 1.10)], sfuma_s=.14, regge=[(.64, 1.05, 'l')], piante=P1, frena=5.)
-    colpo('attacco2', [(0, L2, .205), (.16, L2, .30), (.27, L2, .375), (.40, L2, .46), (.52, L2, .545), (.62, L2, .64), (.70, C1, .13), (1., C1, .215), (1.24, L2, .92), (2., L2, 1.08)], 'attacco1', sfuma_s=.09, regge=[(0, .22, 'l'), (.66, 1.05, 'r')], piante=P2, frena=5.)
-    colpo('attacco3', [(0, C1, .215), (.16, C1, .35), (.27, C1, .43), (.40, C1, .50), (.50, C1, .57), (.62, C1, .68), (.74, R, .15), (1., R, .29), (1.20, C1, 1.00), (1.73, C1, 1.22)], 'attacco2', sfuma_s=.14, sfumi={1: .32}, centro=(0, -.42), regge=[(0, .20, 'r')], piante=P3, frena=0.)
-    colpo('attacco4', [(0, R, .29), (.16, R, .36), (.27, R, .41), (.40, R, .47), (.52, R, .535), (.62, R, .61), (.78, C2, .04), (1., C2, .10), (1.26, R, .80), (1.84, R, .92)], 'attacco3', sfuma_s=.20, sfumi={1: .30}, centro=(0, -.38), piante=P4, frena=0.)
-    colpo('attacco5', [(0, C2, .10), (.20, C2, .29), (.32, C2, .365), (.45, C2, .455), (.54, C2, .53), (.66, C2, .655), (1., C2, .765), (1.58, C2, .91)], 'attacco4', sfuma_s=.20, centro=(0, -.42), scia=(.36, .56), pianta=(.38, .50, .70, .90, -.12), piante=P5, frena=4.)
-    colpo('attacco3f', [(0, C1, .215), (.16, C1, .35), (.27, C1, .43), (.40, C1, .50), (.50, C1, .57), (.62, C1, .68), (.70, L1, .06), (1., L1, .17), (1.20, C1, 1.00), (1.73, C1, 1.22)], 'attacco2', sfuma_s=.14, sfumi={1: .30}, centro=(0, -.42), regge=[(0, .20, 'r')], piante=P3F, frena=0.)
-    # un giro sì e uno no la chiusura cambia: il ferro passa sopra la spalla e cade davanti con tutto il peso
-    colpo('attacco3v', [(0, C1, .215), (.13, C2, .22), (.23, C2, .32), (.32, C2, .39), (.40, C2, .445), (.50, C2, .53), (.62, C2, .64), (.72, L1, .06), (1., L1, .17), (1.20, C2, .80), (1.73, C2, .91)], 'attacco2', sfuma_s=.16, sfumi={1: .22, 2: .30}, centro=(0, -.42), regge=[(0, .16, 'r')], piante=P3V, frena=4.)
-    colpo('attacco1c', [(0, L1, .17), (.18, L1, .29), (.27, L1, .38), (.40, L1, .485), (.52, L1, .56), (.62, L1, .63), (.75, L2, .050), (1., L2, .205), (1.20, L1, .92), (2., L1, 1.10)], 'attacco3f', sfuma_s=.14, regge=[(.64, 1.05, 'l')], piante=P1C, frena=5.)
+        pi, fr, sg = k.pop('piante', None), k.pop('frena', 0.), k.pop('sguardo', 0.)
+        re = k.pop('regge', ()); altre = {a: k.pop(a) for a in ('daccapo', 'corto', 'volta', 'continua') if a in k}; armi, sa, dr = k.pop('armi', None), k.pop('sfuma_armi', .14), k.pop('drizza', None); d, c = k.pop('ritmo', None) or RITMI[n.rstrip('cfv')]; coda = k.pop('coda', CODA); x = M[n] = Due(n, d, [(t * d, *(b if isinstance(b, tuple) else (f, b)), o) for t, b, o in pezzi], coda=coda, eventi=[*([(scia[0], 'scia_inizio')] if scia else []), (c, 'colpo'), *([(scia[1], 'scia_fine')] if scia else []), *k.pop('poi', ())], inizio=prima and M[prima].dove(M[prima].durata), fine=fine, colpo=c * d, tiene=k.pop('tiene', .82) * d, guardia=g, capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia, *([(int(round(d * 60)), presa(M[k.pop('come')].scelte, 0))] if 'come' in k else [])), entra=0. if prima else .12, alto=k.pop('alto', .60), passo=k.pop('passo', .8), polso=k.pop('polso', 5), **k); x.regge = re; x.piante, x.frena, x.sguardo = pi, fr, sg; x.__dict__.update(altre); x.drizza = dr; x.armi = armi and Vero(n + '_armi', d, [(t * d, f, b, o) for t, b, o in armi], coda=coda, sfuma_s=sa); x.campiona(sk); return x
+    # I colpi (29/12, terzo giro): un'altra base. Prima erano le mosse SS_TH, disegnate per una spada leggera in due mani: busto dritto, gambe strette. Ora il corpo è quello di Sword_Regular (UAL2, CC0): bacino mezzo metro più giù, petto coricato
+    # che gira di oltre duecento gradi. Specchiati i primi due, così davanti c'è sempre il sinistro e la base non si stringe mai: a ogni colpo il sinistro affonda e il destro lo segue dopo. Il ferro è nostro: due mani davanti al petto (mani) e la lama
+    # che resta indietro rispetto a lui (drizza), così arriva per ultima. Uno: da destra a sinistra. Due: torna da sotto in su. Tre: dall'alto, addosso al ferro. Quattro: come il due, più largo. Cinque: tutto il peso a terra
+    u2_ = D + U2; B_, A_, C_ = (u2_, 'Sword_Regular_B~'), (u2_, 'Sword_Regular_A~'), (u2_, 'Sword_Regular_C'); LX, RX = .25, -.31
+    P1 = dict(l=[(.10, .36, LX, .64, 0)], r=[(.62, .98, RX, -.10, 0)], bacino=[(.12, -.10, -.08, -.114), (.24, -.08, .06, -.167), (.40, .03, .34, -.211), (.54, .06, .40, -.229), (.70, .05, .38, -.185), (1., .02, .28, -.150)])
+    P1C = dict(l=P1['l'], r=P1['r'], bacino=[(.12, -.05, .06, -.150), (.24, -.05, .12, -.176), *P1['bacino'][2:]])      # chi continua non torna indietro: il peso è già avanti
+    P2 = dict(l=[(.10, .36, LX, .66, 0)], r=[(.62, .98, RX, -.08, 0)], bacino=[(.12, .08, .02, -.185), (.24, .06, .12, -.220), (.40, .0, .36, -.202), (.54, -.03, .42, -.167), (.70, -.02, .39, -.150), (1., -.02, .28, -.132)])
+    P3 = dict(l=[(.12, .37, LX, .70, 0)], r=[(.66, 1.0, RX, -.06, 0)], bacino=[(.12, -.06, .0, -.114), (.24, -.05, .12, -.100), (.40, .02, .42, -.211), (.50, .05, .48, -.273), (.64, .05, .46, -.255), (.80, .03, .40, -.185), (1., .0, .30, -.141)])
+    P5 = dict(l=[(.14, .43, LX, .74, 0)], r=[(.72, 1.0, RX, -.02, 0)], bacino=[(.14, -.06, -.02, -.114), (.28, -.05, .10, -.100), (.45, .02, .46, -.238), (.55, .05, .52, -.308), (.70, .05, .50, -.290), (.86, .03, .44, -.211), (1., .0, .36, -.150)])
+    W1, W2, W3 = (-.85, -.10, .50), (.85, -.15, -.35), (-.35, .30, .90)      # la lama caricata: dietro a destra, dietro a sinistra bassa, dietro la testa
+    H1, H2, H3 = (-.16, -.30, -.10), (.16, -.30, -.22), (-.04, -.22, .26)      # e l'elsa
+    def largo(da, h, k=1., a=W2, ah=H2):      # la falciata da destra: (petto a 50 gradi, lama 50 gradi indietro: dritta davanti)
+        return dict(drizza=[(0, da, 1), (.18, W1, 1), (.30, (-.88, -.42, -.10), 1), (.40, (-.72, -.68, -.38), 1), (.52, (-.05, -.99, -.34), 1), (.66, (.50, -.86, -.16), 1), (1., a, 1), (1.3, a, .0), (2.2, a, 0)], mani=[(0, h), (.18, H1), (.30, (-.12, -.36, -.14)), (.40, (-.04, -.44, -.18)), (.54, (.06, -.42, -.16)), (.70, (.12, -.34, -.16)), (1., ah), (2.2, ah)], piega=[(0, 0, 0, 0), (.16, -4, 0, 0), (.30, -26, 0, 0), (.42, -26, 0, 0), (.60, -12, 0, 0), (1., -8, 0, 0), (1.9, 0, 0, 0)])
+    def risale(da=W2, h=H2, a=W3, ah=H3): return dict(drizza=[(0, da, 1), (.18, W2, 1), (.30, (.88, -.40, -.25), 1), (.40, (.72, -.68, -.05), 1), (.52, (.10, -.96, .28), 1), (.66, (-.36, -.70, .60), 1), (1., a, 1), (1.3, a, 0), (2.2, a, 0)], mani=[(0, h), (.18, H2), (.30, (.10, -.38, -.22)), (.40, (.03, -.44, -.14)), (.54, (-.05, -.42, .0)), (.70, (-.08, -.34, .10)), (1., ah), (2.2, ah)], piega=[(0, -8, 0, 0), (.20, -12, 0, 0), (.40, -4, 0, 0), (.60, 2, 0, 0), (1., 0, 0, 0), (2., 0, 0, 0)])
+    def cala(a, ah, k=1., z=-.45, x=0.): return dict(drizza=[(0, W3, 1), (.16 * k, (-.25, .55, .80), 1), (.28 * k, (-.18 + x * .9, -.05, .98), 1), (.40 * k, (-.15 + x, -.96, .10), 1), (.50 * k, (-.35 - x * .3, -.80, z), 1), (.66 * k, (-.35 - x * .3, -.80, z), 1), (1., a, 1), (1.3, a, 0), (2.2, a, 0)], mani=[(0, H3), (.16 * k, (-.02, -.18, .34)), (.28 * k, (0, -.30, .28)), (.40 * k, (0, -.44, -.04)), (.50 * k, (0, -.42, -.22)), (.68 * k, (0, -.38, -.24)), (1., ah), (2.2, ah)], piega=[(0, 0, 0, 0), (.24 * k, -2, 0, 0), (.42 * k, -8, 0, 0), (.56 * k, -14, 0, 0), (.75 * k, -12, 0, 0), (1., 0, 0, 0), (2., 0, 0, 0)])
+    io = (-.3, .2, .93); hg = (-.10, -.26, .10)
+    colpo('attacco1', [(0, B_, .06), (.16, B_, .155), (.28, B_, .205), (.40, B_, .245), (.52, B_, .285), (.66, B_, .34), (.84, A_, .09), (1., A_, .135), (1.4, A_, .15), (2., A_, .16)], sfuma_s=.16, piante=P1, frena=4., sguardo=.55, **largo(io, hg))
+    colpo('attacco2', [(0, A_, .135), (.16, A_, .17), (.28, A_, .205), (.40, A_, .240), (.52, A_, .262), (.66, A_, .28), (.84, C_, .46), (1., C_, .50), (1.4, C_, .52), (2., C_, .53)], 'attacco1', sfuma_s=.16, piante=P2, frena=4., sguardo=.55, **risale())
+    colpo('attacco3', [(0, C_, .50), (.16, C_, .57), (.28, C_, .61), (.40, C_, .665), (.50, C_, .70), (.64, C_, .76), (.80, C_, .82), (1., A_, .135), (1.73, A_, .15)], 'attacco2', sfuma_s=.20, piante=P3, frena=4., sguardo=.55, come='attacco2', **cala(W2, H2))      # come: alla fine il pugno è girato come all'inizio del due, che il quattro riprende
+    colpo('attacco4', [(0, A_, .135), (.16, A_, .17), (.28, A_, .205), (.40, A_, .240), (.52, A_, .265), (.66, A_, .29), (.84, C_, .46), (1., C_, .50), (1.4, C_, .52), (1.84, C_, .53)], 'attacco3', sfuma_s=.16, piante=P2, frena=4., sguardo=.55, **risale())
+    colpo('attacco5', [(0, C_, .50), (.20, C_, .57), (.34, C_, .61), (.45, C_, .665), (.54, C_, .70), (.70, C_, .78), (1., C_, 1.05), (1.58, C_, 1.4)], 'attacco4', sfuma_s=.20, scia=(.36, .56), pianta=(.38, .50, .70, .90, -.12), piante=P5, frena=4., sguardo=.55, **cala((-.3, -.7, .5), hg, 1.12, -1.1))
+    colpo('attacco3f', [(0, C_, .50), (.16, C_, .57), (.28, C_, .61), (.40, C_, .665), (.50, C_, .70), (.62, C_, .735), (.80, B_, .215), (1., B_, .185), (1.73, B_, .16)], 'attacco2', sfuma_s=.36, piante=P3, frena=4., sguardo=.55, **cala(W1, H1))
+    colpo('attacco3v', [(0, C_, .50), (.16, C_, .57), (.28, C_, .61), (.40, C_, .665), (.50, C_, .70), (.62, C_, .735), (.80, B_, .215), (1., B_, .185), (1.73, B_, .16)], 'attacco2', sfuma_s=.36, piante=P3, frena=4., sguardo=.55, **cala(W1, H1, x=.55))      # un giro sì e uno no cade di traverso, dalla spalla sinistra
+    colpo('attacco1c', [(0, B_, .185), (.12, B_, .178), (.18, B_, .183), (.28, B_, .21), (.40, B_, .245), (.52, B_, .285), (.66, B_, .34), (.84, A_, .09), (1., A_, .135), (1.4, A_, .15), (2., A_, .16)], 'attacco3f', sfuma_s=.16, piante=P1C, frena=4., sguardo=.55, **largo(W1, H1))
     if SOLO: return M
     # le abilità: tempi e istanti dei colpi sono quelli della spada (vero.py)
     S1, S2, RA, SP, ID = 'SS_TH_Charge01_Start', 'SS_TH_Charge02_Start', 'SS_TH_Run_Attack', 'Sprint_SS_TH', 'Idle_SS_TH'

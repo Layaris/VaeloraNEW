@@ -54,8 +54,8 @@ def scegli(sk, righe, fps, ciclo, filo=None, capi=(None, None)):
             v, w = filo[k] if coppia else filo; v = np.array([v[i % (n - 1)] for i in range(T)]) if ciclo else v; w = np.array([w[i % (n - 1)] for i in range(T)]) if ciclo else w; c = np.clip((E * X(v)).sum(-1), -1, 1); C = C + w[:, None, None] * 3.2 * (np.degrees(np.arccos(c)) / 30) ** 2
         if k == 'l' and not coppia:          # l'altra mano stringe la stessa elsa: le nocche stanno più o meno dalla stessa parte, ma può scorrere attorno
             c = np.clip((E * X(scelto)).sum(-1), -1, 1); C = C + .5 * (np.degrees(np.arccos(c)) / 45) ** 2
-        for i, c in ((0, capi[0]), (-1, capi[1])):
-            if c: C[i] = C[i] + 60 * (np.degrees(np.arccos(np.clip((E[i] * c[k][0]).sum(-1), -1, 1))) / 30) ** 2 + 20 * ((np.degrees(GOM) - math.degrees(c[k][1])) / 30) ** 2
+        for i, c in ((0, capi[0]), (-1, capi[1]), *capi[2:]):
+            if c: C[i] = C[i] + (60 if i in (0, -1) else 600) * (np.degrees(np.arccos(np.clip((E[i] * c[k][0]).sum(-1), -1, 1))) / 30) ** 2 + 20 * ((np.degrees(GOM) - math.degrees(c[k][1])) / 30) ** 2
         s60 = fps / 60; A, G = cammino(C, .16 * s60, .10 * s60); A = sfuma((A * 2 * math.pi / PASSI)[:, None], 2.2 * s60)[:, 0]; G = sfuma(np.interp(G, np.arange(len(GOM)), GOM)[:, None], 2.4 * s60)[:, 0]
         if k == 'r': scelto = gira(e0, b, A)
         e = gira(e0, b, A); u = slice(n - 1, 2 * n - 1) if ciclo else slice(0, n); out['e_' + k], out['s_' + k] = e[u], G[u]
