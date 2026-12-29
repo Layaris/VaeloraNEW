@@ -31,7 +31,7 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 5. Dire a Daniele com'è andata e chiedere il sì per la 5.
 
 ## Difetti noti
-- Cripta: dura 3-10 minuti, la finestra dice 12-18; il Custode dura troppo poco; il premio a +0 sembra peggiore di quello che si ha (docs/29, 99).
+- Cripta: allungata il 29/12 con il sì di Daniele (docs/29, 57). Resta: il premio a +0 sembra peggiore di quello che si ha (docs/29, 99).
 - Tre Torri: fuoco e fumo coprono i corpi, la classifica premia chi sta fermo, mancano i premi.
 - Pochi mostri per specie: in tanti sullo stesso livello si aspetta (docs/29, 110).
 - Mercato: nascono circa 350 Aurei ogni 100 che spariscono, i prezzi scendono (docs/29, 95, 96 e 163).
