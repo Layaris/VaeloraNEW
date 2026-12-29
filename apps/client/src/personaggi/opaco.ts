@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { filtroScelto } from '../grafica/carica.ts';
 
 /** dove sta un punto sul corpo a riposo, in metri del Guerriero (testa a 1,701): la matrice che ci porta, e quanto c'è di testa (0 = ferro o pezzo senza testa, 1 = uomo, 1,25 = Guerriero, con il volto misurato e dipinto sulla tavola: gli bastano meno aiuti, 2 = donna) */
-interface Metri { uMetri: { value: THREE.Matrix4 }; /** dal riposo ai numeri compressi di quella maglia, e l'osso con cui si è misurato: serve a chi porta lo stesso materiale su un'altra maglia */ uRif: { value: THREE.Matrix4; osso: string }; uTesta: { value: number }; /** strati di stoffa che stanno sopra gli altri: rettangolo nell'immagine, e di quanti metri si disegnano più vicini */ uStrati: { value: THREE.Vector4[] }; uSopra: { value: number[] } }
+interface Metri { uMetri: { value: THREE.Matrix4 }; /** dal riposo ai numeri compressi di quella maglia, e l'osso con cui si è misurato: serve a chi porta lo stesso materiale su un'altra maglia */ uRif: { value: THREE.Matrix4; osso: string }; uTesta: { value: number }; /** strati di stoffa che stanno sopra gli altri: rettangolo nell'immagine, e di quanti metri si disegnano più vicini */ uStrati: { value: THREE.Vector4[] }; uSopra: { value: number[] }; /** le due ossa delle ginocchiere in questo scheletro, -1 se non ci sono */ uGin: { value: THREE.Vector2 } }
 const QUANTI = 6, NESSUNO = Array.from({ length: QUANTI }, () => new THREE.Vector4(2, 2, 2, 2)), PARI = NESSUNO.map(() => 0);
 /** quello che c'è scritto nel file del corpo (art/sorgenti/personaggi/ritocchi.mjs) */
 function strati(k: THREE.Object3D): number[][] { let o: THREE.Object3D | null = k; while (o) { const s = o.userData.strati as number[][] | undefined; if (s) return s; o = o.parent; } return []; }
@@ -13,7 +13,7 @@ const metri = new WeakMap<THREE.Material, Metri>(), ALTEZZA_TESTA = 1.701;
 /** Va chiamata con il modello ancora a riposo. Si può rifare quando la stessa maglia prende una forma compressa in un altro modo. */
 export function misura(m: THREE.Material, k: THREE.Mesh) {
   const u = metri.get(m); if (!u) return; const st = strati(k); if (st.length) { u.uStrati.value = NESSUNO.map((n, i) => (st[i] ? new THREE.Vector4(...st[i]) : n)); u.uSopra.value = NESSUNO.map((_, i) => st[i]?.[4] ?? 0); }
-  const s = k as THREE.SkinnedMesh, o = s.isSkinnedMesh ? s.skeleton.bones.find((b) => b.name === 'head') ?? s.skeleton.bones[0] : null; if (!o) { k.updateWorldMatrix(true, false); u.uMetri.value.copy(k.matrixWorld); u.uTesta.value = 0; return; }
+  const s = k as THREE.SkinnedMesh, o = s.isSkinnedMesh ? s.skeleton.bones.find((b) => b.name === 'head') ?? s.skeleton.bones[0] : null; if (o) u.uGin.value.set(s.skeleton.bones.findIndex((b) => b.name === 'ginocchio_l'), s.skeleton.bones.findIndex((b) => b.name === 'ginocchio_r')); if (!o) { k.updateWorldMatrix(true, false); u.uMetri.value.copy(k.matrixWorld); u.uTesta.value = 0; return; }
   u.uRif.value.copy(s.skeleton.boneInverses[s.skeleton.bones.indexOf(o)]).multiply(s.bindMatrix).invert(); u.uRif.osso = o.name; o.updateWorldMatrix(true, false); const testa = o.name === 'head', alta = o.matrixWorld.elements[13], g = testa ? ALTEZZA_TESTA / alta : 1;
   u.uMetri.value.makeScale(g, g, g).multiply(o.matrixWorld).multiply(s.skeleton.boneInverses[s.skeleton.bones.indexOf(o)]).multiply(s.bindMatrix); u.uTesta.value = testa ? (alta < 1.65 ? 2 : eroe(k) ? 1.25 : 1) : 0;
 }
@@ -21,6 +21,9 @@ export function misura(m: THREE.Material, k: THREE.Mesh) {
 // Due gonne una sull'altra, correndo, si bucano a vicenda: una striscia rossa nella stoffa bianca. Lo strato di sopra si disegna un dito più vicino a chi guarda, e quello di sotto resta sotto.
 const SOPRA = `#include <project_vertex>
 { float su = 0.; for (int i = 0; i < ${QUANTI}; i++) { vec4 q = uStrati[i]; if (vMapUv.x > q.x && vMapUv.x < q.z && vMapUv.y > q.y && vMapUv.y < q.w) su = uSopra[i]; }
+#ifdef USE_SKINNING
+  if (abs(skinIndex.x - uGin.x) < .5 || abs(skinIndex.x - uGin.y) < .5) su = .024 * skinWeight.x; // la ginocchiera: a gamba piegata i calzoni si gonfiano e ne coprirebbero la cornice
+#endif
   if (su != 0.) { su *= smoothstep(-.1, .25, dot(normalize(transformedNormal), normalize(-mvPosition.xyz))); vec4 qui = projectionMatrix * vec4(mvPosition.xyz * (1. - su / max(.3, length(mvPosition.xyz))), 1.); gl_Position.z = qui.z / qui.w * gl_Position.w; } }`;
 const DICHIARA = `uniform float uTesta; varying vec3 vMt; varying vec3 vNt;
 float caso3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -79,17 +82,19 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
     c = mix(c, p, sPelle); float poro = nube(vMt * 1050.) * .65 + nube(vMt * 420.) * .35; roughnessFactor = mix(roughnessFactor, .60 - .15 * unto + .10 * (poro - .5) * vicino, sPelle); if (vicino > .01) salto += vec2(dFdx(poro), dFdy(poro)) * .00030 * vicino * sPelle; }
   // ---- sopracciglia del Guerriero: peli uno per uno, dritti verso il naso e coricati verso la tempia; fra un pelo e l'altro si vede la pelle, il capo interno sfuma in quattro millimetri
   float sulC = vMt.y - 1.7476 - .37 * min(ax, .050);
+#ifndef USE_ALPHATEST
   if (faccia > .5 && abs(sulC) < .0062 && ax > .004 && ax < .063) {
 #ifdef SENZA_GRANA
-    float nero = 1.; c = mix(c, max(c, vec3(.27, .130, .076)), smoothstep(.0052, .0040, abs(sulC - .0006))); // l'immagine piccola è a quadretti: la forma si calcola tutta
+    float nero = 1.; c = mix(c, max(c, texture2D(map, vMapUv, 4.6).rgb * 1.12), smoothstep(.0062, .0036, abs(sulC - .0006))); // l'immagine piccola è a quadretti: la forma si calcola tutta
 #else
     float nero = smoothstep(.085, .018, dot(c, vec3(.2126, .7152, .0722)));
 #endif
-    float largo_ = mix(.0034, .0016, smoothstep(.030, .056, ax)), d = nero * smoothstep(.0050, .0128, ax) * smoothstep(largo_ + .0014, largo_ - .0008, abs(sulC - .0006)), g = mix(1.25, .30, smoothstep(.008, .034, ax)) + .22 * smoothstep(.0, .0035, sulC); float pelo = nube(vec3((ax - sulC / tan(g)) * 1900., sulC * 190., 11.)) * .6 + .4 * nube(vec3((ax - sulC / tan(g)) * 3900., sulC * 330., 9.)), a = mix(.80 * d, smoothstep(.0, .20, pelo - mix(.95, .33, d)), smoothstep(.0009, .0004, passo));
+    float largo_ = mix(.0034, .0016, smoothstep(.030, .056, ax)) * mix(.55, 1., smoothstep(.006, .017, ax)), d = nero * smoothstep(.0040, .0185, ax) * smoothstep(.061, .053, ax) * smoothstep(largo_ + .0014, largo_ - .0008, abs(sulC - .0006)), g = mix(1.25, .30, smoothstep(.008, .034, ax)) + .22 * smoothstep(.0, .0035, sulC); float pelo = nube(vec3((ax - sulC / tan(g)) * 1900., sulC * 190., 11.)) * .6 + .4 * nube(vec3((ax - sulC / tan(g)) * 3900., sulC * 330., 9.)), a = mix(.80 * d, smoothstep(.0, .20, pelo - mix(.82, .25, d)), smoothstep(.0009, .0004, passo)); a = max(a, .58 * d * d); /* fra i peli grossi c'è la peluria */ 
 #ifdef SENZA_GRANA
     a = .92 * d;
 #endif
     c = mix(mix(c, max(c, vec3(.17, .083, .050)), smoothstep(.0, .3, nero) * (1. - a)), vec3(.0170, .0100, .0068) * (.6 + .8 * pelo), a); sPelle *= 1. - a; roughnessFactor = mix(roughnessFactor, .8, a); }
+#endif
 #ifdef SENZA_GRANA
   if (faccia > .5 && ax < .040 && vMt.y > 1.636 && vMt.y < 1.714) { float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(c, l * vec3(1.83, .815, .476), .8 * smoothstep(2.0, 1.4, c.r / max(c.g, 1e-4))); } // compressa forte, intorno alla bocca la carne diventava grigia
 #endif
@@ -112,7 +117,7 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
       buio = .85; filoLuce = .1; // la nuca dipinta sotto i ciuffi
 #endif
       if (!gl_FrontFacing) { chiaro = 0.; buio = .7; filoLuce = .1; }
-      c = mix(c, mix(vec3(.0082, .0066, .0058) * buio, vec3(.030, .0247, .0222), chiaro), sCapo * scuri); roughnessFactor = mix(roughnessFactor, .74, scuri * sCapo); }
+      c = mix(c, mix(vec3(.0076, .0062, .0055) * buio, vec3(.0255, .0212, .0192), chiaro), sCapo * scuri); roughnessFactor = mix(roughnessFactor, .74, scuri * sCapo); }
 #ifdef USE_NORMALMAP_TANGENTSPACE
     filoCapo = normalize(tbn[1] + tbn[0] * (fili - .5) * .25);
 #endif
@@ -142,10 +147,11 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
   // bracciali e gambe del Guerriero: bronzo antico della tavola. Quasi nero negli incavi, bruno sul corpo, la luce solo sulle creste consumate, con graffi
 #ifndef TINTA_SERIE
   bronzo = max(bronzo, filoBr * eroe * max(step(.27, ax), step(vMt.y, .66)));
-  if (bronzo > .01) { float g = nube(vMt * vec3(900., 90., 900.)) * .5 + nube(vMt * vec3(110., 1000., 300.)) * .5, v = nube(vMt * 60.), l = lume0 * (.75 + .5 * v), cr = smoothstep(.13, .40, l) * mix(1., .55 + .8 * g, vicino) * mix(1., smoothstep(.48, .74, nube(vMt * 85.)), filoBr); vec3 b = mix(mix(colore0 * (1.35 + .5 * smoothstep(.02, .06, l)) + vec3(.0022, .0018, .0015), mix(vec3(.030, .020, .0135), vec3(.125, .083, .050), nube(vMt * 120.)), filoBr), vec3(.265, .182, .108), cr);
+  if (bronzo > .01) { float g = nube(vMt * vec3(900., 90., 900.)) * .5 + nube(vMt * vec3(110., 1000., 300.)) * .5, v = nube(vMt * 60.), l = lume0 * (.75 + .5 * v), cr = smoothstep(.13, .40, l) * mix(1., .55 + .8 * g, vicino); vec3 b = mix(colore0 * (1.35 + .5 * smoothstep(.02, .06, l)) + vec3(.0022, .0018, .0015), vec3(.265, .182, .108), cr);
     c = mix(c, b, bronzo); metalnessFactor = mix(metalnessFactor, mix(.52, .80, cr), bronzo); roughnessFactor = mix(roughnessFactor, mix(.60, .38, cr) + (g - .5) * .24 * vicino, bronzo); }
 #endif
-  float bulbo = eroe * step(.5914, vMapUv.x) * step(vMapUv.x, .6200) * step(.9410, vMapUv.y) * step(vMapUv.y, .9696); if (bulbo > .5) { sOcchio = 1.; orlo = 0.; sPelle = 0.; metalnessFactor = 0.; } // l'occhio del Guerriero ha il suo posto nell'immagine: tutto quello che sta lì è occhio, anche nell'angolo esterno
+  float bulbo = eroe * step(.5914, vMapUv.x) * step(vMapUv.x, .6200) * step(.9410, vMapUv.y) * step(vMapUv.y, .9696); if (bulbo > .5 && (length(vec2((ax - .0345) / .0200, (vMt.y - 1.7450) / .0085)) > 1. || vMt.y < 1.7395 + .16 * (ax - .0333))) discard; // dove l'occhio sbuca dalla palpebra non si disegna: dietro c'è la pelle
+  if (bulbo > .5) { sOcchio = 1.; orlo = 0.; sPelle = 0.; metalnessFactor = 0.; } // l'occhio del Guerriero ha il suo posto nell'immagine: tutto quello che sta lì è occhio, anche nell'angolo esterno
   if (sOcchio > .01) { normal = normalize(mix(normal, nonPerturbedNormal, sOcchio)); roughnessFactor = mix(roughnessFactor, .22, sOcchio); 
     vec3 V = normalize(vViewPosition); float punto = smoothstep(.975, .992, dot(normal, normalize(V + vec3(.16, .30, 0.)))); c = mix(c, max(vec3(0.), mix(vec3(lume), c, 1.35)) * mix(.42, 1.05, smoothstep(.03, .20, lume)), sOcchio); totalEmissiveRadiance += sOcchio * punto * vec3(mix(.55, .22, eroe)); }
   if (bulbo > .5) { vec2 o = vec2(ax - .0333, vMt.y - 1.7474) * 1e3; float q = length(o), an = atan(o.y, o.x), fib = nube(vec3(an * 9., q * .5, 2.)), sf = max(.25, fwidth(q)); // iride bruna disegnata qui: nell'immagine erano pochi quadretti
@@ -199,7 +205,7 @@ const float sPelle = 0., sCapo = 0., sOcchio = 0., uTesta = 0.; const vec3 vMt =
 `;
 export function applica(x: THREE.WebGLProgramParametersWithUniforms, u: Metri | null) {
   if (!u) { x.fragmentShader = x.fragmentShader.replace('#include <lights_physical_fragment>', PELLE_SOLA + LUCI).replace('#include <lights_fragment_maps>', AMBIENTE).replace('#include <aomap_fragment>', OMBRA); return; }
-  Object.assign(x.uniforms, u); x.vertexShader = 'uniform mat4 uMetri; uniform vec4 uStrati[' + QUANTI + ']; uniform float uSopra[' + QUANTI + ']; varying vec3 vMt; varying vec3 vNt;\n' + x.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt = (uMetri * vec4(position, 1.)).xyz; vNt = mat3(uMetri) * normal;').replace('#include <project_vertex>', SOPRA);
+  Object.assign(x.uniforms, u); x.vertexShader = 'uniform mat4 uMetri; uniform vec2 uGin; uniform vec4 uStrati[' + QUANTI + ']; uniform float uSopra[' + QUANTI + ']; varying vec3 vMt; varying vec3 vNt;\n' + x.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt = (uMetri * vec4(position, 1.)).xyz; vNt = mat3(uMetri) * normal;').replace('#include <project_vertex>', SOPRA);
   x.fragmentShader = (filtroScelto() > 2 ? '' : '#define SENZA_GRANA\n') + DICHIARA + x.fragmentShader.replace('#include <normal_fragment_maps>', MATERIA).replace('#include <lights_physical_fragment>', LUCI).replace('#include <lights_fragment_maps>', AMBIENTE).replace('#include <lights_fragment_end>', SOLE).replace('#include <aomap_fragment>', OMBRA);
 }
 const misurati = new WeakMap<THREE.Skeleton, Map<string, THREE.MeshStandardMaterial>>();
@@ -212,7 +218,7 @@ export function suMisura(m: THREE.MeshStandardMaterial, k: THREE.SkinnedMesh): T
 }
 /** @param k la maglia che lo porta, ancora a riposo: senza, niente grana (folla, mantello) */
 export function opaco(m: THREE.MeshStandardMaterial, k?: THREE.Mesh) {
-  if (k) { if (!metri.has(m)) metri.set(m, { uMetri: { value: new THREE.Matrix4() }, uRif: { value: new THREE.Matrix4(), osso: '' }, uTesta: { value: 0 }, uStrati: { value: NESSUNO }, uSopra: { value: PARI } }); misura(m, k); } const u = metri.get(m) ?? null;
+  if (k) { if (!metri.has(m)) metri.set(m, { uMetri: { value: new THREE.Matrix4() }, uRif: { value: new THREE.Matrix4(), osso: '' }, uTesta: { value: 0 }, uStrati: { value: NESSUNO }, uSopra: { value: PARI }, uGin: { value: new THREE.Vector2(-1, -1) } }); misura(m, k); } const u = metri.get(m) ?? null;
   m.onBeforeCompile = (x) => applica(x, u);
   m.customProgramCacheKey = () => (u ? 'personaggio-2' : 'guerriero-opaco');
 }

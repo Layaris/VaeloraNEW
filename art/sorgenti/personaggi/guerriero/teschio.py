@@ -47,7 +47,7 @@ def _cono(P, r, n, lati=5):
     for i in range(n - 1):
         for j in range(lati): a, b = i * lati + j, i * lati + (j + 1) % lati; f.append((a, b, b + lati, a + lati))
     return np.array(v), f, np.repeat(t, lati)
-def maglia(passo=(3.15, 3.5), fino=162):
+def maglia(passo=(3.15, 3.5), fino=162, corna_=True):
     """punti (x, y, h), punti da cui prendere la pittura (x, y), facce; il bordo affonda appena nella piastra"""
     X = np.r_[np.arange(-44.2, 44.3, passo[0])]; X = X - X.mean(); Y = np.arange(-15, fino, passo[1]); x, y = np.meshgrid(X, Y); h, m = quota(x, y); H = np.where(h > .15, h, -1.6); n = len(X); vivo = h > .15; idx = np.arange(x.size).reshape(x.shape); F = []
     for i in range(len(Y) - 1):
@@ -55,7 +55,7 @@ def maglia(passo=(3.15, 3.5), fino=162):
             if not (vivo[i, j] or vivo[i, j + 1] or vivo[i + 1, j] or vivo[i + 1, j + 1]): continue
             a, b, c, d = idx[i, j], idx[i, j + 1], idx[i + 1, j + 1], idx[i + 1, j]; F += [(a, b, c), (a, c, d)] if abs(H[i, j] - H[i + 1, j + 1]) < abs(H[i, j + 1] - H[i + 1, j]) else [(a, b, d), (b, c, d)]
     us = sorted({k for f in F for k in f}); k = {a: b for b, a in enumerate(us)}; V_ = [np.stack([x.ravel(), y.ravel(), H.ravel()], 1)[us]]; Q = [V_[0][:, :2]]; F = [tuple(k[i] for i in f) for f in F]; o = len(us)
-    for L, c in ((CORNA, 9), (ZANNE, 4)):
+    for L, c in ((CORNA, 9), (ZANNE, 4)) if corna_ else ():
         for P, r in L:
             v, f, t = _cono(P, r, c)
             for s in (1, -1): V_.append(v * [s, 1, 1]); Q.append(np.stack([np.where(t < .3, s * 13., s * 11. - s * t * 2), 22 - t * 14], 1)); F += [tuple((i + o) for i in (q if s > 0 else q[::-1])) for q in f]; o += len(v)

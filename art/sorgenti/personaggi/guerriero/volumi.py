@@ -29,6 +29,16 @@ def orlo_di(f):
             if (b, a) in e: e.pop((b, a))
             else: e[(a, b)] = 1
     return list(e)
+def dipinta(p, q, d):
+    """il punto della pittura un poco dentro il bordo; se lì non c'è niente di dipinto si prova dall'altra parte, se no si resta sull'orlo: fuori ci sono i colori di un altro pezzo"""
+    o = p
+    while o.gemello is not None: o = o.gemello
+    m = getattr(o, 'maschera', None)
+    if m is None: return q + d
+    for k in (1, .5, -1, -.5):
+        x = q + d * k; j, i = int(x[0] / o.dim[0] * o.rett[2] + o.margine), int(x[1] / o.dim[1] * o.rett[3] + o.margine)
+        if 1 < i < m.shape[0] - 2 and 1 < j < m.shape[1] - 2 and m[i - 1:i + 2, j - 1:j + 2].all(): return x
+    return q
 def cordone(nome, p, r, dentro=.0034, tieni=None):
     """Bordo grosso: un cordone mezzo tondo lungo il contorno della lamina, con l'oro che il bordo ha già dipinto."""
     F = p.f[:p.extra.get('dritto', len(p.f))]; N_ = normali_vertici(p.v, F); suc = dict(orlo_di(F)); v, f, uv, W = [], [], [], {k: [] for k in p.pesi}; ang = np.radians([-75, -20, 40, 100, 160]); n = len(ang)
@@ -45,7 +55,7 @@ def cordone(nome, p, r, dentro=.0034, tieni=None):
         P, N, q = p.v[g], N_[g], p.uv[g]; T = norm(np.roll(P, -1, 0) - np.roll(P, 1, 0)) if chiuso else norm(np.gradient(P, axis=0)); B = norm(np.cross(T, N)); t = np.roll(q, -1, 0) - np.roll(q, 1, 0) if chiuso else np.gradient(q, axis=0); d = np.stack([-t[:, 1], t[:, 0]], 1); d /= np.linalg.norm(d, axis=1)[:, None] + 1e-9; o = len(v)
         ar = sum((lambda q: (q[1] - q[0])[0] * (q[2] - q[0])[1] - (q[1] - q[0])[1] * (q[2] - q[0])[0])(p.uv[list(k[:3])]) for k in F); segno = np.sign(ar); d = d * segno      # verso il dentro anche se la pittura è girata
         for i in range(len(g)):
-            for a in ang: v.append(P[i] - N[i] * r * .35 + (N[i] * math.cos(a) + B[i] * math.sin(a)) * r * (.7 + .5 * onda(i))); uv.append(q[i] + d[i] * dentro); [W[k].append(p.pesi[k][g[i]]) for k in W]
+            for a in ang: v.append(P[i] - N[i] * r * .35 + (N[i] * math.cos(a) + B[i] * math.sin(a)) * r * (.7 + .5 * onda(i))); uv.append(dipinta(p, q[i], d[i] * dentro)); [W[k].append(p.pesi[k][g[i]]) for k in W]
         for i in range(len(g) if chiuso else len(g) - 1):
             a, b = o + i * n, o + ((i + 1) % len(g)) * n
             if tieni is not None and not (tieni(P[i]) and tieni(P[(i + 1) % len(g)])): continue
@@ -70,8 +80,9 @@ def bracciale_stretto(p, c):
 CORNA = {}
 TESTA = .150      # dove comincia il teschio lungo la piastra; la pittura (pittura.d_placca) legge lo stesso numero
 def teschio_su(nome, placca, appoggio, _, Lg, pesi=None):
-    v, q, F = teschio.maglia(); P, N = appoggio(v[:, 0] / 1e3, v[:, 1] / 1e3); X = P + N * (v[:, 2:] * 1.08 / 1e3); _, uv, w = Carta(placca, 'tav')(np.stack([.5 + q[:, 0] / 96, TESTA + q[:, 1] / 1e3 / Lg], 1))
-    i0, n0 = teschio.corna(); o = placca.gemello or placca; q0 = uv[len(uv) + i0:len(uv) + i0 + n0] / np.asarray(o.dim) * np.array(o.rett[2:]) + np.array(o.rett[:2]); CORNA.update(corna=[*(q0.min(0) - .6), *(q0.max(0) + .6)])      # dove leggono la pittura: finisci.mjs le riconosce da lì e non le semplifica
+    v, q, F = teschio.maglia(corna_=pesi is None); P, N = appoggio(v[:, 0] / 1e3, v[:, 1] / 1e3); X = P + N * (v[:, 2:] * 1.08 / 1e3); _, uv, w = Carta(placca, 'tav')(np.stack([.5 + q[:, 0] / 96, TESTA + q[:, 1] / 1e3 / Lg], 1))
+    if pesi is None:
+        i0, n0 = teschio.corna(); o = placca.gemello or placca; q0 = uv[len(uv) + i0:len(uv) + i0 + n0] / np.asarray(o.dim) * np.array(o.rett[2:]) + np.array(o.rett[:2]); CORNA.update(corna=[*(q0.min(0) - .6), *(q0.max(0) + .6)])      # dove leggono la pittura: finisci.mjs le riconosce da lì e non le semplifica
     versi = lambda k: sum(np.cross(X[f[1]] - X[f[0]], X[f[2]] - X[f[0]]) @ N[f[0]] for f in k); F = F if versi(F[:900]) > 0 else [f[::-1] for f in F]; return nuovo(nome, X, F, uv, {k: np.full(len(v), float(x)) for k, x in pesi.items()} if pesi else w, placca, 48)
 def applica(pz, c):
     """I pezzi nuovi, a sinistra e a destra, in fondo alla lista."""

@@ -70,14 +70,13 @@ def crea(pelle, solo=None):
         n = len(P); t = np.linspace(0, 1, n); T = norm(np.gradient(P, axis=0)); R = norm(P - C0); B = norm(np.cross(T, R))
         for _ in range(2): B[1:-1] = norm(B[:-2] + 2 * B[1:-1] + B[2:])
         N = norm(np.cross(B, T)); N = np.where((N * R).sum(1, keepdims=True) < 0, -N, N); la = w / 2 * np.interp(t, *forma); al = np.minimum(la * spess * 2, w * spess)
-        S_ = [(-1, -.05), (-.58, .62), (0, 1), (.58, .62), (1, -.05), (0, -.55)]; o = len(v); k = len(S_)
+        S_ = [(-1, -.05), (-.58, .62), (0, 1), (.58, .62), (1, -.05)]; o = len(v); k = len(S_)      # sotto resta aperto: non si vede mai, e da lontano il fondo sbucava fuori a schegge
         for i in range(n):
             for a, b in S_: v.append(P[i] + B[i] * a * la[i] + N[i] * b * al[i]); uv.append((col, a * .80 if b > -.5 else 0, vv[0] + (vv[1] - vv[0]) * t[i])); nn.append(norm(B[i] * a * .9 + N[i] * (b + .35)) * .62 + R[i] * .62)
             ww = liscio(.15, 1, t[i]) * .8
             for q in wt: wt[q] += [ww if q == osso else (1 - (ww if osso else 0)) if q == 'head' else 0] * k
         for i in range(n - 1):
-            for j in range(k): a, b = o + i * k + j, o + i * k + (j + 1) % k; f.append((a, b, b + k, a + k))
-        f.append(tuple(range(o + k - 1, o - 1, -1))[:4]); f.append((o + k - 1, o + 1, o, o)[:3])
+            for j in range(k - 1): a, b = o + i * k + j, o + i * k + j + 1; f.append((a, b, b + k, a + k))
     for j, (r, g, tp, w, n, k) in enumerate(ciuffi()):
         r, g, tp = [np.asarray(q, float) for q in (r, g, tp)]; sc = k.get('sciolta'); r = su(r, .93 if not sc else .975); g = su(g, 1.03) if not sc else g; c = 2 * g - (r + tp) / 2 if not sc else 2 * g - (r + tp) / 2; t = np.linspace(0, 1, 11 if w > 30 else 9); P = bez(r, c, tp, t)
         P = np.array([fuori(p, 3.0 + 5 * (0 if sc and i > 5 else 1) * (i > 0)) for i, p in enumerate(P)]); P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; P = scopri(P)
