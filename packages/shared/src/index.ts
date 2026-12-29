@@ -16,4 +16,5 @@ export * from './compagnie.ts';
 export * from './piazza.ts';
 export * from './tinture.ts';
 export * from './villaggio.ts';
+export * from './voci.ts';
 export * from './famiglie.ts';

@@ -15,6 +15,8 @@ export interface Paesani {
   aggiorna(dt: number, tempo: number, camera: THREE.Camera, eroe?: { x: number; z: number }): void;
   /** Gesto di saluto; torna da sola al suo lavoro. */
   saluta(id: string): void;
+  /** Chi si vede entro tanti metri da un punto, con la cima della testa: per le voci della piazza. */
+  intorno(x: number, z: number, metri: number): { id: string; testa: THREE.Vector3; lontano: number }[];
   /** Punto nel mondo sopra la testa, per il nome. */
   testa(id: string): THREE.Vector3;
   /** Chiamata nell'istante giusto: 'martello' quando il ferro tocca l'incudine. */
@@ -278,6 +280,7 @@ export async function creaPaesani(scena: THREE.Scene, opzioni: OpzioniPaesani = 
       for (const a of tutti.values()) { const p = a.radice.position, dE = Math.hypot(p.x - eroe.x, p.z - eroe.z), [m, dM] = mira(a, eroe, dE); a.aggiorna(dt, p.distanceTo(Z), eroe, Z, dE, giro + k++, macchie, scintille, r.evento, m, dM); } macchie.finisci(); scintille.aggiorna(Math.min(dt, 0.05));
     },
     saluta(id) { tutti.get(id)?.saluta(); },
+    intorno(x, z, metri) { const l: { id: string; testa: THREE.Vector3; lontano: number }[] = []; for (const [id, a] of tutti) { const p = a.radice.position, lontano = Math.hypot(p.x - x, p.z - z); if (lontano < metri && a.radice.visible) l.push({ id, testa: a.testa(new THREE.Vector3()), lontano }); } return l; },
     testa(id) { const a = tutti.get(id); if (a) return a.testa(new THREE.Vector3()); const p = gente.find((q) => q.id === id); return p ? new THREE.Vector3(p.x, mappa.altezza(p.x, p.z) + (MOSSE_PAESANI[p.modello]?.testa ?? 1.75) + 0.06, p.z) : new THREE.Vector3(); },
   };
   return r;

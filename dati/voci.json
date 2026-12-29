@@ -1,0 +1,64 @@
+{
+  "_nota": "Voci del Borgo: che cosa dice la gente in piazza, in un fumetto sopra la testa. Solo colore: niente missioni, niente premi, nessun numero di gioco. Le frasi stanno nei testi (voci.*); qui chi risponde a chi (voci.due.N) e i tempi, in secondi e metri.",
+  "acceso": true,
+  "vicino": 9,
+  "pausa": [
+    7,
+    15
+  ],
+  "resta": 2.6,
+  "perLettera": 0.05,
+  "risposta": 0.7,
+  "guardaDopo": 150,
+  "dueOgni": 0.35,
+  "due": [
+    [
+      "comare",
+      "cliente"
+    ],
+    [
+      "guardia_sinistra",
+      "guardia_destra"
+    ],
+    [
+      "guardia_destra",
+      "guardia_sinistra"
+    ],
+    [
+      "cliente",
+      "mercante_generale"
+    ],
+    [
+      "mercante_stoffe",
+      "maestro_armi"
+    ],
+    [
+      "massaia",
+      "comare"
+    ],
+    [
+      "vecchio",
+      "viandante"
+    ],
+    [
+      "garzone",
+      "fabbro"
+    ],
+    [
+      "ronda",
+      "capitano"
+    ],
+    [
+      "portatore",
+      "custode"
+    ],
+    [
+      "stalliere",
+      "carrettiere"
+    ],
+    [
+      "veggente",
+      "saggio"
+    ]
+  ]
+}

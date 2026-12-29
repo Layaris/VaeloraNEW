@@ -5,10 +5,10 @@
     "fermate": [
       { "id": "lago", "x": -344, "z": -9, "livello": 5 },
       { "id": "guardia", "x": -26.6, "z": -236, "livello": 10 },
-      { "id": "miniera", "x": -79.5, "z": -198, "livello": 10 },
+      { "id": "miniera", "x": -83.5, "z": -196, "livello": 10 },
       { "id": "cedrombra", "x": -92, "z": -318, "livello": 15 },
-      { "id": "tumuli", "x": 274, "z": -309, "livello": 18 },
-      { "id": "braci", "x": 322, "z": -60, "livello": 22 }
+      { "id": "tumuli", "x": 280, "z": -303, "livello": 18 },
+      { "id": "braci", "x": 350, "z": -158, "livello": 22 }
     ]
   },
   "stelle": { "acceso": false, "persona": "veggente", "dalLivello": 20, "prezzo": 1000, "ogniLivelli": 5, "dura": 3600, "ogni": 28800, "bene": 0.6, "quanto": 0.1 },

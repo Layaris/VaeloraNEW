@@ -66,7 +66,7 @@ Resta sopra 115: il resto lo si guarda con i giocatori veri, prima di toccare al
 | Chi organizza i duelli | duello a richiesta | **il Maestro d'Arena**: tornei e spettatori |
 | Chi amministra il mercato | mercato e bancarelle | niente |
 | Chi fa pozioni dalle erbe | cucina al falò | niente: troppo vicino all'alchimia |
-| Una quindicina di persone con una storia | 22 incarichi, dati da chi ha già un mestiere | paesani con una storia propria |
+| Una quindicina di persone con una storia | 22 incarichi, dati da chi ha già un mestiere; dal 29/12 venticinque persone parlano in piazza con frasi loro, si rispondono e commentano chi passa (`dati/voci.json`, testi `voci.*`, `interfaccia/voci-borgo.ts`; solo colore) | paesani con un incarico proprio |
 
 ## 41.4 Il resto che ci manca (guardato nel codice il 29/12)
 

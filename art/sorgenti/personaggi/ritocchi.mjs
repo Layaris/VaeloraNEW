@@ -64,9 +64,23 @@ function ascelle(d) {
   }
   if (n !== 4) throw new Error('ascelle: bordi non trovati'); cuci(d, p, punti, facce);
 }
+/** fermaglio dell'Eclissario donna: la falce stava due centimetri fuori dai capelli e i due capi del cordone pendevano nel vuoto. La falce entra per metà nella chioma, i capi seguono la nuca. */
+function fermaglio(d) {
+  const R = d.getRoot(), skin = R.listSkins()[0], J = skin.listJoints(), ih = J.findIndex((n) => n.getName() === 'head'), M = molt(J[ih].getWorldMatrix(), skin.getInverseBindMatrices().getElement(ih, [])), G = inversa(M); let n = 0;
+  const NUCA = [[1.56, -0.044], [1.60, -0.040], [1.64, -0.036], [1.66, -0.038], [1.68, -0.036], [1.70, -0.029]], pelo = (y) => { if (y <= NUCA[0][0]) return NUCA[0][1]; for (let i = 1; i < NUCA.length; i++) if (y <= NUCA[i][0]) { const [a, u] = NUCA[i - 1], [b, v] = NUCA[i]; return u + (v - u) * (y - a) / (b - a); } return NUCA.at(-1)[1]; };
+  for (const p of R.listMeshes().flatMap((m) => m.listPrimitives())) {
+    if (p.getMaterial().getAlphaMode() !== 'OPAQUE') continue; const A = p.getAttribute('POSITION'), W = p.getAttribute('WEIGHTS_0'), Jn = p.getAttribute('JOINTS_0'), I = p.getIndices().getArray(), Q = [], c = [], id = new Map(), nome = [], su = (x) => { while (c[x] !== x) x = c[x] = c[c[x]]; return x; };
+    for (let i = 0; i < A.getCount(); i++) { const q = per(M, A.getElement(i, [])), k = q.map((v) => Math.round(v * 3000)).join(); if (!id.has(k)) { id.set(k, id.size); c.push(c.length); } nome.push(id.get(k)); Q.push(q); } for (let t = 0; t < I.length; t += 3) { c[su(nome[I[t]])] = su(nome[I[t + 1]]); c[su(nome[I[t + 1]])] = su(nome[I[t + 2]]); }
+    const isole = new Map(); nome.forEach((x, i) => { const r = su(x); if (!isole.has(r)) isole.set(r, []); isole.get(r).push(i); });
+    for (const v of isole.values()) { if (!v.every((i) => { const q = Q[i], w = W.getElement(i, []), j = Jn.getElement(i, []); return Math.abs(q[0]) < 0.056 && q[1] > 1.57 && q[1] < 1.712 && q[2] > -0.09 && q[2] < -0.035 && j.every((o, k) => o === ih || w[k] < 0.02); })) continue;
+      const capo = Math.min(...v.map((i) => Q[i][1])) < 1.64; for (const i of v) { const [x, y, z] = Q[i]; A.setElement(i, per(G, [x, y, capo ? pelo(y) - 0.006 + z - (-0.055 - (1.689 - y) * 0.27) : z + 0.011])); n++; } }
+  }
+  if (!n) throw new Error('fermaglio non trovato'); console.log('   fermaglio', n);
+}
+/** a quale giro si rimette il fermaglio */ const FERMAGLIO = { eclissario_f: 2, pesante_ef: 1 };
 /** a quale giro si chiudono le ascelle */ const ASCELLE = { sciamana: 3, sciamana_f: 2 };
 /** ritocchi: quanti giri ha già avuto quel file; si fanno solo quelli che mancano */
-for (const c of new Set([...POLSI, ...Object.keys(VISI), ...Object.keys(STRATI)])) for (const l of [0, 1, 2]) {
-  const f = `${P}/${c}_l${l}.glb`, d = await io.read(f), s = d.getRoot().listScenes()[0], x = s.getExtras(), fatti = x.ritocchi ?? 0, giri = Math.max(1, VISI[c]?.length ?? 0, ASCELLE[c] ?? 0), prima = statSync(f).size; if (fatti >= giri) { console.log('già fatto', c, l); continue; }
-  if (!fatti && POLSI.includes(c)) polsi(d, l); for (const g of (VISI[c] ?? []).slice(fatti)) viso(d, g); if (ASCELLE[c]) ascelle(d); s.setExtras({ ...x, ...(STRATI[c] ? { strati: STRATI[c] } : {}), ritocchi: giri }); await io.write(f, d); console.log(c, l, prima, '->', statSync(f).size);
+for (const c of new Set([...POLSI, ...Object.keys(VISI), ...Object.keys(STRATI), ...Object.keys(FERMAGLIO)])) for (const l of [0, 1, 2]) {
+  const f = `${P}/${c}_l${l}.glb`, d = await io.read(f), s = d.getRoot().listScenes()[0], x = s.getExtras(), fatti = x.ritocchi ?? 0, giri = Math.max(1, VISI[c]?.length ?? 0, ASCELLE[c] ?? 0, FERMAGLIO[c] ?? 0), prima = statSync(f).size; if (fatti >= giri) { console.log('già fatto', c, l); continue; }
+  if (!fatti && POLSI.includes(c)) polsi(d, l); for (const g of (VISI[c] ?? []).slice(fatti)) viso(d, g); if (ASCELLE[c]) ascelle(d); if (FERMAGLIO[c]) fermaglio(d); s.setExtras({ ...x, ...(STRATI[c] ? { strati: STRATI[c] } : {}), ritocchi: giri }); await io.write(f, d); console.log(c, l, prima, '->', statSync(f).size);
 }

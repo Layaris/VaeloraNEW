@@ -14,7 +14,10 @@ export type AzioneGioco =
   | { a: 'vai'; x: number; z: number };             // cammino automatico dalla mappa
 
 /** Quello che il mondo 3D dice all'interfaccia a ogni fotogramma. */
+/** La gente del Borgo che si vede attorno a chi gioca: dove sta la testa sullo schermo e a quanti metri è. */
+export interface Gente { notte: number; pioggia: number; persone: { id: string; x: number; y: number; lontano: number }[] }
 export interface VistaMondo {
+  /** chi c'è in piazza qui attorno (nessuno fuori dal Borgo e sotto terra) */ gente?(): Gente | null;
   /** pixel CSS; null = fuori dallo schermo o nascosto */
   sulloSchermo(id: IdEntita, alzaMetri: number): { x: number; y: number; distanza: number } | null;
   /** dove sta davvero la cima della testa di un altro giocatore, anche piegato in un colpo; per chi è a terra, appena sopra il petto. null = non si sa: vale sulloSchermo */ cima?(id: IdEntita, steso: boolean): { x: number; y: number; distanza: number } | null;

@@ -36,10 +36,10 @@ test('le pagine del magazzino: quattro, sempre più care, poi basta', () => {
   accendiVillaggio(); const { b, e, st } = mondo(15, 5e6); let spesi = 0; for (const p of V.pagine.prezzi) { expect(prezzoPagina(st.magazzino?.length ?? CASELLE_MAGAZZINO)).toBe(p); expect(fai(b, e, { fai: 'pagina' }).ok).toBe(true); spesi += p; } expect(st.aurei).toBe(5e6 - spesi); expect(st.magazzino!.length).toBe(CASELLE_MAGAZZINO + 4 * PER_PAGINA);
   expect(fai(b, e, { fai: 'pagina' }).motivo).toBe('massimo'); expect(fai(mondo(14).b, mondo(14).e, { fai: 'pagina' })).toBeDefined(); const p = mondo(14); expect(fai(p.b, p.e, { fai: 'pagina' }).motivo).toBe('livello');
 });
-test('le fermate: si arriva in un posto libero, nella zona giusta, lontano da ogni branco, e a piedi si torna al Borgo', () => {
+test('le fermate: si arriva in un posto libero e piano, nella zona giusta, lontano da ogni branco, e a piedi si torna al Borgo', () => {
   const mappa = caricaMappa('valle_lumeria'), strade = creaPercorsi(mappa), male: string[] = [];
   for (const f of FERMATE) {
-    if (mappa.ostacoli.some((o) => o.f === 'cerchio' && Math.hypot(o.x - f.x, o.z - f.z) < o.r + 0.6)) male.push(f.id + ': dentro qualcosa'); if (zonaDi(f.x, f.z).livelli[0] > f.livello) male.push(`${f.id}: zona da ${zonaDi(f.x, f.z).livelli[0]}`);
+    if (mappa.ostacoli.some((o) => o.f === 'cerchio' && Math.hypot(o.x - f.x, o.z - f.z) < o.r + 0.6)) male.push(f.id + ': dentro qualcosa'); for (let g = 0; g < 8; g++) if (Math.abs(mappa.altezza(f.x + 3 * Math.cos(g * Math.PI / 4), f.z + 3 * Math.sin(g * Math.PI / 4)) - mappa.altezza(f.x, f.z)) > 0.5) { male.push(f.id + ': su un pendio'); break; } if (zonaDi(f.x, f.z).livelli[0] > f.livello) male.push(`${f.id}: zona da ${zonaDi(f.x, f.z).livelli[0]}`);
     for (const b of mappa.branchi) if (Math.hypot(b.x - f.x, b.z - f.z) < b.raggio + 12) male.push(`${f.id}: vicino a ${b.mostro}`); if (!strade.viaggio(f, { x: 0, z: -30 })) male.push(f.id + ': senza strada'); 
   } expect(male).toEqual([]);
 }, 60000);
