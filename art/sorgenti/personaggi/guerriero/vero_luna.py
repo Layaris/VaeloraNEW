@@ -3,7 +3,7 @@ La guardia è di fianco, la lama indietro e la mano vuota avanti verso il nemico
 import numpy as np
 import movimenti as mv
 from movimenti import V, liscio
-from vero import Vero, Fonte, leggi, fondi, passi as passi_, A, U1, U2
+from vero import Vero, Fonte, leggi, fondi, passi as passi_, ricuci, finita, A, U1, U2
 from vero_paio import Paio
 from vero_due import presa
 class Luna(Paio):
@@ -24,7 +24,7 @@ class Luna(Paio):
 def serie(sk, D):
     from eclissario import RITMI, CODA
     M = {}; f = lambda n: D + n; SI = 'Sword_Idle'; n, _ = Fonte(f(U1))[SI]; g_ = leggi(sk, Fonte(f(U1)), SI, 0.); L = (n - 1) / 60 * 1.5
-    G = M['guardia'] = Luna('guardia', L, [(0, f(U1), SI, 0), (L, f(U1), SI, (n - 1) / 60)], ciclo=True, fps=30, strada=np.zeros(1200), entra=0.); G.campiona(sk); g = G.dove(0); mia = presa(G.scelte, 0)
+    G = M['guardia'] = Luna('guardia', L, [(0, f(U1), SI, 0), (L, f(U1), SI, (n - 1) / 60)], ciclo=True, fps=30, strada=np.zeros(1200), entra=0.); W, X = G.campiona(sk); G.finale = finita(sk, W[0], X[0]); g = G.dove(0); mia = presa(G.scelte, 0)
     def colpo(n, pezzi, prima=None, ritmo=None, scia=(.25, .60), poi=(), **k):
         re = k.pop('regge', ()); d, c = ritmo or RITMI[n.rstrip('cf')]; coda = k.pop('coda', CODA); x = M[n] = Luna(n, d, [(t * d, f(a), b, o) for t, a, b, o in pezzi], coda=coda, eventi=[*([(scia[0], 'scia_inizio')] if scia else []), (c, 'colpo'), *([(scia[1], 'scia_fine')] if scia else []), *poi], inizio=prima and M[prima].dove(M[prima].durata), fine=g, colpo=c * d, tiene=k.pop('tiene', .80) * d, alto=k.pop('alto', .8), guardia=g_, prima=prima and M[prima], entra=k.pop('entra', .10), capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), **k); x.regge = re; x.campiona(sk); return x
     RA, RB, C2, C1, RO = 'Sword_Regular_A', 'Sword_Regular_B', 'SS_Main_Charge02_Heavy', 'SS_Main_Charge01_Heavy', 'SS_Main_Roll_Attack'

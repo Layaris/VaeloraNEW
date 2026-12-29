@@ -5,7 +5,7 @@ import math
 import numpy as np
 import movimenti as mv
 from movimenti import V, norm, liscio
-from vero import Vero, Posa, fondi, porta_a, A, DORSO
+from vero import Vero, Posa, gira_verso, fondi, porta_a, A, DORSO, U2
 def da_mossa(sk, W, P, piedi):
     """Una posa delle nostre, scritta come se l'avesse data l'animatore: serve per partire dalla guardia e tornarci."""
     q = Posa(); H = sk.H; q.bac = P['pelvis'] - H('pelvis'); q.D = {n: W[n] for n in (*DORSO, *(a + l for l in 'lr' for a in ('clavicle_', 'upperarm_', 'thigh_', 'hand_', 'foot_', 'ball_')))}
@@ -14,13 +14,24 @@ def da_mossa(sk, W, P, piedi):
             x, y, z = P[a + l], P[b + l], P[c + l]; d = norm(z - x); setattr(q, n + l, (norm(y - x), norm(z - y), (y - x) - d * ((y - x) @ d)))
         q.__dict__['piede_' + l] = np.array(piedi['p' + l], float); lat, dm = sk.mano[l]; q.__dict__['lama_' + l] = (norm(W['presa_' + l] @ lat), norm(W['presa_' + l] @ dm))
     return q
+def arma(q, b):
+    p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); X = q.D['spine_03'] @ b.D['spine_03'].T
+    for l in 'lr':
+        for k in ('clavicle_', 'upperarm_', 'hand_'): p.D[k + l] = X @ b.D[k + l]
+        for k in ('braccio_', 'lama_'): setattr(p, k + l, tuple(X @ x for x in getattr(b, k + l)))
+    return p
 class Due(Vero):
     """entra, esce: secondi per lasciare la guardia e per ritrovarla. terra: quanto la punta può scendere (metri; negativo: entra nel suolo), dove lo dice `pianta` = (da, a) in frazioni."""
-    due = True; continua = True; scelte = None
+    due = True; continua = True; scelte = None; armi = None; drizza = None      # drizza: [(frazione, dove punta la lama rispetto al petto, peso)…]
+    # armi: un altro giro di pezzi da cui prendere braccia e ferro, portati dal petto: il corpo gira con un movimento, le mani tengono lo spadone come in un altro
     def __init__(s, *a, capi=(None, None), guardia=None, entra=.0, esce=.42, terra=.05, pianta=None, filo=1., **k): s.filo = filo; super().__init__(*a, **k); s.capi, s.guardia, s.entra, s.esce, s.terra, s.pianta = capi, guardia, entra, esce, terra, pianta
     def originale(s, sk, t):
-        q = super().originale(sk, t); q = fondi(s._da(sk, lambda t: s.guardia, 0, 0), q, float(liscio(0, s.entra, t)), s.ricorda('entra', t)) if s.entra and t < s.entra else q
+        q = super().originale(sk, t); q = arma(q, Vero.originale(s.armi, sk, t)) if s.armi else q; q = s._drizza(q, t) if s.drizza else q; q = fondi(s._da(sk, lambda t: s.guardia, 0, 0), q, float(liscio(0, s.entra, t)), s.ricorda('entra', t)) if s.entra and t < s.entra else q
         return fondi(q, s._da(sk, lambda t: s.guardia, s.tot - s.esce / 2, t), float(liscio(s.tot - s.esce, s.tot - .02, t)), s.ricorda('esce', t, lambda: (Vero.originale(s, sk, s.tot - s.esce / 2), s.guardia))) if t > s.tot - s.esce else q
+    def _drizza(s, q, t):
+        r = mv.curva([x[0] * s.durata for x in s.drizza], [[*x[1], x[2]] for x in s.drizza], np.array([t]))[0]; w = float(np.clip(r[-1], 0, 1))
+        if w < .004: return q
+        p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); G = gira_verso(q.lama_r[0], q.D['spine_03'] @ norm(r[:3]), w); p.lama_r, p.lama_l = (tuple(G @ x for x in v) for v in (q.lama_r, q.lama_l)); return p
     def _da(s, sk, altra, quando, t):
         """l'altra posa, messa dove il corpo si trova già in quell'istante: sfumare fra due posti diversi lo faceva saltare anche di mezzo metro"""
         k = ('da', quando)
@@ -56,7 +67,7 @@ def serie(sk, D, G):
     M = {}; f = D + A; W, _ = G.campiona(sk); P = {n: v for n, v in G.info[0]['P'].items()}; pg = {k: np.array(G.pose[0][k], float) for k in ('pl', 'pr')}; g = da_mossa(sk, W[0], P, pg); fine = dict(b=g.bac.copy(), **{k: v.copy() for k, v in pg.items()}); mia = {l: (np.asarray(G.pose[0]['e_' + l], float), 0.) for l in 'rl'}
     def colpo(n, pezzi, prima=None, scia=(.30, .54), **k):
         from spadone import RITMI, CODA
-        re = k.pop('regge', ()); d, c = k.pop('ritmo', None) or RITMI[n.rstrip('cf')]; coda = k.pop('coda', CODA); x = M[n] = Due(n, d, [(t * d, f, b, o) for t, b, o in pezzi], coda=coda, eventi=[*([(scia[0], 'scia_inizio')] if scia else []), (c, 'colpo'), *([(scia[1], 'scia_fine')] if scia else []), *k.pop('poi', ())], inizio=prima and M[prima].dove(M[prima].durata), fine=fine, colpo=c * d, tiene=k.pop('tiene', .82) * d, guardia=g, capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), entra=0. if prima else .12, alto=k.pop('alto', .60), passo=k.pop('passo', .8), polso=k.pop('polso', 5), **k); x.regge = re; x.campiona(sk); return x
+        re = k.pop('regge', ()); altre = {a: k.pop(a) for a in ('daccapo', 'corto', 'volta', 'continua') if a in k}; armi, sa, dr = k.pop('armi', None), k.pop('sfuma_armi', .14), k.pop('drizza', None); d, c = k.pop('ritmo', None) or RITMI[n.rstrip('cf')]; coda = k.pop('coda', CODA); x = M[n] = Due(n, d, [(t * d, *(b if isinstance(b, tuple) else (f, b)), o) for t, b, o in pezzi], coda=coda, eventi=[*([(scia[0], 'scia_inizio')] if scia else []), (c, 'colpo'), *([(scia[1], 'scia_fine')] if scia else []), *k.pop('poi', ())], inizio=prima and M[prima].dove(M[prima].durata), fine=fine, colpo=c * d, tiene=k.pop('tiene', .82) * d, guardia=g, capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), entra=0. if prima else .12, alto=k.pop('alto', .60), passo=k.pop('passo', .8), polso=k.pop('polso', 5), **k); x.regge = re; x.__dict__.update(altre); x.drizza = dr; x.armi = armi and Vero(n + '_armi', d, [(t * d, f, b, o) for t, b, o in armi], coda=coda, sfuma_s=sa); x.campiona(sk); return x
     L1, L2, C1, C2, R = 'SS_TH_Light_Attack_01', 'SS_TH_Light_Attack_02', 'SS_TH_Charge01_Heavy', 'SS_TH_Charge02_Heavy', 'SS_TH_Roll_Attack'
     # finito il taglio il ferro continua nel caricamento del colpo dopo, che nell'originale parte dalla stessa posa: niente attese (Daniele, 27/12: "a scatti")
     colpo('attacco1', [(0, L1, .10), (.18, L1, .24), (.27, L1, .37), (.40, L1, .485), (.52, L1, .56), (.62, L1, .63), (.75, L2, .050), (1., L2, .235), (1.20, L1, .92), (2., L1, 1.10)], sfuma_s=.14, regge=[(.64, 1.05, 'l')])
@@ -75,4 +86,13 @@ def serie(sk, D, G):
     G1, G2 = 'SS_TH_Charge01_Charged', 'SS_TH_Charge02_Charged'      # il grido e il bronzo: il ferro si carica e scende, o si alza dritto davanti (28/12, prima erano pose nostre)
     colpo('urlo_guerra', [(0, G2, .06), (.14, G2, .24), (.22, G2, .35), (.305, G2, .46), (.40, G2, .56), (.54, G2, .74), (.84, G2, .88), (1.5, G2, .99)], ritmo=(1., .305), coda=.50, scia=None, poi=[(.30, 'passo')], sfuma_s=.14, tiene=.95, alto=.9)
     colpo('pelle_bronzo', [(0, G1, .06), (.22, G1, .22), (.40, G1, .38), (.52, G1, .54), (.66, G1, .68), (.85, G1, .86), (1.1, G1, 1.02), (1.5, G1, 1.18)], ritmo=(1., .52), coda=.50, scia=None, poi=[(.515, 'passo')], sfuma_s=.14, tiene=.95, alto=.9)
+    # le ultime scritte a mano (29/12). La ruota: il corpo gira due volte sul piede destro e lo spadone, teso in due mani, spazza tutto intorno, basso, a mezz'aria e poi in un affondo largo
+    RU, DR, u2 = 'Sword_Regular_C', 'SS_DW_Run_Attack', D + U2
+    colpo('ruota_tempesta', [(0, ID, 0), (.07, (u2, RU), .0), (.14, (u2, RU), .06), (.20, (u2, RU), .16), (.27, (u2, RU), .27), (.37, (u2, RU), .47), (.40, (u2, RU), .17), (.54, (u2, RU), .33), (.62, (u2, RU), .47), (.65, (u2, RU), .20), (.81, (u2, RU), .46), (.90, (u2, RU), .61), (.98, (u2, RU), .72), (1.10, (u2, RU), .98), (1.4, (u2, RU), 1.62)], ritmo=(1.15, .27), coda=.46, scia=(.16, .96), poi=[(.54, 'colpo'), (.81, 'colpo')], sfuma_s=.10, tiene=.98, alto=1., daccapo=True, corto={1: .5, 2: .9, 3: .4}, volta={2: 180, 3: 360},
+        armi=[(0, ID, 0), (.05, L1, .10), (.15, L1, .30), (.27, L1, .44), (.45, L1, .455), (.70, L1, .47), (.84, L1, .53), (.98, L1, .66), (1.12, L1, .86), (1.4, L1, 1.10)],
+        drizza=[(0, (-.7, -.7, .1), 0), (.14, (-.8, -.6, .05), .3), (.24, (-.45, -.88, -.10), 1), (.50, (-.40, -.90, .08), 1), (.78, (-.35, -.92, .02), 1), (.94, (.2, -.95, -.15), .5), (1.04, (.5, -.8, -.2), 0), (1.4, (.5, -.8, -.2), 0)])
+    colpo('furia', [(0, ID, 0), (.06, DR, .05), (.16, DR, .14), (.30, DR, .22), (.50, DR, .36), (.585, DR, .50), (.68, DR, .59), (.90, DR, .70), (1.257, DR, .96)], ritmo=(1.40, .585), coda=.36, scia=None, poi=[(.585, 'passo')], sfuma_s=.12, tiene=.80, alto=1., posto=1.1, centro=(0, -.10),
+        piega=[(0, 0, 0, 0), (.14, 4, 0, 6), (.48, 10, 0, 14), (.60, -16, 0, -16), (.70, -22, 0, -24), (.82, -18, 0, -20), (1.05, -3, 0, -4), (1.257, 0, 0, 0)], armi=[(0, ID, 0), (.10, G1, .10), (.30, G1, .24), (.50, G1, .37), (.56, G1, .44), (.62, G1, .54), (.70, G1, .62), (.84, G1, .74), (1.02, G1, .96), (1.257, G1, 1.18)], drizza=[(0, (-.05, -.1, 1), 0), (.56, (-.05, -.1, 1), 0), (.64, (-.08, .05, 1), 1), (.84, (-.05, .10, 1), 1), (1.02, (-.05, -.1, 1), .3), (1.257, (-.05, -.1, 1), 0)])
+    colpo('lama_ardente', [(0, ID, 0), (.12, S2, .10), (.26, S2, .22), (.38, S2, .30), (.46, L1, .40), (.54, L1, .485), (.63, L1, .56), (.74, L1, .66), (1.0, L1, .92), (1.327, L1, 1.10)], ritmo=(1.10, .36), coda=.36, scia=(.46, .64), sfuma_s=.13, tiene=.85, alto=.9, posto=1.0, centro=(0, -.10), drizza=[(0, (0, -.05, 1), 0), (.14, (0, -.05, 1), .4), (.24, (0, -.03, 1), 1), (.38, (0, .10, 1), 1), (.47, (0, -.1, 1), 0), (1.327, (0, -.1, 1), 0)])
+    colpo('spirito_indomito', [(0, ID, 0), (.09, C2, .46), (.18, C2, .53), (.34, C2, .60), (.48, C2, .68), (.55, G1, .33), (.62, G1, .44), (.67, G1, .51), (.75, G1, .58), (.92, G1, .73), (1.10, G1, 1.0), (1.286, G1, 1.18)], ritmo=(1.40, .67), coda=.40, scia=None, poi=[(.17, 'passo'), (.665, 'passo')], sfuma_s=.18, tiene=.90, alto=1., posto=1.2, centro=(0, -.10), piega=[(0, 0, 0, 0), (.64, 0, 0, 0), (.74, -12, 0, -14), (.90, -12, 0, -12), (1.08, 0, 0, 0), (1.286, 0, 0, 0)], pianta=(.12, .20, .46, .56, -.08), drizza=[(0, (0, 0, 1), 0), (.62, (0, 0, 1), 0), (.71, (-.06, .10, 1), 1), (.94, (-.06, .12, 1), 1), (1.10, (0, -.1, 1), .3), (1.286, (0, 0, 1), 0)])
     return M
