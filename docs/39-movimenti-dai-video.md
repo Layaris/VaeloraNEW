@@ -286,3 +286,27 @@ Colpo da davanti, quattro casi per specie, misure sul corpo disegnato:
 **I passi della spada**: uno, tre e cinque avanzano col destro, due e quattro col sinistro; finito il taglio quel piede torna indietro e il peso passa sull'altro. **Spadone**: nel secondo colpo il destro resta a terra finché il peso non è sul sinistro; in aria il ginocchio punta avanti (`dritto` in `passi_veri.py`).
 
 **Che cosa resta:** nella caduta di fianco delle bestie le zampe si distendono e non si piegano; il petto cede davanti anche quando il colpo arriva da davanti; i difetti di Sciamana e pugnali scritti nel decimo giro non sono stati toccati.
+
+### Dodicesimo giro (29/12/2026): spadone su una base nuova, morti col peso vero
+
+Revisore sull'undicesimo: lupo 80, predone 77, soldato d'ossa 73, Re 74, spada 78, spadone 73.
+
+| Misura | undicesimo giro | adesso |
+|---|---|---|
+| Spadone: bacino più basso nella serie di cinque colpi | 0,64 m | 0,54 m |
+| Spada: bacino più basso nella serie di cinque colpi | 0,68 m | 0,62 m |
+| Striscio di un piede appoggiato (spada / spadone) | 0,0 / 0,0 cm | 0,0 / 0,0 cm (1,4 / 2,4 cm senza il ritmo del gioco, quasi il doppio più svelti) |
+| Spadone: mano sinistra lontana dall'elsa, al massimo | - | 1,5 cm |
+| Testa e bacino che risalgono prima di toccare terra | si vedeva | 0,1 cm al massimo su 208 cadute |
+| Fermi durante la caduta | soldato d'ossa fermo fra 0,30 e 0,50 s | mai più di 0,12 s |
+| Corpo a terra: due gambe / bestie / Re | Re mai, restava in ginocchio | 0,4-0,75 s / 0,3-0,8 s / 1,7-2,0 s |
+| Muso del lupo sotto il prato quando incassa | -13 cm | mai sotto |
+| Peso al livello 26 (bassa, media, alta) | 11,87 / 11,87 / 11,90 MB | 11,28 / 11,28 / 11,31 MB |
+
+**Lo spadone** parte da un altro movimento dell'animatore (`Sword_Regular`, CC0, in CREDITS): il corpo e le gambe sono suoi, le due mani sull'elsa sono nostre (`vero_due.py`). **La spada** tiene i movimenti di prima con base più larga, bacino basso anche nei passaggi e mano libera aperta in tutti e cinque i colpi (`vero.py`).
+
+**Chi muore** (`apps/client/src/gioco/crollo.ts`): dal momento della morte non c'è più nessun movimento disegnato. Il corpo diventa bacino, petto, testa e quattro arti con il loro peso, le giunture si piegano solo dalla loro parte, il colpo spinge prima il bacino e poi il busto, e un piede cerca appoggio. La caduta si calcola in anticipo, quindi è uguale con qualunque velocità dello schermo; se viene male se ne provano altre tre. Le bestie si coricano sul fianco: il tronco segue una discesa fissa, zampe, collo e testa ci vanno dietro. Il Re va in ginocchio in mezzo secondo, regge circa un secondo piegandosi dalla parte del colpo, poi crolla da quella parte. Mantelli, code e catene si posano dopo (`pendenti.ts`). Il teschio del soldato d'ossa si stacca quando il corpo batte a terra e fa un rimbalzo basso.
+
+`RITO`, `INGINOCCHIA`, `CEDE`, `trono` e i movimenti `morte`, `morte2`, `morte3` dei mostri non esistono più: tolti dal codice e dai modelli (`art/sorgenti/mostri/senza_morti.mjs`, da passare per ultimo se si rifanno i modelli). I personaggi di chi gioca muoiono ancora come prima.
+
+**Che cosa resta:** sono movimenti di un animatore e una caduta calcolata, non riprese di persone vere. Il quinto colpo della spada tiene il giro dell'animatore, con la mano molto veloce a metà. In qualche caso raro il cinghiale colpito da dietro posa il muso e aspetta 0,13 s che arrivi il corpo, e il lupo colpito davanti e da dietro può finire in pose simili. Mai provato su un telefono vero quando muoiono molti mostri insieme: una caduta costa 2-5 ms nel primo fotogramma sul nostro calcolatore.
