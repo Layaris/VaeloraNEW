@@ -414,7 +414,7 @@
 .verticale .bersaglio,.verticale .bersaglio.capo{left:calc(6u + var(--sl));top:calc(74u + var(--st));width:206u}
 .verticale .gruppo{top:calc(164u + var(--st))}
 .verticale .chat{left:calc(8u + var(--sl));bottom:46.8%;width:250u}.verticale .hud:has(.dado.si,.invito.si) .chat{bottom:calc(284*var(--a) + var(--sb))}
-.verticale .azione{left:50%;transform:translateX(-50%);bottom:calc(326*var(--a) + var(--sb))}
+/* dritto: sul petto, appena sopra ai pulsanti: più in alto copriva la faccia */.verticale .azione{left:50%;transform:translateX(-50%);bottom:calc(272*var(--a) + var(--sb))}
 /* dritto: a destra della chat e del pulsante per parlare, così non copre la missione */.verticale .diario{left:auto;right:calc(6u + var(--sr));bottom:calc(326*var(--a) + var(--sb));justify-items:end}.verticale .diario .d{max-width:110u;gap:4u}.verticale .diario .d span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.verticale .hud:has(.dado.si,.invito.si,.annuncio.si) .diario{left:calc(8u + var(--sl));right:auto;justify-items:start;bottom:calc(316*var(--a) + var(--sb))}.verticale .diario .d:nth-last-child(n+3){display:none}
 .verticale .catena{top:calc(284u + var(--st));right:auto;left:calc(6u + var(--sl))}
 .verticale .annuncio{top:calc(326u + var(--st));width:96%;padding:6u 14u}/* dritto: l'avviso ha un posto suo, tra le barre e il gruppo; se è lungo cresce verso l'alto. Non copre mai missione, nomi e chat */.verticale:not(.con-finestra) .avvisi{top:calc(72u + var(--st));height:82u;left:calc(6u + var(--sl));right:auto;width:200u;align-content:end;justify-items:start}.verticale .avviso{max-width:290u}.verticale:not(.con-finestra) .avviso{max-width:220u;font-size:15.5u;padding:0 5u;line-height:1.15;border-width:9u}
