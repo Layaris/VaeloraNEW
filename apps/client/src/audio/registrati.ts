@@ -6,9 +6,9 @@ const RADICE = import.meta.env.BASE_URL + 'suoni/';
 
 /** lo schiocco a 20 ms dall'inizio: dice di quanti campioni il formato ha spostato tutto */
 export function scarto(s: Float32Array): number { const n = Math.min(s.length, Math.round(0.2 * SR)); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(s[i])); for (let i = 0; i < n; i++) if (Math.abs(s[i]) > m * 0.5) return m > 0.2 ? i - Math.round(0.02 * SR) : 0; return 0; }
-/** taglia i pezzi di un file già letto */
+/** taglia i pezzi di un file già letto. Gli strati dei colpi e i passi restano tutti anche sul telefono: sono cortissimi, e sono quelli che si ripetono di più */
 export function pezzi(s: Float32Array, suoni: Indice[string]['suoni'], massimo: number, prendi: (id: string, v: number, s: Suono) => void) {
-  const k = scarto(s); for (const [id, l] of Object.entries(suoni)) l.slice(0, massimo).forEach(([da, dura], v) => { const a = Math.max(0, Math.round(da * SR) + k); prendi(id, v, s.slice(a, a + Math.round(dura * SR))); });
+  const k = scarto(s); for (const [id, l] of Object.entries(suoni)) l.slice(0, /^(s|passo)_/.test(id) ? 9 : massimo).forEach(([da, dura], v) => { const a = Math.max(0, Math.round(da * SR) + k); prendi(id, v, s.slice(a, a + Math.round(dura * SR))); });
 }
 export async function leggiIndice(): Promise<Indice> { try { const r = await fetch(RADICE + 'indice.json'); return r.ok && /json/.test(r.headers.get('content-type') ?? '') ? ((await r.json()) as Indice) : {}; } catch { return {}; } }
 /** scarica e consegna; ritorna i nomi che non sono arrivati */
