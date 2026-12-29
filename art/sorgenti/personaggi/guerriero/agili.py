@@ -275,6 +275,26 @@ def portamento(sk, D, M):
     for c in ('cammina', 'cammina_su', 'cammina_giu'): porta2(M[c], passo, None, False, 'lr', 'l'); fianchi(M[c], 3.6, .016, .62)
     for c in ('corre', 'corre_su', 'corre_giu'): fianchi(M[c], .5, .005, 1.)
     return {'l': braccia(n * int(np.argmin(e)) / 48), 'r': braccia(n * int(np.argmax(e)) / 48)}      # le braccia col piede sinistro (destro) tutto avanti: da qui partono le fermate
+# ---- morire a modo proprio (29/12)
+class _Morte:
+    """Un clip solo, dalla guardia fino a terra, e lì resta: niente ritorno. I piedi partono da dove li tiene la guardia e raggiungono quelli dell'animatore con un passetto."""
+    def originale(s, sk, t):
+        q = Vero.originale(s, sk, t); w = float(liscio(0, s.lascia, t)); c = float(liscio(*s.cede, t)) if s.cede else 0.
+        for k, seg in (('r', -1), ('l', 1)) if c else ():      # la mano si apre a terra e il ferro si stende di fianco, non resta dritto nel pugno
+            q = ruota_braccio(q, k, (seg * .55 * c, .10 * c, -.45 * c), (seg * .75 * c, -.10 * c, -.45 * c), .5); b, e = getattr(q, 'lama_' + k); m = norm(V(seg * .86, .34, .03)); x = np.cross(b, m); R = asse(norm(x), math.atan2(float(np.linalg.norm(x)), float(b @ m)) * c); setattr(q, 'lama_' + k, (R @ b, R @ e)); q.D['hand_' + k] = R @ q.D['hand_' + k]
+        return q if w >= 1 else fondi(s._da(sk, lambda t: s.guardia, 0, 0), q, w, s.ricorda('entra', t))
+    def _cuci(s, P, B, t, st):
+        b0 = np.asarray(s.fine['b'], float)[:2] - B[0, :2]; B[:, :2] += b0
+        for l, (x, y) in (('l', (.04, .30)), ('r', (.16, .46))):
+            o = np.asarray(s.fine['p' + l], float) - P[l][0]; r = liscio(x, y, t)[:, None]; o[2] = max(0., o[2]); P[l][:, :2] += b0 * r + o[:2] * (1 - r); P[l][:, 2] += np.sin(np.pi * np.clip((t - x) / (y - x), 0, 1)) ** 1.2 * min(.06, .015 + .15 * np.linalg.norm(o[:2] - b0))
+        s.B = B
+class MortePaio(_Morte, Paio): pass
+class MorteLuna(_Morte, Luna): pass
+def muore(sk, nome, tipo, pezzi, g, mia, piedi, d=1.4, lascia=.22, lunga=None, terra=.03, cede=None, **k):
+    """pezzi: [(frazione, file, clip, istante originale)…]"""
+    x = tipo(nome, d, [(t * d, f, c, o) for t, f, c, o in pezzi], eventi=[], fine=piedi, colpo=.4 * d, tiene=d, guardia=g, capi=(mia, None), entra=0., esce=0., strada=np.zeros(int(d * 240) + 4), polso=k.pop('polso', 6), filo=0, **k); x.terra, x.lascia, x.tondo, x.cede = terra, lascia, True, cede
+    if lunga: x.lunga = lunga
+    x.campiona(sk); return x
 def finisci(sk, D, arma, mosse):
     """Ultimo passaggio di mosse.py per Ninja e Sciamana: colpi ricevuti e braccia di camminata e corsa."""
     M = {m.nome: m for m in mosse}; G = M['guardia']
@@ -283,12 +303,16 @@ def finisci(sk, D, arma, mosse):
     if arma == 'ventaglio':
         if G.scelte is None: G.campiona(sk)
         nuove = botte(sk, G.originale(sk, 0.), BottaLuna, presa(G.scelte, 0), G.dove(0), avanti='r', lunga=.34); frena(sk, D, M, G, portamento(sk, D, M))
+        # la Sciamana cade in ginocchio, resta un attimo col busto dritto e si piega in avanti sul ventaglio
+        nuove['morte'] = muore(sk, 'morte', MorteLuna, [(0, D + A, 'Death', .03), (.12, D + A, 'Death', .11), (.28, D + A, 'Death', .225), (.42, D + A, 'Death', .285), (.56, D + A, 'Death', .345), (.66, D + A, 'Death', .39), (.78, D + A, 'Death', .45), (.90, D + A, 'Death', .50), (1, D + A, 'Death', .517)], G.originale(sk, 0.), presa(G.scelte, 0), G.dove(0), lunga=.34)
         for n in ('schivata', 'salto'): M[n] = specchio(M[n], braccia=False, verso=(G, dict(r=.75, l=.45)) if n == 'schivata' else None)
     else:
         g = posa_di(sk, G); mia = {k: (np.asarray(G.pose[0]['e_' + k], float), float(np.ravel(G.pose[0].get(f's_{k}_', 0.))[0])) for k in 'rl'} if arma != 'spada_ninja' else None
         if mia is None: mia = {k: (np.asarray(G.pose[0]['e_' + k], float), 0.) for k in 'rl'}
         piedi = dict(b=g.bac.copy(), pl=np.array(G.pose[0]['pl'], float), pr=np.array(G.pose[0]['pr'], float))
         nuove = botte(sk, g, BottaLuna if arma == 'spada_ninja' else BottaPaio, mia, piedi, corda=[(0, 9)] if arma == 'arco' else None)
+        # la seconda morte del Ninja: il colpo lo stacca da terra e lo rovescia sulla schiena (la prima cede sulle ginocchia). Il gioco le alterna
+        if arma != 'arco': nuove['morte2'] = muore(sk, 'morte2', MorteLuna if arma == 'spada_ninja' else MortePaio, [(t, D + 'ual2.json', 'Hit_Knockback', o) for t, o in ((0, .0), (.06, .05), (.13, .12), (.22, .21), (.31, .29), (.42, .38), (.55, .50), (.70, .62), (.86, .75), (1, .83))], g, mia, piedi, lascia=.16, cede=(.30, .85))
         gambe = [m for m in mosse if m.nome.startswith(('cammina', 'corre', 'arresto', 'ferma_', 'fermo'))]
         if arma == 'pugnali': passi2(sk, D, gambe, G, passo=lambda q: china(q, 13, 'lr'))
         if arma == 'spada_ninja': passi2(sk, D, gambe, G, passo=lambda q: china(q, 13, 'r'), due=False, mano=polso)      # la destra porta la spada, la sinistra pompa libera
@@ -298,5 +322,5 @@ def finisci(sk, D, arma, mosse):
         elif n.startswith(('arresto', 'ferma_')) and not n.endswith('g'): approda(m, M['fermo'], .40)
         if n in ('schivata', 'salto') and arma == 'ventaglio': approda(m, G, .12, True)
         if n == 'morte': approda(m, G, .34, True)      # si muore combattendo: le ginocchia cedono dalla guardia, non da in piedi
-    mosse = [nuove.pop(m.nome, M[m.nome]) for m in mosse]
+    mosse = [nuove.pop(m.nome, M[m.nome]) for m in mosse] + list(nuove.values())
     return [distese(m) if arma != 'arco' and not m.ciclo else m for m in mosse]
