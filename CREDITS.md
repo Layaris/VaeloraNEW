@@ -198,6 +198,13 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | Short Choir | Breviceps | CC0 1.0 | https://freesound.org/people/Breviceps/sounds/444491/ |
 | Long Crackle 04.wav | ironcross32 | CC0 1.0 | https://freesound.org/people/ironcross32/sounds/582631/ |
 | Generic Exterior Walla | brunoboselli | CC0 1.0 | https://freesound.org/people/brunoboselli/sounds/634880/ |
+| footstep on wood foley.wav | martian | CC0 1.0 | https://freesound.org/people/martian/sounds/19292/ |
+| Footsteps while running on wood | florianreichelt | CC0 1.0 | https://freesound.org/people/florianreichelt/sounds/459965/ |
+| Foot_Step_grit_Sand.wav | savataivanov | CC0 1.0 | https://freesound.org/people/savataivanov/sounds/384082/ |
+| Splashing Footsteps Shallow Water | ChristopherJngs | CC0 1.0 | https://freesound.org/people/ChristopherJngs/sounds/861369/ |
+| gem_ping.wav | high_festiva | CC0 1.0 | https://freesound.org/people/high_festiva/sounds/194439/ |
+| Dice Rolling on Table | Flem0527 | CC0 1.0 | https://freesound.org/people/Flem0527/sounds/629982/ |
+| rolling dice 1.wav | nettimato | CC0 1.0 | https://freesound.org/people/nettimato/sounds/353975/ |
 
 ## Librerie di codice
 L'elenco con versioni e licenze è in docs/20.2, docs/21.1 e docs/22.1. Quando il codice esiste, questa parte si genera in automatico dai pacchetti installati.

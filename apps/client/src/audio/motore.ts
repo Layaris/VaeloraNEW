@@ -29,9 +29,10 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
   const compressore = ctx.createDynamicsCompressor(); compressore.threshold.value = -15; compressore.ratio.value = 2.8; compressore.knee.value = 10; compressore.attack.value = 0.014; compressore.release.value = 0.15; // lascia passare i primi 14 ms: è lì che un colpo fa male
   const uscita = nodo(0.95, tetto); compressore.connect(uscita);
   const generale = nodo(1, compressore);
-  const abbassa = nodo(1, generale); // si abbassa quando arriva un pericolo
+  /** in mischia musica, luogo e suoni degli altri lasciano libere le frequenze di mezzo, dove si riconosce un colpo */ const scava = (a: AudioNode) => { const f = ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = 900; f.Q.value = 0.45; f.gain.value = 0; f.connect(a); return f; };
+  const cavoFondo = scava(generale), abbassa = nodo(1, cavoFondo); // si abbassa quando arriva un pericolo
   const gruppi: Record<Gruppo, GainNode> = { effetti: nodo(1, generale), musica: nodo(1, abbassa), ambiente: nodo(1, abbassa) };
-  const effettiMinori = nodo(1, gruppi.effetti);
+  const cavoAltri = scava(gruppi.effetti), effettiMinori = nodo(1, cavoAltri);
   // riverbero del luogo: risposta fatta da noi con rumore che si spegne
   const eco = ctx.createConvolver(); {
     const c = creaCaso(77), sr = ctx.sampleRate, b = ctx.createBuffer(2, Math.floor(sr * 1.68), sr); // il riverbero vuole la frequenza del contesto
@@ -68,16 +69,22 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
   function componi(nome: string, parti: Parte[], dove: Punto | undefined, volume: number, o: { ritardo?: number; tono?: number; priorita?: 1 | 2 | 3 | 4; eco?: number; portata?: number } = {}): Voce | null {
     const ora = ctx.currentTime, inizio = ora + (o.ritardo ?? 0), portata = o.portata ?? PORTATA, p = posto(dove, portata), priorita = o.priorita ?? 1; if (!(volume > 0) || p.vol < 0.004 || !posto1(priorita, p.vol * volume)) return null;
     const sordo = ctx.createBiquadFilter(), vol = ctx.createGain(), lato = ctx.createStereoPanner(), fonti: AudioBufferSourceNode[] = []; sordo.type = 'lowpass'; sordo.frequency.value = p.taglio; sordo.Q.value = 0.3; lato.pan.value = p.lato; const base = volume * (0.9 + caso() * 0.2); vol.gain.value = base * p.vol;
-    for (const [id, v, t = 0, tono = 1] of parti) {
+    for (const [id, v, t = 0, tono = 1, resta] of parti) {
       const pronti = dispensa.get(id)?.filter(Boolean); if (!pronti?.length) continue; const f = ctx.createBufferSource(), g = ctx.createGain(), giri = tono * (o.tono ?? 1) * (0.94 + caso() * 0.12), forte = v * (0.84 + caso() * 0.32); f.buffer = scegli(id, pronti); f.playbackRate.value = giri; f.connect(g).connect(sordo);
       const q = inizio + t; if (q >= ora) { g.gain.value = forte; f.start(q); } else { const salta = (ora - q) * giri; if (salta > f.buffer.duration - 0.03) { f.disconnect(); continue; } g.gain.setValueAtTime(0, ora); g.gain.linearRampToValueAtTime(forte, ora + 0.008); f.start(ora, salta); }
+      if (resta) { const z = Math.max(ora + 0.01, q) + resta; g.gain.setTargetAtTime(0, z, 0.16); f.stop(z + 0.9); }
       fonti.push(f);
     }
     if (!fonti.length) return null; sordo.connect(vol).connect(lato).connect(priorita === 1 ? gruppi.effetti : effettiMinori); lato.connect(nodo((o.eco ?? 0.1) + (dove ? 0.25 * (1 - p.vol) : 0), ecoEffetti));
     const voce: Voce = { id: nome, fonti, vol, lato, sordo, dove: dove && { ...dove }, base, priorita, portata, continuo: false, quando: inizio }; voci.add(voce); let vive = fonti.length; for (const f of fonti) f.onended = () => { if (--vive <= 0) pulisci(voce); }; return voce;
   }
-  /** fa largo: musica e ambiente (e, meno, i colpi degli altri) scendono un attimo, così il colpo si sente anche in mezzo ai tamburi */
-  let largoFino = -1; function largo(quanto: number, sec: number) { const t = ctx.currentTime; if (t < largoFino) return; largoFino = t + sec * 0.6; for (const [g, k] of [[abbassa.gain, quanto], [effettiMinori.gain, 1 - (1 - quanto) * 0.5]] as const) { g.cancelScheduledValues(t); g.setTargetAtTime(k, t, 0.012); g.setTargetAtTime(1, t + sec, 0.14); } }
+  /** fa largo: musica, luogo e suoni degli altri scendono un attimo, così il colpo si sente anche in mezzo ai tamburi. tra: secondi da adesso al contatto; se si sa prima, il fondo comincia a scendere prima, piano, e il colpo cade nel vuoto */
+  let largoFino = -1, largoQuanto = 1; function largo(quanto: number, sec: number, tra = 0) {
+    const ora = ctx.currentTime, t = ora + Math.max(0, tra - 0.13); if (t < largoFino && quanto >= largoQuanto) return; largoFino = ora + tra + sec * 0.6; largoQuanto = quanto;
+    for (const [g, k] of [[abbassa.gain, quanto], [effettiMinori.gain, 1 - (1 - quanto) * 0.85]] as const) { g.cancelScheduledValues(ora); g.setTargetAtTime(k, t, tra > 0 ? 0.03 : 0.012); g.setTargetAtTime(1, ora + tra + sec, 0.2); }
+  }
+  /** si combatte: il fondo si fa da parte per tutta la lotta, non solo sul colpo, così non pompa */
+  let inMischia = false; function mischia(si: boolean) { if (si === inMischia) return; inMischia = si; const t = ctx.currentTime, tau = si ? 0.12 : 1.4; cavoFondo.gain.setTargetAtTime(si ? -7 : 0, t, tau); cavoAltri.gain.setTargetAtTime(si ? -4 : 0, t, tau); }
   function avvia(id: string, dove: Punto | undefined, volume: number, opz2: { ritardo?: number; tono?: number; gruppo?: Gruppo; continuo?: boolean } = {}): Voce | null {
     const ric = RICETTE[id], pronti = dispensa.get(id)?.filter(Boolean); if (!ric || !pronti?.length || !(volume > 0)) return null;
     const ora = ctx.currentTime, ritardo = opz2.ritardo ?? 0, quando = ora + Math.max(0, ritardo), portata = ric.portata ?? PORTATA, p = posto(dove, portata);
@@ -133,7 +140,7 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
       orecchio = o; const t = ctx.currentTime;
       for (const v of voci) if (v.dove && !v.continuo && v.fonti[0].buffer!.duration > 0.9) { const p = posto(v.dove, v.portata); v.vol.gain.setTargetAtTime(v.base * p.vol, t, 0.06); v.lato.pan.setTargetAtTime(p.lato, t, 0.06); v.sordo.frequency.setTargetAtTime(p.taglio, t, 0.06); }
     },
-    componi, largo,
+    componi, largo, mischia,
     /** il fendente si ferma nella carne: quel che resta dell'aria si abbassa in un lampo e lascia scoperto il contatto */
     copri(v: Voce | null, quanto = 0.25) { if (v && voci.has(v)) v.vol.gain.setTargetAtTime(v.vol.gain.value * quanto, ctx.currentTime, 0.012); },
     suona(id: string, dove?: Punto, volume = 1, ritardo = 0, tono = 1) {

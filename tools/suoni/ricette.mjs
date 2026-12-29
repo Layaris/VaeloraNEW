@@ -118,6 +118,12 @@ export const PACCHI = {
   },
   // abilità, premi e Pietre
   forza: {
+    // passi di altri terreni, presi da quello che c'è davvero sotto i piedi (apps/client/src/audio/passi.ts)
+    passo_legno: v([[19292, 4.3, 4.6], [19292, 8.8, 9.1], [19292, 10.54, 10.84], [459965, 0.8, 1.04], [459965, 3.06, 3.3]], ([id, d, f], i) => strati([attacco(pz(id, d, f, { tono: 1.05, alto: 70, su: 0.002, giu: 0.08 }), 0.003), 0.95], [secco(pz(536736, 0, 0.3, { tono: 0.62 + 0.05 * (i % 3), su: 0.001, giu: 0.05 }), 0.05, 0.01), 0.3])), // le assi del ponte: tacco e tavola che risponde
+    passo_sabbia: v([[5.46, 5.76], [6.12, 6.42], [9.38, 9.7], [9.84, 10.14], [14.1, 14.4]], ([d, f], _, c) => strati([pz(384082, d, f, { alto: 180, basso: 7500, su: 0.012, giu: 0.12 }), 1], [tonfo(0.11, 95, 52, 0.03), 0.35])), // cede e scricchiola: nessun colpo secco
+    passo_acqua: v([[861369, 0.92, 1.3], [861369, 3.14, 3.52], [861369, 4.28, 4.6], [861369, 5.3, 5.7]], ([id, d, f]) => strati([attacco(pz(id, d, f, { alto: 110, basso: 9000, su: 0.003, giu: 0.14 })), 1], [tonfo(0.1, 110, 58, 0.025), 0.2])),
+    s_cristallo: v([[639429, 0.16, 0.62, 1], [194439, 0, 0.3, 0.8]], ([id, d, f, tono]) => attacco(pz(id, d, f, { tono, alto: 900, su: 0.001, giu: 0.25 }), 0.003)), // la punta luccicante di quello che si trova o si guadagna
+    ui_dado: v([[629982, 0.08, 1.0], [353975, 0.14, 0.9]], ([id, d, f]) => strati([pz(id, d, f, { alto: 120, su: 0.001, giu: 0.15 }), 1])), // dadi veri su un tavolo di legno
     ab_colpo_spaccaguardia: v([0, 1], (i, _, c) => strati(su(pesante(i, 1.1), 0.7, 0.1), [colpo(i, c, { forte: 1.6, tono: 0.85 }), 0.9, 0.18], [ferro(i, 0.65, 0.4), 0.6, 0.18], [botto(c, 0.7, 100), 0.7, 0.18], [sasso(0, 1.2), 0.35, 0.2])),
     ab_ruota_tempesta: v([0, 1], (i, _, c) => strati(...[0, 1, 2].flatMap((k) => [su(pesante(i + k, 1 + k * 0.08), 0.6 + k * 0.12, 0.14 + k * 0.3), su(aria(k + i, 0.8), 0.4, 0.2 + k * 0.3), [lama(0.3, 2100, 950), 0.13, 0.08 + k * 0.3]]), su(peso(c, 1.1, 90), 0.6, 0.5), [grande(4, 1.1), 0.5, 0.8], [fiamma(0.8, 1.1), 0.35, 0.7])),
     ab_carica_leone: v([0, 1], (i, _, c) => strati([pz(...VM_LUNGO[i], { tono: 0.92 }), 0.6], su(pesante(4, 0.8), 0.7, 0.34), [colpo(i, c, { forte: 1.8, tono: 0.8 }), 0.9, 0.4], [grande(i, 1.2, 1.1), 0.75, 0.4])),

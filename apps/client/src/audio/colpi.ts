@@ -1,6 +1,6 @@
 // Come si compone un colpo: il gioco mescola al volo pochi strati (contatto, corpo, materia, coda) e ogni volta il risultato è diverso (docs/38.5).
 // Solo dosi: niente audio qui, così si prova e si misura fuori dal gioco. I tempi sono in secondi dal contatto: 0 = la lama tocca.
-export type Parte = [id: string, volume: number, quando?: number, tono?: number];
+export type Parte = [id: string, volume: number, quando?: number, tono?: number, /** dopo quanti secondi si smorza (una corda lunga usata per un tocco) */ resta?: number];
 export type Materia = 'carne' | 'osso' | 'guscio' | 'ferro' | 'pietra' | 'legno' | 'spirito';
 export type Arma = 'spada' | 'spadone' | 'pugnali' | 'arco' | 'tocco';
 
@@ -63,4 +63,15 @@ export const COMPOSTI: Record<string, () => Parte[]> = {
   ramo: () => [['s_schiocco', 0.5, 0, 0.55], ['s_schiocco', 0.3, 0.07, 0.7]], stoffa: () => [['s_stoffa', 0.45, 0, 0.75], ['s_stoffa', 0.35, 0.22, 0.6]],
   ui_errore: () => [['s_legno', 0.32, 0, 0.95], ['s_legno', 0.26, 0.1, 0.78]], ui_indossa: () => [['s_stoffa', 0.7, 0, 1.1], ['s_maglia', 0.35, 0.06], ['s_legno', 0.2, 0.16, 0.8]],
   bottino_comune: () => [['s_stoffa', 0.4, 0, 1.3], ['s_legno', 0.34, 0.05, 1.2]], bottino_fine: () => [['s_legno', 0.36, 0.02, 1.1], ['s_maglia', 0.5, 0.04, 1.2]],
+};
+/** quello che si guadagna, si trova e si annuncia: le corde, le campane e il gong veri che suonano già nei brani, così non pesano niente (docs/38.5). Tono 1 = arpa RE6 (_17) e MI5 (_7), campana FA#4. Prendono volume e importanza da ricette.ts; finché gli strumenti non sono arrivati suona il pezzo calcolato */
+export const DAI_BRANI: Record<string, () => Parte[]> = {
+  esperienza: () => { const [a, b] = [[1, 1.122], [0.841, 1], [0.749, 1]][Math.floor(Math.random() * 3)]; return [['mu_arpa_17', 0.81, 0, a, 0.18], ['mu_arpa_17', 0.92, 0.06, b, 0.3], ['s_cristallo', 0.14, 0.06, b]]; },
+  bottino_raro: () => [['mu_arpa_7', 0.75, 0, 0.749, 0.9], ['mu_arpa_7', 0.75, 0.09, 1.122, 0.9], ['mu_arpa_17', 0.75, 0.18, 0.841, 1], ['mu_arpa_17', 0.83, 0.27, 1, 1.4], ['mu_campana_-2', 0.33, 0.27, 1.335, 0.9], ['s_cristallo', 0.45, 0.28, 1], ['s_cristallo', 0.27, 0.46, 1.2]],
+  bottino_leggendario: () => [['mu_gong', 0.62, 0, 1.12, 1.6], ['s_schianto', 0.38, 0, 0.7], ...[[7, 0.667], [7, 0.891], [7, 1], [17, 0.841], [17, 0.749], [17, 1]].map(([n, t], i): Parte => [`mu_arpa_${n}`, 0.62, 0.12 + i * 0.13, t, 1.6]), ['mu_campana_-2', 0.5, 0.77, 0.794, 2.2], ['mu_campana_-2', 0.31, 0.79, 1.189, 1.8], ['s_cristallo', 0.4, 0.78, 0.9], ['s_cristallo', 0.3, 0.98, 1.15], ['s_cristallo', 0.2, 1.24, 1.35]],
+  /** la testa che gira: la botta, poi due campane quasi uguali che battono fra loro */ stordito: () => [['s_corpo', 1, 0, 0.7], ['mu_campana_-2', 0.38, 0.01, 1.5, 0.45], ['mu_campana_-2', 0.38, 0.01, 1.545, 0.45]],
+  /** bolle: la stessa materia bagnata dei colpi, più grave e a grappolo */ veleno: () => [['s_polpa', 1.05, 0, 0.5], ['s_polpa', 0.76, 0.09, 0.72], ['s_polpa', 0.5, 0.17, 0.95], ['s_filo', 0.25, -0.05, 1.2]],
+  ui_annuncio: () => [['mu_gong', 0.97, 0, 1.5, 0.9], ['mu_arpa_-7', 1.38, 0.06, 1, 1.2], ['mu_arpa_7', 0.51, 0.12, 0.891, 0.9]],
+  ui_invito: () => [['mu_arpa_7', 0.96, 0, 0.891, 0.5], ['mu_arpa_17', 0.8, 0.13, 0.749, 0.7]],
+  ui_impara: () => [['s_stoffa', 0.52, 0, 1.2], ['mu_arpa_7', 0.65, 0.15, 0.667, 0.8], ['mu_arpa_7', 0.65, 0.27, 1, 0.8], ['mu_arpa_17', 0.59, 0.39, 0.841, 1], ['s_cristallo', 0.16, 0.4, 1]],
 };
