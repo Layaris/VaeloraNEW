@@ -45,4 +45,5 @@ export const MOSSE_SPADONE: Record<string, DatiMossa> = {
   saluto: {"durata":1.6,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,1.6]],"r":[[0,1.6]]}},
   attacco3f: {"durata":0.75,"ciclo":false,"eventi":[[0.3,"scia_inizio"],[0.4,"colpo"],[0.54,"scia_fine"]],"vera":true,"gira":[0,0.05,0.1,0.15,0.19,0.23,0.27,0.3,0.32,0.33,0.33,0.31,0.28,0.25,0.26,0.34,0.51,0.74,0.97,1.17,1.31,1.4,1.43,1.43,1.39,1.33,1.26,1.17,1.07,0.97,0.87,0.77,0.67,0.58,0.49,0.4,0.31,0.23,0.15,0.08,0],"coda":0.55,"appoggi":{"l":[[0,0.1],[0.617,0.683],[1,1.3]],"r":[[0.617,0.933],[1.267,1.3]]}},
   attacco1c: {"durata":0.55,"ciclo":false,"eventi":[[0.3,"scia_inizio"],[0.4,"colpo"],[0.54,"scia_fine"]],"vera":true,"coda":0.55,"appoggi":{"l":[[0.333,0.483],[0.75,1.1]],"r":[[0.333,0.383],[0.45,0.5],[1.067,1.1]]}},
+  attacco3v: {"durata":0.75,"ciclo":false,"eventi":[[0.3,"scia_inizio"],[0.4,"colpo"],[0.54,"scia_fine"]],"vera":true,"coda":0.55,"appoggi":{"l":[[0.367,0.4],[0.617,0.683],[0.917,1.3]],"r":[[0,0.083],[0.35,0.4],[0.6,0.933],[1.267,1.3]]}},
 };

@@ -192,3 +192,9 @@ Restano sopra i 60 gradi in un sessantesimo, tutti dentro il taglio (la lama è 
 **Quarto colpo della spada**: non è più il secondo rifatto. Si raccoglie basso con la lama al fianco sinistro e sale di rovescio fino al cielo.
 
 **Controllo**: la prima e l'ultima posa di ogni mossa si misurano contro la guardia. Se una mossa nuova parte da un'altra guardia, va in `ricuci`.
+
+**Due chiusure che si alternano (`attacco3v`).** Fino al livello 30 i colpi sono tre: il giro si ripeteva identico ogni due secondi. Ora la terza battuta ha due versioni, stessi tempi e stesso istante del colpo: la prima volta la solita, la seconda un'altra, poi da capo (`Personaggio.altra` in `personaggi/index.ts`). Spada: la lama va dietro il fianco e parte un affondo a tutta gamba. Spadone: il ferro passa sopra la spalla e cade davanti. Eclissario: diagonale dall'alto con il corpo che si allunga dietro.
+
+**Le magie dell'Eclissario sono della mano sinistra.** Artiglio, Globo e Fuoco del Vuoto: la destra tiene la spada in guardia (`magia=True` in `vero_luna.py`), il corpo si carica e la sinistra graffia, lancia o spinge. Prima erano fendenti di spada con sopra l'effetto.
+
+**`piega` ha una quarta colonna**: di quanto il petto si gira verso il nemico. Serve quando il movimento di partenza finisce di fianco (Furia): il gesto si apre verso chi si ha davanti.
