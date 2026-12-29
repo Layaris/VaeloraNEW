@@ -28,7 +28,7 @@ float vesteGamba( vec3 p, vec3 d, mat4 g, float m ) { m = vesteUna( p, d, mix( g
 		int lato = textureSize( boneTexture, 0 ).x; float ultima = float( lato * lato / 4 ); mat4 gs = getBoneMatrix( ultima - 1. ), gd = getBoneMatrix( ultima - 2. ); float quanto = gs[2].w;
 		if ( quanto > 0. ) { float cs = gs[0].w, sn = gs[1].w; vec2 v = aVeste.xy / fuori; vec3 d = vec3( v.x * cs + v.y * sn, v.y * cs - v.x * sn, aVeste.z );
 			vec3 qui = skinned.xyz / skinned.w; /* i pesi compressi non fanno uno esatto: lontano dall'origine del mondo sarebbe mezzo metro */ float m = max( 0., vesteGamba( qui, d, gd, vesteGamba( qui, d, gs, 0. ) ) - fuori + 1. ) * quanto * aVeste.w * skinned.w; skinned.xz += d.xy * m; skinned.y += ${n(ALZA)} * m; }
-		vec3 via = skinned.xyz / skinned.w - cameraPosition; float avanti = smoothstep( .1, .6, aVeste.y / fuori ); skinned.xyz += via / max( length( via ), .1 ) * ( ( aVeste.z < 0. ? ${n(DIETRO)} * ( 1. - avanti ) : aVeste.z > .03 ? ${n(-DAVANTI)} * avanti : 0. ) * smoothstep( .1, .6, aVeste.w ) * skinned.w ); }
+		vec3 via = skinned.xyz / skinned.w - cameraPosition; float avanti = smoothstep( .1, .6, aVeste.y / fuori ); skinned.xyz += via / max( length( via ), .1 ) * ( ( aVeste.z < 0. ? ${n(DIETRO)} * ( 1. - avanti ) : aVeste.z > .03 ? ${n(-DAVANTI)} * avanti : 0. ) * smoothstep( .1, .6, aVeste.w ) * quanto * skinned.w ); /* da seduti niente: in grembo ci sono le mani */ }
 `;
 THREE.ShaderChunk.skinning_pars_vertex = THREE.ShaderChunk.skinning_pars_vertex.replace(/#endif\s*$/, CAPO + '#endif\n');
 THREE.ShaderChunk.skinning_vertex = THREE.ShaderChunk.skinning_vertex.replace('transformed = ( bindMatrixInverse', CORPO + '\ttransformed = ( bindMatrixInverse');
