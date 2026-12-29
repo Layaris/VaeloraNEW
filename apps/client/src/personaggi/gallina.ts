@@ -11,7 +11,7 @@ const FALCATA = { cammina: 0.2, corre: 0.46 };
 
 class Gallina implements Corpo {
   readonly radice = new THREE.Group(); readonly altezza = 0.46; readonly lungo = 0.24; private o: Record<string, THREE.Object3D> = {}; private base = new Map<THREE.Object3D, { p: THREE.Vector3; q: THREE.Quaternion }>();
-  private v = 0; private corre = 0; private va = 0; private passo = 0; private t = Math.random() * 9; private presa = 0; private giu = false; private salto = 9; private becca = -1; private attesa = 1 + Math.random() * 2; private sguardo = 0; private mira = 0; private prossimo = 0;
+  private v = 0; private corre = 0; private va = 0; private passo = 0; private t = Math.random() * 9; private presa = 0; private giu = false; private salto = 9; private becca = -1; private attesa = 1 + Math.random() * 2; private sguardo = 0; private punta = 0; private prossimo = 0;
   private static E = new THREE.Euler(0, 0, 0, 'YXZ'); private static Q = new THREE.Quaternion();
   constructor(modello: THREE.Object3D) {
     const c = clone(modello); this.radice.name = 'gallina_nera'; this.radice.add(c);
@@ -26,7 +26,7 @@ class Gallina implements Corpo {
     this.passo += (dt * this.v) / THREE.MathUtils.lerp(FALCATA.cammina, FALCATA.corre, this.corre); const w = this.passo * Math.PI * 2, s = Math.sin(w), c = Math.cos(w), T = this.t; this.salto += dt; const u = this.salto / 0.7, aria = u < 1 ? Math.sin(Math.PI * u) : 0;
     // da ferma: scatti della testa, ogni tanto due o tre beccate a terra
     if (muove || this.giu) { this.becca = -1; this.attesa = 0.8 + Math.random(); } else if (this.becca >= 0) { this.becca += dt; if (this.becca > 1.5) { this.becca = -1; this.attesa = 1.2 + Math.random() * 3; } } else if ((this.attesa -= dt) < 0) this.becca = 0;
-    this.prossimo -= dt; if (this.prossimo < 0) { this.prossimo = 0.35 + Math.random() * 1.1; this.mira = muove ? 0 : (Math.random() - 0.5) * 1.5; } this.sguardo = dolce(this.sguardo, this.becca >= 0 || this.giu ? 0 : this.mira, dt, 0.035);
+    this.prossimo -= dt; if (this.prossimo < 0) { this.prossimo = 0.35 + Math.random() * 1.1; this.punta = muove ? 0 : (Math.random() - 0.5) * 1.5; } this.sguardo = dolce(this.sguardo, this.becca >= 0 || this.giu ? 0 : this.punta, dt, 0.035);
     const b = this.becca, chino = b < 0 ? 0 : liscio(b, 0, 0.28) * (1 - liscio(b, 1.2, 1.5)), colpi = b < 0 ? 0 : chino * Math.max(0, Math.sin((b - 0.25) * 6.28 * 3.2)) * (b > 0.3 && b < 1.2 ? 1 : 0), ali = Math.max(this.corre * 0.75, aria, this.presa * 0.25 * (Math.sin(T * 2.1) > 0.55 ? 1 : 0)), sbatte = Math.sin(T * 38) * ali;
     // la testa resta ferma nell'aria mentre il corpo avanza, poi scatta avanti: il passo della gallina
     const testa = this.va * (1 - this.corre) * Math.sin(w * 2) * 0.34, corpo = this.o.corpo, bp = this.base.get(corpo)!;

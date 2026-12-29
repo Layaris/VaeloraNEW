@@ -42,3 +42,8 @@ export function cedeDa(clip: THREE.AnimationClip, osso = 'bacino'): [number, num
   const t = clip.tracks.find((x) => x.name === osso + '.position'); if (!t || t.times.length < 4) return [0, 0]; const h = t.values[1]!; let da = 0, giu = 0;
   for (let i = 0; i < t.times.length; i++) { const y = t.values[i * 3 + 1]!; if (y >= h * 0.97) da = t.times[i]!; if (y < h * 0.75) { giu = t.times[i]!; break; } } return [Math.min(da, clip.duration * 0.4), giu];
 }
+
+/** Nelle morti che si fermano in ginocchio: quando il corpo, e non le ginocchia, batte a terra. */
+export function tonfoDi(clip: THREE.AnimationClip, osso = 'bacino'): number {
+  const t = clip.tracks.find((x) => x.name === osso + '.position'); if (!t || t.times.length < 4) return clip.duration * 0.6; const h = t.values[1]!, fine = t.values[t.values.length - 2]!; for (let i = 0; i < t.times.length; i++) if (t.values[i * 3 + 1]! < fine + (h - fine) * 0.12) return t.times[i]!; return clip.duration * 0.6;
+}

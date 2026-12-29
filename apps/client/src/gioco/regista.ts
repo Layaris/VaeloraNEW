@@ -6,6 +6,7 @@ import { delNinja as delSoloNinja } from '../effetti/ninja.ts';
 import { dellEclissario } from '../effetti/eclissario.ts';
 import { dellaSciamana } from '../effetti/sciamana.ts';
 import type { Evento, FormaPericolo, IdEntita, SchedaEntita } from '@vaelora/protocol';
+import { CHI_GIOCA } from './dirada.ts';
 import { COLORI, coloreColpo, type Autore, type Effetti, type Mira } from '../effetti/abilita.ts';
 import { PietraMistica } from '../effetti/pietra.ts';
 import { LEGGI } from '../effetti/pietra-forme.ts';
@@ -189,6 +190,7 @@ export class Regista {
   /** La polvere si alza quando il corpo tocca terra, non quando muore; un orso ne alza sotto il petto e sotto le anche */
   private cadra(a: Attore) { const x = a.x + Math.sin(a.urto.dir) * a.urto.forza, z = a.z + Math.cos(a.urto.dir) * a.urto.forza, t = this.t + Math.max(0, (a.corpo?.schianto ?? 0.42) - 0.42), l = (a.corpo?.mole ?? 1) > 1.1 ? (a.corpo?.lungo ?? 0) * 0.5 : 0, s = Math.sin(a.dir) * l, c = Math.cos(a.dir) * l; this.attese.push({ t, fa: () => this.effetti.caduta(x + s, z + c) }); if (l) this.attese.push({ t: t + 0.05, fa: () => this.effetti.caduta(x - s, z - c) }); }
   aggiorna(dt: number, t: number, camera: THREE.Vector3) {
+    { const io = this.aiuti.io?.(); if (io) CHI_GIOCA.value.set(io.x, this.altezza(io.x, io.z) + 1, io.z, 1); else CHI_GIOCA.value.w = 0; }
     this.t = t; { const io = this.aiuti.io?.(); if (this.acceso > t) this.acceso = t; if (io) { if (Math.hypot(io.x - this.dove.x, io.z - this.dove.z) > 20) this.acceso = t; this.dove.x = io.x; this.dove.z = io.z; } } if (this.attese.length) { const ora = this.attese.filter((q) => q.t <= t); if (ora.length) { this.attese = this.attese.filter((q) => q.t > t); for (const q of ora) q.fa(); } } const vista = this.orologio.avanza(dt, t); this.vicini.length = 0; for (const a of this.attori.values()) if (a.corpo && a.azione !== 'morto' && !a.via && (a.scheda.tipo === 'mostro' || (a.scheda.tipo === 'giocatore' && this.nemico(a))) && Math.hypot(a.x - camera.x, a.z - camera.z) < 22) this.vicini.push(a); if (this.vicini.length > 40) { const q = (a: Attore) => (a.x - camera.x) ** 2 + (a.z - camera.z) ** 2; this.vicini.sort((a, b) => q(a) - q(b)).length = 40; } this.scosta(dt);
     let genti = 0; for (const [id, a] of this.attori) {
       if (a.scheda.tipo === 'giocatore') genti++; if (a.via && t > a.via) { if (a.corpo) { this.scena.remove(a.corpo.radice); a.corpo.libera(); } this.attori.delete(id); this.effetti.via(id); continue; }

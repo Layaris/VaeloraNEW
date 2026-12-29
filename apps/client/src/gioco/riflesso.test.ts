@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { expect, it, vi } from 'vitest';
-import { aTerraDopo, cedeDa, rifletti } from './riflesso.ts';
+import { aTerraDopo, cedeDa, rifletti, tonfoDi } from './riflesso.ts';
 import { mescola } from './trotto.ts';
 vi.setConfig({ testTimeout: 60000 });
 (globalThis as { self?: unknown }).self ??= { URL: { createObjectURL: () => '', revokeObjectURL() {} } }; THREE.TextureLoader.prototype.load = ((_: string, si?: (t: THREE.Texture) => void) => { const t = new THREE.Texture(); si?.(t); return t; }) as never;
@@ -23,4 +23,21 @@ it.each(['predone', 'predone_b', 'bruto', 'bruto_b', 'predona', 'gobbo', 'schele
   const g = await apri(nome), clip = (n: string) => g.animations.find((x) => x.name === n)!, r = mescola(clip('cammina'), clip('corre'), g.scene, 0.45)!; expect(r, nome).toBeTruthy(); const u = [0, 1].map(() => 0); g.scene.traverse((o) => { const e = o.userData as { velocitaPasso?: number; velocitaCorsa?: number }; if (e.velocitaPasso) u[0] = e.velocitaPasso; if (e.velocitaCorsa) u[1] = e.velocitaCorsa; });
   expect(r.dati.v).toBeGreaterThan(u[0]! * 1.2); expect(r.dati.v).toBeLessThan(u[1]! * 0.8); const mixer = new THREE.AnimationMixer(g.scene), a = mixer.clipAction(r.clip); a.play(); const n = 60, pose = Array.from({ length: n }, (_, i) => { mixer.setTime((r.clip.duration * i) / n); g.scene.updateMatrixWorld(true); return ['testa', 'mano_s', 'mano_d', 'punta_s', 'punta_d'].map((o) => new THREE.Vector3().setFromMatrixPosition(g.scene.getObjectByName(o)!.matrixWorld)); });
   for (let k = 0; k < 5; k++) { const v = pose.map((x, i) => x[k]!.distanceTo(pose[(i + 1) % n]![k]!)); expect(Math.max(...v), `${nome} ${k}`).toBeLessThan(0.14); } expect(Math.min(...pose.flatMap((x) => [x[3]!.y, x[4]!.y])), nome).toBeGreaterThan(-0.03);
+});
+
+it.each(['predone', 'predone_b', 'bruto', 'bruto_b', 'predona', 'gobbo'])('il passo di lato di %s: il piede a terra non scivola, i piedi si incrociano, la giuntura non si vede', async (nome) => {
+  const g = await apri(nome); let v = 0; g.scene.traverse((o) => { v ||= (o.userData as { velocitaLato?: number }).velocitaLato ?? 0; }); expect(v).toBeGreaterThan(2);
+  for (const [clip, verso] of [['lato_s', 1], ['lato_d', -1]] as const) { const c = g.animations.find((x) => x.name === clip)!, mixer = new THREE.AnimationMixer(g.scene); mixer.clipAction(c).play(); const n = Math.round(c.duration * 60), p = Array.from({ length: n + 1 }, (_, i) => { mixer.setTime(Math.min(i / 60, c.duration - 1e-4)); g.scene.updateMatrixWorld(true); return ['punta_s', 'punta_d', 'testa'].map((o) => new THREE.Vector3().setFromMatrixPosition(g.scene.getObjectByName(o)!.matrixWorld)); });
+    let fermi = 0; for (const k of [0, 1]) for (let i = 0; i < n; i++) { const a = p[i]![k]!, b = p[i + 1]![k]!, va = (b.x - a.x) * 60 + verso * v; if (Math.abs(va) < 0.35 && a.y < 0.06) fermi++; expect(a.y, `${clip} ${i}`).toBeGreaterThan(-0.02); }
+    expect(fermi / n, clip).toBeGreaterThan(0.85) /* quasi sempre almeno un piede è piantato */; const largo = p.map((x) => x[0]!.x - x[1]!.x); expect(Math.min(...largo), clip).toBeLessThan(-0.1); expect(Math.max(...largo), clip).toBeGreaterThan(0.3); for (let k = 0; k < 3; k++) expect(p[0]![k]!.distanceTo(p[n]![k]!), clip).toBeLessThan(0.02); }
+});
+
+it.each(['predone', 'predone_b', 'bruto', 'bruto_b', 'predona', 'gobbo'])('le altre due morti di %s: finisce steso, fermo, niente sotto terra, e in una posa diversa', async (nome) => {
+  const g = await apri(nome), mixer = new THREE.AnimationMixer(g.scene), ossa: THREE.Object3D[] = []; g.scene.traverse((o) => { if (/^(bacino|lombi|dorso|torace|collo|testa|arma|(omero|avambraccio|mano|femore|tibia|piede|punta)_[sd])$/.test(o.name)) ossa.push(o); });
+  const posa = (clip: string, t: number) => { mixer.stopAllAction(); const c = g.animations.find((x) => x.name === clip)!; mixer.clipAction(c).play(); mixer.setTime(Math.min(t, c.duration - 1e-4)); g.scene.updateMatrixWorld(true); return { p: ossa.map((o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)), petto: new THREE.Vector3(0, 0, 1).transformDirection(g.scene.getObjectByName('torace')!.matrixWorld) }; };
+  const vecchia = posa('morte', 9).petto, versi: THREE.Vector3[] = [];
+  for (const clip of ['morte2', 'morte3']) { const c = g.animations.find((x) => x.name === clip)!, n = Math.round(c.duration * 30); expect(tonfoDi(c), clip).toBeGreaterThan(c.duration * 0.45); expect(tonfoDi(c), clip).toBeLessThan(c.duration * 0.8);
+    for (let i = 0; i <= n; i++) for (const [k, v] of posa(clip, i / 30).p.entries()) expect(v.y, `${clip} ${i} ${ossa[k]!.name}`).toBeGreaterThan(-0.03);
+    const a = posa(clip, c.duration - 0.12), b = posa(clip, 9); for (const [k, v] of b.p.entries()) { expect(v.y, `${clip} ${ossa[k]!.name}`).toBeLessThan(0.55); expect(v.distanceTo(a.p[k]!), `${clip} ${ossa[k]!.name}`).toBeLessThan(0.03); } versi.push(b.petto); }
+  expect(versi[0]!.angleTo(versi[1]!)).toBeGreaterThan(0.5); for (const v of versi) expect(v.angleTo(vecchia)).toBeGreaterThan(0.6);
 });
