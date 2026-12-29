@@ -2,7 +2,8 @@
 import type { Evento, IdEntita } from '@vaelora/protocol';
 import { DATI, MOSTRI } from '@vaelora/shared';
 import type { Audio3D, CreaAudio } from '../contratti.ts';
-import { creaMotore, type Continuo, type Motore, type Punto } from './motore.ts';
+import { addobbo, addosso, armaDi, cade, COMPOSTI, contatto, gesto, materiaDi, schianto, type Parte } from './colpi.ts';
+import { creaMotore, type Continuo, type Motore, type Punto, type Voce as Suonata } from './motore.ts';
 import { leggiIndice, registrati } from './registrati.ts';
 import { COME, cuoci, RICETTE } from './ricette.ts';
 import type { Suono } from './sintesi.ts';
@@ -27,21 +28,25 @@ const LUOGHI: Record<string, { brano: string | null; letti: [string, number][]; 
   interno: { brano: null, letti: [['fuoco', 0.8]], rari: [['ramo', 0.4, 6]] },
   silenzio: { brano: null, letti: [], rari: [] },
 };
+/** pulsanti che fanno già un rumore loro */ const COMBATTE = '.ruota, .casella, .tasto-salta, .levetta';
 /** luoghi già scuri di loro: di notte tengono la loro musica */ const CUPI = new Set(['cedri', 'tumuli', 'braci']);
 const luogoDi = (id: string) => (LUOGHI[id] ? id : /borgo|villaggio|citta|aurelia/.test(id) ? 'borgo' : /notte/.test(id) ? 'notte' : 'valle');
 
 // ---- voce di ogni famiglia di mostri: verso, attacco, dolore, morte, intonazione
-type Versi = { verso: string; attacco: string; dolore: string; morte: string; tono: number };
+type Versi = { verso: string; attacco: string; dolore: string; morte: string; tono: number; /** quanto alzare guaito e morte rispetto al resto */ su?: number };
 const fam = (n: 'lupo' | 'cinghiale' | 'orso' | 'ossa' | 'bestia' | 'uomo', tono = 1): Versi => ({
   lupo: { verso: 'lupo_ringhio', attacco: 'lupo_morso', dolore: 'lupo_guaito', morte: 'lupo_morte', tono }, cinghiale: { verso: 'cinghiale_verso', attacco: 'cinghiale_verso', dolore: 'cinghiale_dolore', morte: 'cinghiale_morte', tono },
   orso: { verso: 'orso_verso', attacco: 'orso_verso', dolore: 'orso_dolore', morte: 'orso_morte', tono }, ossa: { verso: 'ossa_verso', attacco: 'fendente', dolore: 'ossa_verso', morte: 'ossa_morte', tono },
   bestia: { verso: 'bestia_verso', attacco: 'bestia_verso', dolore: 'bestia_dolore', morte: 'bestia_morte', tono }, uomo: { verso: 'uomo_sforzo', attacco: 'uomo_sforzo', dolore: 'uomo_dolore', morte: 'uomo_morte', tono },
 }[n]);
+/** chi non ha ancora una voce sua */ const ALTRE = fam('bestia');
 const FAMIGLIE: Record<string, Versi> = {
-  lupo: fam('lupo'), segugio: fam('lupo', 0.9), iena: fam('lupo', 1.15), tigre: fam('orso', 1.4), volpe: fam('bestia'), cinghiale: fam('cinghiale'), toro: fam('cinghiale', 0.65), cervo: fam('bestia', 0.75), orso: fam('orso'), yeti: fam('orso', 0.85), ogre: fam('orso', 0.8), gigante: fam('orso', 0.65), golem: fam('orso', 0.6),
-  scheletro: fam('ossa'), re_scheletro: fam('ossa', 0.7), fantoccio: fam('ossa', 0.85), umano: fam('uomo'), cavaliere: fam('uomo', 0.85), cornuto: fam('uomo', 0.7), demone: fam('uomo', 0.6), drago: fam('orso', 0.55), drago_serpente: fam('orso', 0.6), scimmia: fam('bestia', 0.8), rapace: fam('bestia', 1.3), corvo: fam('bestia', 1.35), arpia: fam('bestia', 1.15), grifone: fam('bestia', 0.7),
+  lupo: fam('lupo'), segugio: fam('lupo', 0.9), iena: fam('lupo', 1.15), tigre: fam('orso', 1.4), volpe: { verso: 'volpe_verso', attacco: 'volpe_attacco', dolore: 'lupo_guaito', morte: 'lupo_morte', tono: 1, su: 1.3 }, cinghiale: fam('cinghiale'), toro: fam('cinghiale', 0.65), cervo: fam('bestia', 0.75), orso: fam('orso'), yeti: fam('orso', 0.85), ogre: fam('orso', 0.8), gigante: fam('orso', 0.65), golem: fam('orso', 0.6),
+  scheletro: fam('ossa'), mantide: fam('ossa', 1.5), scorpione: fam('ossa', 1.35), ragno: fam('ossa', 1.6), scarabeo: fam('ossa', 1.3), albero: fam('ossa', 0.5), re_scheletro: fam('ossa', 0.7), fantoccio: fam('ossa', 0.85), umano: fam('uomo'), cavaliere: fam('uomo', 0.85), cornuto: fam('uomo', 0.7), demone: fam('uomo', 0.6), drago: fam('orso', 0.55), drago_serpente: fam('orso', 0.6), scimmia: fam('bestia', 0.8), rapace: fam('bestia', 1.3), corvo: fam('bestia', 1.35), arpia: fam('bestia', 1.15), grifone: fam('bestia', 0.7),
 };
-const versi = (modello: string): Versi => FAMIGLIE[MOSTRI.get(modello)?.modelloBase ?? ''] ?? FAMIGLIE.volpe;
+/** quanto è grande chi cade: la taglia abbassa il tono */ const TAGLIA: Record<string, number> = { volpe: 1.2, lupo: 1.05, iena: 1.05, segugio: 1, cinghiale: 0.92, orso: 0.75, toro: 0.72, yeti: 0.7, ogre: 0.7, gigante: 0.6, golem: 0.6, drago: 0.55, re_scheletro: 0.8 };
+const stazza = (modello: string) => TAGLIA[MOSTRI.get(modello)?.modelloBase ?? ''] ?? 0.95;
+const versi = (modello: string): Versi => FAMIGLIE[MOSTRI.get(modello)?.modelloBase ?? ''] ?? ALTRE;
 
 // ---- abilità: quelle curate hanno la loro ricetta, le altre prendono elemento + tipo dai dati
 const ELEMENTO: [RegExp, string][] = [[/spirit|vuoto|globo|cinere/, 'spirito'], [/lame|lama_vol|pugnal/, 'lama'], [/vento|dard|raffica|falco|seta|ali_/, 'vento'], [/fuoco|brace|fenice/, 'fuoco'], [/saetta|tempesta|lancia|fulmin/, 'fulmine'], [/fonte|giada|sacra/, 'luce'], [/ombra|notte|luna|infern|spettr|vorace|sangue/, 'ombra']];
@@ -49,6 +54,7 @@ const DI_CLASSE: Record<string, string> = { guerriero: 'lama', ninja: 'lama', ec
 /** a che punto della registrazione cade il primo colpo: lì si allinea con quello vero */
 const CONTATTO: Record<string, number> = { ab_colpo_spaccaguardia: 0.18, ab_ruota_tempesta: 0.14, ab_carica_leone: 0.4, ab_fendente_sole: 0.42, ab_affondo_ruggente: 0.17, ab_pestone_sismico: 0, ab_lama_attacco: 0.14, ab_lama_area: 0.22, ab_vento_attacco: 0.12, ab_vento_area: 0.4, ab_lama_volante: 0.25, ab_lame_gemelle: 0.25, ab_passo_ombra: 0.2, ab_pioggia_lame: 0.3, ab_freccia_perforante: 0.35, ab_raffica: 0.3, ab_cielo_frecce: 0.45 };
 type Voce = { id: string; tipo: string; forma?: string };
+/** base1, base2… sono la stessa cosa quando si chiede "l'ho già suonata?" */ const serie = (m: string) => (m.startsWith('base') ? 'base' : m);
 const ABILITA = new Map<string, string>();
 for (const c of DATI.classi.classi) for (const a of [{ ...c.arteBase, tipo: 'attacco' }, ...(c.dottrine as unknown as { abilita: Voce[] }[]).flatMap((d) => d.abilita)] as Voce[]) {
   const suo = `ab_${a.id}`; if (RICETTE[suo]) { ABILITA.set(a.id, suo); continue; }
@@ -99,7 +105,35 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   const punti = new Map<number, { id: string; dove: Punto; volume: number; c: Continuo | null }>(); let nPunto = 0;
   const volumi: Audio3D['volumi'] = { generale: 0.8, musica: 0.75, effetti: 0.9, ambiente: 0.7 }, messi: Record<string, number> = {};
 
-  const suona = (id: string, dove?: Punto, vol = 1, ritardo = 0, tono = 1) => { const n = SINONIMI[id] ?? id; return mo?.suona(mo.ha(n) ? n : COME[n] ?? n, dove, vol, Math.max(0, ritardo), tono) ?? false; };
+  /** un ritardo negativo vuol dire che il suono doveva essere già cominciato: si prende a metà, e il colpo cade comunque al suo posto */
+  const suona = (id: string, dove?: Punto, vol = 1, ritardo = 0, tono = 1): boolean => { const n = SINONIMI[id] ?? id; if (COMPOSTI[n] && mo?.ha('s_netto')) return !!componi(n, COMPOSTI[n](), dove, vol * 0.8, ritardo, tono); return mo?.suona(mo.ha(n) ? n : COME[n] ?? n, dove, vol, ritardo, tono) ?? false; };
+  /** strati mescolati adesso (colpi.ts) */
+  const componi = (nome: string, parti: Parte[], dove: Punto | undefined, vol: number, ritardo = 0, tono = 1, o: { priorita?: 1 | 2 | 3 | 4; eco?: number } = {}) => mo?.componi(nome, parti, dove, vol, { ritardo, tono, ...o }) ?? null;
+  /** il proprio fendente in corso, le mosse già suonate qui prima che il server rispondesse, i corpi già toccati */
+  let mioGesto: Suonata | null = null, mia = { mossa: '', t: -9 }, raffica = { t: -9, n: 0 }, conTocco = false; const toccati = new Map<IdEntita, { t: number; critico: boolean }>();
+  /** quante bestie parlano insieme: in mezzo a un branco si sentono le più vicine, non un coro */ let coro: number[] = [];
+  const parla = () => { coro = coro.filter((t) => tempo - t < 0.45); if (coro.length >= 3) return false; coro.push(tempo); return true; };
+  const armaMia = () => note.get(io ?? -1)?.arma, armaturaMia = () => note.get(io ?? -1)?.armatura;
+  /** la mossa si vede partire adesso: aria, stoffa, voce e magia con la cima sul contatto. impatti: secondi da adesso */
+  function mossa(id: IdEntita, nome: string, durata: number, impatti: readonly number[], dove?: Punto) {
+    const chi = note.get(id), p = id === io ? undefined : dove ?? chi, sua = id === io, vol = sua ? 1 : 0.5, ab = ABILITA.get(nome);
+    if (ab) { suona(ab, p, sua ? 1 : 0.6, CONTATTO[ab] === undefined ? 0 : (impatti[0] ?? 0) - CONTATTO[ab]); return; }
+    if (nome === 'schivata') { suona('schivata', p, sua ? 1 : 0.6); return; }
+    // colpi base: il peso dell'arma, e la voce con sforzi corti e uno lungo a fine serie (docs/38)
+    const n = +(/^base(\d)/.exec(nome)?.[1] ?? 0), arma = armaDi(/arco|freccia/.test(nome) ? 'arco' : chi?.arma), ultimo = n >= 4 || (n === 3 && arma !== 'pugnali') || durata > 0.9;
+    if (mo?.ha('s_aria')) for (const i of impatti.length ? impatti : [0.12]) { const v = componi('gesto', gesto(arma, ultimo), p, vol, i, 1, { priorita: sua ? 1 : 3 }); if (sua) mioGesto = v; if (/corazza|giaco/.test(chi?.armatura ?? '')) componi('addobbo', [['s_maglia', ultimo ? 0.34 : 0.24]], p, vol, i - 0.1, 1, { priorita: 4 }); }
+    else for (const i of impatti.length ? impatti : [0.12]) suona(arma === 'arco' ? 'freccia' : arma === 'spadone' || ultimo ? 'fendente_forte' : arma === 'pugnali' ? 'fendente_leggero' : 'fendente', p, vol, i - 0.12);
+    if (n && Math.random() < (ultimo ? 0.9 : 0.5)) voce(id, ultimo ? 'lungo' : 'colpo', (sua ? 1 : 0.6) * (ultimo ? 0.75 : 0.6), (impatti[0] ?? 0.2) - 0.2);
+  }
+  /** la lama tocca un corpo: contatto, peso e materia. Quando se ne prendono tanti insieme il primo è pieno e gli altri si aggiungono sfalsati e più piani: si sente la mietitura, non un muro */
+  function colpisci(da: IdEntita, a: IdEntita, nome: string, tipo: string, critico: boolean, p?: Punto) {
+    const chi = note.get(a), mio = da === io, abi = tipo === 'abilita'; let vol = mio ? 1.35 : 0.42, ritardo = 0;
+    if (tempo - raffica.t < 0.07) { raffica.n++; if (raffica.n > (mio ? 3 : 1)) return; vol *= [1, 0.62, 0.45, 0.35][raffica.n]; ritardo = raffica.n * 0.021 + Math.random() * 0.008; } else raffica = { t: tempo, n: 0 };
+    const fam = MOSTRI.get(chi?.modello ?? '')?.modelloBase, arma = armaDi(note.get(da)?.arma), n = +(/^base(\d)/.exec(nome)?.[1] ?? 0), forza = abi ? 1.25 : n >= 4 || (n === 3 && arma !== 'pugnali') ? 1.3 : 1;
+    if (!mo?.ha('s_netto')) { suona(chi?.tipo === 'pietra' ? 'colpo_pietra' : critico ? 'colpo_critico' : fam && /scheletro/.test(fam) ? 'colpo_osso' : 'colpo', p, vol); return; }
+    const m = chi?.tipo === 'pietra' ? 'pietra' : materiaDi(fam, !!chi && diFerro(chi.modello)); if (mio) { mo.copri(mioGesto); mioGesto = null; mo.largo(critico ? 0.45 : forza > 1 ? 0.6 : 0.68, critico ? 0.3 : 0.12); }
+    componi('colpo', contatto(m, arma, forza, critico, n), p, vol, ritardo, 1, { priorita: mio ? 1 : 3, eco: critico ? 0.22 : 0.1 });
+  }
   const dov = (id: IdEntita | undefined, dato?: Punto): Punto | undefined => (id !== undefined && id === io ? undefined : dato ?? (id === undefined ? undefined : note.get(id)));
   const vicinanza = (id: IdEntita) => { const e = note.get(id); return e ? Math.hypot(e.x - orecchio.x, e.z - orecchio.z) : 999; };
   /** la voce di chi gioca: uno sforzo corto, uno lungo a fine serie, dolore, caduta */
@@ -108,7 +142,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   /** un verso ogni tanto: mai un coro a ogni colpo */
   const verso = (id: IdEntita, cosa: keyof Versi, vol: number, ogni: number, ritardo = 0) => {
     const e = note.get(id); if (!e || e.tipo !== 'mostro' || tempo < (versi_.get(id) ?? -9)) return;
-    versi_.set(id, tempo + ogni * (0.7 + Math.random() * 0.6)); const v = versi(e.modello); suona(v[cosa] as string, e, vol, ritardo, v.tono);
+    versi_.set(id, tempo + ogni * (0.7 + Math.random() * 0.6)); const v = versi(e.modello); suona(v[cosa] as string, e, vol, ritardo, v.tono * (cosa === 'dolore' || cosa === 'morte' ? v.su ?? 1 : 1));
   };
   function luogoNuovo() { if (!mo) return; const l = adesso(); for (const [id, c] of letti) if (!l.letti.some(([x]) => x === id)) { c.ferma(3); letti.delete(id); } if (silenzio <= 0) mo.musica.suona(l.brano, 0.6); }
 
@@ -124,26 +158,24 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     if (!mo) { if (e.t === 'stato') { primiAurei = e.stato.aurei ?? primiAurei; } return; }
     switch (e.t) {
       case 'mossa': {
-        const chi = note.get(e.chi), p = dov(e.chi, dove), mio = e.chi === io ? 1 : 0.6, ab = ABILITA.get(e.mossa);
-        if (ab) { suona(ab, p, mio, CONTATTO[ab] === undefined ? 0 : (e.impatti[0] ?? 0) - CONTATTO[ab]); break; } if (e.mossa === 'schivata') { suona('schivata', p, mio); break; }
-        if (chi?.tipo === 'mostro') { if (e.mossa === 'ululato') suona('lupo_ululato', p, 1, 0, versi(chi.modello).tono); else { const v = versi(chi.modello); suona(v.attacco, p, 0.9, (e.impatti[0] ?? 0) - 0.18, v.tono); if (e.mossa !== 'attacca1') verso(e.chi, 'verso', 1, 3); } break; }
+        const chi = note.get(e.chi), p = dov(e.chi, dove), mio = e.chi === io ? 1 : 0.6;
+        if (chi?.tipo === 'mostro') { const v = versi(chi.modello); if (e.mossa === 'ululato') suona('lupo_ululato', p, 1, 0, v.tono); else { if (parla()) suona(v.attacco, p, 0.9, (e.impatti[0] ?? 0) - 0.18, v.tono); if (e.mossa !== 'attacca1') verso(e.chi, 'verso', 1, 3); } break; }
         if (e.mossa === 'sale' || e.mossa === 'scende') { if (e.chi !== io) suona(e.mossa === 'sale' ? 'cavallo_nitrito' : 'cavallo_sbuffo', p, mio); break; }
-        // colpi base: il peso dell'arma, e la voce con sforzi corti e uno lungo a fine serie (docs/38)
-        const n = +(/^base(\d)/.exec(e.mossa)?.[1] ?? 0), arma = chi?.arma ?? '', ultimo = n >= 4 || (n === 3 && !arma.startsWith('pugnali')), arco = /arco|freccia/.test(e.mossa) || arma.startsWith('arco'), corto = arma.startsWith('pugnali'), forte = arma.startsWith('spadone') || (!corto && ultimo) || e.durata > 0.9;
-        for (const i of e.impatti.length ? e.impatti : [0.12]) suona(arco ? 'freccia' : forte ? 'fendente_forte' : corto ? 'fendente_leggero' : 'fendente', p, mio, i - 0.12);
-        if (n && Math.random() < (ultimo ? 0.9 : 0.5)) voce(e.chi, ultimo ? 'lungo' : 'colpo', mio * (ultimo ? 0.75 : 0.6), (e.impatti[0] ?? 0.2) - 0.2); break;
+        if (e.chi === io && tempo - mia.t < 1.2 && mia.mossa === serie(e.mossa)) { mia.t = -9; break; } // l'ha già suonata chi l'ha fatta partire
+        mossa(e.chi, e.mossa, e.durata, e.impatti, p); break;
       }
       case 'colpo': {
         const p = dov(e.a, dove), chi = note.get(e.a), mio = e.da === io || e.a === io; if (mio) ultimoScontro = tempo;
-        if (e.tipo === 'cura') { suona('cura', p, mio ? 1 : 0.6); break; } if (e.tipo === 'mancato') { suona((e as { parato?: boolean }).parato ? 'parata' : 'mancato', p, mio ? 1 : 0.5); break; } if (e.tipo === 'dot') { suona('veleno', p, 0.7); break; }
-        if (e.a === io) { suona('colpito', undefined, e.critico ? 1.15 : 0.95); if (tempo > dolore && Math.random() < (e.critico ? 0.8 : 0.35)) { dolore = tempo + 1.2; voce(io, 'dolore', 0.7, 0.03); } break; }
-        const vol = mio ? 1 : 0.5;
-        if (chi?.tipo === 'pietra') { suona('colpo_pietra', p, vol); if (e.critico) suona('pietra_crepa', p, vol * 0.7); break; }
-        const osso = chi && /ossa/.test(versi(chi.modello).verso) && chi.tipo === 'mostro';
-        suona(e.critico ? 'colpo_critico' : osso ? 'colpo_osso' : 'colpo', p, vol); if (e.critico && osso) suona('colpo_osso', p, vol * 0.7); if (chi && diFerro(chi.modello)) suona('colpo_ferro', p, vol * 0.55); if (chi?.tipo === 'giocatore') voce(e.a, 'dolore', 0.4, 0.04); verso(e.a, 'dolore', 0.8, 1.6, 0.05); break;
+        if (e.tipo === 'cura') { suona('cura', p, mio ? 1 : 0.6); break; } if (e.tipo === 'mancato') { if ((e as { parato?: boolean }).parato) suona('parata', p, mio ? 1 : 0.5); else if (e.a === io) suona('mancato', undefined, 0.6); break; } /* il proprio colpo a vuoto ha già fatto la sua aria */ if (e.tipo === 'dot') { suona('veleno', p, 0.7); break; }
+        if (e.a === io) { const forte = e.critico || e.danno > e.vita * 0.15; if (mo.ha('s_corpo')) { componi('colpito', addosso(forte, /corazza|giaco/.test(armaturaMia() ?? '')), undefined, 0.95); mo.largo(0.7, 0.1); } else suona('colpito', undefined, forte ? 1.15 : 0.95); if (tempo > dolore && Math.random() < (forte ? 0.8 : 0.35)) { dolore = tempo + 1.2; voce(io, 'dolore', 0.7, 0.03); } break; }
+        // il contatto l'ha già suonato tocca(), nell'istante in cui il corpo ha reagito; qui resta quello che solo la simulazione sa: se era un critico
+        if (!conTocco) colpisci(e.da, e.a, e.mossa ?? '', e.tipo, e.critico, p); else if (e.critico) { const t = toccati.get(e.a); if (t && !t.critico && tempo - t.t < 0.5) { t.critico = true; componi('critico', schianto(), p, mio ? 1 : 0.4, 0, 1, { priorita: mio ? 1 : 3, eco: 0.22 }); if (mio) mo.largo(0.45, 0.3); } }
+        if (chi?.tipo === 'pietra') { if (e.critico) suona('pietra_crepa', p, (mio ? 1 : 0.5) * 0.7); break; }
+        if (chi?.tipo === 'giocatore') voce(e.a, 'dolore', 0.4, 0.04); if (coro.length < 3) verso(e.a, 'dolore', 0.8, 1.6, 0.05); break;
       }
       case 'pericolo': if (vicinanza(e.chi) < 60) suona('pericolo', dove ?? { x: e.x, y: orecchio.y, z: e.z }); break;
-      case 'caduto': { const n = note.get(e.chi); if (e.chi === io) { suona('morte'); voce(io, 'morte', 0.9); } else if (n?.tipo === 'mostro') { const v = versi(n.modello); suona(v.morte, dove ?? n, 1, 0, v.tono); } else if (n?.tipo === 'giocatore') voce(e.chi, 'morte', 0.8); break; }
+      case 'caduto': { const n = note.get(e.chi); if (e.chi === io) { suona('morte'); voce(io, 'morte', 0.9); } else if (n?.tipo === 'mostro') { const v = versi(n.modello); suona(v.morte, dove ?? n, 1, 0, v.tono * (v.su ?? 1)); } else if (n?.tipo === 'giocatore') voce(e.chi, 'morte', 0.8);
+        /* il corpo arriva a terra quando si alza la polvere (effetti/abilita.ts, caduta) */ if (n && n.tipo !== 'pietra') componi('cade', cade(n.tipo === 'mostro' ? stazza(n.modello) : 0.95, /ossa/.test(versi(n.modello).verso)), e.chi === io ? undefined : dove ?? n, e.chi === io ? 1 : 0.8, 0.42, 1, { priorita: 2 }); break; }
       case 'rialzato': suona('rialzato', dov(e.chi, dove)); break;
       case 'livello': if (e.chi !== io || !mo?.musica.frase('livello')) suona('livello', dov(e.chi, dove), e.chi === io ? 1 : 0.6); break;
       case 'esperienza': suona('esperienza', undefined, 1, 0.15); break;
@@ -169,6 +201,12 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     if (e.t === 'cripta') { if (e.premio && !premio) suona('forziere_apre', undefined, 0.9); if (e.premio !== undefined) premio = !!e.premio; return; }
     if (e.t !== 'guerra') return; if (e.tua !== undefined) squadra = e.tua; const f = e.fatto; if (!f) return; const nostra = f.squadra === squadra;
     if (f.cosa === 'comincia' || f.cosa === 'finita') suona('corno_guerra', undefined, f.cosa === 'comincia' ? 1 : 0.8); else if (f.cosa === 'presa' || f.cosa === 'pietra') suona(nostra ? 'torre_presa' : 'torre_persa', undefined, 0.8); else if (f.cosa === 'persa') suona(nostra ? 'torre_persa' : 'torre_presa', undefined, 0.6); else if (f.cosa === 'fiaccola') { suona('fiaccola', undefined, 0.9); suona(nostra ? 'torre_presa' : 'torre_persa', undefined, 0.7, 0.3); } else if (f.cosa === 'arriva_pietra') suona('pietra_annuncio', undefined, 0.8); else if (f.cosa === 'razziatori') suona('canto_corno', undefined, 0.8);
+  }
+  /** l'interfaccia non chiama i suoni: qui si guarda che cosa si tocca e quali finestre si aprono e si chiudono. I pulsanti del combattimento hanno già il suono di quello che fanno */
+  function ascoltaPagina() {
+    document.addEventListener('pointerdown', (e) => { const b = e.target instanceof Element ? e.target.closest('button, [role="button"], [role="tab"], summary, label') : null; if (b && !b.closest(COMBATTE) && !(b as HTMLButtonElement).disabled) suona('ui_tocco', undefined, 0.8); }, { capture: true, passive: true });
+    let aperte = new Set<string>(); const nomi = (n: Element) => new Set([...n.children].filter((x) => x.classList.contains('finestra')).map((x) => x.className.replace(/^.*?(f-[a-z-]+).*$/, '$1')));
+    const cerca = () => { const n = document.querySelector('.finestre'); if (!n) return void setTimeout(cerca, 1500); aperte = nomi(n); new MutationObserver(() => { const ora = nomi(n), nuova = [...ora].find((x) => !aperte.has(x)), via = [...aperte].some((x) => !ora.has(x)); aperte = ora; if (nuova && nuova !== 'f-morte') suona(/dialogo|libro|missioni|mappa|diario/.test(nuova) ? 'ui_pagina' : 'ui_apri', undefined, 0.9); else if (via) suona('ui_chiudi', undefined, 0.8); }).observe(n, { childList: true }); }; cerca();
   }
   function esito(e: Extract<Evento, { t: 'esito' }>) {
     const d = (e.dati ?? {}) as { riuscito?: boolean; gradoPrima?: number; gradoDopo?: number }; // dati del Fabbro
@@ -211,14 +249,19 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
         mo = creaMotore(ctx, { vociMassime: mobile ? 32 : 48 }); for (const n of ['generale', 'musica', 'effetti', 'ambiente'] as const) (n === 'generale' ? mo.generale : mo.gruppi[n]).gain.value = 0;
         const m = mo; let primo = true; const varianti = mobile ? 3 : 9, riponi = (id: string, v: number, s: Suono) => { m.riponi(id, v, s); if (primo && id.startsWith('mu_flauto')) { primo = false; luogoNuovo(); } };
         // prima le registrazioni; il calcolo fa la musica e tutto quello che non è registrato o non è arrivato
-        const carica = leggiIndice().then(async (indice) => { const veri = new Set(Object.values(indice).flatMap((p) => Object.keys(p.suoni))); const [persi] = await Promise.all([registrati(indice, varianti, riponi), cucina(riponi, varianti, (id) => !veri.has(id))]); if (persi.length) await cucina(riponi, varianti, (id) => persi.includes(id)); luogoNuovo(); segnala(); });
+        const carica = leggiIndice().then(async (indice) => { const veri = new Set(Object.values(indice).flatMap((p) => Object.keys(p.suoni))); const [persi] = await Promise.all([registrati(indice, varianti, riponi), cucina(riponi, varianti, (id) => !veri.has(id) && !(COMPOSTI[id] && veri.has('s_netto')))]); if (persi.length) await cucina(riponi, varianti, (id) => persi.includes(id) || (!!COMPOSTI[id] && persi.includes('s_netto'))); luogoNuovo(); segnala(); });
         if (banco) return carica; // banco di prova fuori tempo reale (pagina prove-b/mixa.html)
+        ascoltaPagina();
         document.addEventListener('visibilitychange', () => { if (document.hidden) void (ctx as AudioContext | null)?.suspend().catch(() => {}); else void (ctx as AudioContext | null)?.resume().catch(() => {}); });
       }
       if (!banco && ctx.state !== 'running') await (ctx as AudioContext).resume().catch(() => {});
     },
     evento,
-    suona(id, dove, volume = 1) { suona(id, dove, volume); },
+    suona(id, dove, volume = 1, ritardo = 0, tono = 1) { suona(id, dove, volume, ritardo, tono); if (id.startsWith('passo_')) componi('addobbo', addobbo(armaturaMia(), volume >= 0.6), dove, 1, 0.02, 1, { priorita: 4 }); },
+    /** il proprio colpo parte adesso, sotto le dita: non si aspetta il giro fino al server. impatti: secondi da adesso */
+    mia(nome: string, durata: number, impatti: readonly number[]) { if (io === null) return; mia = { mossa: serie(nome), t: tempo }; mossa(io, nome, durata, impatti); },
+    /** un corpo reagisce a un colpo (gioco/regista.ts): è l'istante che si vede, quindi è l'istante in cui si sente */
+    tocca(a: IdEntita, da: IdEntita, nome: string, tipo: string, critico: boolean, dove?: Punto) { conTocco = true; if (tipo === 'dot') return; if (toccati.size > 60) toccati.clear(); toccati.set(a, { t: tempo, critico }); colpisci(da, a, nome, tipo, critico, dove); },
     /** ora e tempo: 0..1 di notte e di pioggia; `tuono` vero nel momento in cui arriva */
     cielo(n: number, p: number, tuono: boolean) { const era = notte > 0.55, erap = piove > 0.25; notte = n; piove = p; if (era !== n > 0.55 || erap !== p > 0.25) luogoNuovo(); if (tuono) suona('tuono', undefined, 0.55 + 0.4 * Math.random()); },
     ambiente(id) { const l = luogoDi(id); if (l === luogo) return; luogo = l; if (silenzio > 0 && l === 'borgo') silenzio = 0; luogoNuovo(); },

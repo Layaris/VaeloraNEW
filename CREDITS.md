@@ -15,7 +15,7 @@ Ogni cosa che non abbiamo fatto noi ha una riga qui **prima** di entrare nel gio
 | `apps/client/public/sito/` (fotografie, nome in bronzo, icona, ritratti) | tutto nostro: riprese dentro il gioco e nome modellato con `art/sorgenti/sito/nome.py` | Vaelora | nostro | | 27/12/2026 | |
 
 ## Suoni
-I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `tools/suoni/cuoci.mjs`: ogni suono unisce, taglia, intona e filtra più registrazioni di questo elenco e pezzi calcolati da noi. Tutte le registrazioni hanno licenza CC0 1.0 (pubblico dominio), vengono da freesound.org, scaricate il 25/12/2026 (le lame che tagliano il 27/12/2026) e **modificate**. La musica è tutta calcolata da noi.
+I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `tools/suoni/cuoci.mjs`: ogni suono unisce, taglia, intona e filtra più registrazioni di questo elenco e pezzi calcolati da noi. Tutte le registrazioni hanno licenza CC0 1.0 (pubblico dominio), vengono da freesound.org, scaricate il 25/12/2026 (le lame che tagliano il 27/12/2026; colpi, stoffa, passi in armatura, cadute, volpe, uccelli e galline il 29/12/2026) e **modificate**. La musica è tutta calcolata da noi.
 
 | Registrazione | Autore | Licenza | Link |
 |---|---|---|---|
@@ -37,7 +37,6 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | Dog's Yelping 7 | unfa | CC0 1.0 | https://freesound.org/people/unfa/sounds/160478/ |
 | Coins | altfuture | CC0 1.0 | https://freesound.org/people/altfuture/sounds/174629/ |
 | wind in the grass small town | strangy | CC0 1.0 | https://freesound.org/people/strangy/sounds/176252/ |
-| Cinematic Impact | deleted_user_3277771 | CC0 1.0 | https://freesound.org/people/deleted_user_3277771/sounds/177242/ |
 | Horse Gallop - Loopable.mp3 | HebronTheatre | CC0 1.0 | https://freesound.org/people/HebronTheatre/sounds/197212/ |
 | Rattling Bones.wav | spookymodem | CC0 1.0 | https://freesound.org/people/spookymodem/sounds/202102/ |
 | Melee Weapon Swings | deleted_user_3656686 | CC0 1.0 | https://freesound.org/people/deleted_user_3656686/sounds/215160/ |
@@ -50,10 +49,8 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | Pickaxe #1.wav | abstraktgeneriert | CC0 1.0 | https://freesound.org/people/abstraktgeneriert/sounds/233633/ |
 | grunt2.wav | Reitanna | CC0 1.0 | https://freesound.org/people/Reitanna/sounds/242622/ |
 | grunt.wav | Reitanna | CC0 1.0 | https://freesound.org/people/Reitanna/sounds/242623/ |
-| Realistic Punch | JewTwinz | CC0 1.0 | https://freesound.org/people/JewTwinz/sounds/244513/ |
 | Dynamite explosion in the mountain | felix.blume | CC0 1.0 | https://freesound.org/people/felix.blume/sounds/251401/ |
 | Huge Explosion | unfa | CC0 1.0 | https://freesound.org/people/unfa/sounds/259300/ |
-| stabs.wav | nicktermer | CC0 1.0 | https://freesound.org/people/nicktermer/sounds/259542/ |
 | swoosh.wav | PorkMuncher | CC0 1.0 | https://freesound.org/people/PorkMuncher/sounds/263595/ |
 | Bow_release.wav | PorkMuncher | CC0 1.0 | https://freesound.org/people/PorkMuncher/sounds/263675/ |
 | Footsteps Dirt 01 | aglinder | CC0 1.0 | https://freesound.org/people/aglinder/sounds/264469/ |
@@ -68,7 +65,6 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | Dog_Bark_Agressive.wav | ivolipa | CC0 1.0 | https://freesound.org/people/ivolipa/sounds/332176/ |
 | Sword Clash | loudernoises | CC0 1.0 | https://freesound.org/people/loudernoises/sounds/334169/ |
 | Money Bag | PhilSavlem | CC0 1.0 | https://freesound.org/people/PhilSavlem/sounds/338260/ |
-| PUNCH-BOXING-02.wav | newagesoup | CC0 1.0 | https://freesound.org/people/newagesoup/sounds/348243/ |
 | Slow Motion Glass Shatter | bevibeldesign | CC0 1.0 | https://freesound.org/people/bevibeldesign/sounds/349905/ |
 | GLEAM-GLOW-SFX-CHIME.wav | newagesoup | CC0 1.0 | https://freesound.org/people/newagesoup/sounds/351408/ |
 | Angry Pig Oinking | Jofae | CC0 1.0 | https://freesound.org/people/Jofae/sounds/352698/ |
@@ -78,7 +74,6 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | swing.mp3 | GaussTheWizard | CC0 1.0 | https://freesound.org/people/GaussTheWizard/sounds/367182/ |
 | Howling wolves | Kingcornz | CC0 1.0 | https://freesound.org/people/Kingcornz/sounds/378334/ |
 | Sword Swipes | deleted_user_6479820 | CC0 1.0 | https://freesound.org/people/deleted_user_6479820/sounds/380488/ |
-| Knight Left Footstep Forest/Grass 5 (With Chainmail) | Ali_6868 | CC0 1.0 | https://freesound.org/people/Ali_6868/sounds/384901/ |
 | Swing Woosh | Jofae | CC0 1.0 | https://freesound.org/people/Jofae/sounds/389590/ |
 | Horse Snort.wav | black_trillium | CC0 1.0 | https://freesound.org/people/black_trillium/sounds/397236/ |
 | Montbell (Bonshō) von Japan | Vurca | CC0 1.0 | https://freesound.org/people/Vurca/sounds/397352/ |
@@ -154,6 +149,43 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | Low Bamboo Flute.wav | PanPiper5 | CC0 1.0 | https://freesound.org/people/PanPiper5/sounds/659915/ |
 | Mystic Power Taiko Tiko Bass Kick Drum - Nova Sound | NovaSoundTechnology | CC0 1.0 | https://freesound.org/people/NovaSoundTechnology/sounds/347126/ |
 | Vocals - Man Singing Note | TheEndOfACycle | CC0 1.0 | https://freesound.org/people/TheEndOfACycle/sounds/663189/ |
+| Sword stab 2 | ihitokage | CC0 1.0 | https://freesound.org/people/ihitokage/sounds/395373/ |
+| Meaty Damage Impact | modusmogulus | CC0 1.0 | https://freesound.org/people/modusmogulus/sounds/779805/ |
+| Bell Pepper Stab | greenlinker | CC0 1.0 | https://freesound.org/people/greenlinker/sounds/757508/ |
+| Pound of Flesh 1 | magnuswaker | CC0 1.0 | https://freesound.org/people/magnuswaker/sounds/522091/ |
+| Headshot.wav | Pablobd | CC0 1.0 | https://freesound.org/people/Pablobd/sounds/511194/ |
+| Punch | danlucaz | CC0 1.0 | https://freesound.org/people/danlucaz/sounds/517744/ |
+| Major punch | janbezouska | CC0 1.0 | https://freesound.org/people/janbezouska/sounds/399183/ |
+| Large Swede Stab with Whoosh.wav | minituffy | CC0 1.0 | https://freesound.org/people/minituffy/sounds/385966/ |
+| Meat Slime Hit Layer 1 | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/877025/ |
+| Meat Slime Hit Layer 2 | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/877026/ |
+| Meat Slime Hit Layer 3 | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/877027/ |
+| Meaty Splosh | magnuswaker | CC0 1.0 | https://freesound.org/people/magnuswaker/sounds/528834/ |
+| Bone Breaks (celery snaps) | ericnorcross81 | CC0 1.0 | https://freesound.org/people/ericnorcross81/sounds/574752/ |
+| Heavy Slam Impact | Qvantor | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/879268/ |
+| SKULLCRUSH | magnuswaker | CC0 1.0 | https://freesound.org/people/magnuswaker/sounds/697829/ |
+| Knife slice | NeoSpica | CC0 1.0 | https://freesound.org/people/NeoSpica/sounds/504610/ |
+| Chop.ogg | egomassive | CC0 1.0 | https://freesound.org/people/egomassive/sounds/536736/ |
+| Various_Fabric_Cloth_Foley | Mediasaur | CC0 1.0 | https://freesound.org/people/Mediasaur/sounds/789041/ |
+| Knight Right Footstep on Gravel 5 (With Chainmail) | Ali_6868 | CC0 1.0 | https://freesound.org/people/Ali_6868/sounds/384890/ |
+| Falling body hits the floor | courtneyeck | CC0 1.0 | https://freesound.org/people/courtneyeck/sounds/673424/ |
+| BODY FALL - V HVY - DIRT | leonelmail | CC0 1.0 | https://freesound.org/people/leonelmail/sounds/504626/ |
+| Body falls.wav | wormletter | CC0 1.0 | https://freesound.org/people/wormletter/sounds/568799/ |
+| Arrow Release and Hit.wav | calvarychurchatlanta | CC0 1.0 | https://freesound.org/people/calvarychurchatlanta/sounds/179996/ |
+| ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01 | JoeDinesSound | CC0 1.0 | https://freesound.org/people/JoeDinesSound/sounds/534956/ |
+| Arrow_Hit_1 | Mythmazter | CC0 1.0 | https://freesound.org/people/Mythmazter/sounds/708223/ |
+| cloth flap | ssierra1202 | CC0 1.0 | https://freesound.org/people/ssierra1202/sounds/391945/ |
+| Sword clash 1.wav | spycrah | CC0 1.0 | https://freesound.org/people/spycrah/sounds/471095/ |
+| Punch_02.wav | thefsoundman | CC0 1.0 | https://freesound.org/people/thefsoundman/sounds/118513/ |
+| 26-angry fox.wav | tilano408 | CC0 1.0 | https://freesound.org/people/tilano408/sounds/445658/ |
+| FemaleGrunt_full.wav | BranndyBottle | CC0 1.0 | https://freesound.org/people/BranndyBottle/sounds/464672/ |
+| FemaleGrunt1.wav | BranndyBottle | CC0 1.0 | https://freesound.org/people/BranndyBottle/sounds/464675/ |
+| GruntF.ogg | egomassive | CC0 1.0 | https://freesound.org/people/egomassive/sounds/536750/ |
+| EffortNoise.wav | Keskaowl | CC0 1.0 | https://freesound.org/people/Keskaowl/sounds/507730/ |
+| Wooden Tap | AidanSounds | CC0 1.0 | https://freesound.org/people/AidanSounds/sounds/704935/ |
+| foxBark2.wav | Setzilla | CC0 1.0 | https://freesound.org/people/Setzilla/sounds/173208/ |
+| Bird, Robin Isolated | JohnsonBrandEditing | CC0 1.0 | https://freesound.org/people/JohnsonBrandEditing/sounds/434024/ |
+| Chicken clucking | Breviceps | CC0 1.0 | https://freesound.org/people/Breviceps/sounds/456803/ |
 
 ## Librerie di codice
 L'elenco con versioni e licenze è in docs/20.2, docs/21.1 e docs/22.1. Quando il codice esiste, questa parte si genera in automatico dai pacchetti installati.

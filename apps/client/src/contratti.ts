@@ -50,6 +50,8 @@ export interface Audio3D {
   evento(e: Evento, dove?: { x: number; y: number; z: number }): void;
   /** suoni che nascono dalle animazioni: 'passo_terra', 'passo_erba', 'fendente', 'schivata'... */
   suona(id: string, dove?: { x: number; y: number; z: number }, volume?: number, /** secondi */ ritardo?: number, /** 1 = com'è, 2 = un'ottava sopra */ tono?: number): void;
+  /** il proprio colpo parte adesso, sotto le dita, prima che il server risponda. impatti: secondi da adesso */ mia?(mossa: string, durata: number, impatti: readonly number[]): void;
+  /** un corpo reagisce a un colpo: l'istante che si vede è quello in cui si sente */ tocca?(a: number, da: number, mossa: string, tipo: string, critico: boolean, dove?: { x: number; y: number; z: number }): void;
   ambiente(id: string): void;
   /** ora e tempo che fa: quanto è notte e quanto piove (0..1), e se in questo momento tuona */ cielo?(notte: number, pioggia: number, tuono: boolean): void;
   /** suono continuo fermo in un punto (forgia, ruscello): ritorna come fermarlo */

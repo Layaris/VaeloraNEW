@@ -1,0 +1,9 @@
+// Suona fuori tempo reale, con il motore vero del gioco, una fila di fatti scritta in un file (le stesse note di src/audio/annota.ts): si prova un suono in mezzo a tutto il resto senza aprire la partita.
+//   node tools/suoni/scena.mjs note.json uscita.wav secondi [altre.json altra.wav secondi …] [--radice=<copia del progetto>]
+import { createServer } from 'vite'; import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process'; import { readFileSync } from 'node:fs'; import { join, resolve } from 'node:path'; import { fileURLToPath } from 'node:url';
+const { chromium } = createRequire(import.meta.url)('playwright'), dati = process.argv.slice(2).filter((a) => !a.startsWith('--')), radice = resolve(process.argv.find((a) => a.startsWith('--radice='))?.slice(9) ?? fileURLToPath(new URL('../..', import.meta.url))), k = process.pid % 700;
+const s = await createServer({ configFile: false, root: join(radice, 'apps/client'), server: { port: 6700 + k, hmr: false, watch: null, fs: { strict: false } }, worker: { format: 'es' }, logLevel: 'error', cacheDir: `/tmp/vite-scena-${k}` }); await s.listen(); const b = await chromium.launch();
+try {
+  const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERRORE', e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(m.text().slice(0, 300)));
+  for (let i = 0; i + 2 < dati.length; i += 3) { await p.goto(`http://localhost:${s.config.server.port}/prove-b/mixa.html`); await p.waitForFunction('window.PRONTO', null, { timeout: 90000 }); const pcm = await p.evaluate(([n, t]) => window.mixa(n, t), [JSON.parse(readFileSync(dati[i], 'utf8')), +dati[i + 2]]); execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 's16le', '-ar', '44100', '-ac', '2', '-i', '-', dati[i + 1]], { input: Buffer.from(pcm, 'base64') }); console.log(dati[i + 1]); }
+} finally { await b.close(); await s.close(); }
