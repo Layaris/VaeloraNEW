@@ -28,6 +28,8 @@ const SCIA = 0.72;
 /** Il grembo di chi siede: i teli davanti e di fianco si posano sulle cosce e oltre il ginocchio scendono con le gambe. */
 const stesa = (n: string): [number, number, number] => { const m = /^(tab_a|falda|rosso)_(\d)(?:_([lr]))?$/.exec(n); if (!m) return [0, 0, 0]; const l = m[3] === 'l' ? 1 : m[3] === 'r' ? -1 : 0, i = +m[2]!; return m[1] === 'falda' ? (i === 1 ? [0.92, 0, l] : [0.05, 0.92, l]) : i < 4 ? [0.95, 0, 0] : [0, 0.95, 0]; };
 const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), testa = new THREE.Vector3(), meta = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), s = new THREE.Vector3(), dir = new THREE.Vector3(), gamba = new THREE.Vector3();
+const s2 = new THREE.Vector3(); let quota = 0;
+/** il punto del mezzo della capsula più vicino a p; a che altezza sta resta in `quota` */ const vicino = (c: Capsula, p: THREE.Vector3, a: THREE.Vector3) => { s2.copy(c.pb).sub(c.pa); quota = THREE.MathUtils.clamp(a.copy(p).sub(c.pa).dot(s2) / s2.lengthSq(), 0, 1); return a.copy(c.pa).addScaledVector(s2, quota); };
 
 export class Molle {
   private punti: Punto[] = []; private capsule: Capsula[] = []; private resto = 0; private t = Math.random() * 20; private fermo = true; private corsa = new THREE.Vector3(); private prima = new THREE.Vector3(); private ora = new THREE.Vector3();
@@ -54,22 +56,31 @@ export class Molle {
     radice.updateMatrixWorld(true); const scala = radice.getWorldScale(s).x || 1;
     for (const c of this.capsule) { c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); }
     for (const k of this.punti) { meta.copy(k.asse).multiplyScalar(k.lung); k.osso.localToWorld(meta); k.lim = this.capsule.map((c) => { d.copy(c.pb).sub(c.pa); const u = THREE.MathUtils.clamp(e.copy(meta).sub(c.pa).dot(d) / d.lengthSq(), 0, 1); return e.copy(c.pa).addScaledVector(d, u).distanceTo(meta) * 0.97 / scala; }); }
+    // la coda legata alla nuca è un osso solo e la ciocca scende mezzo metro sotto: girando la testa in corsa attraversava il collo e spuntava dalla gola. Si guarda in quattro punti della sua lunghezza
+    { const k = this.punti.find((q) => q.osso.name === 'capelli_nuca'), lunga = k ? lunghezze(radice).get('capelli_nuca') ?? 0 : 0, tratti: [string, string, number, number][] = [['spine_03', 'neck_01', 0.125, 0.085], ['neck_01', 'head', 0.080, 0.075]]; if (k && lunga > 0.25) { const caps = tratti.flatMap(([a, b, ra, rb]) => { const x = ossa.get(a), y = ossa.get(b); return x && y ? [{ a: x, b: y, ra, rb, pa: new THREE.Vector3().setFromMatrixPosition(x.matrixWorld), pb: new THREE.Vector3().setFromMatrixPosition(y.matrixWorld) }] : []; }); this.ciocca = { k, caps, punti: [0.27, 0.45, 0.68, 0.95].map((u) => { const l = lunga * u; meta.copy(k.asse).multiplyScalar(l); k.osso.localToWorld(meta); return { l: l * scala, lim: caps.map((c) => vicino(c, meta, e).distanceTo(meta) * 0.97) }; }) }; } }
     // un telo di dietro è lungo se la sua stoffa scende sotto metà polpaccio: solo quello può essere bucato dal tallone che sale. Le ossa finiscono al ginocchio, la gonna no: si misura la stoffa
     if (this.capsule.filter((c) => c.a.name.startsWith('calf')).length === 2) { const metà = this.capsule[1]!.pa.y * 0.6 + this.capsule[1]!.pb.y * 0.4 + 0.05, tele = lunghezze(radice), nuovo = (nome: string): Telo | undefined => { const k = this.punti.find((q) => q.osso.name === nome), lungo = tele.get(nome) ?? 0; if (!k || !lungo || meta.copy(k.asse).multiplyScalar(lungo).applyMatrix4(k.osso.matrixWorld).y > metà) return undefined; const t: Telo = { lungo: lungo * scala, gambe: [], quota: 1, su: 0 }; this.dietro.set(k, t); return t; };
       const blu = (['l', 'r'] as const).flatMap((l, i) => { const t = nuovo('blu_3_' + l); if (!t) return []; t.gambe = [i * 2, i * 2 + 1]; const fianco = nuovo('strac_3_' + l); if (fianco) { fianco.di = [t]; fianco.quota = 0.55; } return [t]; }), mezzo = blu.length ? nuovo('rosso_3') : undefined; if (mezzo) mezzo.di = blu; }
   }
+  private ciocca: { k: Punto; caps: Capsula[]; punti: { l: number; lim: number[] }[] } | null = null;
+  /** la ciocca gira attorno alla nuca finché nessuno dei suoi punti sta dentro il collo o la schiena; si scosta sempre dal lato dov'è attaccata */
+  private pettina(k: Punto, C: NonNullable<Molle['ciocca']>) {
+    e.copy(k.p).sub(testa).normalize(); { /* mai verso la gola: chi corre chinato in avanti ha la coda lungo il collo, non a piombo */ vicino(C.caps[C.caps.length - 1]!, testa, s); dir.copy(testa).sub(s); s2.normalize(); dir.addScaledVector(s2, -dir.dot(s2)).normalize(); const b = e.dot(dir); if (b < 0.06) e.addScaledVector(dir, 0.06 - b).normalize(); } for (let giro = 0; giro < 2; giro++) for (const q of C.punti) for (let i = 0; i < C.caps.length; i++) { const c = C.caps[i]!; meta.copy(testa).addScaledVector(e, q.l); vicino(c, meta, s); const r = Math.min(c.ra + (c.rb - c.ra) * quota, q.lim[i]!); gamba.copy(meta).sub(s); const l = gamba.length(); if (l >= r) continue; gamba.addScaledVector(dir.copy(testa).sub(s).addScaledVector(s2.copy(c.pb).sub(c.pa).normalize(), -dir.dot(s2)).normalize(), 0.5 * r).normalize(); e.copy(s).addScaledVector(gamba, r).sub(testa).normalize(); } k.p.copy(testa).addScaledVector(e, k.lung);
+  }
+  /** quanto del sollevarsi tocca alle ossa: meno quando la veste si scosta da sé dalle gambe (veste.ts), così non si gonfia due volte */ alza = 1;
   /** Il telo di dietro si appoggia sulla gamba che gli sta sotto: di profilo il suo angolo non è mai minore di quello del polpaccio che lo spinge. Il polpaccio spinge il telo del suo lato; quello di mezzo sta fra i due e quello del fianco li segue a metà, così la gonna resta una stoffa sola. */
   private solleva(k: Punto, telo: Telo) {
     const f = this.indietro; e.copy(k.p).sub(testa); const b0 = e.dot(f), g0 = -e.y, lungo = Math.hypot(b0, g0), ora = Math.atan2(b0, g0); let su = ora;
     if (telo.di) su = Math.max(ora, telo.di.reduce((a, q) => a + q.su, 0) / telo.di.length * telo.quota);
     else for (const i of telo.gambe) { const c = this.capsule[i]; if (!c) continue; for (let j = 0; j <= 6; j++) { const u = j / 6; s.copy(c.pb).sub(c.pa).multiplyScalar(u).add(c.pa).sub(testa); const b = s.dot(f), g = -s.y, l = Math.hypot(b, g); if (l < 0.05 || l > telo.lungo) continue; su = Math.max(su, Math.atan2(b, g) + Math.asin(Math.min(0.9, ((c.ra + (c.rb - c.ra) * u) * PELLE) / l))); } }
-    telo.su = su = Math.min(su, ALZA); if (su <= ora) return; e.addScaledVector(f, -b0); e.y = 0; k.p.copy(testa).add(e).addScaledVector(f, Math.sin(su) * lungo); k.p.y -= Math.cos(su) * lungo;
+    telo.su = su = Math.min(su, ALZA); su = ora + (su - ora) * this.alza; if (su <= ora) return; e.addScaledVector(f, -b0); e.y = 0; k.p.copy(testa).add(e).addScaledVector(f, Math.sin(su) * lungo); k.p.y -= Math.cos(su) * lungo;
   }
   /** Rimette tutto a riposo: dopo un teletrasporto o quando il personaggio torna vicino. */
   azzera() { this.fermo = true; for (const p of this.punti) p.osso.quaternion.copy(p.riposoQ); }
   aggiorna(dt: number) {
     for (const [g, w] of this.radici) { g.updateWorldMatrix(true, false); g.matrixWorld.decompose(w.p, w.q, w.s); }
     for (const c of this.capsule) { c.a.updateWorldMatrix(true, false); c.b.updateWorldMatrix(true, false); c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); }
+    if (this.ciocca) for (const c of this.ciocca.caps) { c.a.updateWorldMatrix(true, false); c.b.updateWorldMatrix(true, false); c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); }
     this.resto = Math.min(this.resto + dt, 4 * PASSO); let n = this.fermo ? 1 : 0; while (this.resto >= PASSO) { this.resto -= PASSO; n++; }
     // velocità del corpo, metri per passo, lisciata: serve per l'aria
     this.ora.setFromMatrixPosition(this.radice.matrixWorld); if (this.fermo) this.corsa.set(0, 0, 0); else if (n > 0) this.corsa.lerp(d.copy(this.ora).sub(this.prima).divideScalar(n).clampLength(0, 0.2), 0.35); if (n > 0 || this.fermo) this.prima.copy(this.ora);
@@ -111,6 +122,7 @@ export class Molle {
         // si spinge verso il lato di riposo, così un telo non resta mai dall'altra parte della gamba
         if (l < r) { e.copy(meta).sub(e).normalize().multiplyScalar(0.35 * r).add(s); const h = e.length() || 1; k.p.addScaledVector(e, (r - l) / h); }
       }
+      if (this.ciocca?.k === k) this.pettina(k, this.ciocca);
       const telo = this.dietro.get(k); if (telo && this.seduta < 0.01) this.solleva(k, telo);
       e.copy(k.p).sub(testa).normalize(); k.p.copy(testa).addScaledVector(e, k.lung);
       const qw = (k.osso.userData.qw ??= new THREE.Quaternion()) as THREE.Quaternion, pw = (k.osso.userData.pw ??= new THREE.Vector3()) as THREE.Vector3;
@@ -124,7 +136,7 @@ export class Molle {
 function lunghezze(radice: THREE.Object3D) {
   const tutte = new Map<string, number>();
   radice.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const g = m.geometry, B = m.skeleton.bones; let mie = g.userData.lunghezze as Map<string, number> | undefined;
-    if (!mie) { g.userData.lunghezze = mie = new Map(); const P = g.getAttribute('position'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), quali = new Map<number, THREE.Matrix4>(); B.forEach((b, i) => { if (/^(blu|rosso|strac)_3/.test(b.name)) quali.set(i, new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[i]!, m.bindMatrix)); });
+    if (!mie) { g.userData.lunghezze = mie = new Map(); const P = g.getAttribute('position'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), quali = new Map<number, THREE.Matrix4>(); B.forEach((b, i) => { if (/^((blu|rosso|strac)_3|capelli_nuca)/.test(b.name)) quali.set(i, new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[i]!, m.bindMatrix)); });
       if (quali.size && si && sw) for (let i = 0; i < P.count; i++) for (let j = 0; j < 4; j++) { const M = sw.getComponent(i, j) > 0.12 && quali.get(si.getComponent(i, j)); if (M) { const n = B[si.getComponent(i, j)]!.name; mie.set(n, Math.max(mie.get(n) ?? 0, d.fromBufferAttribute(P, i).applyMatrix4(M).y)); } } }
     for (const [n, l] of mie) tutte.set(n, Math.max(tutte.get(n) ?? 0, l)); });
   return tutte;
