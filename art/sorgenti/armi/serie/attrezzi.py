@@ -182,9 +182,9 @@ def braci(d, r, passo=.045, dove=1., seme=3, largo=.055, forza=1.):
 def orlo_acceso(d, r, largo=.006, forza=1., dove=1., e=None):
     """Orlo bruciato: carbone, poi una riga di brace rotta proprio sul filo."""
     e = di(r) if e is None else e; q = r.n(.012, 3); b = liscio(largo * 2.4, largo * .8, e + (q - .5) * largo) * dove; d['c'] = d['c'] * (1 - .72 * b)[..., None]; k = liscio(largo * .55, .0003, e + (q - .42) * largo * .9) * dove; caldo = mix(r.pieno('#E23A0A'), r.pieno('#FFC05A'), k); d['c'] = mix(d['c'], caldo, k); d['m'] = d['m'] * (1 - k); d['e'] = np.maximum(d.get('e', 0), caldo ** 1.6 * (k * forza)[..., None]); return d
-def osso(r, inciso=None, tono='#D9CBAA', lungo='U'):
+def osso(r, inciso=None, tono='#C6B38D', lungo='U'):
     """Osso: venature lunghe, giallo nei solchi, scuro nei pori."""
-    a, b, c_ = r.n(.03, 3), r.n(.004, 3), r.n(.012, 3); s = trama.ridim(np.random.RandomState(5).rand(max(6, int(r.H / .0012)), 10), r.h, r.w); d = dict(c=r.pieno(tono) * (.80 + .26 * a + .10 * s)[..., None], h=(b - .5) * .0003 + s * .0002, r=.52 + .2 * b, m=0 * a); d['c'] = mix(d['c'], r.pieno('#8A6A42'), np.clip(c_ * 2.6 - 1.35, 0, 1) * .55); po = np.clip(r.n(.0022, 2) * 5 - 3.7, 0, 1); d['c'] = d['c'] * (1 - .5 * po)[..., None]
+    a, b, c_ = r.n(.03, 3), r.n(.004, 3), r.n(.012, 3); s = trama.ridim(np.random.RandomState(5).rand(max(6, int(r.H / .0012)), 10), r.h, r.w); d = dict(c=r.pieno(tono) * (.80 + .26 * a + .10 * s)[..., None], h=(b - .5) * .0003 + s * .0002, r=.52 + .2 * b, m=0 * a); d['c'] = mix(d['c'], r.pieno('#6E5030'), np.clip(c_ * 2.6 - 1.15, 0, 1) * .60); po = np.clip(r.n(.0022, 2) * 5 - 3.7, 0, 1); d['c'] = d['c'] * (1 - .5 * po)[..., None]
     if inciso is not None: scava(d, r, inciso, .0010, '#2A1A0E', .9)
     return d
 def dente_(r): u, v = tav(r); d = osso(r, None, '#BBA682'); d['c'] = mix(d['c'], r.pieno('#4E3520'), liscio(.55, .0, v) * .80); d['c'] = mix(d['c'], r.pieno('#DCCDAA'), liscio(.60, 1., v) * .40); d['r'] = d['r'] - .14; return d
