@@ -2,7 +2,7 @@
 import type { Evento, IdEntita } from '@vaelora/protocol';
 import { DATI, MOSTRI } from '@vaelora/shared';
 import type { Audio3D, CreaAudio } from '../contratti.ts';
-import { addobbo, addosso, armaDi, cade, COMPOSTI, contatto, gesto, materiaDi, schianto, type Parte } from './colpi.ts';
+import { addobbo, addosso, armaDi, cade, COMPOSTI, contatto, DAI_BRANI, gesto, materiaDi, schianto, type Parte } from './colpi.ts';
 import { creaMotore, type Continuo, type Motore, type Punto, type Voce as Suonata } from './motore.ts';
 import { leggiIndice, registrati } from './registrati.ts';
 import { COME, cuoci, RICETTE } from './ricette.ts';
@@ -108,9 +108,9 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   const volumi: Audio3D['volumi'] = { generale: 0.8, musica: 0.75, effetti: 0.9, ambiente: 0.7 }, messi: Record<string, number> = {};
 
   /** un ritardo negativo vuol dire che il suono doveva essere già cominciato: si prende a metà, e il colpo cade comunque al suo posto */
-  const suona = (id: string, dove?: Punto, vol = 1, ritardo = 0, tono = 1): boolean => { const n = SINONIMI[id] ?? id; if (COMPOSTI[n] && mo?.ha('s_netto')) return !!componi(n, COMPOSTI[n](), dove, vol * 0.8, ritardo, tono); return mo?.suona(mo.ha(n) ? n : COME[n] ?? n, dove, vol, ritardo, tono) ?? false; };
+  const suona = (id: string, dove?: Punto, vol = 1, ritardo = 0, tono = 1): boolean => { const n = SINONIMI[id] ?? id; if (COMPOSTI[n] && mo?.ha('s_netto')) return !!componi(n, COMPOSTI[n](), dove, vol * 0.8, ritardo, tono); const b = DAI_BRANI[n]?.(), r = RICETTE[n]; if (b?.every(([x]) => mo?.ha(x))) return !!componi(n, b, dove, vol * r.vol, ritardo, tono, { priorita: r.priorita, eco: r.eco, portata: r.portata }); return mo?.suona(mo.ha(n) ? n : COME[n] ?? n, dove, vol, ritardo, tono) ?? false; };
   /** strati mescolati adesso (colpi.ts) */
-  const componi = (nome: string, parti: Parte[], dove: Punto | undefined, vol: number, ritardo = 0, tono = 1, o: { priorita?: 1 | 2 | 3 | 4; eco?: number } = {}) => mo?.componi(nome, parti, dove, vol, { ritardo, tono, ...o }) ?? null;
+  const componi = (nome: string, parti: Parte[], dove: Punto | undefined, vol: number, ritardo = 0, tono = 1, o: { priorita?: 1 | 2 | 3 | 4; eco?: number; portata?: number } = {}) => mo?.componi(nome, parti, dove, vol, { ritardo, tono, ...o }) ?? null;
   /** il proprio fendente in corso, le mosse già suonate qui prima che il server rispondesse, i corpi già toccati */
   let mioGesto: Suonata | null = null, mia = { mossa: '', t: -9 }, raffica = { t: -9, n: 0 }, conTocco = false; const toccati = new Map<IdEntita, { t: number; critico: boolean }>();
   /** quante bestie parlano insieme: in mezzo a un branco si sentono le più vicine, non un coro */ let coro: number[] = [];

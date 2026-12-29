@@ -69,9 +69,10 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
   function componi(nome: string, parti: Parte[], dove: Punto | undefined, volume: number, o: { ritardo?: number; tono?: number; priorita?: 1 | 2 | 3 | 4; eco?: number; portata?: number } = {}): Voce | null {
     const ora = ctx.currentTime, inizio = ora + (o.ritardo ?? 0), portata = o.portata ?? PORTATA, p = posto(dove, portata), priorita = o.priorita ?? 1; if (!(volume > 0) || p.vol < 0.004 || !posto1(priorita, p.vol * volume)) return null;
     const sordo = ctx.createBiquadFilter(), vol = ctx.createGain(), lato = ctx.createStereoPanner(), fonti: AudioBufferSourceNode[] = []; sordo.type = 'lowpass'; sordo.frequency.value = p.taglio; sordo.Q.value = 0.3; lato.pan.value = p.lato; const base = volume * (0.9 + caso() * 0.2); vol.gain.value = base * p.vol;
-    for (const [id, v, t = 0, tono = 1] of parti) {
+    for (const [id, v, t = 0, tono = 1, resta] of parti) {
       const pronti = dispensa.get(id)?.filter(Boolean); if (!pronti?.length) continue; const f = ctx.createBufferSource(), g = ctx.createGain(), giri = tono * (o.tono ?? 1) * (0.94 + caso() * 0.12), forte = v * (0.84 + caso() * 0.32); f.buffer = scegli(id, pronti); f.playbackRate.value = giri; f.connect(g).connect(sordo);
       const q = inizio + t; if (q >= ora) { g.gain.value = forte; f.start(q); } else { const salta = (ora - q) * giri; if (salta > f.buffer.duration - 0.03) { f.disconnect(); continue; } g.gain.setValueAtTime(0, ora); g.gain.linearRampToValueAtTime(forte, ora + 0.008); f.start(ora, salta); }
+      if (resta) { const z = Math.max(ora + 0.01, q) + resta; g.gain.setTargetAtTime(0, z, 0.16); f.stop(z + 0.9); }
       fonti.push(f);
     }
     if (!fonti.length) return null; sordo.connect(vol).connect(lato).connect(priorita === 1 ? gruppi.effetti : effettiMinori); lato.connect(nodo((o.eco ?? 0.1) + (dove ? 0.25 * (1 - p.vol) : 0), ecoEffetti));
