@@ -5,7 +5,7 @@ import math
 import numpy as np
 import movimenti as mv
 from movimenti import V, liscio, eul, rx, rz
-from vero import Fonte, Posa, leggi, fondi, misto, porta, passi as passi_, A, U1, U2
+from vero import Fonte, Posa, leggi, fondi, misto, porta, passi as passi_, A, U1, U2, SOLO
 from vero_luna import Luna
 from vero_due import presa
 from vero_paio import Ritocchi
@@ -34,6 +34,7 @@ def serie(sk, D):
     M = {}; f = lambda n: D + n; n, _ = Fonte(f(U1))[SI]; L = (n - 1) / 60
     G = M['guardia'] = Attesa('guardia', 2 * L, [(0, f(U1), SI, 0), (2 * L, f(U1), SI, L)], ciclo=True, fps=30, strada=np.zeros(1200), entra=0.); G.campiona(sk); g = G.dove(0); mia = presa(G.scelte, 0); g_ = G.originale(sk, 0.)
     def colpo(n, pezzi, prima=None, ritmo=None, scia=(.24, .62), poi=(), **k):
+        if SOLO and n not in SOLO: return
         d, c = ritmo or RITMI[n.rstrip('cf')]; coda = k.pop('coda', CODA); guarda = k.pop('guarda', .6); mani, leva = k.pop('mani', ()), k.pop('leva', 0.); x = M[n] = Vento(n, d, [(t * d, f(a), b, o) for t, a, b, o in pezzi], coda=coda, eventi=[*([(scia[0], 'scia_inizio')] if scia else []), (c, 'colpo'), *([(scia[1], 'scia_fine')] if scia else []), *poi], inizio=prima and M[prima].dove(M[prima].durata), fine=g, colpo=c * d, tiene=k.pop('tiene', .80) * d, alto=k.pop('alto', .8), guardia=g_, prima=prima and M[prima], entra=k.pop('entra', .10), capi=(presa(M[prima].scelte, int(round(M[prima].durata * 60))) if prima else mia, mia), centro=k.pop('centro', (0, -.20)), **k); x.sguardo, x.mani, x.leva = guarda, mani, leva; x.tondo = True; x.campiona(sk); return x
     RA, RB, RC, OT, M2, T2 = 'Sword_Regular_A', 'Sword_Regular_B', 'Sword_Regular_C', 'OverhandThrow', 'SS_Main_Charge02_Heavy', 'SS_TH_Charge02_Heavy'
     # chi smette a metà serie torna in guardia direttamente da lì: passando prima per il ritorno dell'originale faceva mezzo giro su sé stessa in un decimo di secondo (29/12)
@@ -42,10 +43,11 @@ def serie(sk, D):
     colpo('attacco1', [(0, U2, RA, .05), (.20, U2, RA, .15), (.40, U2, RA, .243), (.58, U2, RA, .32), (.66, U2, RB, .0), (1, U2, RB, .085), (1.6, U2, RB, .115)], entra=.16, sfuma_s=.05, **P1)
     colpo('attacco2', [(0, U2, RB, .085), (.20, U2, RB, .165), (.40, U2, RB, .243), (.58, U2, RB, .32), (.70, U2, OT, .08), (1, U2, OT, .17), (1.24, U2, RB + '_Rec', .55), (1.6, U2, RB + '_Rec', .80)], 'attacco1', entra=.04, sfuma_s=.05, sfumi={1: .24, 2: .09}, **P2)
     colpo('attacco3', [(0, U2, OT, .17), (.20, U2, OT, .265), (.40, U2, OT, .36), (.54, U2, OT, .43), (.72, U2, RC, .13), (1, U2, RC, .27), (1.7, U2, RC, .33)], 'attacco2', entra=.04, sfuma_s=.09, sfumi={1: .32}, **P3)
-    colpo('attacco4', [(0, U2, RC, .27), (.10, U2, RC, .335), (.20, U2, RC, .46), (.28, U2, RC, .565), (.34, U2, RC, .613), (.40, U2, RC, .642), (.46, U2, RC, .663), (.54, U2, RC, .686), (.64, U2, RC, .72), (.76, U2, RC, .80), (.85, A, M2, .24), (1, A, M2, .34), (1.7, A, M2, .38)], 'attacco3', entra=.04, sfuma_s=.09, sfumi={1: .32}, posto=1.2, passo=.6, leva=.022, mani=[(.62, 1.9, 'r', (-.20, -.50, .30), (-.05, -.30, .22))])      # la mano corre un terzo di quanto correva l'originale: prima il braccio passava in un fotogramma. Mentre si spegne il corpo sta già scendendo per l'ultimo
-    colpo('attacco5', [(0, A, M2, .36), (.10, A, M2, .395), (.20, A, M2, .425), (.28, A, M2, .465), (.34, A, M2, .51), (.40, A, M2, .565), (.45, A, M2, .605), (.52, A, M2, .645), (.66, A, M2, .72), (.90, A, M2, .82), (1.2, A, M2, .95), (1.52, A, M2, 1.08)], 'attacco4', entra=.12, posto=1.3, alto=.75, leva=.022, mani=[(-.5, .36, 'r', (-.20, -.50, .30), (-.05, -.30, .22))])      # dalle ginocchia: il bacino sale, il petto si apre e la manica arriva per ultima, larga dal fianco fin sopra la spalla
+    colpo('attacco4', [(0, U2, RC, .27), (.10, U2, RC, .335), (.20, U2, RC, .46), (.28, U2, RC, .565), (.34, U2, RC, .613), (.40, U2, RC, .642), (.46, U2, RC, .663), (.54, U2, RC, .686), (.64, U2, RC, .72), (.76, U2, RC, .80), (.85, A, M2, .34), (1, A, M2, .405), (1.7, A, M2, .43)], 'attacco3', entra=.04, sfuma_s=.09, sfumi={1: .32}, posto=1.2, passo=.6, leva=.022, mani=[(.62, 1.9, 'r', (-.20, -.50, .30), (-.05, -.30, .22))])      # la mano corre un terzo di quanto correva l'originale: prima il braccio passava in un fotogramma. Mentre si spegne il corpo sta già scendendo per l'ultimo
+    colpo('attacco5', [(0, A, M2, .405), (.09, A, M2, .432), (.18, A, M2, .462), (.26, A, M2, .496), (.33, A, M2, .53), (.40, A, M2, .565), (.45, A, M2, .605), (.52, A, M2, .645), (.66, A, M2, .72), (.90, A, M2, .82), (1.2, A, M2, .95), (1.52, A, M2, 1.08)], 'attacco4', entra=.12, posto=1.3, alto=.75, leva=.022, mani=[(-.5, .36, 'r', (-.20, -.50, .30), (-.05, -.30, .22))])      # dalle ginocchia: il bacino sale, il petto si apre e la manica arriva per ultima, larga dal fianco fin sopra la spalla. Parte dal punto in cui l'originale comincia a salire: prima restava immobile un decimo di secondo, nel mezzo della serie (29/12)
     colpo('attacco3f', [(0, U2, OT, .17), (.20, U2, OT, .265), (.40, U2, OT, .36), (.54, U2, OT, .43), (.68, U2, RA, .03), (1, U2, RA, .10), (1.24, U2, OT, .98), (1.7, U2, OT, 1.18)], 'attacco2', entra=.04, sfuma_s=.09, sfumi={1: .26}, **P3)
     colpo('attacco1c', [(0, U2, RA, .10), (.20, U2, RA, .165), (.40, U2, RA, .243), (.58, U2, RA, .32), (.66, U2, RB, .0), (1, U2, RB, .085), (1.6, U2, RB, .115)], 'attacco3f', entra=.04, sfuma_s=.05, **P1)
+    if SOLO: return M
     # le abilità: tempi e istanti della simulazione (gioco/azioni.ts), code come prima. I doni restano quelli di ventaglio.py: lì non si colpisce
     K = dict(scia=None, tiene=.95)
     # due ventate larghe con tutto il corpo: la prima spinge fuori il fuoco, la seconda lo allarga (prima restava ferma tre quarti di secondo con il braccio teso)
