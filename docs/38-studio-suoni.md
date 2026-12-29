@@ -49,4 +49,10 @@ Daniele: i colpi di spada "non sembrano un impatto vero". Misurati uno per uno (
 
 **Quote da rispettare** (`node tools/suoni/prova.mjs` compone e misura): salita sotto i 15 millesimi; colpo almeno 8 dB sopra quello che lo precede; critico almeno 3 dB sopra il normale; sotto i 200 Hz fra il 15 e il 45 per cento (spadone fino al 60). Le abilità erano per l'80-100 per cento sotto i 200 Hz, cioè mute sul telefono: ora il montaggio le schiarisce (`VIVO` in `ricette.mjs`).
 
+**Volumi uguali fra le bestie.** Un cinghiale colpito urlava dieci decibel più di un orso e copriva la spada: ora ogni famiglia ha lo stesso livello percepito (`LIVELLO`), l'orso un filo di più. Volpi, rapaci, insetti, fantasmi e cervi hanno voci registrate loro. Gli altri camminano: passi piano, solo entro 13 metri, più gravi se sono grossi.
+
+**Magie.** Quelle della Sciamana e dell'Eclissario erano calcolate e sembravano elettroniche: ora vetro, accordi, sussurri e lamenti registrati, con lo stesso contatto dei colpi di spada a 0,14 secondi.
+
+**Interfaccia.** I pulsanti danno un tocco di legno, le finestre un fruscio di cuoio quando si aprono e si chiudono: lo fa da solo `ascoltaPagina` in `audio/index.ts`, l'interfaccia non deve chiamare niente. La cima arriva entro 50 millesimi dal dito.
+
 **Per provare senza orecchie**: `node tools/suoni/scena.mjs note.json uscita.wav 6` suona una scena con il motore vero del gioco. Il giudizio finale resta all'orecchio di Daniele.

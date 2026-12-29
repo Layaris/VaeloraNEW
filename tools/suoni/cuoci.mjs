@@ -17,7 +17,7 @@ for (const [pacco, suoni] of Object.entries(PACCHI)) { if (SOLO && !SOLO.include
     });
   }
   const tutto = new Float32Array(n + 1600); let o = 0; for (const p of pezzi) { tutto.set(p, o); o += p.length; }
-  const f = `${FUORI}${pacco}.mp3`; execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', pacco === 'luoghi' ? '56k' : pacco === 'base' ? '96k' : '64k', '-map_metadata', '-1', f], { input: Buffer.from(tutto.buffer) });
+  const f = `${FUORI}${pacco}.mp3`; execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', pacco === 'luoghi' || pacco === 'forza' ? '56k' : pacco === 'base' ? '96k' : '64k', '-map_metadata', '-1', f], { input: Buffer.from(tutto.buffer) });
   indice[pacco] = { anello: pacco === 'luoghi', suoni: posti }; console.log(pacco.padEnd(8), Object.keys(suoni).length, 'suoni', (n / SR).toFixed(1) + ' s', Math.round(statSync(f).size / 1024) + ' KB');
 }
 writeFileSync(FUORI + 'indice.json', JSON.stringify(indice)); const mai = Object.keys(FONTI).filter((x) => !usate.has(x)); if (mai.length && !SOLO) console.log('registrazioni in elenco ma non usate:', mai.join(' '));

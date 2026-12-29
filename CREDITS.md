@@ -15,7 +15,7 @@ Ogni cosa che non abbiamo fatto noi ha una riga qui **prima** di entrare nel gio
 | `apps/client/public/sito/` (fotografie, nome in bronzo, icona, ritratti) | tutto nostro: riprese dentro il gioco e nome modellato con `art/sorgenti/sito/nome.py` | Vaelora | nostro | | 27/12/2026 | |
 
 ## Suoni
-I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `tools/suoni/cuoci.mjs`: ogni suono unisce, taglia, intona e filtra più registrazioni di questo elenco e pezzi calcolati da noi. Tutte le registrazioni hanno licenza CC0 1.0 (pubblico dominio), vengono da freesound.org, scaricate il 25/12/2026 (le lame che tagliano il 27/12/2026; colpi, stoffa, passi in armatura, cadute, volpe, uccelli e galline il 29/12/2026) e **modificate**. La musica è tutta calcolata da noi.
+I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `tools/suoni/cuoci.mjs`: ogni suono unisce, taglia, intona e filtra più registrazioni di questo elenco e pezzi calcolati da noi. Tutte le registrazioni hanno licenza CC0 1.0 (pubblico dominio), vengono da freesound.org, scaricate il 25/12/2026 (le lame che tagliano il 27/12/2026; colpi, stoffa, passi in armatura, cadute, volpe, uccelli, galline e magie il 29/12/2026) e **modificate**. La musica è tutta calcolata da noi.
 
 | Registrazione | Autore | Licenza | Link |
 |---|---|---|---|
@@ -186,6 +186,17 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | foxBark2.wav | Setzilla | CC0 1.0 | https://freesound.org/people/Setzilla/sounds/173208/ |
 | Bird, Robin Isolated | JohnsonBrandEditing | CC0 1.0 | https://freesound.org/people/JohnsonBrandEditing/sounds/434024/ |
 | Chicken clucking | Breviceps | CC0 1.0 | https://freesound.org/people/Breviceps/sounds/456803/ |
+| Red Tailed Hawk Cry | loganzsound | CC0 1.0 | https://freesound.org/people/loganzsound/sounds/774252/ |
+| Gryffin Cry.mp3 | J.R.Mythical | CC0 1.0 | https://freesound.org/people/J.R.Mythical/sounds/563685/ |
+| Surge Leech 2 | scorpion67890 | CC0 1.0 | https://freesound.org/people/scorpion67890/sounds/205754/ |
+| Demonic Woman Scream.wav | nick121087 | CC0 1.0 | https://freesound.org/people/nick121087/sounds/333832/ |
+| Deer_Bark_5_s | ferventtorpor | CC0 1.0 | https://freesound.org/people/ferventtorpor/sounds/696776/ |
+| Creepy Whispering | RaspberryTickle | CC0 1.0 | https://freesound.org/people/RaspberryTickle/sounds/234044/ |
+| Demonic Anger, Dark Spell | LilMati | CC0 1.0 | https://freesound.org/people/LilMati/sounds/527636/ |
+| Healing Spell | Qvantor | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/880761/ |
+| Sparkle Burst | Qvantor | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/880771/ |
+| Short Choir | Breviceps | CC0 1.0 | https://freesound.org/people/Breviceps/sounds/444491/ |
+| Long Crackle 04.wav | ironcross32 | CC0 1.0 | https://freesound.org/people/ironcross32/sounds/582631/ |
 
 ## Librerie di codice
 L'elenco con versioni e licenze è in docs/20.2, docs/21.1 e docs/22.1. Quando il codice esiste, questa parte si genera in automatico dai pacchetti installati.

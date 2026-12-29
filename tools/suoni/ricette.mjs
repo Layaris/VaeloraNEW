@@ -69,6 +69,9 @@ const incudine = [[363169, 0.12, 0.6], [363169, 1.58, 2.1], [363169, 3.06, 3.5],
 const batte = (i, tono = 1) => { const [id, d, f] = incudine[i]; return attacco(pz(id, d, f, { tono, alto: 250, su: 0.001, giu: 0.3 })); };
 const campana = (sec = 6, tono = 1) => pz(397352, 0.3, 0.3 + sec * tono, { tono, su: 0.002, giu: sec * 0.5 });
 
+/** magia vera: scintille di vetro, un accordo che guarisce, sussurri, un lamento lontano */
+const scintille = (sec, tono = 1) => pz(880771, 0, Math.min(2.4, sec * tono), { tono, alto: 300, su: 0.003, giu: sec * 0.5 }), guarigione = (sec, tono = 1) => pz(880761, 0.1, Math.min(4.4, 0.1 + sec * tono), { tono, alto: 120, su: 0.03, giu: sec * 0.45 });
+const sussurro = (i, tono = 1) => pz(234044, i % 2 ? 2.75 : 0.8, i % 2 ? 3.45 : 1.5, { tono, alto: 400, su: 0.05, giu: 0.25 }), lamento = (da, sec, tono) => pz(333832, da, Math.min(3.9, da + sec * tono), { tono, basso: 3200, alto: 180, su: 0.06, giu: sec * 0.5 });
 const lamaFuori = (i) => pz(...[[107589, 0, 0.7], [471147, 0.3, 1]][i % 2], { alto: 400, giu: 0.1 });
 /** pacco -> nome -> varianti. `come`: nome del suono calcolato da cui prende il volume (se non è lo stesso). */
 export const PACCHI = {
@@ -97,13 +100,13 @@ export const PACCHI = {
     atterra: v([[8.88, 9.26], [9.93, 10.3], [13.86, 14.2]], ([d, f]) => davanti(strati([attacco(pz(331167, d, f, { tono: 0.85 })), 0.7], [tonfo(0.2, 190, 62, 0.05), 0.8]), 2, 0.03)),
     voce_m_colpo: voce(VM_COLPO), voce_m_lungo: voce(VM_LUNGO), voce_m_dolore: voce(VM_DOLORE), voce_m_morte: voce(VM_MORTE),
     voce_f_colpo: voce(VF_COLPO), voce_f_lungo: voce(VF_LUNGO, 1), voce_f_dolore: voce(VF_DOLORE), voce_f_morte: voce(VF_MORTE, 0.85),
-    aurei: v([[17502, 0.25, 0.7], [443334, 0.02, 0.9], [174629, 6.43, 7], [174629, 0, 0.45]], ([id, d, f]) => attacco(pz(id, d, f, { basso: 11000, giu: 0.15 }))),
-    raccolta: v([[338260, 0.27, 0.7], [492343, 14.5, 14.95], [492343, 18.24, 18.7]], ([id, d, f]) => strati([pz(id, d, f, { basso: 8000 }), 0.8], [tonfo(0.09, 200, 110, 0.025), 0.4])),
+    aurei: v([[17502, 0.25, 0.7], [443334, 0.02, 0.9], [174629, 6.43, 7], [174629, 0, 0.45]], ([id, d, f]) => cimaA(pz(id, d, f, { basso: 11000, giu: 0.15 }), 0.03)),
+    raccolta: v([[338260, 0.27, 0.7], [492343, 14.5, 14.95], [492343, 18.24, 18.7]], ([id, d, f]) => strati([cimaA(pz(id, d, f, { basso: 8000 }), 0.05), 0.8], [tonfo(0.09, 200, 110, 0.025), 0.4, 0.03])),
     pozione: v([0, 1], (i) => strati([pz(574077, 0, 0.4, { tono: 1 - i * 0.08 }), 0.9], [pz(639429, 0.16, 1.2, { giu: 0.6 }), 0.16, 0.2])),
     ui_tocco: v([1.25, 1.4, 1.1], (tono) => secco(pz(704935, 0.82, 0.96, { tono, alto: 200, su: 0.001, giu: 0.02 }), 0.025, 0.01)),
-    ui_apri: v([[492343, 5.15, 5.6], [492343, 14.5, 14.95]], ([id, d, f]) => pz(id, d, f, { basso: 6000, giu: 0.12 })),
-    ui_chiudi: v([[492343, 9.12, 9.5], [492343, 16.9, 17.3]], ([id, d, f]) => pz(id, d, f, { basso: 5000, tono: 0.9, giu: 0.12 })),
-    ui_pagina: v([[397548, 0.02, 0.46], [136778, 0.08, 0.9]], ([id, d, f]) => pz(id, d, f)),
+    ui_apri: v([[492343, 5.15, 5.6], [492343, 14.5, 14.95]], ([id, d, f]) => cimaA(pz(id, d, f, { basso: 6000, giu: 0.12 }), 0.05)),
+    ui_chiudi: v([[492343, 9.12, 9.75], [492343, 16.9, 17.3]], ([id, d, f]) => cimaA(pz(id, d, f, { basso: 5000, tono: 0.9, alto: 150, giu: 0.12 }), 0.05)),
+    ui_pagina: v([[397548, 0.02, 0.46], [136778, 0.08, 0.9]], ([id, d, f]) => cimaA(pz(id, d, f), 0.1)),
     arma_presa: v([[107589, 0, 0.75], [467291, 0.1, 0.75]], ([id, d, f]) => strati([pz(id, d, f, { alto: 200, giu: 0.25 }), 0.8], [pz(501015, 0.36, 0.7, { tono: 1.1 }), 0.25])),
     arma_riposta: v([[107589, 0, 0.7], [471147, 0.3, 1]], ([id, d, f]) => { const s = pz(id, d, f, { alto: 200, tono: 0.85, giu: 0.1 }).reverse(); return strati([s, 0.7], [tonfo(0.12, 210, 95, 0.03), 0.8, s.length / 32000 - 0.03], [pz(501015, 0.36, 0.6, { tono: 1.2 }), 0.3, s.length / 32000 - 0.06]); }),
     armatura_messa: v([0, 1], (i) => strati([pz(361798, 1.96 + i * 3.1, 3 + i * 3.1, { basso: 9000, su: 0.05, giu: 0.4 }), 0.5], [pz(501015, 0.36, 1.25, { tono: 1 + i * 0.1, giu: 0.2 }), 0.6, 0.05], [ferro(1, 0.7, 0.3), 0.3, 0.55], [tonfo(0.18, 170, 80, 0.05), 0.6, 0.55])),
@@ -146,6 +149,21 @@ export const PACCHI = {
     ab_fulmine_area: v([0, 1], (i, _, c) => strati([pz(399656, 0.08, 2.2, { tono: 1.15 + i * 0.1, giu: 1 }), 0.9], [pz(398274, i, i + 0.8, { basso: 9000, giu: 0.5 }), 0.4])),
     ab_vento_attacco: v([1, 2], (i, _, c) => strati(su(pesante(i, 1.35), 0.8, 0.12), su(pesante(4, 1.2), 0.5, 0.2), su(peso(c, 0.5, 120), 0.4, 0.16))),
     ab_vento_area: v([1, 4], (i, _, c) => strati(su(pesante(4, 0.75), 0.9, 0.4), su(pesante(i, 0.8), 0.5, 0.25), su(peso(c, 1.1, 90), 0.6, 0.4))),
+    // magie della Sciamana e dell'Eclissario: prima erano tutte calcolate e sembravano elettroniche. Il colpo cade a 0,14 secondi
+    ab_luce_attacco: v([0, 1], (i) => strati(su(aria(i, 1.1), 0.45, 0.12), [scintille(1.1, 1 + i * 0.12), 0.6, 0.1], [campana(1, 1.6 + i * 0.2), 0.35, 0.14], [carne(i, 1), 0.6, 0.14])),
+    ab_luce_area: v([0], () => strati([guarigione(1.8, 1.1), 0.8], [scintille(1.2, 0.85), 0.45, 0.12], [campana(1.6, 1.1), 0.45, 0.14], [grande(4, 1, 1.1), 0.4, 0.12])),
+    ab_luce_potenzia: v([0, 1], (i) => strati([guarigione(1.9, 1 + i * 0.12), 0.9], [pz(444491, 0.05, 1.6, { tono: 1 + i * 0.12, su: 0.15, giu: 0.7 }), 0.3], [scintille(1, 1.2), 0.25, 0.35])),
+    cura: v([0, 1], (i) => strati([guarigione(1.3, 1.25 + i * 0.12), 0.9], [scintille(0.8, 1.35), 0.35, 0.2])),
+    ab_ombra_attacco: v([0, 1], (i) => strati(su(pesante(4, 1 + i * 0.1), 0.5, 0.12), [pz(527636, 1, 1.9, { tono: 1.25 - i * 0.12, alto: 90, su: 0.03, giu: 0.4 }), 0.7, 0.02], [sussurro(0, 1.1), 0.5, 0.1], [carne(i, 0.85), 0.6, 0.14])),
+    ab_ombra_area: v([0], () => strati([pz(527636, 1, 2.9, { tono: 1, alto: 80, su: 0.03, giu: 0.9 }), 0.8], [sussurro(1, 0.85), 0.5, 0.2], [grande(4, 1.2, 0.9), 0.5, 0.12])),
+    ab_ombra_potenzia: v([0, 1], (i, _, c) => coda(strati([sussurro(i, 0.8), 0.9, 0.05], [pz(121800, 0.12, 1.5, { tono: 0.9, su: 0.2, giu: 0.8 }), 0.3], [vampa(0.6), 0.3, 0.1]), 0.6, 0.3)),
+    ab_spirito_attacco: v([0, 1], (i) => strati(su(pesante(4, 1.1), 0.4, 0.12), [lamento(0.3 + i * 0.5, 0.8, 0.75 + i * 0.1), 0.6, 0.02], [campana(0.9, 0.8), 0.3, 0.14], [carne(i + 1, 0.95), 0.6, 0.14])),
+    ab_spirito_area: v([0], (_, __, c) => coda(strati([lamento(0.6, 1.6, 0.65), 0.7], [grande(4, 1.2, 0.8), 0.5, 0.12], [campana(1.4, 0.7), 0.35, 0.14]), 0.5, 0.3)),
+    ab_spirito_potenzia: v([0], (_, __, c) => coda(strati([pz(444491, 0.05, 1.6, { tono: 0.6, su: 0.2, giu: 0.7 }), 0.7], [sussurro(1, 1), 0.5, 0.2], [campana(1.4, 0.75), 0.4, 0.1]), 0.6, 0.35)),
+    ab_fuoco_potenzia: v([0], () => strati([fiamma(1, 0.8), 0.8], [vampa(0.7), 0.5, 0.15], [campana(1.3, 0.9), 0.3, 0.2])),
+    ab_fulmine_potenzia: v([0], () => strati([pz(398274, 0, 1, { basso: 9000, su: 0.1, giu: 0.5 }), 0.7], [pz(582631, 0.13, 0.5, { alto: 300, su: 0.01, giu: 0.2 }), 0.35, 0.3], [campana(1.2, 1.4), 0.3, 0.3])),
+    ab_vento_potenzia: v([0], () => strati(su(pesante(4, 0.75), 0.8, 0.4), su(pesante(2, 0.8), 0.4, 0.2), [scintille(0.8, 1.1), 0.2, 0.3])),
+    ab_lama_potenzia: v([0, 1], (i) => strati([lamaFuori(i), 0.4], [campana(1.3, 1.5 + i * 0.2), 0.3, 0.3], [fiamma(0.8, 0.8), 0.3, 0.2])),
     pietra_impatto: v([0], (_, __, c) => coda(strati([grande(1, 4, 0.8, 1.6), 0.95], [grande(2, 5, 0.85, 2), 0.7, 0.03], [sasso(3, 0.65, 0.5), 0.6, 0.02], [botto(c, 1.6, 60), 0.9], [pz(222521, 1, 5, { giu: 2 }), 0.4, 0.4]), 1.6, 0.3)),
     pietra_crepa: v([0, 1, 2, 3], (i) => strati([sasso(i, 0.95, 0.2).slice(0, 26000), 0.9], [ferro(i, 1.4), 0.12])),
     pietra_rotta: v([0], (_, __, c) => coda(strati([grande(2, 4, 1, 1.5), 0.9], [sasso(3, 0.8, 0.5), 0.8], [pz(703247, 0, 2.6, { giu: 0.8 }), 0.6, 0.15], [pz(349905, 0.08, 3, { tono: 0.8, giu: 1.4 }), 0.35, 0.1], [campana(3.5, 1.5), 0.3, 0.25], [botto(c, 1.2, 70), 0.9]), 1.4, 0.3)),
@@ -165,7 +183,15 @@ export const PACCHI = {
   bestie: {
     lupo_ringhio: v([[8.76, 9.6], [9.6, 10.6], [0.92, 1.72], [7.22, 8.2]], ([d, f]) => pz(401820, d, f, { tono: 0.92, su: 0.03, giu: 0.15 })),
     lupo_morso: v([[332176, 0.12, 0.5], [332176, 0.5, 0.95], [332176, 1.06, 1.42]], ([id, d, f]) => strati([pz(id, d, f, { tono: 0.85, giu: 0.08 }), 0.85], [pz(401820, 9.6, 10, { giu: 0.1 }), 0.4])),
-    lupo_guaito: v([[2.96, 3.3], [6.7, 7.04], [7.16, 7.6], [6.32, 6.6]], ([d, f]) => pz(160478, d, f, { tono: 0.8, giu: 0.08 })),
+    lupo_guaito: v([[2.96, 3.3], [6.7, 7.04], [7.16, 7.6], [6.32, 6.6]], ([d, f]) => cimaA(pz(160478, d, f, { tono: 0.8, giu: 0.08 }), 0.06)),
+    // rapaci, insetti, fantasmi e cervi: chi vola stride, chi ha il guscio gratta, chi è morto si lamenta
+    rapace_verso: v([[774252, 0, 0.7], [563685, 0.33, 1.1]], ([id, d, f]) => cimaA(pz(id, d, f, { alto: 900, su: 0.01, giu: 0.2 }), 0.12)),
+    rapace_morte: v([[563685, 0.4, 1.7]], ([id, d, f]) => pz(id, d, f, { tono: 0.85, alto: 700, su: 0.01, giu: 0.7 })),
+    insetto_verso: v([[0.1, 0.45], [0.42, 0.78], [0.66, 1.12]], ([d, f]) => pz(205754, d, f, { alto: 350, su: 0.005, giu: 0.06 })),
+    insetto_morte: v([[0.1, 1.12]], ([d, f]) => strati([pz(205754, d, f, { tono: 0.72, alto: 250, giu: 0.5 }), 1], [secco(pz(574752, 1.23, 1.42, { alto: 200, tono: 0.8 }), 0.05), 0.6])),
+    spettro_verso: v([0, 1], (i) => strati([sussurro(i, 0.9), 0.8], [lamento(0.3 + i, 0.8, 0.6), 0.35])),
+    spettro_morte: v([0], () => lamento(1.4, 1.9, 0.62)),
+    cervo_verso: v([[0, 0.4], [0.54, 0.82]], ([d, f]) => pz(696776, d, f, { tono: 0.9, alto: 150, giu: 0.08 })),
     lupo_ululato: v([[398430, 0.9, 5.2], [378334, 0.3, 4.6]], ([id, d, f]) => pz(id, d, f, { su: 0.1, giu: 1 })),
     lupo_morte: v([[7.76, 8.5], [3.76, 4.34]], ([d, f]) => pz(160478, d, f, { tono: 0.68, giu: 0.25 })),
     // la volpe è la prima bestia che si incontra: abbaio e ringhio veri; il guaito è quello del lupo, più in alto (index.ts)
@@ -177,7 +203,7 @@ export const PACCHI = {
     cinghiale_dolore: v([[352698, 1.56, 2.17], [233177, 0.14, 0.7]], ([id, d, f]) => pz(id, d, f, { tono: 0.8, giu: 0.1 })),
     cinghiale_morte: v([[233176, 0, 1.2], [352698, 2.28, 3.4]], ([id, d, f]) => pz(id, d, f, { tono: 0.66, giu: 0.4 })),
     orso_verso: v([[439441, 0.3, 1.7], [439441, 3, 4.4], [479825, 0.3, 1.9]], ([id, d, f]) => pz(id, d, f, { tono: 0.92, su: 0.02, giu: 0.3 })),
-    orso_dolore: v([[439441, 5.4, 6.1], [479825, 6.9, 7.7]], ([id, d, f]) => pz(id, d, f, { tono: 1.05, giu: 0.2 })),
+    orso_dolore: v([[439441, 5.4, 6.1], [479825, 6.9, 7.7]], ([id, d, f]) => cimaA(pz(id, d, f, { tono: 1.05, giu: 0.2 }), 0.09)),
     orso_morte: v([[439441, 6.8, 8.7], [479825, 3, 5.6]], ([id, d, f]) => pz(id, d, f, { tono: 0.78, giu: 0.8 })),
     ossa_verso: v([[0.1, 0.6], [1.2, 1.7], [2.4, 2.9], [3.6, 4.1]], ([d, f]) => pz(202102, d, f, { giu: 0.1 })),
     ossa_morte: v([[0.6, 2], [3.2, 4.8]], ([d, f], _, c) => strati([pz(202102, d, f, { tono: 0.85, giu: 0.3 }), 0.9], [tonfo(0.2, 150, 70, 0.05), 0.4, 0.15])),
@@ -219,9 +245,10 @@ export const PACCHI = {
   },
 };
 /** gli strati partono tutti a un volume percepito noto (LUFS nei 60 ms più forti), senza tagliare la cima: le dosi stanno in apps/client/src/audio/colpi.ts */
-export const LIVELLO = (id) => (id.startsWith('s_') ? -14 : null);
+/** anche le bestie: prima un cinghiale colpito urlava dieci decibel più dell'orso e copriva la spada. L'orso è il più grosso, e si sente */
+export const LIVELLO = (id) => (id.startsWith('s_') ? -14 : id.startsWith('passo_') ? -15.5 : id === 'lupo_ululato' || !/^(lupo|volpe|cinghiale|orso|ossa|uomo|rapace|insetto|spettro|cervo)_/.test(id) ? null : (/^orso/.test(id) ? -12.5 : -14) - (/_(dolore|guaito|morte)$/.test(id) ? 0 : 1));
 /** esplosioni e abilità erano quasi tutte sotto i 200 Hz: dal telefono non si sentivano e sulle casse impastavano. Qui [quanta parte può stare sotto i 200 Hz, quanta deve stare sopra i 2000], in centesimi: il montaggio schiarisce finché ci sta */
 export const VIVO = (id, pacco) => ({ passo_erba: [25, 9], passo_terra: [30, 7], passo_pietra: [22, 14], passo_legno: [35, 8], passo_sabbia: [25, 9], passo_neve: [25, 9], atterra: [48, 6], ui_pagina: [15, 12], fiaccola: [40, 8], ossa_morte: [40, 6], armatura_messa: [35, 8], fuoco: null }[id] ?? (/^(torre|corno|furia)/.test(id) ? [60, 0] : /^(pietra|forziere)/.test(id) ? [55, 4] : pacco === 'forza' ? [42, 7] : /^fabbro/.test(id) ? [40, 8] : null));
 /** quanto alzare rispetto al suono calcolato: i colpi importanti devono staccare */
-export const FORTE = { mu_tamburone: 2, mu_bordo: 1.6, mu_cetra_0: 1.25, colpo_critico: 2.2, colpo: 1.55, colpo_ferro: 1.3, colpo_pietra: 1.3, colpito: 1.5, freccia: 1.4, fabbro_martello: 1.8, voce_m_colpo: 1.8, voce_f_colpo: 1.8, voce_m_lungo: 2, voce_f_lungo: 2, voce_m_dolore: 1.6, voce_f_dolore: 1.6, lupo_guaito: 0.65, lupo_morte: 0.8, lupo_morso: 1.4, lupo_ululato: 0.65, ossa_verso: 1.3, cavallo_nitrito: 1.3 };
+export const FORTE = { cura: 0.7, ab_lama_potenzia: 0.75, ab_ombra_attacco: 1.4, ab_luce_attacco: 0.85, mu_tamburone: 2, mu_bordo: 1.6, mu_cetra_0: 1.25, colpo_critico: 2.2, colpo: 1.55, colpo_ferro: 1.3, colpo_pietra: 1.3, colpito: 1.5, freccia: 1.4, fabbro_martello: 1.8, voce_m_colpo: 1.8, voce_f_colpo: 1.8, voce_m_lungo: 2, voce_f_lungo: 2, voce_m_dolore: 1.6, voce_f_dolore: 1.6, lupo_guaito: 0.65, lupo_morte: 0.8, lupo_morso: 1.4, lupo_ululato: 0.65, ossa_verso: 1.3, cavallo_nitrito: 1.3 };
 /** secondi di incrocio per i letti continui */ export const ANELLO = 1.2;

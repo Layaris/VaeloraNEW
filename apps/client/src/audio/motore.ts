@@ -27,7 +27,7 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
   for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x); curva[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); }
   tetto.curve = curva; tetto.connect(ctx.destination);
   const compressore = ctx.createDynamicsCompressor(); compressore.threshold.value = -15; compressore.ratio.value = 2.8; compressore.knee.value = 10; compressore.attack.value = 0.014; compressore.release.value = 0.15; // lascia passare i primi 14 ms: è lì che un colpo fa male
-  const uscita = nodo(0.8, tetto); compressore.connect(uscita);
+  const uscita = nodo(0.95, tetto); compressore.connect(uscita);
   const generale = nodo(1, compressore);
   const abbassa = nodo(1, generale); // si abbassa quando arriva un pericolo
   const gruppi: Record<Gruppo, GainNode> = { effetti: nodo(1, generale), musica: nodo(1, abbassa), ambiente: nodo(1, abbassa) };
@@ -39,8 +39,8 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
     eco.buffer = b;
   }
   const riverbero = nodo(0.5, generale); eco.connect(riverbero);
-  const ecoMusica = nodo(0.3, eco);
-  const filtroMusica = ctx.createBiquadFilter(); filtroMusica.type = 'lowpass'; filtroMusica.frequency.value = 15000; filtroMusica.Q.value = 0.4; filtroMusica.connect(gruppi.musica); filtroMusica.connect(ecoMusica);
+  const ecoMusica = nodo(0.5, eco), ecoEffetti = nodo(1.2, eco); 
+  const filtroMusica = ctx.createBiquadFilter(); filtroMusica.type = 'lowpass'; filtroMusica.frequency.value = 15000; filtroMusica.Q.value = 0.4; filtroMusica.connect(gruppi.musica); gruppi.musica.connect(ecoMusica); // dopo il volume: a musica spenta non resta la sua eco
 
   function riponi(id: string, v: number, s: Suono) {
     const b = ctx.createBuffer(1, s.length, SR); b.copyToChannel(s as Float32Array<ArrayBuffer>, 0);
@@ -73,7 +73,7 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
       const q = inizio + t; if (q >= ora) { g.gain.value = forte; f.start(q); } else { const salta = (ora - q) * giri; if (salta > f.buffer.duration - 0.03) { f.disconnect(); continue; } g.gain.setValueAtTime(0, ora); g.gain.linearRampToValueAtTime(forte, ora + 0.008); f.start(ora, salta); }
       fonti.push(f);
     }
-    if (!fonti.length) return null; sordo.connect(vol).connect(lato).connect(priorita === 1 ? gruppi.effetti : effettiMinori); lato.connect(nodo((o.eco ?? 0.1) + (dove ? 0.25 * (1 - p.vol) : 0), eco));
+    if (!fonti.length) return null; sordo.connect(vol).connect(lato).connect(priorita === 1 ? gruppi.effetti : effettiMinori); lato.connect(nodo((o.eco ?? 0.1) + (dove ? 0.25 * (1 - p.vol) : 0), ecoEffetti));
     const voce: Voce = { id: nome, fonti, vol, lato, sordo, dove: dove && { ...dove }, base, priorita, portata, continuo: false, quando: inizio }; voci.add(voce); let vive = fonti.length; for (const f of fonti) f.onended = () => { if (--vive <= 0) pulisci(voce); }; return voce;
   }
   /** fa largo: musica e ambiente (e, meno, i colpi degli altri) scendono un attimo, così il colpo si sente anche in mezzo ai tamburi */
@@ -93,7 +93,7 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
     const base = volume * ric.vol * (opz2.continuo ? 1 : 0.85 + caso() * 0.3); vol.gain.value = opz2.continuo ? 0 : base * p.vol;
     fonte.connect(sordo).connect(vol).connect(lato).connect(opz2.gruppo ? gruppi[opz2.gruppo] : ric.priorita === 1 ? gruppi.effetti : effettiMinori);
     // da lontano arriva più riverbero che suono diretto
-    const bagnato = (ric.eco ?? 0.12) + (dove ? 0.25 * (1 - p.vol) : 0); if (!opz2.continuo) { const e = nodo(bagnato, eco); lato.connect(e); }
+    const bagnato = (ric.eco ?? 0.12) + (dove ? 0.25 * (1 - p.vol) : 0); if (!opz2.continuo) { const e = nodo(bagnato, ecoEffetti); lato.connect(e); }
     const voce: Voce = { id, fonti: [fonte], vol, lato, sordo, dove: dove && { ...dove }, base, priorita: ric.priorita, portata, continuo: !!opz2.continuo, quando };
     voci.add(voce); fonte.onended = () => pulisci(voce);
     if (opz2.continuo) { fonte.loop = true; fonte.start(quando, caso() * fonte.buffer!.duration); } else if (ritardo < 0) { const salta = -ritardo * fonte.playbackRate.value; if (salta > fonte.buffer!.duration - 0.05) { pulisci(voce); return null; } vol.gain.setValueAtTime(0, ora); vol.gain.linearRampToValueAtTime(base * p.vol, ora + 0.008); fonte.start(ora, salta); } else fonte.start(quando);
@@ -101,7 +101,7 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
   }
 
   // ---------------------------------------------------------------- musica
-  /** le frasi dei momenti importanti passano davanti: intanto il brano si fa da parte */ const sottoFrase = nodo(1, filtroMusica), davanti = nodo(1, gruppi.musica); davanti.connect(ecoMusica);
+  /** le frasi dei momenti importanti passano davanti: intanto il brano si fa da parte */ const sottoFrase = nodo(1, filtroMusica), davanti = nodo(1, gruppi.musica);
   const strati = Object.fromEntries(STRATI.map((s) => [s, nodo(s === 'base' || s === 'melodia' ? 1 : 0, sottoFrase)])) as Record<Strato, GainNode>;
   const aperto: Record<Strato, number> = { base: 1, melodia: 1, ritmo: 0, pericolo: 0 };
   const suonando = new Set<{ f: AudioBufferSourceNode; g: GainNode; fine: number }>();
@@ -127,7 +127,7 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
   }
   return {
     /** tutto mescolato in un canale solo, che poi esce uguale da destra e da sinistra */ mono(si: boolean) { const n = si ? 1 : 2; if (uscita.channelCount !== n || uscita.channelCountMode !== 'explicit') { uscita.channelCount = n; uscita.channelCountMode = 'explicit'; } },
-    ctx, voci, dispensa, gruppi, generale, riponi, filtroMusica, suonando,
+    ctx, voci, dispensa, gruppi, /** la eco dei colpi segue il volume degli effetti */ ecoEffetti, generale, riponi, filtroMusica, suonando,
     ha: (id: string) => !!dispensa.get(id)?.some(Boolean),
     ascolta(o: Punto & { dir: number }) {
       orecchio = o; const t = ctx.currentTime;
