@@ -208,3 +208,5 @@ Restano sopra i 60 gradi in un sessantesimo, tutti dentro il taglio (la lama è 
 **Attese dello spadone.** Fra un colpo e l'altro le mani restavano quasi ferme per un decimo e mezzo: il confine fra i due movimenti è spostato prima, il caricamento non si ferma del tutto.
 
 **Fendente del Sole con lo spadone.** In aria il corpo era la posa da terra sollevata di peso, a gambe ferme. Ora salta a gambe aperte, porta il ferro dietro la nuca e atterra in ginocchio con la lama a terra davanti. **Guardia della spada**: il bacino era immobile; ora il peso passa da un piede all'altro e le ginocchia cedono (`molla` in `vero.py`).
+
+**Salto.** Restava otto decimi fermo in aria con l'avambraccio davanti al viso. Ora spinge, raccoglie le ginocchia, distende una gamba verso terra e atterra molleggiando; stessi tempi. Lo spadone resta in due mani; l'Eclissario salta raccolto, la mano vuota aperta di lato.

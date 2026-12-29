@@ -63,6 +63,8 @@ def serie(sk, D):
     colpo('guscio_ombra', [(0, A, DR, .04), (.30, A, DR, .13), (.56, A, DR, .24), (.75, A, DR, .31), (.98, A, DR, .39), (1.24, A, DR, .46), (1.6, A, DR, .56), (2., A, DR, .70), (2.5, A, DR, .84)], piega=(-6, 0, 0), **B)
     colpo('velo_cinereo', larghe(D3 + '~'), piega=(-20, 0, 0), **B)
     colpo('patto_sangue', [(0, A, D3, .08), (.28, A, D3, .20), (.56, A, D3, .32), (.80, A, T2, .28), *scende], piega=(-14, 0, 0), **B)
+    # il salto: raccolto come un gatto, la mano vuota aperta di lato e la spada come in guardia
+    JS, JL = 'NinjaJump_Start', 'NinjaJump_Land'; colpo('salto', [(0, U1, SI, 0), (.05, U2, JS, .11), (.17, U2, JS, .29), (.42, U2, JS, .60), (.62, U2, JS, .92), (.72, U2, JL, .0), (.79, U2, JL, .10), (.90, U2, JL, .24), (1.10, U2, JL, .50), (1.356, U2, JL, .88)], ritmo=(.90, .5), coda=.32, esce=.36, tiene=.98, scia=None, sfuma_s=.10, alto=1., magia=True); M['salto'].eventi = [(.02, 'passo'), (.73, 'passo')]
     return M
 def portamento(q, e, prima, c):
     """L'Eclissario non cammina come il Guerriero: la mano vuota sta davanti all'anca, aperta, pronta a prendere l'ombra, e il ferro va basso e in fuori; correndo il braccio vuoto resta indietro e quasi disteso, pompa poco. e: da -1 (sinistro avanti) a 1."""
