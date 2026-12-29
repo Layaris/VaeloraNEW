@@ -13,7 +13,9 @@ ELSA, LAMA, COPPIA, VUOTA = .0, 0., -1, True
 # secondi disegnati; in gioco si stringono o allungano sull'intervallo vero, 1 / 1,8 = 0,556 s (dati/classi.json). L'istante forte resta 0,40
 RITMI = dict(attacco1=(.50, .40), attacco2=(.50, .40), attacco3=(.60, .40), attacco4=(.56, .40), attacco5=(.80, .40))
 FERMO = dict(pu.FERMO, md=(-.330, .02, -.555), lama=(-.30, -.62, -.60), gor=(-.35, 1, 0), ml=(.235, -.20, -.44), pugno=.45)
-GUARDIA = dict(pu.GUARDIA, bac=(-.01, -.01, -.205), bacr=(7, 0, -38), tes=(2, 0, 0), pugno=.30, tr=10, tl=0, **posa(pet=(14, 1, -54), r=(-.62, .62, .22, .92), rb=(.1, -.1, 1), rk=.42, l=(.24, -.90, -.36, .95), lb=(.80, .0, -.55)), gor=(-.80, .40, -.40), gol=(.80, .30, -.50))      # larga e di fianco: la mano vuota misura la distanza, la spada sta alta dietro
+# Rifatta il 29/12/2026: prima il braccio della spada era teso all'infuori, alzato come una bandiera. Adesso la mano sta raccolta accanto alla guancia, gomito piegato e largo, e la punta guarda già il nemico;
+# la mano vuota davanti ha il gomito morbido e misura la distanza
+GUARDIA = dict(pu.GUARDIA, bac=(-.01, -.01, -.205), bacr=(7, 0, -38), tes=(2, 0, 0), pugno=.30, tr=10, tl=0, **posa(pet=(14, 1, -50), r=(-.55, -.42, .62, .50), rb=(0, 0, 1), l=(.10, -.92, -.38, .74), lb=(.8, 0, -.55)) | dict(lama=tuple(norm(V(.10, -.97, -.06))), lamas=tuple(norm(V(-.30, -.82, .48)))), gor=(-.85, .45, -.10), gol=(.80, .30, -.50))
 PG = dict(l=(.12, -.41, 2), r=(-.15, .33, -56))
 BR = ('md', 'ml', 'lama', 'lamas'); ARRIVA = (.108, .965); CODA = .42
 pu_cammina, pu_corre, pu_ritocca = pu.cammina, pu.corre, pu.ritocca
@@ -95,10 +97,14 @@ def ritocca(M):
     pu_ritocca(M); X = ('md', 'ml', 'lama', 'lamas', 'gor', 'gol')
     def arti(n, *pose):      # braccia nuove su un corpo che c'è già, dalla guardia alla guardia: (quando, mano della spada, mano vuota)
         m = M[n]; f = m.can['bac'][0][-1] / m.durata; L = [T(0, **{x: GUARDIA[x] for x in X})]
-        for t, r, l in pose: d = posa(pet=tuple(m._v('pet', np.array([t * m.durata]))[0]), r=r, rb=(-.1, .2, 1), rk=.60, l=l, lb=(.8, .0, -.5)); L.append(T(t, **{x: d[x] for x in X[:4]}))
+        for t, r, l, *b in pose:
+            d = posa(pet=tuple(m._v('pet', np.array([t * m.durata]))[0]), r=r, rb=(-.1, .2, 1), rk=.60, l=l, lb=(.8, .0, -.5))
+            if b: d['lama'] = tuple(norm(V(*b[0])))
+            L.append(T(t, **{x: d[x] for x in X[:4]}))
         pu.braccia(m, [*L, T(f, **{x: GUARDIA[x] for x in X})])
-    arti('schivata', (.24, (-.42, .84, -.22, .96), (.22, -.90, -.34, 1.)), (.62, (-.44, .84, -.18, .96), (.24, -.90, -.34, 1.)))      # rasoterra, la spada tesa dietro come una coda
-    arti('salto', (.12, (-.62, .66, -.36, .92), (.45, -.60, -.62, .95)), (.36, (-.82, .52, .16, 1.), (.78, -.55, .24, 1.)), (.66, (-.80, .50, .26, 1.), (.76, -.52, .30, 1.)), (.84, (-.60, .66, -.16, .95), (.45, -.65, -.50, .95)))
+    # dalla guardia nuova la spada è già in avanti: nella schivata resta raccolta al fianco con la punta sul nemico, nel salto sale accanto alla spalla (29/12)
+    arti('schivata', (.24, (-.62, .30, -.30, .56), (.22, -.90, -.34, .92), (-.22, -.96, .10)), (.62, (-.60, .26, -.26, .56), (.24, -.90, -.34, .92), (-.20, -.96, .12)))
+    arti('salto', (.12, (-.66, -.10, .16, .58), (.45, -.60, -.50, .80), (-.22, -.84, .48)), (.36, (-.74, .14, .52, .74), (.78, -.55, .10, .88), (-.34, -.50, .80)), (.66, (-.74, .10, .56, .74), (.76, -.52, .14, .88), (-.32, -.54, .78)), (.84, (-.66, -.16, .34, .56), (.45, -.65, -.40, .82), (-.14, -.92, .30)))
     m = M['colpito_forte']; tt, vv = m.can['bac']; m.can['bac'] = (tt, [V(v[0], v[1] * (.55 if v[1] > 0 else 1), v[2] - (.05 if v[1] > .05 else 0)) for v in vv])      # la guardia è più lunga di prima: il busto arretra meno, o il piede davanti si staccherebbe
     for n, m in M.items():      # frenando la spada va in fuori e torna: non passa mai sotto i piedi
         if n.startswith(('arresto', 'ferma_')) and n.endswith('g'):      # verso la guardia: la spada sale larga da dietro il fianco

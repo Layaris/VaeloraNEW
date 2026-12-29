@@ -70,6 +70,14 @@ def continuo(A, B, w, mem, k, guida=None):
         o = ax * (an - 2 * math.pi)
         if np.linalg.norm(o - r) < np.linalg.norm(v - r): v = o
     mem[k] = v; an = np.linalg.norm(v); return A if an < 1e-9 else A @ asse(v, an * w)
+def versi(x, y, w, mem, k, via):
+    """da un verso all'altro girando a passo uguale. La media dritta fra due versi quasi opposti passa per lo zero: il braccio attraversava il corpo in un fotogramma. via: da che parte si passa se sono opposti; poi non si cambia strada"""
+    n = np.cross(x, y); s = np.linalg.norm(n); th = math.atan2(s, x @ y)
+    if s < 1e-5: return norm(x + (y - x) * w)
+    v = n / s * th; o = n / s * (th - 2 * math.pi); r = mem.get(k)
+    if r is None: v = o if th > 2.2 and (asse(n / s, th / 2) @ x) @ via < 0 else v
+    elif np.linalg.norm(o - r) < np.linalg.norm(v - r): v = o
+    mem[k] = v; an = np.linalg.norm(v); return asse(v / an, an * w) @ x
 def fondi(a, b, w, mem=None):
     """Da una posa all'altra come fa un corpo: il bacino gira, il petto gira rispetto al bacino, testa braccia e ferro rispetto al petto. Mescolando ogni osso per conto suo, quando il corpo si voltava la testa andava da una parte e il petto dall'altra.
     mem: dove si ricorda da che parte girava ogni osso nel fotogramma prima"""
@@ -88,6 +96,8 @@ def fondi(a, b, w, mem=None):
         setattr(q, 'piede_'+l, m(getattr(a, 'piede_'+l), getattr(b, 'piede_'+l)))
         for n in ('braccio_', 'gamba_'):
             x, y = getattr(a, n+l), getattr(b, n+l); X, Y, Z = (Sa.T, Sb.T, S3) if n == 'braccio_' else (Pa.T, Pb.T, P); setattr(q, n+l, (Z @ norm(m(X @ x[0], Y @ y[0])), Z @ norm(m(X @ x[1], Y @ y[1])), Z @ m(X @ x[2], Y @ y[2])))
+            if mem.get('tondo') and n == 'braccio_':      # passo uguale, e il gomito sta dove lo mettono omero e avambraccio
+                via = V(.6 if l == 'l' else -.6, -.6, -.2); u, v = (versi(X @ x[j], Y @ y[j], w, mem, n + l + str(j), via) for j in (0, 1)); c = norm(u + v + V(1e-6, 0, 0)); p = .28 * (u - c * (u @ c)); f = float(liscio(.03, .09, np.linalg.norm(p))); setattr(q, n + l, (Z @ u, Z @ v, Z @ (p * f + m(X @ x[2], Y @ y[2]) * (1 - f))))
         (a0, a1), (b0, b1) = getattr(a, 'lama_'+l), getattr(b, 'lama_'+l); R = S3 @ continuo(Sa.T @ terna(a0, a1), Sb.T @ terna(b0, b1), w, mem, 'lama_'+l); setattr(q, 'lama_'+l, (R[:, 0], R[:, 1]))
     return q
 def rilassa(sk, k, g=.5):
@@ -131,7 +141,7 @@ SEGUE = 1.      # quanto il corpo aspetta i piedi quando torna dalla mossa prima
 class Vero:
     """Una mossa nostra. pezzi: [(istante nostro in secondi, fonte, clip, istante originale)…]; un cambio di clip si sfuma in `sfuma_s` secondi.
     strada: metri che il gioco fa fare, uno ogni 1/240 s; via: quanta strada in più o in meno si dà ai piedi mentre sono in aria. mano: 'spada' = la destra stringe il ferro."""
-    ciclo = False; due = False; giri = None; continua = False; corto = {}; quali = 'lr'; regge = (); daccapo = False; volta = {}; tocco = {}; vera_g = None; entra_g = esce_g = 0.; suolo = None; basso = 0.; molla = None      # vera_g: la guardia da cui si parte (entra_g secondi) e a cui si torna (esce_g). suolo: la punta non scende sotto questa quota. molla (di fianco, avanti, giù; metri): in guardia il peso passa da un piede all'altro e le ginocchia cedono due volte per giro
+    ciclo = False; due = False; giri = None; continua = False; corto = {}; quali = 'lr'; regge = (); daccapo = False; volta = {}; tocco = {}; tondo = False; sguardo = 0.; vuote = ''; vera_g = None; entra_g = esce_g = 0.; suolo = None; basso = 0.; molla = None      # vera_g: la guardia da cui si parte (entra_g secondi) e a cui si torna (esce_g). suolo: la punta non scende sotto questa quota. molla (di fianco, avanti, giù; metri): in guardia il peso passa da un piede all'altro e le ginocchia cedono due volte per giro
     # volta: {gruppo: gradi}, quel pezzo guarda da un'altra parte. tocco: correzioni di mani e lama rispetto al petto, vedi _tocca
     # daccapo: se nello stesso clip il tempo torna indietro comincia un pezzo nuovo (un altro giro)
     def __init__(s, nome, durata, pezzi, coda=0., eventi=(), fps=60, ciclo=False, tagli=None, giu=0., piega=(0, 0, 0), sfuma_s=.12, gira=0., fine=None, extra=None, strada=None, largo=0., inizio=None, colpo=None, tiene=None, centro=None, alto=1., salto=None, posto=None, passo=1., polso=10, sfumi=None):
@@ -145,7 +155,7 @@ class Vero:
         if not hasattr(s, 'mem'): s.mem = {}
         o = s.mem.get(che)
         if o is None or not 0 <= t - o[0] < .03:
-            o = s.mem[che] = [t, {}]
+            o = s.mem[che] = [t, {'tondo': s.tondo}]
             if meta: fondi(*meta(), .5, o[1])
         o[0] = t; return o[1]
     def originale(s, sk, t):
@@ -245,6 +255,8 @@ class Vero:
         giro = gira_y(S3); vo = math.radians(pg[3]) if len(pg) > 3 else 0.; inc = lambda k: rz(vo * k) @ rz(giro) @ rx(math.radians(pg[0] * k)) @ ry(math.radians(pg[1] * k)) @ rz(-giro)
         for n, k in (('spine_01', .33), ('spine_02', .66), ('spine_03', 1.)): testa(n); D[n] = inc(k) @ get(n, k)
         testa('neck_01'); D['neck_01'] = mescola(inc(1), np.eye(3), .5) @ (q.D['neck_01'] if 'neck_01' in q.D else mescola(S3, q.D['head'], .5)); testa('head'); D['head'] = rz(vo) @ q.D['head'] @ rx(math.radians(pg[2]))
+        if s.sguardo:      # sguardo: quanto la testa cerca il nemico, davanti, invece di seguire il petto (0 = come l'originale). Il collo non gira oltre il naturale, e se il corpo è di schiena non ci prova
+            X3 = D['spine_03']; an = math.degrees(angolo_asse(X3)[1]); k = s.sguardo * (1 - float(liscio(75, 135, an))); m = mescola(D['head'], np.eye(3), k); r = X3.T @ m; ang = math.degrees(angolo_asse(r)[1]); lim = 38 + 26 * math.tanh(max(0, ang - 38) / 26); D['head'] = X3 @ mescola(np.eye(3), r, min(1, lim / max(ang, 1e-6))); D['neck_01'] = mescola(X3, D['head'], .5)
         info = {}; pp = {}
         for l, seg, suolo in (('l', 1, pl), ('r', -1, pr)):
             # gamba: la pianta va dove dice l'originale, la suola non entra a terra, il ginocchio guarda dove guardava
@@ -272,7 +284,7 @@ class Vero:
             u, v, pie = getattr(q, 'braccio_'+l); u, v, pie = X @ u, X @ v, X @ pie; L1, L2 = np.linalg.norm(H(n2) - H(n1)), np.linalg.norm(H(n3) - H(n2)); polso = a + u * L1 + v * L2; e = np.linalg.norm(pie); polo = pie / max(e, 1e-6) * min(1, e / .02) + X @ q.D[n1] @ (rz(0) @ V(0, .35, 0))
             if s.tocco: polso, polo = s._tocca(sk, l, q, X, D, P, a, polso, polo)
             D[n1], D[n2] = sk.due(H(n1), H(n2), H(n3), a, polso, polo, V(seg * .2, 1, -.15)); P[n2] = a + D[n1] @ (H(n2) - H(n1)); P[n3] = P[n2] + D[n2] @ (H(n3) - H(n2)); lat, dm = sk.mano[l]; av = norm(P[n3] - P[n2])
-            ferro = l == 'r' or s.due
+            ferro = (l == 'r' or s.due) and l not in s.vuote      # vuote: le mani che non portano niente
             if ferro:
                 b, f = getattr(q, 'lama_'+l); b, f = X @ b, X @ f
                 if 'lama' in s.tocco and l == 'r': v, w = s._chiave('lama'); G = gira_verso(b, D['spine_03'] @ norm(v), w); b, f = G @ b, G @ f
