@@ -64,7 +64,7 @@ function sfoltisci(p, k, errore, l) {
   const I = new Uint32Array(p.getIndices().getArray()), pieno = p.getMaterial().getAlphaMode() === 'OPAQUE'; if (l === 2 && pieno) return MeshoptSimplifier.simplifyWithAttributes(I, xyz, 3, at, 5, [.05, .05, .05, .01, .01], null, Math.floor(I.length / 3 * .16) * 3, .015, ['Permissive']);      // legacci e spilloni: tubi sottili, da lontano bastano pochi lati
   return MeshoptSimplifier.simplifyWithAttributes(I, xyz, 3, at, 5, [.25, .25, .25, .9, .9], null, Math.floor(I.length / 3 * k) * 3, errore, l === 2 ? ['Prune'] : []);
 }
-const [r0, r1, r2] = chi === 'sciamana' ? [.56, .238, .095] : maghi.includes(chi) ? [.56, .245, .095] : chi.startsWith('ninja') ? [.44, .19, .070] : donna ? [.455, .203, .070] : [.452, .20, .070];
-for (const [l, ...k] of [[0, 2048, r0, .5, .0028], [1, 1024, r1, .45, .010], [2, 512, r2, .4, .05]]) if ((!process.env.LIVELLO || +process.env.LIVELLO === l) && (!process.env.SOLO || process.env.SOLO === 'corpo')) await modello(lav + '/guerriero.glb', `${P}${chi}_l${l}.glb`, ...k);
+const [r0, r1, r2] = chi === 'sciamana' ? [.56, .238, .095] : maghi.includes(chi) ? [.56, .245, .095] : chi.startsWith('ninja') ? [.44, .19, .070] : donna ? [.455, .203, .070] : [.43, .170, .082];
+for (const [l, ...k] of [[0, 2048, r0, .5, .0028], [1, 1024, r1, .45, .010], [2, 512, r2, .4, chi === 'guerriero' ? .09 : .05]]) if ((!process.env.LIVELLO || +process.env.LIVELLO === l) && (!process.env.SOLO || process.env.SOLO === 'corpo')) await modello(lav + '/guerriero.glb', `${P}${chi}_l${l}.glb`, ...k);
 if (!process.env.SOLO || process.env.SOLO === 'tagli') await tagli(`${P}tagli_${chi}.glb`);
 if (chi === 'guerriero' && existsSync(lav + '/sciabola.glb') && !process.env.SOLO) await modello(lav + '/sciabola.glb', P + 'sciabola.glb', 1024, 1, .5);

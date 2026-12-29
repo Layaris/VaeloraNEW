@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 from mathutils import Vector
 from geo import *
-import corpo, vestiti, busto, gambe, capelli, trama, disegni, pittura, tagli, fisionomia, volto_dipinto
+import corpo, vestiti, busto, gambe, capelli, trama, disegni, pittura, tagli, fisionomia, volumi, volto_dipinto
 
 def rasterizza(pezzi, lato):
     """Per ogni pezzo: posizione 3D di ogni pixel del suo rettangolo e maschera, più un margine riempito."""
@@ -144,5 +144,6 @@ if __name__ == '__main__':
             if p.gemello is None and p.mat in ('capelli', 'massa'): x, y, w, h = p.rett; ORM[y:y + h, x:x + w, 0] = 1 - .16 * (1 - ORM[y:y + h, x:x + w, 0])      # fra le ciocche passa luce: senza, all'ombra i capelli sono una macchia nera
         for m in mats: m.node_tree.nodes.remove(m.node_tree.nodes.active)
         Image.fromarray((np.clip(ORM, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(lav, 'guerriero_orm.png')); orm.reload(); print('occlusione', round(time.time() - t0, 1), 's')
+    me = ob.data; bpy.data.objects.remove(ob); bpy.data.meshes.remove(me); volumi.applica(pz, c); ob = mesh('guerriero', pz, lato, ao, mats)      # dopo la cottura: se no il drago fa nera la pittura che ha sotto, che è anche la sua
     ob.data.uv_layers.remove(ob.data.uv_layers['cottura']); tagli.aggiungi(sys.modules['__main__'], acconciature, pz, lato, ao, mats, 'corda')
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.abspath(lav), 'guerriero.blend'))
