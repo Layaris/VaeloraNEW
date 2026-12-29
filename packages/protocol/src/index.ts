@@ -54,7 +54,7 @@ export type Comando =
   | { t: 'vendi'; op: string; casella: number; quanti: number }
   | { t: 'potenzia'; op: string; casella: number; aiuti: string[] }
   /** Frammenti d'Eco dal Fabbro (docs/06.6). metti: `frammento` (id) nella casella d'eco `quale` del pezzo in `casella`, esito dati {riuscito}; ripara: la casella d'eco incrinata, in Aurei; togli: il frammento torna intero (spento finché non c'è il prezzo); fondi: 3 `frammento` uguali = 1 del grado dopo */
-  | /** i servizi del Borgo che si pagano (docs/41): il carro verso una fermata, la lettura delle stelle, una pagina in più del magazzino */ { t: 'villaggio'; op: string; fai: 'carro' | 'stelle' | 'pagina'; luogo?: string }
+  | /** i servizi del Borgo che si pagano (docs/41): il carro verso una fermata, la lettura delle stelle, una pagina in più del magazzino */ { t: 'villaggio'; op: string; fai: 'carro' | 'stelle' | 'pagina' | 'fuochi'; /** la fermata, o quale fuoco */ luogo?: string }
   | /** alla bottega delle stoffe: tinge l'armatura che si ha addosso; null = torna com'era, gratis */ { t: 'tingi'; op: string; id: string | null }
   | { t: 'frammento'; op: string; azione: 'metti' | 'togli' | 'ripara' | 'fondi'; casella?: number; quale?: number; frammento?: string }
   | { t: 'caratteristica'; quale: 'vit' | 'int' | 'for' | 'des' }
@@ -132,6 +132,8 @@ export type Comando =
    *  metti: casella, quanti, prezzo (offerta di partenza), subito. offri: n e prezzo; se il prezzo arriva al "compra subito" si compra a quello. lascia: ritira la mia asta senza offerte.
    *  ordina: cosa, quanti, prezzo l'uno, livelloMin (solo per i Cuori): gli Aurei escono subito. vendi: n, casella, quanti e il prezzo letto. annulla: n, tornano gli Aurei che restano. ritira: quello che aspetta va in borsa, quanto ce ne sta */
   | { t: 'aste'; op: string; azione: 'aste' | 'ordini' | 'mie' | 'valore' | 'metti' | 'offri' | 'lascia' | 'ordina' | 'vendi' | 'annulla' | 'ritira'; id?: string[]; tipo?: string; livelloMin?: number; livelloMax?: number; piuMin?: number; prezzoMin?: number; prezzoMax?: number; incisioni?: { tipo: string; valore: number }[]; ordine?: 'finisce' | 'nuove' | 'prezzo' | 'prezzo_giu' | 'livello'; pagina?: number; n?: number; cosa?: string; piu?: number; casella?: number; quanti?: number; prezzo?: number; subito?: number }
+  /** le lettere del Messo (docs/41), solo in rete e solo se accese in dati/villaggio.json. leggi: la cassetta (dati: LetteraArrivata[]). scrivi: a, testo, e volendo aurei e un oggetto della borsa (casella, quanti); si paga l'affrancatura. prendi: n, quello che c'è dentro va in borsa. butta: n, solo se è vuota */
+  | { t: 'posta'; op: string; azione: 'leggi' | 'scrivi' | 'prendi' | 'butta'; n?: number; a?: string; testo?: string; aurei?: number; casella?: number; quanti?: number }
   /** bancarella (docs/13.2). apri: scritta, banco, colore, merce (dalla borsa). metti: casella, quanti, prezzo. togli: uid. prezzo: uid, prezzo. chiudi: la roba torna in borsa.
    *  amplia: più posti. compra: chi (la bancarella), uid e il prezzo che si è letto: se intanto è cambiato non si compra. Per guardarla: 'interagisci' con il suo id, risponde l'evento 'bancarella' */
   | { t: 'bancarella'; op: string; azione: 'apri' | 'metti' | 'togli' | 'prezzo' | 'chiudi' | 'amplia' | 'compra'; scritta?: string; banco?: number; colore?: number; merce?: { casella: number; quanti: number; prezzo: number }[]; casella?: number; quanti?: number; prezzo?: number; uid?: string; chi?: IdEntita }
@@ -429,6 +431,7 @@ export interface PaginaAste { righe: RigaAsta[]; pagina: number; altre: boolean;
 export interface PaginaOrdini { righe: RigaOrdine[]; pagina: number; altre: boolean; cassa: CassaPiazza }
 /** che cosa è successo. superato, vinta, comprata, venduta, invenduta, ordine (arrivati pezzi), ordine_finito, ordine_scaduto */
 export interface NovitaPiazza { che: 'superato' | 'vinta' | 'comprata' | 'venduta' | 'invenduta' | 'ordine' | 'ordine_finito' | 'ordine_scaduto'; id: string; piu: number; quanti: number; aurei: number; /** secondi fa */ fa: number; nuova?: boolean }
+export interface LetteraArrivata { n: number; da: string; testo: string; /** secondi fa */ fa: number; aurei?: number; cosa?: Oggetto; nuova?: boolean }
 export interface MiaPiazza { aste: RigaAsta[]; offerte: RigaAsta[]; ordini: RigaOrdine[]; cassa: CassaPiazza; novita: NovitaPiazza[] }
 export interface ValorePiazza { /** prezzo medio di un pezzo negli ultimi giorni, e quanti se ne sono venduti */ medio?: number; venduti: number; /** il meno caro sulle bancarelle, un pezzo */ banco?: number; /** chi paga di più, un pezzo */ ordine?: number }
 export interface StatoBancarella {

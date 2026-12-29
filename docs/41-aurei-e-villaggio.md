@@ -62,7 +62,7 @@ Resta sopra 115: il resto lo si guarda con i giocatori veri, prima di toccare al
 | Chi teletrasporta, il vecchio | **il Carrettiere**, sei fermate (costruito, SPENTO in `dati/villaggio.json`) | l'interruttore, dopo il sì sui prezzi |
 | L'anziana | **la Veggente**: la fortuna (costruita, SPENTA) | il matrimonio |
 | Il guardiano (gilde) | **l'Araldo delle Compagnie**, in piazza | niente |
-| Cassetta della posta | nessuno | **il Messo**: lettere e pacchi |
+| Cassetta della posta | **il Messo**, in piazza (costruito, SPENTO): una lettera, e volendo Aurei e un oggetto, anche a chi non gioca adesso. 50 Aurei la lettera, 500 più l'1% se porta qualcosa; dal livello 10; quaranta lettere a testa, le vuote se ne vanno dopo 30 giorni | l'interruttore, dopo il sì sui prezzi |
 | Chi organizza i duelli | duello a richiesta | **il Maestro d'Arena**: tornei e spettatori |
 | Chi amministra il mercato | mercato e bancarelle | niente |
 | Chi fa pozioni dalle erbe | cucina al falò | niente: troppo vicino all'alchimia |
@@ -82,7 +82,7 @@ Resta sopra 115: il resto lo si guarda con i giocatori veri, prima di toccare al
 | Abilità in sella | dal 50 | dopo, con le mappe alte |
 | Minerali nei gioielli | bonus a tempo | dopo |
 | Tesori dalla pesca | anelli, chiavi | sì, piccoli |
-| Fuochi d'artificio | sì | sì, costa poco e fa festa |
+| Fuochi d'artificio | sì | **costruiti, spenti** (`dati/villaggio.json`, `fuochi`): dal Mercante Generale, 500, 1.500 e 15.000 Aurei; si vedono con `?copione=canti&canto=fuochi_festa` |
 | Le altre mappe e gli altri regni | tante | dopo la Valle: per ora solo Solenne (Daniele, 25/12) |
 | Lingue dei regni | sì | con il secondo regno |
 

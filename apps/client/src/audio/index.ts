@@ -4,6 +4,7 @@ import { DATI, MOSTRI } from '@vaelora/shared';
 import type { Audio3D, CreaAudio } from '../contratti.ts';
 import { addobbo, addosso, armaDi, cade, COMPOSTI, contatto, DAI_BRANI, gesto, materiaDi, schianto, type Parte } from './colpi.ts';
 import { passoSu } from './passi.ts';
+import { razziDi, SALITA } from '../effetti/fuochi-tempi.ts';
 import { creaUnaVolta } from './unavolta.ts';
 import { creaMotore, type Continuo, type Motore, type Punto, type Voce as Suonata } from './motore.ts';
 import { leggiIndice, registrati } from './registrati.ts';
@@ -189,7 +190,8 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
       case 'rialzato': suona('rialzato', dov(e.chi, dove)); break;
       case 'livello': if (e.chi !== io || !mo?.musica.frase('livello')) suona('livello', dov(e.chi, dove), e.chi === io ? 1 : 0.6); break;
       case 'esperienza': suona('esperienza', undefined, 1, 0.15); break;
-      case 'effetto': if (e.attivo && e.id === 'schivata_perfetta' && e.su === io) suona('schivata_perfetta'); else if (e.attivo && /stord|caduta/.test(e.id)) suona('stordito', dov(e.su, dove), e.su === io ? 1 : 0.5); else if (e.id === 'scudo_runico') suona(e.attivo ? 'scudo_runico' : 'scudo_rotto', dov(e.su, dove)); else if (e.attivo && e.id === 'coraggio' && /^(capo|boss)/.test(MOSTRI.get(note.get(e.su)?.modello ?? '')?.tipo ?? '')) suona('furia_capo', dov(e.su, dove)); break;
+      case 'effetto': { const razzi = razziDi(e.id); if (razzi) { const p = dov(e.su, dove); for (const q of razzi) { suona('fuochi_sale', p, 0.7, q.da, 0.95 + 0.1 * Math.random()); suona('fuochi_botto', p, q.botto === 'salice' ? 1 : 0.85, q.da + SALITA + 0.06, 0.92 + 0.16 * Math.random()); suona('fuochi_crepita', p, q.botto === 'salice' ? 1 : 0.55, q.da + SALITA + (q.botto === 'salice' ? 1.3 : 0.8)); } break; } }
+        if (e.attivo && e.id === 'schivata_perfetta' && e.su === io) suona('schivata_perfetta'); else if (e.attivo && /stord|caduta/.test(e.id)) suona('stordito', dov(e.su, dove), e.su === io ? 1 : 0.5); else if (e.id === 'scudo_runico') suona(e.attivo ? 'scudo_runico' : 'scudo_rotto', dov(e.su, dove)); else if (e.attivo && e.id === 'coraggio' && /^(capo|boss)/.test(MOSTRI.get(note.get(e.su)?.modello ?? '')?.tipo ?? '')) suona('furia_capo', dov(e.su, dove)); break;
       case 'pietra': {
         const p = dove ?? { x: e.x, y: orecchio.y, z: e.z };
         if (e.fase === 'annuncio') suona('pietra_annuncio', p); else if (e.fase === 'cade') { const tra = e.tra ?? 3; suona('pietra_cade', { ...p, y: p.y + 20 }, 1, tra - 3, 1); } else if (e.fase === 'impatto') suona('pietra_impatto', p); else if (e.fase === 'ondata') { suona('pietra_ondata', p); suona('pietra_crepa', p); } else { suona('pietra_rotta', p); if (Math.hypot(p.x - orecchio.x, p.z - orecchio.z) < 45) mo?.musica.frase('pietra', 0.7); canti.get(e.id)?.ferma(0.3); canti.delete(e.id); } break;

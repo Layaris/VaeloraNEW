@@ -699,7 +699,9 @@ Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hann
 ## Servizi del Borgo a pagamento (29/12/2026, docs/41, SPENTI)
 - Dati e interruttori: `dati/villaggio.json` (`carro`, `stelle`, `pagine`, ognuno con `acceso`). Formule: `packages/shared/src/villaggio.ts`. Regole: `packages/sim/src/villaggio/`. Finestre: `interfaccia/finestre/servizi.ts` (`carro`, `stelle`) e il pulsante nel magazzino.
 - Comando `villaggio { op, fai: 'carro' | 'stelle' | 'pagina', luogo? }`. Stato: `stelle { segno, fino, poi }`; le pagine comprate sono la lunghezza di `magazzino` (45 caselle l'una) e valgono per tutto il conto.
-- Persone nuove nella mappa: `carrettiere`, `veggente`, `araldo`. Una persona può usare il corpo di un'altra con `modello` e `tinta` in `valle_lumeria.json`. L'Araldo apre la finestra delle Compagnie ed è già attivo.
+- `fuochi`: comando `villaggio` con `fai: 'fuochi'` e `luogo` = fiore, salice, festa; chi è vicino riceve `effetto { id: 'fuochi_<tipo>', durata: 0 }`. Si guardano con `?copione=canti&canto=fuochi_festa`.
+- `posta` (il Messo): comando `posta { op, azione: 'leggi' | 'scrivi' | 'prendi' | 'butta' }`, solo in rete. L'archivio è `apps/server/src/posta.ts`, dentro il Mercato, con le stesse pratiche delle aste (`Scheda.pratica`): niente si perde e niente si doppia (`posta.test.ts`). Le parole passano dal filtro, chi è in silenzio non scrive, di una persona bloccata non si legge il testo. La finestra si guarda con `prove-b/interfaccia.html?refinta=1&posta`.
+- Persone nuove nella mappa: `carrettiere`, `veggente`, `araldo`, `messo`. Una persona può usare il corpo di un'altra con `modello` e `tinta` in `valle_lumeria.json`. L'Araldo apre la finestra delle Compagnie ed è già attivo.
 
 ### Famiglie dei mostri (29/12, SPENTE)
 `dati/famiglie.json` dice la famiglia di ogni corpo e le eccezioni; `packages/shared/src/famiglie.ts`: `famigliaDi(id)`, `famiglieAccese()`, `accendiFamiglie()` (solo prove). Un mostro nuovo con un `modelloBase` nuovo va messo lì: lo dice `famiglie.test.ts`. Il bonus è `Bonus.controFamiglia`.

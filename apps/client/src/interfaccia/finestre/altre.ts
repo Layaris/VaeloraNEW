@@ -15,6 +15,7 @@ import { richiama } from './cerca.ts';
 import { sfida } from './duello.ts';
 import { richiesteAltri } from './persone.ts';
 import { soglie } from '../veloce.ts';
+import { fuochi } from './servizi.ts';
 import type { Corpo, Costruttore } from './telaio.ts';
 import { daSolo, inCripta, siRicomincia } from './cripta.ts';
 import { inGuerra, rientroTra } from './guerra.ts';
@@ -37,7 +38,7 @@ export const negozio: Costruttore = (cx, f, chi = 'mercante_generale') => {
     };
     const righe = dietro ? (s.venduti ?? []).map((v) => riga(v.oggetto, v.aurei, nomeOggetto(v.oggetto), () => cx.operazione((op) => ({ t: 'riacquista', op, uid: v.oggetto.uid }) as Comando), false, t('negozio.riprendi')))
       : inOrdine(listino(chi, s.livello).filter((v) => !soloMie || voceCatalogo(v.voce).classi.includes(s.classe)), s.livello).map((k) => { if (typeof k === 'string') return el('div', 'capoverso', t(k)); const { voce, prezzo } = k; const v = voceCatalogo(voce); return riga(vetrina(voce), prezzo, tr(v.nome), (q) => cx.operazione((op) => ({ t: 'compra', op, negozio: chi, voce, quanti: q }), (e) => { if (e.ok) cx.avviso(t('negozio.comprato', { nome: (q > 1 ? q + ' ' : '') + tr(v.nome) }), 'buono'); }), !!v.pozione, t('negozio.compra')); });
-    lista.replaceChildren(...(righe.length ? righe : [el('p', 'spiega', t('negozio.vuoto'))]));
+    lista.replaceChildren(...(righe.length ? righe : [el('p', 'spiega', t('negozio.vuoto'))]), ...(dietro ? [] : fuochi(cx, chi)));
     const sp = el('button', 'spunta' + (soloMie ? ' si' : ''), el('i'), el('span', '', t('negozio.solo_mie'))), chiaro = el('div', 'soldi', copia(iconaOggetto('aurei', 1, 0, 40)), el('b', '', num(s.aurei))); sp.addEventListener('click', () => { soloMie = !soloMie; disegna(); });
     nodo.replaceChildren(linguette(), el('div', 'piede', dietro ? el('span') : sp, chiaro), lista, cx.tocco ? '' : el('p', 'spiega', t('negozio.vendi_pc'))); lista.scrollTop = alto;
   }

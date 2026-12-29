@@ -8,9 +8,9 @@
 //  ?storia=0..12 = accende la storia e gli incarichi (qui di base sono spenti, così le altre prove non cambiano) con quei passaggi già finiti; ?persone=1 = Maestro delle Vie, Saggio e Stalliere accanto a chi gioca; ?persone=tutte = anche botteghe, Magazziniere, Pescatore e sentinella; ?cose=1 = le cose delle missioni attorno a chi gioca
 //  ?scheda=icone | ?scheda=oggetti&livello=5&piu=9   ?viva=1 = il combattimento finto va avanti (per giocarci a mano)
 import { compagniaFinta } from './compagnia-finta.ts';
-import type { Comando, Evento, Oggetto, StatoGiocatore } from '@vaelora/protocol';
+import type { Comando, Evento, LetteraArrivata, Oggetto, StatoGiocatore } from '@vaelora/protocol';
 import LUOGHI_PROVA from '../../../dati/proposte/luoghi-missioni.json' with { type: 'json' };
-import { accendiPiazza, accendiStoria, missioneScritta, CASELLE, CATALOGO, DATI, nellaSacca, PER_PAGINA, curvaDi, preventivo, primaLibera, voceCatalogo } from '@vaelora/shared';
+import { accendiPiazza, accendiStoria, accendiVillaggio, missioneScritta, CASELLE, CATALOGO, DATI, nellaSacca, PER_PAGINA, curvaDi, preventivo, primaLibera, voceCatalogo } from '@vaelora/shared';
 import type { AzioneGioco, VistaMondo } from '../src/contratti.ts';
 import { carta } from '../src/interfaccia/carta.ts';
 import { sopraTesta } from '../src/interfaccia/altezze.ts';
@@ -63,11 +63,13 @@ async function prova() {
     abilita: tutte.map((a, i) => ({ id: a.id, livello: q.get('via') === '0' ? (a.id === cl.arteBase.id ? 5 : 0) : i === 0 ? 20 : Math.max(0, 17 - i * 3), grado: q.get('via') === '0' ? null : q.get('ricordo') === '1' && i < 2 ? 'A' : i === 0 ? 'B' : i === 1 ? 'C' : null, prontaA: i === 1 ? ora + 3.4 : i === 3 ? ora + 12 : 0, ricarica: i === 3 ? 20 : 8, mana: 40 + i * 12, libri: 3 })),
     schivate: { cariche: 1, massimo: 2, prossimaA: ora + 2 }, catena: q.get('momento') === 'quieto' ? { uccisioni: 0, bonus: 0, scadeA: 0 } : { uccisioni: 37, bonus: 0.12, scadeA: ora + 6 }, venduti: [{ oggetto: og(`stivali_${prima}`, { piu: 2 }), aurei: 5200 }], magazzino: Array(PER_PAGINA * 3).fill(null).map((_, i) => (i === 0 ? og(`elmo_${serie}`, { piu: 7, rarita: 'raro', incisioni: incidi(3) }) : i === 1 ? og('cuore_di_pietra', { quanti: 40 }) : null)),
   };
-  /** a questi risponde la prova stessa */ const DA_SE = new Set<string>(['famiglio', 'mercato', 'aste', 'frammento', 'dividi', 'azzera_abilita', 'segnalibro', ...(q.has('compagnia') ? ['compagnia'] : [])]);
+  /** a questi risponde la prova stessa */ const DA_SE = new Set<string>(['posta', 'famiglio', 'mercato', 'aste', 'frammento', 'dividi', 'azzera_abilita', 'segnalibro', ...(q.has('compagnia') ? ['compagnia'] : [])]);
   const detti: (Comando | AzioneGioco)[] = []; W.DETTI = detti;
   const azione = (a: AzioneGioco) => { if (a.a !== 'camera') detti.push(a); if (a.a === 'attacca' && a.premuto) colpo(); if (a.a === 'muovi') moto = a; if (a.a === 'camera') giro -= a.dx * 0.005; };
   // il finto server: risponde quel tanto che basta per vedere le finestre reagire
+  let cassetta: LetteraArrivata[] = [{ n: 4, da: 'Mirea', testo: 'Ho trovato la lama di cui parlavi, era nella Gola. Te la mando prima che mi venga voglia di tenerla!', fa: 340, nuova: true, cosa: { uid: 'l1', id: 'spada_15', quanti: 1, piu: 5, rarita: 'raro', livello: 15 } }, { n: 3, da: 'Bruno il Lento', testo: 'Per la tua parte delle Pietre di ieri. Sabato alle nove, al portale.', fa: 9000, aurei: 48_500, cosa: { uid: 'l2', id: 'scheggia_mistica', quanti: 12, piu: 0, rarita: 'comune', livello: 1 } }, { n: 2, da: 'Zia Orsola', testo: '', fa: 90_000 }, { n: 1, da: 'Tancredi', testo: 'Grazie per avermi rialzato ai Tumuli.', fa: 400_000 }];
   function invia(c: Comando) {
+    if (c.t === 'posta') { const si = (dati?: unknown, motivo?: string) => setTimeout(() => ui.evento({ t: 'esito', op: c.op, ok: !motivo, ...(motivo && { motivo }), dati }), 60); if (c.azione === 'leggi') { si(q.has('vuota') ? [] : structuredClone(cassetta)); cassetta.forEach((x) => delete x.nuova); } else if (c.azione === 'scrivi') { if (c.a === 'Nessuno') si({ nome: c.a }, 'posta.nessuno'); else si({}); } else { cassetta = c.azione === 'butta' ? cassetta.filter((x) => x.n !== c.n) : cassetta.map(({ aurei, cosa, ...x }) => (x.n === c.n ? x : { ...x, ...(aurei && { aurei }), ...(cosa && { cosa }) })); si({}); } return; }
     detti.push(c); const s = ui.stato!, d = (p: Partial<StatoGiocatore>) => ui.evento({ t: 'stato', stato: p });
     if (c.t === 'compagnia' && finta) { finta.comando(c); return; }
     if (c.t === 'potenzia') { const b = structuredClone(s.borsa), o = b[c.casella]!, p = preventivo(o, c.aiuti), si = q.get('esito') !== 'no' && q.get('fabbro') !== 'fallito'; o.piu = si ? p.a : p.seFallisce; if (si) delete o.ardore; else o.ardore = (o.ardore ?? 0) + 1; for (const m of p.materiali) { let n = m.quanti; b.forEach((k, i) => { if (!k || k.id !== m.id || !n) return; const v = Math.min(n, k.quanti); n -= v; if ((k.quanti -= v) <= 0) b[i] = null; }); } d({ borsa: b, aurei: s.aurei - p.aurei }); ui.evento({ t: 'esito', op: c.op, ok: true, dati: { riuscito: si, piu: o.piu } }); }
@@ -120,7 +122,7 @@ async function prova() {
   /** le persone stanno già nel Borgo vero: qui si spostano dove serve alla prova */ const mettiPersona = (id: string, x: number, z: number) => { const M = carta('valle_lumeria').mappa, p = M?.png.find((k) => k.id === id); if (p) Object.assign(p, { x, z }); else M?.png.push({ id, x, z, dir: 0 }); };
   // ?maestro=vicino | lontano: a due passi o in fondo al Borgo
   { const k = q.get('maestro'); if (k) mettiPersona('maestro_vie', LX + (k === 'vicino' ? 2 : 30), LZ); }
-  if (q.has('aste')) accendiPiazza();
+  if (q.has('aste')) accendiPiazza(); if (q.has('posta')) accendiVillaggio();
   accendiStoria(q.has('storia')); if (q.has('storia')) { const M = carta('valle_lumeria').mappa; if (M) Object.assign(M, { luoghi: LUOGHI_PROVA.luoghi }); }
   const PERSONE: [string, number, number, number][] = q.get('persone') === '1' ? [['maestro_vie', 23, 2.6, 4], ['saggio', 24, -2.8, 4.5], ['stalliere', 25, 0.4, 3]] : q.get('persone') === 'tutte' ? [['maestro_vie', 23, 2.6, 4], ['saggio', 24, -2.8, 4.5], ['stalliere', 25, 6, 9], ['mercante_stoffe', 26, -5, 8], ['maestro_armi', 27, 4.4, 7], ['custode', 28, -7.5, 11], ['pescatore', 29, 8, 13], ['guardia_lontana', 31, -1, 14]] : []; for (const [id, , x, z] of PERSONE) mettiPersona(id, LX + x, LZ + z);
   // ?capitano=1: il Capitano della Guardia davanti a chi gioca; lontano: solo sulla mappa

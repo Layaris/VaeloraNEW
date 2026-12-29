@@ -1,12 +1,13 @@
 // I servizi del Borgo che si pagano (docs/41): dove va il carro, e che cosa dicono le stelle. Prezzi e fermate vengono da dati/villaggio.json: finché sono spenti queste finestre non si aprono.
 import type { Comando } from '@vaelora/protocol';
-import { FERMATE, prezzoServizio, VILLAGGIO as V, type Fermata } from '@vaelora/shared';
+import { FERMATE, FUOCHI, prezzoServizio, servizioAcceso, VILLAGGIO as V, type Fermata } from '@vaelora/shared';
 import { carta } from '../carta.ts';
 import { bottone, copia, el, num, t } from '../dom.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { misure } from '../misure.ts';
 import { tela } from '../pennello.ts';
 import { ritrattoPersona } from '../ritratti-persone.ts';
+import type { Contesto } from '../contesto.ts';
 import type { Costruttore } from './telaio.ts';
 
 const FOGLIO = `
@@ -38,6 +39,18 @@ export const carro: Costruttore = (cx) => {
   }
   nodo.append(dice('carrettiere', t('borgo.carro_spiega')), fermate); disegna(); return { titolo: t('png.carrettiere'), larga: 620, nodo, aggiorna(c) { if (c.has('aurei') || c.has('livello')) disegna(); } };
 };
+
+/** in fondo alla merce del Mercante Generale: i fuochi d'artificio. Spenti, non c'è niente */
+export function fuochi(cx: Contesto, chi: string): HTMLElement[] {
+  const s = cx.arch.stato; if (!s || !servizioAcceso('fuochi') || chi !== V.fuochi.persona) return []; stile();
+  return [el('div', 'capoverso', t('borgo.fuochi.titolo')), el('p', 'spiega', t('borgo.fuochi.spiega')), ...FUOCHI.map((f) => { const caro = s.aurei < f.prezzo, b = bottone(t('borgo.fuochi.accendi'), () => cx.operazione((op) => ({ t: 'villaggio', op, fai: 'fuochi', luogo: f.id }) as Comando), 'forte'); b.disabled = caro; const mini = el('div', 'miniatura', scoppio(f.id)); mini.style.setProperty('--rar', '#8a6a34'); return el('div', 'voce' + (caro ? ' cara' : ''), mini, el('div', 'chi', el('span', '', t('borgo.fuochi.' + f.id))), el('div', 'prezzo', copia(iconaOggetto('aurei', 1, 0, 32)), num(f.prezzo)), b); })];
+}
+/** la figura di un fuoco: fili di luce che si aprono, o che cadono come rami */
+function scoppio(id: string) {
+  const P = 112, [q, x] = tela(P, P); x.fillStyle = '#0a0a1c'; x.fillRect(0, 0, P, P); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+  const uno = (cx: number, cy: number, r: number, tinta: string, cade: number) => { for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283, k = i % 2 ? 1 : 0.62, ex = cx + Math.cos(a) * r * k, ey = cy + Math.sin(a) * r * k * (cade ? 0.62 : 1) + cade * r * k, g = x.createLinearGradient(cx, cy, ex, ey); g.addColorStop(0, `rgba(${tinta},0)`); g.addColorStop(0.45, `rgba(${tinta},.35)`); g.addColorStop(1, `rgba(${tinta},1)`); x.strokeStyle = g; x.lineWidth = 2.4; x.beginPath(); x.moveTo(cx, cy); x.quadraticCurveTo(cx + Math.cos(a) * r * k * 0.8, cy + Math.sin(a) * r * k * 0.6, ex, ey); x.stroke(); x.fillStyle = '#fff6dc'; x.beginPath(); x.arc(ex, ey, 1.5, 0, 7); x.fill(); } };
+  if (id === 'festa') { uno(38, 42, 28, '120,190,255', 0); uno(78, 36, 24, '190,120,255', 0); uno(62, 76, 30, '255,196,84', 0); } else uno(56, id === 'salice' ? 40 : 56, 46, '255,196,84', id === 'salice' ? 0.55 : 0); q.style.width = q.style.height = '100%'; q.style.display = 'block'; return q;
+}
 
 /** un cielo sempre uguale per lo stesso personaggio, con le stelle unite in una figura: chiaro se è andata bene, spento se è andata male */
 function cielo(seme: number, segno: number) {

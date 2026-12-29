@@ -52,9 +52,12 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
   sPelle = (1. - smoothstep(mix(.030, .100, collo), mix(.070, .180, collo), distance(c / max(somma, 1e-4), vec3(.539, .284, .177)))) * smoothstep(mix(.06, .02, collo), mix(.16, .07, collo), somma) * nudo * step(1.35, c.r / max(c.b, 1e-4)) * smoothstep(.33, .39, c.g / max(c.r, 1e-4));
   if (collo < .5 && sPelle > 0.) sPelle *= smoothstep(.09, .17, dot(texture2D(map, vMapUv, 4.).rgb, vec3(.2126, .7152, .0722))); // un filetto chiaro in mezzo al nero non è pelle
 #ifdef USE_ALPHATEST
-  sCapo = testa * smoothstep(1.575, 1.63, vMt.y) * nudo; sPelle *= 1. - sCapo; // i fili castani non sono pelle
+  sCapo = testa * max(smoothstep(1.575, 1.63, vMt.y), (1. - eroe) * step(.815, vMapUv.y) * step(1.12, vMt.y)) * nudo; sPelle *= 1. - sCapo; // i fili castani non sono pelle; anche le ciocche sulla schiena sono capelli (il fondo dell'immagine è tutto loro): sotto le spalle prendevano la trama della stoffa
 #else
   sCapo = testa * max(smoothstep(mix(1.768, 1.776, eroe), mix(1.786, 1.792, eroe), vMt.y), smoothstep(.055, .03, vMt.z) * smoothstep(1.665, 1.69, vMt.y)) * nudo * (1. - sPelle) * step(ax, .115);
+  sPelle *= 1. - testa * (1. - eroe) * smoothstep(-.036, -.046, vMt.z) * smoothstep(1.50, 1.54, vMt.y); // dietro la nuca pendono i cordoni, non c'è pelle
+  if (eroe < .5 && testa > .5 && vMt.y > 1.685 && ax > .056) c = mix(c, vec3(lume) * vec3(1.02, 1., .97), smoothstep(1., .92, c.r / max(c.b, 1e-4))); // le basette d'argento dipinte sulla pelle erano viola
+  if (eroe < .5 && sCapo > 0.) { vec3 nastro = texture2D(map, vMapUv, 2.).rgb; sCapo *= 1. - smoothstep(.10, .20, nastro.g) * smoothstep(1.10, 1.22, nastro.r / max(nastro.b, 1e-3)); } // il cordone chiaro della Sciamana non è capelli: in cima diventava grigio
   sCapo *= 1. - eroe * step(.066, ax) * step(vMt.y, 1.797) * step(.012, vMt.z) * step(vMt.z, .062) * smoothstep(.02, .05, lume); // la punta dell'orecchio è pelle
 #endif
   float orecchio = eroe * smoothstep(.060, .067, ax) * step(ax, .115) * smoothstep(.006, .014, vMt.z) * smoothstep(.060, .052, vMt.z) * smoothstep(1.692, 1.704, vMt.y) * smoothstep(1.780, 1.772, vMt.y);

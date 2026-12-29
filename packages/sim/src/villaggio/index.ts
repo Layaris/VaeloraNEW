@@ -1,5 +1,5 @@
-// I SERVIZI DEL BORGO (docs/41): il Carrettiere porta in un luogo della Valle, la Veggente legge le stelle, il Custode vende pagine del magazzino. Tutto si paga e tutto è SPENTO finché dati/villaggio.json non dice altro.
-import { CASELLE_MAGAZZINO, FERMATE, PER_PAGINA, prezzoPagina, prezzoServizio, servizioAcceso, VILLAGGIO as V, type Servizio } from '@vaelora/shared';
+// I SERVIZI DEL BORGO (docs/41): il Carrettiere porta in un luogo della Valle, la Veggente legge le stelle, il Custode vende pagine del magazzino, il Mercante Generale accende i fuochi d'artificio. Tutto si paga e tutto è SPENTO finché dati/villaggio.json non dice altro.
+import { CASELLE_MAGAZZINO, FERMATE, FUOCHI, PER_PAGINA, prezzoPagina, prezzoServizio, servizioAcceso, VILLAGGIO as V, type Servizio } from '@vaelora/shared';
 import type { Comando } from '@vaelora/protocol';
 import type { Entita, Mondo, Sistema } from '../nucleo.ts';
 import { type Esito, no, unaVolta, vicinoA } from '../oggetti/privato.ts';
@@ -8,6 +8,7 @@ import { type Esito, no, unaVolta, vicinoA } from '../oggetti/privato.ts';
 export const stelleDi = (m: Mondo, e: Entita): number => { const s = e.g!.stato.stelle; return s && s.fino > m.adesso() ? s.segno * V.stelle.quanto : 0; };
 
 export function creaVillaggio(m: Mondo): Sistema {
+  /** quando questa persona può accendere un altro fuoco: non servono al salvataggio */ const spenti = new Map<number, number>(); m.quando('uscito', ({ chi }) => { spenti.delete(chi.id); });
   /** dal vivo, vicino alla persona giusta, col livello giusto */
   function puo(e: Entita, s: Servizio): string | null { if (!servizioAcceso(s)) return 'niente_qui'; if (!vicinoA(m, e, [V[s].persona])) return 'lontano'; return e.g!.stato.livello < V[s].dalLivello ? 'livello' : null; }
 
@@ -27,9 +28,15 @@ export function creaVillaggio(m: Mondo): Sistema {
     const p = puo(e, 'pagine'); if (p) return no(p); const st = e.g!.stato, mag = (st.magazzino ??= Array.from({ length: CASELLE_MAGAZZINO }, () => null)), costo = prezzoPagina(mag.length); if (costo === null) return no('massimo');
     if (st.aurei < costo || !m.s.giocatore.aurei(e, -costo)) return no('aurei'); for (let i = 0; i < PER_PAGINA; i++) mag.push(null); m.sporca(e, 'magazzino'); return { ok: true, dati: { aurei: -costo } };
   }
+  /** non danno niente: li vede chi è vicino, come una lettura (docs/CONTRATTI.md): durata 0, nessuno li tiene tra gli effetti accesi */
+  function fuochi(e: Entita, quale: string | undefined): Esito {
+    const p = puo(e, 'fuochi'), f = FUOCHI.find((x) => x.id === quale); if (p) return no(p); if (!f) return no('sconosciuta'); const st = e.g!.stato; if ((spenti.get(e.id) ?? 0) > m.ora) return no('attendi'); if (st.aurei < f.prezzo || !m.s.giocatore.aurei(e, -f.prezzo)) return no('aurei');
+    spenti.set(e.id, m.ora + (f.id === 'festa' ? V.fuochi.attesaFesta : V.fuochi.attesa)); m.manda({ t: 'effetto', su: e.id, id: 'fuochi_' + f.id, durata: 0, attivo: false }, { vicino: e }); return { ok: true, dati: { aurei: -f.prezzo } };
+  }
   return {
     comando(e, c: Comando) {
-      if (c.t !== 'villaggio') return false; unaVolta(m, e, c.op, () => (c.fai === 'carro' ? carro(e, c.luogo) : c.fai === 'stelle' ? stelle(e) : c.fai === 'pagina' ? pagina(e) : no('non_valida'))); return true;
+      if (c.t === 'posta') { unaVolta(m, e, c.op, () => no('niente_qui')); return true; }   // le lettere vanno da un giocatore all'altro: le fa il server (apps/server/src/posta.ts), da soli non c'è a chi scrivere
+      if (c.t !== 'villaggio') return false; unaVolta(m, e, c.op, () => (c.fai === 'carro' ? carro(e, c.luogo) : c.fai === 'stelle' ? stelle(e) : c.fai === 'pagina' ? pagina(e) : c.fai === 'fuochi' ? fuochi(e, c.luogo) : no('non_valida'))); return true;
     },
   };
 }

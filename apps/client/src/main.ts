@@ -301,12 +301,12 @@ async function avvia() {
     }
     if (t > 3.4) caccia(t, a, v);
   };
-  // ?copione=canti&canto=ritorno|segnalibro|richiamo|rialza|livello: le cose che si fanno stando fermi cinque secondi. &rotto=3: interrotto dopo tanti secondi. &verso=x,z: dove porta il ritorno. Il compagno da rialzare è vero, nella stessa simulazione
+  // ?copione=canti&canto=ritorno|segnalibro|richiamo|rialza|livello|fuochi_fiore|fuochi_salice|fuochi_festa: le cose che si fanno stando fermi cinque secondi. &rotto=3: interrotto dopo tanti secondi. &verso=x,z: dove porta il ritorno. Il compagno da rialzare è vero, nella stessa simulazione
   let compagno = -1, cantato = false; const canti: Copione = (t) => {
     const sim = aPassi?.sim, io = partita?.io; if (!sim || !partita?.stato || t < 0.2) return; const m = sim.mondo, mio = m.giocatori.get(io), id = parametri.get('canto') ?? 'ritorno', d = numero('dir', moto.dir);
     if (id === 'rialza' && compagno < 0) { compagno = sim.entra({ t: 'entra', nome: 'Mirea', classe: 'sciamana', corpo: 'f', regno }); const e = m.giocatori.get(compagno); e.x = mio.x + Math.sin(d) * 1.6; e.z = mio.z + Math.cos(d) * 1.6; e.dir = d + 1.4; sim.rientra(compagno); }
     if (compagno >= 0) { sim.ritira(compagno); const e = m.giocatori.get(compagno); if (t > 0.9 && !e.morto && !cantato) { e.vita = 0; e.morto = true; e.azione = 'morto'; m.manda({ t: 'caduto', chi: e.id }, { vicino: e }); m.annuncia('morte', { chi: e }); } }
-    if (!cantato && t > (id === 'rialza' ? 2.6 : 1)) { cantato = true; if (id === 'rialza') sim.comando(io, { t: 'rialza', chi: compagno }); else if (id === 'livello') m.manda({ t: 'livello', chi: io!, livello: 17 }, { vicino: mio }); else m.s.canti.inizia(mio, { id, op: 'usa', sec: 5, fine() { const v = parametri.get('verso')?.split(',').map(Number); if (v && id !== 'richiamo') { mio.x = v[0]; mio.z = v[1]; m.manda({ t: 'correggi', n: mio.g!.n, x: mio.x, z: mio.z }, { solo: io }); } } }); }
+    if (!cantato && t > (id === 'rialza' ? 2.6 : 1)) { cantato = true; if (id === 'rialza') sim.comando(io, { t: 'rialza', chi: compagno }); else if (id === 'livello') m.manda({ t: 'livello', chi: io!, livello: 17 }, { vicino: mio }); else if (id.startsWith('fuochi_')) m.manda({ t: 'effetto', su: io!, id, durata: 0, attivo: false }, { vicino: mio }); else m.s.canti.inizia(mio, { id, op: 'usa', sec: 5, fine() { const v = parametri.get('verso')?.split(',').map(Number); if (v && id !== 'richiamo') { mio.x = v[0]; mio.z = v[1]; m.manda({ t: 'correggi', n: mio.g!.n, x: mio.x, z: mio.z }, { solo: io }); } } }); }
     if (cantato && parametri.has('rotto') && t > numero('rotto', 3)) mio.x += 0.6;
   };
   // ?copione=cade&legge=brace: una Pietra vera cade a otto metri, il gruppo di mostri esce, un'ondata, poi si rompe. Con i suoni e il bottino veri

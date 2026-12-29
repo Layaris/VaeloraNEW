@@ -8,14 +8,14 @@ import { type Banco, banco } from '../mondo/banco.ts';
 import { creaPercorsi } from '../mondo/percorso.ts';
 import { stelleDi } from './index.ts';
 
-let n = 0; const PNG = { png: [{ id: 'carrettiere', x: 2, z: 0, dir: 0 }, { id: 'veggente', x: -2, z: 0, dir: 0 }, { id: 'custode', x: 0, z: 2, dir: 0 }] };
+let n = 0; const PNG = { png: [{ id: 'carrettiere', x: 2, z: 0, dir: 0 }, { id: 'veggente', x: -2, z: 0, dir: 0 }, { id: 'custode', x: 0, z: 2, dir: 0 }, { id: 'mercante_generale', x: 1, z: 1, dir: 0 }] };
 const fai = (b: Banco, e: Entita, c: object, op = 'v' + ++n) => { b.eventi.length = 0; b.sim.comando(e.id, { t: 'villaggio', op, ...c } as Comando); return b.tipo('esito').at(-1) as { ok: boolean; motivo?: string; dati?: any }; };
 const mondo = (livello = 26, aurei = 1e7) => { const b = banco(PNG as never), e = b.giocatore(0, 0, livello); e.g!.stato.aurei = aurei; return { b, e, st: e.g!.stato }; };
 afterEach(() => accendiVillaggio(false));
 
 test('nei dati sono tutti spenti, e spenti non prendono un Aureo', () => {
-  expect([V.carro.acceso, V.stelle.acceso, V.pagine.acceso]).toEqual([false, false, false]); const { b, e, st } = mondo();
-  for (const c of [{ fai: 'carro', luogo: 'lago' }, { fai: 'stelle' }, { fai: 'pagina' }]) expect(fai(b, e, c).motivo).toBe('niente_qui'); expect(st.aurei).toBe(1e7); expect(st.magazzino?.length ?? CASELLE_MAGAZZINO).toBe(CASELLE_MAGAZZINO);
+  expect([V.carro.acceso, V.stelle.acceso, V.pagine.acceso, V.fuochi.acceso]).toEqual([false, false, false, false]); const { b, e, st } = mondo();
+  for (const c of [{ fai: 'carro', luogo: 'lago' }, { fai: 'stelle' }, { fai: 'pagina' }, { fai: 'fuochi', luogo: 'fiore' }]) expect(fai(b, e, c).motivo).toBe('niente_qui'); expect(st.aurei).toBe(1e7); expect(st.magazzino?.length ?? CASELLE_MAGAZZINO).toBe(CASELLE_MAGAZZINO);
 });
 test('il carro: si paga alla partenza, chi scende non perde niente', () => {
   accendiVillaggio(); const { b, e, st } = mondo(), f = FERMATE.find((x) => x.id === 'miniera')!, costo = prezzoServizio('carro', 26); expect(costo).toBe(5000);
@@ -35,6 +35,12 @@ test('le stelle: una lettura ogni otto ore, per un’ora, sei volte su dieci ben
 test('le pagine del magazzino: quattro, sempre più care, poi basta', () => {
   accendiVillaggio(); const { b, e, st } = mondo(15, 5e6); let spesi = 0; for (const p of V.pagine.prezzi) { expect(prezzoPagina(st.magazzino?.length ?? CASELLE_MAGAZZINO)).toBe(p); expect(fai(b, e, { fai: 'pagina' }).ok).toBe(true); spesi += p; } expect(st.aurei).toBe(5e6 - spesi); expect(st.magazzino!.length).toBe(CASELLE_MAGAZZINO + 4 * PER_PAGINA);
   expect(fai(b, e, { fai: 'pagina' }).motivo).toBe('massimo'); expect(fai(mondo(14).b, mondo(14).e, { fai: 'pagina' })).toBeDefined(); const p = mondo(14); expect(fai(p.b, p.e, { fai: 'pagina' }).motivo).toBe('livello');
+});
+test('i fuochi d’artificio: si pagano, li vede chi è vicino, e tra uno e l’altro si aspetta', () => {
+  accendiVillaggio(); const { b, e, st } = mondo(1, 2000), altro = b.giocatore(6, 0, 5), visti = () => b.eventi.filter(({ ev }) => ev.t === 'effetto' && ev.id.startsWith('fuochi_')).map(({ ev }) => (ev as { id: string; su: number }));
+  expect(fai(b, e, { fai: 'fuochi', luogo: 'salice' })).toMatchObject({ ok: true, dati: { aurei: -1500 } }); expect(st.aurei).toBe(500); expect(visti()).toMatchObject([{ id: 'fuochi_salice', su: e.id }]); expect(altro.g!.stato.aurei).toBeGreaterThanOrEqual(0);
+  expect(fai(b, e, { fai: 'fuochi', luogo: 'fiore' }).motivo).toBe('attendi'); b.avanza(V.fuochi.attesa + 0.1); expect(fai(b, e, { fai: 'fuochi', luogo: 'luna' }).motivo).toBe('sconosciuta'); expect(fai(b, e, { fai: 'fuochi', luogo: 'fiore' }).ok).toBe(true); expect(st.aurei).toBe(0);
+  b.avanza(V.fuochi.attesa + 0.1); expect(fai(b, e, { fai: 'fuochi', luogo: 'fiore' }).motivo).toBe('aurei'); e.x += 40; expect(fai(b, e, { fai: 'fuochi', luogo: 'fiore' }).motivo).toBe('lontano');
 });
 test('le fermate: si arriva in un posto libero e piano, nella zona giusta, lontano da ogni branco, e a piedi si torna al Borgo', () => {
   const mappa = caricaMappa('valle_lumeria'), strade = creaPercorsi(mappa), male: string[] = [];

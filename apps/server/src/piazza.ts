@@ -11,6 +11,7 @@ import type { CassaPiazza, MiaPiazza, NovitaPiazza, Oggetto, PaginaAste, PaginaO
 import { asteAccese, conLivello, converti, convertiTesto, DATI, offertaMinima, ordinabile, ordiniAccesi, PREZZO_MASSIMO, voceCatalogo } from '@vaelora/shared';
 import { puoComprare, quotaTassa } from '@vaelora/sim/src/bancarella/index.ts';
 import { chiave } from './altrove.ts';
+import { creaPosta } from './posta.ts';
 import type { ChiPiazza, DettoPiazza, EsitoPratica, GuardaPiazza, Pratica, SalutoPiazza, VenditaFatta } from './ambiente.ts';
 
 const { ordini: O, aste: A, tassa: T } = DATI.commercio, ORA_MS = 3_600_000, MINUTO_MS = 60_000, PER_PAGINA = 20;
@@ -30,7 +31,7 @@ const no = (motivo: string, dati?: unknown): EsitoPratica => ({ ok: false, motiv
 const nuovoUid = () => 'z-' + crypto.randomUUID();
 
 export function creaPiazza(o: OpzioniPiazza) {
-  const { sql } = o; let pronto = false;
+  const { sql } = o, posta = creaPosta(o); let pronto = false;
   /** le tabelle nascono la prima volta che serve: con tutto spento il database resta com'è oggi */
   function pronta() {
     if (pronto) return; pronto = true; const crea = (t: string) => sql('CREATE ' + t);
@@ -103,6 +104,7 @@ export function creaPiazza(o: OpzioniPiazza) {
         cosaACassa(a.chi, dato); registra('ordine', ora, c.nome, a.nome, dato, lordo, tassa); if (n === a.restano) dici(g, a.chi, a.regno, 'ordine_finito', a.n, { id: a.oggetto, piu: 0, quanti: a.tutti }, a.tutti * a.prezzo); else dici(g, a.chi, a.regno, 'ordine', a.n, { id: a.oggetto, piu: 0, quanti: n }, lordo);
         return { ok: true, aurei: lordo - tassa, ...(n < x.quanti && { oggetti: [{ ...x, quanti: x.quanti - n }] }), dati: { id: x.id, piu: x.piu, quanti: n, aurei: lordo - tassa } };
       }
+      case 'scrivi': case 'prendi': case 'butta': return no('non_valida');   // sono le lettere: le fa posta.ts
       case 'annulla': { const [a] = sql<Ordine>('DELETE FROM ordine WHERE n = ? AND chi = ? AND scade > ? RETURNING *', r.n, io, ora); return a ? { ok: true, aurei: a.restano * a.prezzo, dati: { aurei: a.restano * a.prezzo } } : no('aste.ordine_finito'); }
       case 'ritira': {
         const aurei = sql<{ quanti: number }>("DELETE FROM cassa WHERE chi = ? AND k = '' RETURNING quanti", io)[0]?.quanti ?? 0, oggetti: Oggetto[] = [];
@@ -144,19 +146,19 @@ export function creaPiazza(o: OpzioniPiazza) {
     /** annulla: non si sa com'è andata la prima volta, quindi o è già fatta (e vale quella risposta) o non si fa più */
     pratica(c: ChiPiazza, q: Pratica, annulla: boolean): EsitoPratica {
       pronta(); chiudiScadute(); const io = chiave(c.nome), [gia] = sql<{ n: number; id: string; esito: string }>('SELECT n, id, esito FROM pratica WHERE chi = ?', io); if (gia?.id === q.id) return JSON.parse(convertiTesto(gia.esito)) as EsitoPratica; if (gia && gia.n >= q.n) return no('riprova');
-      const g: Giro = [], r = o.insieme(() => { const e = annulla ? no('aste.annullata') : fai(c, q, g); sql('INSERT OR REPLACE INTO pratica VALUES (?, ?, ?, ?)', io, q.n, q.id, JSON.stringify(e)); return e; }); if (g.length) o.racconta(g); if (r.ok && (q.fa.azione === 'metti' || q.fa.azione === 'ordina')) punta(); return r;
+      const g: Giro = [], r = o.insieme(() => { const e = annulla ? no('aste.annullata') : posta.fai(c, q, g) ?? fai(c, q, g); sql('INSERT OR REPLACE INTO pratica VALUES (?, ?, ?, ?)', io, q.n, q.id, JSON.stringify(e)); return e; }); if (g.length) o.racconta(g); if (r.ok && (q.fa.azione === 'metti' || q.fa.azione === 'ordina')) punta(); return r;
     },
     /** quello che aspetta, con le chiavi per chiederlo */ cassa(nome: string) { pronta(); chiudiScadute(); return cassa(chiave(nome)); },
     /** è appena entrato nel mondo: che cosa è successo mentre non c'era */
-    saluta(nome: string): SalutoPiazza { pronta(); const io = chiave(nome); chiudiScadute(io); const l = sql<{ che: NovitaPiazza['che']; id: string; piu: number; quanti: number; aurei: number }>('SELECT che, id, piu, quanti, aurei FROM novita WHERE chi = ? AND letta = 0 ORDER BY n', io); if (l.length) sql('UPDATE novita SET letta = 1 WHERE chi = ? AND letta = 0', io); const c = cassa(io); return { novita: l.map((x) => ({ ...x, id: converti(x.id) })), aurei: c.aurei, cose: c.cose.length }; },
+    saluta(nome: string): SalutoPiazza { pronta(); const io = chiave(nome); chiudiScadute(io); const l = sql<{ che: NovitaPiazza['che']; id: string; piu: number; quanti: number; aurei: number }>('SELECT che, id, piu, quanti, aurei FROM novita WHERE chi = ? AND letta = 0 ORDER BY n', io); if (l.length) sql('UPDATE novita SET letta = 1 WHERE chi = ? AND letta = 0', io); const c = cassa(io); return { novita: l.map((x) => ({ ...x, id: converti(x.id) })), aurei: c.aurei, cose: c.cose.length, lettere: posta.nuove(nome) }; }, lettere: (nome: string) => posta.leggi(nome),
     /** queste gliele hanno dette */ dette(l: number[]) { for (const n of l) sql('UPDATE novita SET letta = 1 WHERE n = ?', n); },
     /** la sveglia: chiude quello che è finito, poi punta la prossima */ svegliata() { if (!asteAccese() && !ordiniAccesi() && !nata()) return; pronta(); chiudiScadute(); punta(); },
     /** ha ancora qualcosa qui? Finché è così il suo nome non può passare a un altro */
-    impegni(nome: string) { if (!nata()) return false; pronta(); chiudiScadute(); const io = chiave(nome); return sql('SELECT 1 FROM cassa WHERE chi = ? UNION ALL SELECT 1 FROM asta WHERE chi = ? OR di = ? UNION ALL SELECT 1 FROM ordine WHERE chi = ? LIMIT 1', io, io, io, io).length > 0; },
-    /** il personaggio non c'è più (e non aveva impegni): chi prenderà il suo nome non legge i suoi avvisi */ dimentica(nome: string) { if (!nata()) return; pronta(); for (const t of ['novita', 'offerente', 'pratica']) sql(`DELETE FROM ${t} WHERE chi = ?`, chiave(nome)); },
+    impegni(nome: string) { if (posta.impegni(nome)) return true; if (!nata()) return false; pronta(); chiudiScadute(); const io = chiave(nome); return sql('SELECT 1 FROM cassa WHERE chi = ? UNION ALL SELECT 1 FROM asta WHERE chi = ? OR di = ? UNION ALL SELECT 1 FROM ordine WHERE chi = ? LIMIT 1', io, io, io, io).length > 0; },
+    /** il personaggio non c'è più (e non aveva impegni): chi prenderà il suo nome non legge i suoi avvisi */ dimentica(nome: string) { posta.dimentica(nome); if (!nata()) return; pronta(); for (const t of ['novita', 'offerente', 'pratica']) sql(`DELETE FROM ${t} WHERE chi = ?`, chiave(nome)); },
     /** il personaggio ha cambiato nome: le sue cose lo seguono. Da chiamare con il personaggio fuori dal mondo e senza pratiche aperte */
     rinomina(prima: string, dopo: string) {
-      if (!nata()) return; pronta(); const a = chiave(prima), b = chiave(dopo); if (a === b) return; o.insieme(() => { sql('UPDATE asta SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); sql('UPDATE asta SET di = ?, di_nome = ? WHERE di = ?', b, dopo, a); sql('UPDATE ordine SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); sql('UPDATE novita SET chi = ? WHERE chi = ?', b, a);
+      if (chiave(prima) !== chiave(dopo)) posta.rinomina(prima, dopo); if (!nata()) return; pronta(); const a = chiave(prima), b = chiave(dopo); if (a === b) return; o.insieme(() => { sql('UPDATE asta SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); sql('UPDATE asta SET di = ?, di_nome = ? WHERE di = ?', b, dopo, a); sql('UPDATE ordine SET chi = ?, nome = ? WHERE chi = ?', b, dopo, a); sql('UPDATE novita SET chi = ? WHERE chi = ?', b, a);
         // sotto il nome nuovo può esserci già qualcosa: si unisce. Ripeterlo non raddoppia: sotto il vecchio non resta niente
         sql('INSERT OR IGNORE INTO offerente SELECT ?, asta FROM offerente WHERE chi = ?', b, a); sql('INSERT INTO cassa SELECT ?, k, quanti, cosa FROM cassa WHERE chi = ? ON CONFLICT (chi, k) DO UPDATE SET quanti = quanti + excluded.quanti', b, a); for (const t of ['offerente', 'cassa']) sql(`DELETE FROM ${t} WHERE chi = ?`, a); sql('DELETE FROM pratica WHERE chi = ?', a); });
     },

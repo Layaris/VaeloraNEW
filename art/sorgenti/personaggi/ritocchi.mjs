@@ -77,10 +77,22 @@ function fermaglio(d) {
   }
   if (!n) throw new Error('fermaglio non trovato'); console.log('   fermaglio', n);
 }
+/** chioma lunga e sciolta: dietro il collo le ciocche cadevano dritte e poi facevano uno spigolo verso la schiena; adesso scendono in una curva sola. E la luce scorre sulla massa intera, non su ogni ciocca come se fosse un'assicella: le normali guardano per lo più fuori dalla chioma. */
+function chioma(d, { morbida, curva }) {
+  const R = d.getRoot(), skin = R.listSkins()[0], J = skin.listJoints(), ih = J.findIndex((n) => n.getName() === 'head'), M = molt(J[ih].getWorldMatrix(), skin.getInverseBindMatrices().getElement(ih, [])), G = inversa(M), lis = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const FUORI = [[1.42, 0], [1.46, .005], [1.50, .010], [1.54, .015], [1.58, .015], [1.62, .010], [1.66, .003], [1.69, 0]], quanto = (y) => { if (y <= FUORI[0][0] || y >= FUORI.at(-1)[0]) return 0; for (let i = 1; i < FUORI.length; i++) if (y <= FUORI[i][0]) { const [a, u] = FUORI[i - 1], [b, v] = FUORI[i]; return u + (v - u) * (y - a) / (b - a); } };
+  let n = 0; for (const p of R.listMeshes().flatMap((m) => m.listPrimitives())) { if (p.getMaterial().getAlphaMode() !== 'MASK') { if (!curva) continue; const A = p.getAttribute('POSITION'), W = p.getAttribute('WEIGHTS_0'), Jn = p.getAttribute('JOINTS_0'); for (let i = 0; i < A.getCount(); i++) { const [x, y, z] = per(M, A.getElement(i, [])), w = W.getElement(i, []); if (Math.abs(x) < .056 && y > 1.57 && y < 1.70 && z < -.045 && Jn.getElement(i, []).every((o, k) => o === ih || w[k] < .02)) A.setElement(i, per(G, [x, y, z + .010 * lis(1.70, 1.665, y) - curva * quanto(y) * .75])); } continue; }
+    const A = p.getAttribute('POSITION'), L = p.getAttribute('NORMAL'), UV = p.getAttribute('TEXCOORD_0');
+    for (let i = 0; i < A.getCount(); i++) { if (UV.getElement(i, [])[1] < .815) continue; /* le ciocche stanno tutte in fondo all'immagine */ const [x, y, z] = per(M, A.getElement(i, [])), o = Math.hypot(x, z - .035) || 1, dietro = lis(.085, .025, z), f = curva * quanto(y) * dietro, q = [x + x / o * f * .35, y, z - f], alto = lis(1.62, 1.72, y);
+      const fuori = unita([x / .0075, alto * (y - 1.675) / .0085, (z - .035) / .0085]), l = unita(per(M, L.getElement(i, []), 0)), m = morbida * (.45 + .55 * lis(.105, .060, z)), v = l[0] * fuori[0] + l[1] * fuori[1] + l[2] * fuori[2] < 0 ? -1 : 1;
+      A.setElement(i, per(G, q)); L.setElement(i, unita(per(G, unita(piu(l.map((k) => k * (1 - m)), fuori, m * v)), 0))); n++; } }
+  if (!n) throw new Error('chioma non trovata'); console.log('   chioma', n);
+}
+/** a quale giro, e quanto */ const CHIOMA = { eclissario: [3, { morbida: .6, curva: 0 }], pesante_e: [3, { morbida: .6, curva: 0 }], eclissario_f: [3, { morbida: .7, curva: 1 }], pesante_ef: [2, { morbida: .7, curva: 1 }] };
 /** a quale giro si rimette il fermaglio */ const FERMAGLIO = { eclissario_f: 2, pesante_ef: 1 };
 /** a quale giro si chiudono le ascelle */ const ASCELLE = { sciamana: 3, sciamana_f: 2 };
 /** ritocchi: quanti giri ha già avuto quel file; si fanno solo quelli che mancano */
-for (const c of new Set([...POLSI, ...Object.keys(VISI), ...Object.keys(STRATI), ...Object.keys(FERMAGLIO)])) for (const l of [0, 1, 2]) {
-  const f = `${P}/${c}_l${l}.glb`, d = await io.read(f), s = d.getRoot().listScenes()[0], x = s.getExtras(), fatti = x.ritocchi ?? 0, giri = Math.max(1, VISI[c]?.length ?? 0, ASCELLE[c] ?? 0, FERMAGLIO[c] ?? 0), prima = statSync(f).size; if (fatti >= giri) { console.log('già fatto', c, l); continue; }
-  if (!fatti && POLSI.includes(c)) polsi(d, l); for (const g of (VISI[c] ?? []).slice(fatti)) viso(d, g); if (ASCELLE[c]) ascelle(d); if (FERMAGLIO[c]) fermaglio(d); s.setExtras({ ...x, ...(STRATI[c] ? { strati: STRATI[c] } : {}), ritocchi: giri }); await io.write(f, d); console.log(c, l, prima, '->', statSync(f).size);
+for (const c of new Set([...POLSI, ...Object.keys(VISI), ...Object.keys(STRATI), ...Object.keys(FERMAGLIO), ...Object.keys(CHIOMA)])) for (const l of [0, 1, 2]) {
+  const f = `${P}/${c}_l${l}.glb`, d = await io.read(f), s = d.getRoot().listScenes()[0], x = s.getExtras(), fatti = x.ritocchi ?? 0, giri = Math.max(1, VISI[c]?.length ?? 0, ASCELLE[c] ?? 0, FERMAGLIO[c] ?? 0, CHIOMA[c]?.[0] ?? 0), prima = statSync(f).size; if (fatti >= giri) { console.log('già fatto', c, l); continue; }
+  if (!fatti && POLSI.includes(c)) polsi(d, l); for (const g of (VISI[c] ?? []).slice(fatti)) viso(d, g); if (fatti < (ASCELLE[c] ?? 0)) ascelle(d); if (fatti < (FERMAGLIO[c] ?? 0)) fermaglio(d); if (CHIOMA[c]) chioma(d, CHIOMA[c][1]); s.setExtras({ ...x, ...(STRATI[c] ? { strati: STRATI[c] } : {}), ritocchi: giri }); await io.write(f, d); console.log(c, l, prima, '->', statSync(f).size);
 }
