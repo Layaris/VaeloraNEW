@@ -173,4 +173,19 @@ Alito di Fuoco della Sciamana: due ventate larghe con tutto il corpo, prima rest
 
 Restano sopra i 60 gradi in un sessantesimo, tutti dentro il taglio (la lama è continua, gira solo il polso): quinto colpo della spada, Carica del Leone, Affondo Ruggente, quarto colpo del ventaglio.
 
-28/12, più tardi: anche grido e pelle di bronzo del Guerriero (spada e spadone) vengono da un animatore (`urlo_guerra`, `pelle_bronzo` in `vero.py` e `vero_due.py`). Ancora pose nostre: ruota della tempesta, furia, lama ardente, pestone, spirito indomito, pioggia di lame e tutto l'arco.
+28/12, più tardi: anche grido e pelle di bronzo del Guerriero (spada e spadone) vengono da un animatore (`urlo_guerra`, `pelle_bronzo` in `vero.py` e `vero_due.py`). Ancora pose nostre: ruota della tempesta, furia, lama ardente, pestone, spirito indomito, pioggia di lame e i tiri dell'arco.
+
+## Ottavo giro (29/12/2026): Ninja e Sciamana, dalla guardia al colpo e ritorno
+Guardando i fotogrammi di fila (camminata, corsa, guardia, primo colpo, colpo ricevuto) i difetti non erano nei tagli ma attorno.
+
+| Difetto | Rimedio | Dove |
+|---|---|---|
+| Colpiti, scambiavano piedi e braccia ogni volta: la mossa partiva da una posa che non era la loro guardia | la reazione è la guardia vera, spinta come una molla: prima il bacino, poi il petto, poi la testa e le mani; i piedi restano piantati, solo il colpo forte fa mezzo passo indietro | `botte` in `agili.py` |
+| Pugnali: in corsa e in camminata braccia dritte come ali | braccia dell'animatore (Walk_F, Sprint), la sinistra allo specchio mezzo giro dopo; le lame restano ognuna dalla sua parte | `passi2` in `agili.py` |
+| Pugnali: guardia a braccia tese; al primo colpo i piedi si scambiavano due volte in due decimi | gomiti piegati, una mano davanti e una carica al fianco; tutta la serie allo specchio, così parte col sinistro già avanti e ci torna | `pugnali_avanti.py`, `vero_paio.py` |
+| Spada: braccio alzato all'infuori come una bandiera, in corsa la lama di traverso | mano raccolta accanto alla guancia, punta sul nemico; in corsa la spada segue il braccio che pompa; frenando la punta sale dal fianco | `spada_ninja.py`, `fianco` e `polso` in `agili.py` |
+| Arco: accosciata profonda e saltello a ogni freccia; in corsa l'arco davanti alla faccia | pose più alte, il terzo tiro è un passo indietro sulla gamba di dietro; correndo l'arco sta steso lungo il fianco | `arco.py` |
+| La testa seguiva il petto e guardava a terra o altrove | `sguardo`: quanto la testa cerca il nemico, entro quello che gira un collo | `vero.py` |
+| Terzo colpo della Sciamana chiuso a libro | busto più alto, si apre invece di piegarsi | `P3` in `vero_vento.py` |
+
+Tempi, istanti dei colpi e distanze sono quelli di prima. Le funzioni comuni (`vero.py`) hanno solo opzioni nuove che, lasciate stare, danno il movimento di prima.

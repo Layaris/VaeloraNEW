@@ -71,6 +71,7 @@ if __name__ == '__main__':
     if arma == 'spada_ninja': import vero_lampo; nuove = vero_lampo.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
     if arma == 'eclissario': import vero_luna; nuove = vero_luna.serie(sk, mv.DATI); vero_luna.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
     if arma == 'ventaglio': import vero_vento; nuove = vero_vento.serie(sk, mv.DATI); vero_vento.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    if arma in ('pugnali', 'spada_ninja', 'arco', 'ventaglio'): import agili; mosse = agili.finisci(sk, mv.DATI, arma, mosse)
     import filo_lama; OSSA = json.load(open(sys.argv[1]))
     for m in mosse:
         if len(sys.argv) > 3 and m.nome not in sys.argv[3:]: continue
