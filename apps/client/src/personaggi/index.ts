@@ -79,7 +79,7 @@ export const passaggio = (eventi: readonly (readonly [number, string])[], durata
 const GIRO_MANO = 31.4;
 /** dopo un colpo pesante l'attacco ripreso può arrivare in ritardo di tanto, secondi (fino a 0,3 se così riparte dall'inizio): meglio un gesto intero che uno scatto */
 const RITARDO = 0.2;
-const TOCCA_TERRA = /^(fendente_sole|spirito_indomito|caduta|morte)$/;
+const TOCCA_TERRA = /^(fendente_sole|spirito_indomito|caduta|morte2?)$/;
 const FRENATA = { arresto: { vel: 6.2, minima: 0.37, strada: 0.66, spegni: 9.4, pianta: 0.16, secondo: 0.285 }, ferma: { vel: 1.55, minima: 0.10, strada: 0.20, spegni: 7.75, pianta: 0.15, secondo: 0.295 } };
 let sfasa = 0;
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), qd = new THREE.Quaternion(), eul = new THREE.Euler();
@@ -262,13 +262,13 @@ export class Personaggio {
     const prima = this.azione; this.azione = azione; this.vel = velocita; if (azione === prima) return;
     const giu = this.corso?.nome === 'caduta' && this.corso.t < this.corso.durata * 0.7;      // chi muore mentre è già a terra ci resta
     if ((azione === 'a_terra' || azione === 'morto') && this.lavori?.inSella) this.scendi(false);
-    if (azione === 'a_terra') this.mossa('caduta', this.corredo.mosse.caduta.durata); else if (azione === 'morto') { if (!giu) this.mossa('morte', this.corredo.mosse.morte.durata); }
-    else if ((prima === 'morto' || prima === 'a_terra') && this.corso?.nome === 'morte') this.smetti(7);
+    if (azione === 'a_terra') this.mossa('caduta', this.corredo.mosse.caduta.durata); else if (azione === 'morto') { if (!giu) { const n = this.voci.has('morte2') && (this.morti++ & 1) ? 'morte2' : 'morte'; this.mossa(n, this.corredo.mosse[n].durata); } }      // chi ne ha due le alterna
+    else if ((prima === 'morto' || prima === 'a_terra') && /^morte/.test(this.corso?.nome ?? '')) this.smetti(7);
     if (azione === 'colpito') this.mossa('colpito', this.corredo.mosse.colpito.durata); else if (azione === 'schiva') this.mossa('schivata', this.corredo.mosse.schivata.durata);
   }
 
   /** quanti colpi ha la sequenza di questo personaggio: si impara guardandolo. L'ultimo riporta l'arma dove il primo la carica (attacco3f), e il primo riparte da lì (attacco1c) invece che dalla guardia */
-  private sequenza = 3;
+  private sequenza = 3; private morti = 0;
   /**
    * Suona un attacco o un'abilità nella durata voluta, a partire da questo fotogramma. Oltre la durata continua la coda (il rientro in guardia), che ogni comando
    * o il movimento interrompono. k: quanta della strada disegnata il gioco percorre davvero (0..1); i piedi si correggono da soli.
@@ -287,7 +287,7 @@ export class Personaggio {
     if (nome !== 'colpito_forte' || !this.attesa) this.attesa = null;
     const scala = d / dati.durata; this.chiudiScia(); let libera = 0.66; for (const [u, n] of dati.eventi) if (n === 'colpo') libera = Math.max(libera, u + 0.1); if (nome === 'carica_leone' || nome === 'schivata') libera = 1;
     this.spinge = 0; this.corso = { nome, t: 0, durata: d, scala, fine: d + (dati.coda ?? 0) * scala, soloSopra: this.vel > 2.6 && /^attacco|^colpito/.test(nome), k, libera }; this.corso.frenato = !this.corso.soloSopra && this.vista > 1 && /^attacco|^colpito/.test(nome); this.reggi = -1; if (this.corso.frenato || (!dati.vera && /^attacco[12]$/.test(nome) && !this.corso.soloSopra)) this.posaPiedi(this.corso.frenato ? 0.13 : 0.15);
-    this.taglio = nome === 'morte' ? 18 : nome === 'saluto' ? 10 : 34; this.ritmi = this.taglio === 34 ? (/^colpito/.test(nome) ? [34, 30, 24, 16] : /^attacco/.test(nome) && !prima ? passaggio(dati.eventi, d, 2.7) /* un colpo che parte dalla guardia o da un'abilità, non dal colpo prima: l'arma arriva da più lontano, ci mette tutto il tempo che c'è */ : passaggio(dati.eventi, d)) : null; if (nome !== 'morte' && nome !== 'saluto' && nome !== 'salto') this.guardia = 5;
+    this.taglio = /^morte/.test(nome) ? 18 : nome === 'saluto' ? 10 : 34; this.ritmi = this.taglio === 34 ? (/^colpito/.test(nome) ? [34, 30, 24, 16] : /^attacco/.test(nome) && !prima ? passaggio(dati.eventi, d, 2.7) /* un colpo che parte dalla guardia o da un'abilità, non dal colpo prima: l'arma arriva da più lontano, ci mette tutto il tempo che c'è */ : passaggio(dati.eventi, d)) : null; if (!/^morte/.test(nome) && nome !== 'saluto' && nome !== 'salto') this.guardia = 5;
   }
   /** Colpito: la reazione dipende da dove arriva il colpo (da: chi ha colpito, nel mondo) e da quanto è forte. */
   colpitoDa(da: { x: number; z: number } | null, forte = false, pesante = false) { // pesante: un'abilità in pieno interrompe anche l'attacco base
@@ -489,11 +489,11 @@ export class Personaggio {
       // il giocatore vuole muoversi: velocità che tiene, non quella che resta dopo uno scatto
       this.spinge = this.vel > (c.t < c.durata ? 1.5 : 0.6) && this.vel < 9 && this.vel > this.velVista - 0.15 ? this.spinge + dt : 0; this.velVista = this.vel;
       const via = c.soloSopra ? c.t > c.durata * 0.86 : this.spinge > 0.045 && c.t > c.durata * c.libera;
-      if (c.t >= c.fine && c.nome !== 'morte') this.t = 0; const poi = c.lavoro && c.t >= c.fine && !via ? (c.nome === 'ceppo_giu' && this.composta ? 'ceppo_m' : seguente(c.nome)) : null;      // il respiro della sosta comincia dalla posa in cui la mossa finisce
+      if (c.t >= c.fine && !/^morte/.test(c.nome)) this.t = 0; const poi = c.lavoro && c.t >= c.fine && !via ? (c.nome === 'ceppo_giu' && this.composta ? 'ceppo_m' : seguente(c.nome)) : null;      // il respiro della sosta comincia dalla posa in cui la mossa finisce
       if (poi) this.lavoro(poi, [16, 14, 13, 13]); else if (c.lavoro) { if (via || (c.t >= c.fine && !c.ciclo)) { if (via) this.velMorbida = 0; this.smetti(via ? 14 : 8, via ? [15, 11, 10, 9] : [8, 7, 7, 7]); this.guardia = 0; this.pesi.guardia = 0; this.pesi.fermo = 1; } }
       else if (ferma) { if (chiede || c.t >= c.fine) { this.smetti(chiede ? 20 : 9); this.pesi.guardia = this.guardia > 0 ? 1 : 0; this.pesi.fermo = 1 - this.pesi.guardia; } }
       else if (c.nome === 'caduta' && c.t < c.durata * 0.62 && (this.azione === 'a_terra' || this.azione === 'morto')) c.t = Math.min(c.t, c.durata * 0.55);      // resta disteso finché il gioco non lo rialza
-      else if (c.nome === 'morte') { if (c.t > c.fine) c.t = c.fine; } else if (c.t >= c.fine || via) { if (c.t >= c.fine && !via) this.smetti(9); else { if (!c.soloSopra) this.velMorbida = 0; this.smetti(24, c.soloSopra ? [24, 18, 14, 11] : [24, 16, 13, 10]); } this.pesi.guardia = 1; this.pesi.fermo = 0; }
+      else if (/^morte/.test(c.nome)) { if (c.t > c.fine) c.t = c.fine; } else if (c.t >= c.fine || via) { if (c.t >= c.fine && !via) this.smetti(9); else { if (!c.soloSopra) this.velMorbida = 0; this.smetti(24, c.soloSopra ? [24, 18, 14, 11] : [24, 16, 13, 10]); } this.pesi.guardia = 1; this.pesi.fermo = 0; }
     }
     // si ferma di colpo: niente sfumatura tra corsa e sosta (i piedi pattinerebbero). Si taglia sulla posa ferma, il piede più basso resta dov'è e l'altro lo raggiunge con un passo
     this.arresto = !c && dt > 0 && !chiede && this.vel < 0.25 && this.velMorbida > 0.9; if (this.arresto) { this.velMorbida = 0; this.taglio = Math.max(this.taglio, 14); this.pesi.guardia = this.guardia > 0 ? 1 : 0; this.calaV = 0.85; }      // il peso arriva: le ginocchia cedono un attimo e tornano su
@@ -729,7 +729,7 @@ export class Personaggio {
     } else { this.giuV = 0; this.giuOra = giu < this.giuOra ? giu : this.giuOra + (giu - this.giuOra) * (1 - Math.exp(-20 * dt)); } giu = this.giuOra - Math.max(0, this.cala) - 0.145 * this.siede;
     if (giu < -0.004) { const b = this.ossa.get('pelvis')!; b.parent!.getWorldQuaternion(qa); b.position.add(v0.set(dx, giu, dz).applyQuaternion(qa.invert())); b.updateMatrixWorld(true); }
     for (const p of this.piedi) {
-      const salto = (this.avvio > 0 && p === this.piedi[1 - this.perno] ? Math.sin(Math.PI * (1 - this.avvio / this.avvioDura)) * 0.02 : 0) + (p.passo > 0 ? Math.max(0, Math.sin(Math.PI * (1 - p.passo / p.dura)) ** 0.7 * (0.05 + 0.10 * Math.min(0.5, p.scarto.length())) - (apre ? Math.max(0, v0.setFromMatrixPosition(p.pianta.matrixWorld).y - y0 - SUOLA) : 0)) : !p.fermo && p.via > 0 ? Math.sin(Math.PI * (1 - p.via / RILASCIO)) ** 0.6 * Math.min(0.05, Math.max(pieno && tempo < 0.2 ? 0.03 : 0, p.resto.length() * 0.3)) : 0) + Math.max(0, aTerra && c?.nome !== 'morte' ? SUOLA + y0 + giu - p.dritto - v0.setFromMatrixPosition(p.pianta.matrixWorld).y : 0); if (p.scarto.lengthSq() < 1e-6 && Math.abs(p.alto) < 0.004 && Math.abs(p.dritto) < 0.002 && giu > -0.004 && salto === 0 && Math.abs(p.pende.w) > 0.99996) continue;
+      const salto = (this.avvio > 0 && p === this.piedi[1 - this.perno] ? Math.sin(Math.PI * (1 - this.avvio / this.avvioDura)) * 0.02 : 0) + (p.passo > 0 ? Math.max(0, Math.sin(Math.PI * (1 - p.passo / p.dura)) ** 0.7 * (0.05 + 0.10 * Math.min(0.5, p.scarto.length())) - (apre ? Math.max(0, v0.setFromMatrixPosition(p.pianta.matrixWorld).y - y0 - SUOLA) : 0)) : !p.fermo && p.via > 0 ? Math.sin(Math.PI * (1 - p.via / RILASCIO)) ** 0.6 * Math.min(0.05, Math.max(pieno && tempo < 0.2 ? 0.03 : 0, p.resto.length() * 0.3)) : 0) + Math.max(0, aTerra && !/^morte/.test(c?.nome ?? '') ? SUOLA + y0 + giu - p.dritto - v0.setFromMatrixPosition(p.pianta.matrixWorld).y : 0); if (p.scarto.lengthSq() < 1e-6 && Math.abs(p.alto) < 0.004 && Math.abs(p.dritto) < 0.002 && giu > -0.004 && salto === 0 && Math.abs(p.pende.w) > 0.99996) continue;
       // la suola segue la pendenza: il piede gira attorno alla pianta, che resta dov'è
       const meta = new THREE.Vector3().setFromMatrixPosition(p.piede.matrixWorld), perno = v1.setFromMatrixPosition(p.pianta.matrixWorld); meta.sub(perno).applyQuaternion(p.gira).add(perno).add(p.scarto); meta.y += p.alto + p.dritto - giu + salto; meta.x -= dx; meta.z -= dz; gamba(p, meta);
       if (Math.abs(p.pende.w) < 0.99999) { p.piede.getWorldQuaternion(qb); p.pianta.getWorldQuaternion(qd).premultiply(p.pende); qb.premultiply(p.gira); p.stinco.getWorldQuaternion(qa); p.piede.quaternion.copy(qa.invert()).multiply(qb); p.pianta.quaternion.copy(qb.invert()).multiply(qd); p.piede.updateMatrixWorld(true); }

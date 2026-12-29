@@ -34,4 +34,5 @@ export const MOSSE_SPADA_NINJA: Record<string, DatiMossa> = {
   saluto: {"durata":1.6,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,1.6]],"r":[[0,1.6]]}},
   attacco3f: {"durata":0.6,"ciclo":false,"eventi":[[0.25,"scia_inizio"],[0.4,"colpo"],[0.62,"scia_fine"]],"vera":true,"coda":0.42,"appoggi":{"l":[[0.483,0.517],[0.733,1.017]],"r":[[0.483,0.717],[0.983,1.017]]}},
   attacco1c: {"durata":0.5,"ciclo":false,"eventi":[[0.25,"scia_inizio"],[0.4,"colpo"],[0.62,"scia_fine"]],"vera":true,"gira":[0,0.08,0.15,0.23,0.3,0.37,0.43,0.48,0.53,0.56,0.58,0.58,0.56,0.52,0.47,0.44,0.43,0.44,0.47,0.51,0.56,0.59,0.62,0.62,0.62,0.6,0.57,0.54,0.5,0.45,0.41,0.36,0.32,0.28,0.23,0.19,0.15,0.11,0.07,0.04,0],"coda":0.42,"appoggi":{"l":[[0.267,0.333],[0.65,0.917]],"r":[[0.3,0.583]]}},
+  morte2: {"durata":1.4,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[1.167,1.4]],"r":[]}},
 };
