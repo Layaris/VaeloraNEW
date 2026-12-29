@@ -72,8 +72,8 @@ export class ArteGuerriero extends Arte {
 
   // ---------------------------------------------------------------- Via dello Scudo
   spacca(a: Autore, x: number, y: number, z: number) {
-    const r = this.cresce, s = Math.sin(a.dir), c = Math.cos(a.dir), terra = this.k.altezza(x, z); this.impatto(x, y, z, 1.3 * r, T.oro, T.bronzo, T.terra, 0.5);
-    for (let i = 0; i < 14; i++) { const b = a.dir + caso(-1, 1), v = caso(2.5, 7); this.boato(x + s * 0.2, terra + 0.35, z + c * 0.2, caso(0.7, 1.25) * r, caso(0.8, 1.25), i % 2 ? T.terra : T.fuoco, 0.95, 0, 0.02, [Math.sin(b) * v, caso(0.4, 1.6), Math.cos(b) * v]); }
+    const r = this.cresce, s = Math.sin(a.dir), c = Math.cos(a.dir), terra = this.k.altezza(x, z); /* ferro contro ferro: un lampo breve, faville e polvere. La palla di fuoco tonda pareva un batuffolo arancione (29/12) */ this.palla(x, y, z, 0.55 * r, 0.14, T.oro, 0, 0, [0, 0, 0], 1); this.raggiera(x, y, z, 16, 2.5 * r, 0.045 * r, 0.4, [T.oro, T.bronzo], 0, 0.05); this.braci(x, y, z, 24, 6 * r, T.oro); this.boato(x, terra + 0.5, z, 1.5 * r, 1.2, T.terra, 0.85, 2, 0.05, [s * 1.4, 0.6, c * 1.4]); this.k.lampo(x, y + 0.5, z, T.oro, 6 * r, 0.25);
+    for (let i = 0; i < 14; i++) { const b = a.dir + caso(-1, 1), v = caso(2.5, 7); this.boato(x + s * 0.2, terra + 0.35, z + c * 0.2, caso(0.45, 1) * r, caso(0.6, 1.1), i % 5 ? T.terra : T.fuoco, 0.8, 0, 0.02, [Math.sin(b) * v, caso(0.4, 1.6), Math.cos(b) * v]); }
   }
   /** l'Urlo: la voce è aria. Tre ondate di polvere si aprono in cerchio e davanti a lui il vento spazza la terra; niente fuoco dalla bocca, pareva un drago dei cartoni */
   urlo(a: Autore, dir: number, giu: number) {

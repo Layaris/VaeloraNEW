@@ -74,4 +74,4 @@ def portamento(q, e, prima, c):
     p.D['upperarm_l'] = A1 @ q.D['upperarm_l']; p.D['hand_l'] = B1 @ q.D['hand_l']; p.lama_l = tuple(B1 @ z for z in q.lama_l); p.braccio_l = (u, v, x * .3)
     G = S @ (rz(r(-16)) @ mv.rx(r(3)) if corsa else rz(r(-24)) @ mv.rx(r(15))) @ S.T; p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = tuple(G @ z for z in q.lama_r); return p
 def passi(sk, D, mosse): return passi_(sk, D, mosse, portamento)
-def ricuci(sk, G, mosse): return ricuci_(sk, G, mosse, vola=(.03, .30, .14))      # la schivata è un balzo radente: prima strisciava un piede per tre metri
+def ricuci(sk, G, mosse): return ricuci_(sk, G, mosse, vola=(.03, .30, .20), avvita=(.03, .31, -360, .5))      # la schivata è un balzo radente con una piroetta: il ferro e il mantello restano indietro e disegnano il giro. Prima in aria era una posa ferma
