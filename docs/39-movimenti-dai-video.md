@@ -310,3 +310,29 @@ Revisore sull'undicesimo: lupo 80, predone 77, soldato d'ossa 73, Re 74, spada 7
 `RITO`, `INGINOCCHIA`, `CEDE`, `trono` e i movimenti `morte`, `morte2`, `morte3` dei mostri non esistono più: tolti dal codice e dai modelli (`art/sorgenti/mostri/senza_morti.mjs`, da passare per ultimo se si rifanno i modelli). I personaggi di chi gioca muoiono ancora come prima.
 
 **Che cosa resta:** sono movimenti di un animatore e una caduta calcolata, non riprese di persone vere. Il quinto colpo della spada tiene il giro dell'animatore, con la mano molto veloce a metà. In qualche caso raro il cinghiale colpito da dietro posa il muso e aspetta 0,13 s che arrivi il corpo, e il lupo colpito davanti e da dietro può finire in pose simili. Mai provato su un telefono vero quando muoiono molti mostri insieme: una caduta costa 2-5 ms nel primo fotogramma sul nostro calcolatore.
+
+### Tredicesimo giro (29/12/2026): passi veri nei colpi, morti che cedono dal ginocchio
+
+Revisore sul dodicesimo: spada 78, spadone 70, due gambe 76, bestie 68, Re 75.
+
+| Misura | dodicesimo giro | adesso |
+|---|---|---|
+| Spada: colpi in cui cambia la gamba avanti | 0 su 5 | 5 su 5, striscio 0,0 cm |
+| Spadone: colpi in cui cambia la gamba avanti | 0 su 5 | 5 su 5, striscio 0,0 cm |
+| Spadone: cariche diverse | 3 su 5 | 5 su 5; il quarto sale dal basso al cielo |
+| Spadone: bacino più basso nella serie | 0,54 m | 0,60 m |
+| Spada: mano più veloce nel quinto colpo | 34 m/s | 6 m/s |
+| Due gambe: bacino sceso a 0,3 s / a 0,5 s | quasi tutto fra 0,30 e 0,50 s | 36-39% / 71-84% |
+| Cinghiale a 0,3 s | scende dritto | petto giù del 35%, bacino del 16%: cede davanti, poi si rovescia sul fianco |
+| Re: altezza della testa a terra | 26% | 17% |
+| Testa e bacino che risalgono / fermi durante la caduta | 0,1 cm / 0,12 s | 0,0 cm / 0,10 s |
+| Sciamana, quarto colpo: piede e coscia in un fotogramma | 57 e 46 gradi | 11 e 12 gradi |
+| Sciamana, quarto colpo e secondo: mano | 28 e 29 m/s | 24 e 20 m/s |
+| Pugnali, terzo colpo: coscia in un fotogramma | 34 gradi | 15 gradi |
+| Peso al livello 26 (bassa, media, alta) | 11,28 / 11,28 / 11,31 MB | 11,44 / 11,44 / 11,47 MB |
+
+**I passi** (`passi_veri.py`): sono scritti a mano. Il busto e le braccia restano dell'animatore (CC0, in CREDITS) con la strada della lama ritoccata da noi. Il piede che torna dietro si muove dopo il taglio, l'altro si stacca alla fine del colpo e tocca un attimo prima del colpo dopo: chi si ferma a metà serie torna in guardia un piede per volta.
+
+**Le cadute** (`crollo.ts`, `pendenti.ts`): il ginocchio cede subito; una volta a terra un braccio e una gamba si distendono, le armi ricadono, la testa si assesta. Mantelli e veli si afflosciano e si aprono di lato quando il tronco è a terra.
+
+**Che cosa resta:** non sono persone riprese. Nella spada, visti di lato, per uno o due fotogrammi del taglio la lama guarda verso la camera e si accorcia. Il soldato d'ossa colpito davanti si siede quasi dritto prima di stendersi. Lo Spaccaossa colpito da dietro tiene un piede un po' alzato fino a 0,7 s. La mano della Sciamana resta svelta nel terzo e quarto colpo.
