@@ -1,0 +1,45 @@
+// I servizi del Borgo (docs/41): spenti non fanno niente; accesi si pagano una volta sola, dal livello giusto e vicino alla persona giusta.
+import { afterEach, expect, test } from 'vitest';
+import type { Comando } from '@vaelora/protocol';
+import { caricaMappa, zonaDi } from '@vaelora/mappe';
+import { accendiVillaggio, CASELLE_MAGAZZINO, FERMATE, PER_PAGINA, prezzoPagina, prezzoServizio, VILLAGGIO as V } from '@vaelora/shared';
+import type { Entita } from '../nucleo.ts';
+import { type Banco, banco } from '../mondo/banco.ts';
+import { creaPercorsi } from '../mondo/percorso.ts';
+import { stelleDi } from './index.ts';
+
+let n = 0; const PNG = { png: [{ id: 'carrettiere', x: 2, z: 0, dir: 0 }, { id: 'veggente', x: -2, z: 0, dir: 0 }, { id: 'custode', x: 0, z: 2, dir: 0 }] };
+const fai = (b: Banco, e: Entita, c: object, op = 'v' + ++n) => { b.eventi.length = 0; b.sim.comando(e.id, { t: 'villaggio', op, ...c } as Comando); return b.tipo('esito').at(-1) as { ok: boolean; motivo?: string; dati?: any }; };
+const mondo = (livello = 26, aurei = 1e7) => { const b = banco(PNG as never), e = b.giocatore(0, 0, livello); e.g!.stato.aurei = aurei; return { b, e, st: e.g!.stato }; };
+afterEach(() => accendiVillaggio(false));
+
+test('nei dati sono tutti spenti, e spenti non prendono un Aureo', () => {
+  expect([V.carro.acceso, V.stelle.acceso, V.pagine.acceso]).toEqual([false, false, false]); const { b, e, st } = mondo();
+  for (const c of [{ fai: 'carro', luogo: 'lago' }, { fai: 'stelle' }, { fai: 'pagina' }]) expect(fai(b, e, c).motivo).toBe('niente_qui'); expect(st.aurei).toBe(1e7); expect(st.magazzino?.length ?? CASELLE_MAGAZZINO).toBe(CASELLE_MAGAZZINO);
+});
+test('il carro: si paga alla partenza, chi scende non perde niente', () => {
+  accendiVillaggio(); const { b, e, st } = mondo(), f = FERMATE.find((x) => x.id === 'miniera')!, costo = prezzoServizio('carro', 26); expect(costo).toBe(5000);
+  expect(fai(b, e, { fai: 'carro', luogo: 'miniera' }).ok).toBe(true); expect(st.aurei).toBe(1e7); b.avanza(1); e.x += 1.5; b.avanza(3); expect(st.aurei).toBe(1e7); expect(e.x).toBeLessThan(5);
+  expect(fai(b, e, { fai: 'carro', luogo: 'miniera' }).ok).toBe(true); b.avanza(V.carro.attesa + 0.2); expect([e.x, e.z]).toEqual([f.x, f.z]); expect(st.aurei).toBe(1e7 - costo);
+  expect(fai(b, e, { fai: 'carro', luogo: 'lago' }).motivo).toBe('lontano');
+});
+test('il carro dice di no: livello, posto che non c’è, tasche vuote, in mezzo a uno scontro', () => {
+  accendiVillaggio(); const { b, e, st } = mondo(10); expect(fai(b, e, { fai: 'carro', luogo: 'braci' }).motivo).toBe('livello'); expect(fai(b, e, { fai: 'carro', luogo: 'luna' }).motivo).toBe('sconosciuta'); expect(fai(b, e, { fai: 'carro' }).motivo).toBe('sconosciuta');
+  st.aurei = 1999; expect(fai(b, e, { fai: 'carro', luogo: 'lago' }).motivo).toBe('aurei'); const p = mondo(9); expect(fai(p.b, p.e, { fai: 'carro', luogo: 'lago' }).motivo).toBe('livello');
+});
+test('le stelle: una lettura ogni otto ore, per un’ora, sei volte su dieci bene', () => {
+  accendiVillaggio(); const { b, e, st } = mondo(); expect(stelleDi(b.m, e)).toBe(0); const r = fai(b, e, { fai: 'stelle' }, 'uguale'); expect(r.ok).toBe(true); expect(st.aurei).toBe(1e7 - 5000); expect(fai(b, e, { fai: 'stelle' }, 'uguale')).toMatchObject({ ok: true }); expect(st.aurei).toBe(1e7 - 5000);
+  expect(stelleDi(b.m, e)).toBeCloseTo(0.1 * r.dati.segno); expect(fai(b, e, { fai: 'stelle' })).toMatchObject({ ok: false, motivo: 'stelle.presto', dati: { n: 480 } }); st.stelle!.fino = b.m.adesso() - 1; expect(stelleDi(b.m, e)).toBe(0);
+  let bene = 0; for (let i = 0; i < 2000; i++) { delete st.stelle; st.aurei = 1e6; if (fai(b, e, { fai: 'stelle' }).dati.segno > 0) bene++; } expect(bene / 2000).toBeGreaterThan(0.56); expect(bene / 2000).toBeLessThan(0.64);
+});
+test('le pagine del magazzino: quattro, sempre più care, poi basta', () => {
+  accendiVillaggio(); const { b, e, st } = mondo(15, 5e6); let spesi = 0; for (const p of V.pagine.prezzi) { expect(prezzoPagina(st.magazzino?.length ?? CASELLE_MAGAZZINO)).toBe(p); expect(fai(b, e, { fai: 'pagina' }).ok).toBe(true); spesi += p; } expect(st.aurei).toBe(5e6 - spesi); expect(st.magazzino!.length).toBe(CASELLE_MAGAZZINO + 4 * PER_PAGINA);
+  expect(fai(b, e, { fai: 'pagina' }).motivo).toBe('massimo'); expect(fai(mondo(14).b, mondo(14).e, { fai: 'pagina' })).toBeDefined(); const p = mondo(14); expect(fai(p.b, p.e, { fai: 'pagina' }).motivo).toBe('livello');
+});
+test('le fermate: si arriva in un posto libero, nella zona giusta, lontano da ogni branco, e a piedi si torna al Borgo', () => {
+  const mappa = caricaMappa('valle_lumeria'), strade = creaPercorsi(mappa), male: string[] = [];
+  for (const f of FERMATE) {
+    if (mappa.ostacoli.some((o) => o.f === 'cerchio' && Math.hypot(o.x - f.x, o.z - f.z) < o.r + 0.6)) male.push(f.id + ': dentro qualcosa'); if (zonaDi(f.x, f.z).livelli[0] > f.livello) male.push(`${f.id}: zona da ${zonaDi(f.x, f.z).livelli[0]}`);
+    for (const b of mappa.branchi) if (Math.hypot(b.x - f.x, b.z - f.z) < b.raggio + 12) male.push(`${f.id}: vicino a ${b.mostro}`); if (!strade.viaggio(f, { x: 0, z: -30 })) male.push(f.id + ': senza strada'); 
+  } expect(male).toEqual([]);
+}, 60000);

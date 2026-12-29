@@ -15,3 +15,4 @@ export * from './conversioni.ts';
 export * from './compagnie.ts';
 export * from './piazza.ts';
 export * from './tinture.ts';
+export * from './villaggio.ts';

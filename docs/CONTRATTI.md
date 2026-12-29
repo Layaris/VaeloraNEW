@@ -695,3 +695,8 @@ Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hann
 2. Chi porta lo stendardo rubato lo ha sopra le spalle, non in mano (già chiesto sopra, punto 2).
 
 **Trotto dei mostri (29/12/2026)**: fra il passo e la corsa i quattro zampe usano l'animazione facoltativa `trotta`; la sua velocità sta in `velocitaTrotto` nella descrizione del modello, accanto a quelle di `cammina` e `corre`. Chi non ce l'ha passa dal passo alla corsa come prima.
+
+## Servizi del Borgo a pagamento (29/12/2026, docs/41, SPENTI)
+- Dati e interruttori: `dati/villaggio.json` (`carro`, `stelle`, `pagine`, ognuno con `acceso`). Formule: `packages/shared/src/villaggio.ts`. Regole: `packages/sim/src/villaggio/`. Finestre: `interfaccia/finestre/servizi.ts` (`carro`, `stelle`) e il pulsante nel magazzino.
+- Comando `villaggio { op, fai: 'carro' | 'stelle' | 'pagina', luogo? }`. Stato: `stelle { segno, fino, poi }`; le pagine comprate sono la lunghezza di `magazzino` (45 caselle l'una) e valgono per tutto il conto.
+- Persone nuove nella mappa: `carrettiere`, `veggente`, `araldo`. Una persona può usare il corpo di un'altra con `modello` e `tinta` in `valle_lumeria.json`. L'Araldo apre la finestra delle Compagnie ed è già attivo.

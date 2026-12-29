@@ -2,7 +2,7 @@
 import { assente } from './finestre/compagnia.ts';
 import type { CanaleChat, CosaMostrata, Evento, IdEntita } from '@vaelora/protocol';
 import { attaccabile, creaMedaglia, segnoModo, titoloFama } from './modo.ts';
-import { COSE, DATI, gradoFama, MOSTRI, PIETRE } from '@vaelora/shared';
+import { COSE, DATI, gradoFama, MOSTRI, PIETRE, servizioAcceso } from '@vaelora/shared';
 import type { VistaMondo } from '../contratti.ts';
 import type { Campo } from './archivio.ts';
 import { regnoMio } from './aura.ts';
@@ -111,7 +111,7 @@ export function creaHud(cx: Contesto) {
   function diarioRiga(f: HTMLElement, testo: string, colore = '#f1e7d3', piu = '') { const r = el('div', 'd', f, el('span', '', testo), piu && el('span', 'di-piu', piu)); r.style.color = colore; diario.append(r); while (diario.childElementCount > 5) diario.firstChild!.remove(); setTimeout(() => r.remove(), 5200); }
   azione.addEventListener('click', () => interagisci());
   let punto: ReturnType<NonNullable<Contesto['punto']>> = null;
-  /** chi: toccato nel mondo, invece del più vicino */ function interagisci(chi?: IdEntita) { if (chi === undefined && punto) return punto.fai(); const n = chi === undefined ? undefined : arch.enti.get(chi); if (n) vicino = { id: chi!, tipo: n.e.tipo, modello: n.e.modello }; if (!vicino) return cx.azione({ a: 'interagisci' }); if (vicino.tipo === 'giocatore') return cx.invia({ t: 'rialza', chi: vicino.id }); if (vicino.tipo === 'bottino') return cx.azione({ a: 'raccogli' }); if (COSE[vicino.modello]) return cx.invia({ t: 'interagisci', id: vicino.id }); if (n) cx.invia({ t: 'interagisci', id: chi! }); else cx.azione({ a: 'interagisci' }); if (parlaPer(arch, vicino.modello)) cx.apri('dialogo', vicino.modello); else if (vicino.modello === 'fabbro') cx.apri('fabbro'); else if (vicino.modello === 'custode') cx.apri('magazzino'); else if (NEGOZI.has(vicino.modello)) cx.apri('negozio', vicino.modello); else if (FINESTRE_DI[vicino.modello]) cx.apri(FINESTRE_DI[vicino.modello]!, vicino.modello); else if (vicino.modello === 'guardia_lontana') cx.apri('dialogo', vicino.modello); }
+  /** chi: toccato nel mondo, invece del più vicino */ function interagisci(chi?: IdEntita) { if (chi === undefined && punto) return punto.fai(); const n = chi === undefined ? undefined : arch.enti.get(chi); if (n) vicino = { id: chi!, tipo: n.e.tipo, modello: n.e.modello }; if (!vicino) return cx.azione({ a: 'interagisci' }); if (vicino.tipo === 'giocatore') return cx.invia({ t: 'rialza', chi: vicino.id }); if (vicino.tipo === 'bottino') return cx.azione({ a: 'raccogli' }); if (COSE[vicino.modello]) return cx.invia({ t: 'interagisci', id: vicino.id }); if (n) cx.invia({ t: 'interagisci', id: chi! }); else cx.azione({ a: 'interagisci' }); if (parlaPer(arch, vicino.modello)) cx.apri('dialogo', vicino.modello); else if (vicino.modello === 'fabbro') cx.apri('fabbro'); else if (vicino.modello === 'custode') cx.apri('magazzino'); else if (NEGOZI.has(vicino.modello)) cx.apri('negozio', vicino.modello); else if (FINESTRE_DI[vicino.modello]) cx.apri(FINESTRE_DI[vicino.modello]!, vicino.modello); else if (SOLO_PAROLE.has(vicino.modello)) cx.apri('dialogo', vicino.modello); }
 
   const cambi = new Set<Campo>(); let borsaPrima: Map<string, number> | null = null, aureiPrima = -1, lento = 0, cartaId = '', /** la Fama già detta a chi gioca, e i punti messi da parte per la prossima riga */ famaVista: number | null = null, famaConto = 0;
   function effettiSu(nodo: HTMLElement, m: Map<string, { finoA: number; durata: number }>) {
@@ -223,7 +223,8 @@ export function creaHud(cx: Contesto) {
 /** ogni quanti punti di Fama si scrive una riga: più spesso riempirebbe lo schermo */ const FAMA_OGNI = 10;
 /** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', eclissario: 'spada', sciamana: 'ventaglio' } as const;
 /** rive, vene, erbe e falò si usano come una persona, ma non ci si parla */ const LUOGHI: Record<string, string | undefined> = { acqua: 'pesca', vena: 'scava', erba: 'cogli', falo: 'cucina', bancarella: 'guarda' };
-/** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni', allevatrice: 'famigli' };
+/** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni', allevatrice: 'famigli', /* spenti: non c'è finestra e la persona saluta (docs/41) */ get carrettiere() { return servizioAcceso('carro') ? 'carro' : undefined; }, get veggente() { return servizioAcceso('stelle') ? 'stelle' : undefined; }, araldo: 'compagnia' };
+/** chi non ha un mestiere aperto saluta e basta */ const SOLO_PAROLE = new Set(['guardia_lontana', 'carrettiere', 'veggente']);
 /** soldati e carro delle missioni: si vedono, ma non ci si fa niente */ const SOLO_DA_VEDERE = new Set(['soldato_borgo', 'carro']);
 export const NEGOZI = new Set(['mercante_generale', 'mercante_stoffe', 'maestro_armi']);
 /** metri entro cui si rialza un compagno, come nella simulazione */ const PORTATA_RIALZA = 3;

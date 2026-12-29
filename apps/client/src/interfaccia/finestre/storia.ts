@@ -1,7 +1,7 @@
 // La Storia nella finestra Missioni (docs/10.2, 17): i passaggi dell'atto accanto agli incarichi (incarichi.ts) e alle Cacce del Capitano, che cosa fare adesso e un tocco per andarci. Con la storia spenta (dati/missioni-storia.json) restano solo le cacce.
 // Qui stanno anche le parole e la strada di ogni passo: le usano il riquadro a destra (hud.ts) e il dialogo (dialogo.ts).
 import type { MappaSim, StatoGiocatore, StatoMissione } from '@vaelora/protocol';
-import { apparizioniDi, dovCacciare, incarichiNuovi, missioneScritta, MOSTRI, mostriDi, oraItaliana, preventivo, puntiDi, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce, voceCatalogo } from '@vaelora/shared';
+import { apparizioniDi, dovCacciare, incarichiNuovi, missioneScritta, MOSTRI, mostriDi, oraItaliana, preventivo, puntiDi, servizioAcceso, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce, voceCatalogo } from '@vaelora/shared';
 import type { Archivio } from '../archivio.ts';
 import { carta } from '../carta.ts';
 import type { Contesto } from '../contesto.ts';
@@ -84,7 +84,8 @@ export function obiettivi(a: Pick<Archivio, 'mappa' | 'stato'>): { x: number; z:
     for (let i = 0; i < q.passi.length; i++) { const p = q.passi[i]!, f = m.passi[i]; if ((f?.fatti ?? 0) >= p.quanti) continue; const punti = p.luogo ? puntiDi(M, p) : [], nome = parolePasso(p); for (const [n, k] of punti.entries()) if (p.fai === 'segui' ? n === (f?.fatti ?? 0) : p.fai === 'scorta' ? !n || n === punti.length - 1 : !f?.presi?.includes(n)) v.push({ x: k.x, z: k.z, r: p.fai === 'attendi' ? (k as { raggio?: number }).raggio ?? 0 : 0, nome }); if (q.fila) break; } return v; });
 }
 /** la finestra di mestiere di ogni persona della storia */
-export const FINESTRA_DI: Record<string, [string, string?]> = { capitano: ['missioni', 'capitano'], fabbro: ['fabbro'], maestro_vie: ['abilita', 'maestro_vie'], saggio: ['saggio', 'saggio'], stalliere: ['stalliere', 'stalliere'], mercante_generale: ['negozio', 'mercante_generale'], mercante_stoffe: ['negozio', 'mercante_stoffe'], maestro_armi: ['negozio', 'maestro_armi'], custode: ['magazzino'], pescatore: ['mestieri', 'pescatore'], minatore: ['mestieri', 'minatore'], gioielliere: ['mestieri', 'gioielliere'], allevatrice: ['famigli', 'allevatrice'] };
+export const FINESTRA_DI: Record<string, [string, string?]> = { capitano: ['missioni', 'capitano'], fabbro: ['fabbro'], maestro_vie: ['abilita', 'maestro_vie'], saggio: ['saggio', 'saggio'], stalliere: ['stalliere', 'stalliere'], mercante_generale: ['negozio', 'mercante_generale'], mercante_stoffe: ['negozio', 'mercante_stoffe'], maestro_armi: ['negozio', 'maestro_armi'], custode: ['magazzino'], pescatore: ['mestieri', 'pescatore'], minatore: ['mestieri', 'minatore'], gioielliere: ['mestieri', 'gioielliere'], allevatrice: ['famigli', 'allevatrice'], araldo: ['compagnia'],
+  /* spenti: nessuna finestra, la persona saluta (docs/41) */ get carrettiere() { return (servizioAcceso('carro') ? ['carro'] : undefined) as [string]; }, get veggente() { return (servizioAcceso('stelle') ? ['stelle'] : undefined) as [string]; } };
 const daLui = (cx: Contesto, chi: string) => { if (lontana(cx, chi)) cx.vaiDa(chi); else cx.apri(...FINESTRA_DI[chi]!); };
 /** porta dove si fa il passo di adesso, o apre la finestra giusta */
 export function vaiAlPasso(cx: Contesto, q: MissioneStoria, quale?: number) {

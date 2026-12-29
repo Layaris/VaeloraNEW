@@ -292,7 +292,7 @@ export interface PersonaBorgo { id: string; modello: string; x: number; z: numbe
 /** Quelle con cui si parla: il fabbro sta dove sta davvero l'incudine, anche se la forgia si sposta. */
 const PNG_LUMERIA = lumeria.png.map((p) => (p.id === 'fabbro' ? { ...p, ...postoFabbro() } : p));
 /** Tutte le persone davvero presenti: quelle della mappa e le comparse, che stanno nei POSTI_PERSONE o in un posto scritto nei dati. */
-export const PERSONE_BORGO: PersonaBorgo[] = [...PNG_LUMERIA.map((p) => ({ ...p, modello: p.id })), ...(lumeria.comparse as { id: string; modello: string; x?: number; z?: number; dir?: number; tinta?: string }[]).map((c): PersonaBorgo => {
+export const PERSONE_BORGO: PersonaBorgo[] = [...(PNG_LUMERIA as { id: string; x: number; z: number; dir: number; modello?: string; tinta?: string }[]).map((p) => ({ ...p, modello: p.modello ?? p.id })), ...(lumeria.comparse as { id: string; modello: string; x?: number; z?: number; dir?: number; tinta?: string }[]).map((c): PersonaBorgo => {
   const q = POSTI_PERSONE.find((o) => o.id === c.id), x = c.x ?? q?.x, z = c.z ?? q?.z; if (x === undefined || z === undefined) throw new Error('comparsa senza posto: ' + c.id);
   return { id: c.id, modello: c.modello, x, z, dir: c.dir ?? (q ? Math.atan2(q.guarda[0] - x, q.guarda[1] - z) : 0), tinta: c.tinta };
 })];

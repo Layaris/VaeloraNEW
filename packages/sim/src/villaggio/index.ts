@@ -1,0 +1,35 @@
+// I SERVIZI DEL BORGO (docs/41): il Carrettiere porta in un luogo della Valle, la Veggente legge le stelle, il Custode vende pagine del magazzino. Tutto si paga e tutto è SPENTO finché dati/villaggio.json non dice altro.
+import { CASELLE_MAGAZZINO, FERMATE, PER_PAGINA, prezzoPagina, prezzoServizio, servizioAcceso, VILLAGGIO as V, type Servizio } from '@vaelora/shared';
+import type { Comando } from '@vaelora/protocol';
+import type { Entita, Mondo, Sistema } from '../nucleo.ts';
+import { type Esito, no, unaVolta, vicinoA } from '../oggetti/privato.ts';
+
+/** quello che le stelle aggiungono o tolgono agli Aurei dei mostri, adesso: 0,1 = +10% */
+export const stelleDi = (m: Mondo, e: Entita): number => { const s = e.g!.stato.stelle; return s && s.fino > m.adesso() ? s.segno * V.stelle.quanto : 0; };
+
+export function creaVillaggio(m: Mondo): Sistema {
+  /** dal vivo, vicino alla persona giusta, col livello giusto */
+  function puo(e: Entita, s: Servizio): string | null { if (!servizioAcceso(s)) return 'niente_qui'; if (!vicinoA(m, e, [V[s].persona])) return 'lontano'; return e.g!.stato.livello < V[s].dalLivello ? 'livello' : null; }
+
+  function carro(e: Entita, luogo: string | undefined): Esito {
+    const p = puo(e, 'carro'), f = FERMATE.find((x) => x.id === luogo); if (p) return no(p); if (!f) return no('sconosciuta'); const st = e.g!.stato, costo = prezzoServizio('carro', st.livello);
+    if (st.livello < f.livello) return no('livello'); if (m.s.combattimento.inCombattimento(e) || m.s.combattimento.inDuello(e)) return no('in_combattimento'); if (e.sella) return no('sella.scendi'); if (st.aurei < costo) return no('aurei');
+    /* si paga quando si parte davvero: chi scende prima non perde niente */
+    const ok = m.s.canti.inizia(e, { id: 'carro', op: 'carro', sec: V.carro.attesa, vale: () => st.aurei >= costo, fine() { if (!m.s.giocatore.aurei(e, -costo)) return; e.x = f.x; e.z = f.z; m.spostato(e); m.manda({ t: 'correggi', n: e.g!.n, x: e.x, z: e.z }, { solo: e.id }); } });
+    return ok ? { ok: true, dati: { attesa: V.carro.attesa, aurei: -costo } } : no('gia_attivo');
+  }
+  function stelle(e: Entita): Esito {
+    const p = puo(e, 'stelle'); if (p) return no(p); const st = e.g!.stato, ora = m.adesso(), costo = prezzoServizio('stelle', st.livello), manca = (st.stelle?.poi ?? 0) - ora; if (manca > 0) return { ok: false, motivo: 'stelle.presto', dati: { n: Math.ceil(manca / 60) } };
+    if (st.aurei < costo || !m.s.giocatore.aurei(e, -costo)) return no('aurei'); const segno = m.caso.prova(V.stelle.bene) ? 1 : -1; st.stelle = { segno, fino: ora + V.stelle.dura, poi: ora + V.stelle.ogni }; m.sporca(e, 'stelle'); return { ok: true, dati: { segno, aurei: -costo } };
+  }
+  /** il magazzino è del conto: la pagina comprata vale per tutti i suoi personaggi */
+  function pagina(e: Entita): Esito {
+    const p = puo(e, 'pagine'); if (p) return no(p); const st = e.g!.stato, mag = (st.magazzino ??= Array.from({ length: CASELLE_MAGAZZINO }, () => null)), costo = prezzoPagina(mag.length); if (costo === null) return no('massimo');
+    if (st.aurei < costo || !m.s.giocatore.aurei(e, -costo)) return no('aurei'); for (let i = 0; i < PER_PAGINA; i++) mag.push(null); m.sporca(e, 'magazzino'); return { ok: true, dati: { aurei: -costo } };
+  }
+  return {
+    comando(e, c: Comando) {
+      if (c.t !== 'villaggio') return false; unaVolta(m, e, c.op, () => (c.fai === 'carro' ? carro(e, c.luogo) : c.fai === 'stelle' ? stelle(e) : c.fai === 'pagina' ? pagina(e) : no('non_valida'))); return true;
+    },
+  };
+}

@@ -54,6 +54,7 @@ export type Comando =
   | { t: 'vendi'; op: string; casella: number; quanti: number }
   | { t: 'potenzia'; op: string; casella: number; aiuti: string[] }
   /** Frammenti d'Eco dal Fabbro (docs/06.6). metti: `frammento` (id) nella casella d'eco `quale` del pezzo in `casella`, esito dati {riuscito}; ripara: la casella d'eco incrinata, in Aurei; togli: il frammento torna intero (spento finché non c'è il prezzo); fondi: 3 `frammento` uguali = 1 del grado dopo */
+  | /** i servizi del Borgo che si pagano (docs/41): il carro verso una fermata, la lettura delle stelle, una pagina in più del magazzino */ { t: 'villaggio'; op: string; fai: 'carro' | 'stelle' | 'pagina'; luogo?: string }
   | /** alla bottega delle stoffe: tinge l'armatura che si ha addosso; null = torna com'era, gratis */ { t: 'tingi'; op: string; id: string | null }
   | { t: 'frammento'; op: string; azione: 'metti' | 'togli' | 'ripara' | 'fondi'; casella?: number; quale?: number; frammento?: string }
   | { t: 'caratteristica'; quale: 'vit' | 'int' | 'for' | 'des' }
@@ -369,7 +370,8 @@ export interface StatoGiocatore {
   /** abilità Comando (docs/01.5), dal livello 20. leggiA: orologio vero (secondi) da cui si può leggere il prossimo Trattato */
   comando?: { livello: number; leggiA: number };
   /** ultimi oggetti venduti ai PNG, il più recente per primo: aurei = quanto costa ricomprarli */ venduti?: { oggetto: Oggetto; aurei: number }[];
-  /** 3 pagine da 5 x 9 presso il custode */ magazzino?: (Oggetto | null)[];
+  /** 3 pagine da 5 x 9 presso il custode, più quelle comprate */ magazzino?: (Oggetto | null)[];
+  /** la lettura della Veggente: segno 1 = più Aurei dai mostri, -1 = meno; fino a quando, e da quando se ne può chiedere un'altra (orologio vero, secondi) */ stelle?: { segno: 1 | -1; fino: number; poi: number };
   /** Taschino Cucito: 6 caselle che non si perdono quando ti batte un giocatore, tranne a chi ha un titolo cattivo. Manca finché non ci si mette qualcosa */ taschino?: (Oggetto | null)[];
   /** Fama (docs/11.6), da -20.000 a 20.000: titolo e Pietre del Ricordo */ fama?: number;
   /** modalità di combattimento; assente = 'regno' */ modo?: ModoCombattimento; /** Vendetta (docs/11.10): vale come Regno, più chi mi ha attaccato da poco. Allora `modo` è 'regno' */ vendetta?: boolean;

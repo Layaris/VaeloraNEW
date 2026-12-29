@@ -1,0 +1,16 @@
+{
+  "_nota": "PROPOSTA SPENTA (docs/41, prezzi da far approvare a Daniele): i servizi del Borgo che si pagano in Aurei. Con acceso = false il server non li fa e le finestre non li mostrano; le persone ci sono comunque e salutano. prezzo: Aurei ogni `ogniLivelli` livelli di chi paga.",
+  "carro": {
+    "acceso": false, "persona": "carrettiere", "dalLivello": 10, "prezzo": 1000, "ogniLivelli": 5, "attesa": 3,
+    "fermate": [
+      { "id": "lago", "x": -344, "z": -9, "livello": 5 },
+      { "id": "guardia", "x": -26.6, "z": -236, "livello": 10 },
+      { "id": "miniera", "x": -79.5, "z": -198, "livello": 10 },
+      { "id": "cedrombra", "x": -92, "z": -318, "livello": 15 },
+      { "id": "tumuli", "x": 274, "z": -309, "livello": 18 },
+      { "id": "braci", "x": 322, "z": -60, "livello": 22 }
+    ]
+  },
+  "stelle": { "acceso": false, "persona": "veggente", "dalLivello": 20, "prezzo": 1000, "ogniLivelli": 5, "dura": 3600, "ogni": 28800, "bene": 0.6, "quanto": 0.1 },
+  "pagine": { "acceso": false, "persona": "custode", "dalLivello": 15, "prezzi": [50000, 200000, 800000, 3000000] }
+}
