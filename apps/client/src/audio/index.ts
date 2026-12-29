@@ -267,7 +267,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
       if (!banco && ctx.state !== 'running') await (ctx as AudioContext).resume().catch(() => {});
     },
     evento,
-    suona(id, dove, volume = 1, ritardo = 0, tono = 1) { suona(id, dove, volume, ritardo, tono); if (id.startsWith('passo_')) componi('addobbo', addobbo(armaturaMia(), volume >= 0.6), dove, 1, 0.02, 1, { priorita: 4 }); },
+    suona(id, dove, volume = 1, ritardo = 0, tono = 1) { const passo = id.startsWith('passo_'); suona(id, dove, passo ? volume * 1.5 : volume, ritardo, tono); /* la stoffa sta sotto: è il terreno che si deve riconoscere */ if (passo) componi('addobbo', addobbo(armaturaMia(), volume >= 0.6), dove, 0.35, 0.02, 1, { priorita: 4 }); },
     /** il proprio colpo parte adesso, sotto le dita: non si aspetta il giro fino al server. impatti: secondi da adesso */
     mia(nome: string, durata: number, impatti: readonly number[]) { if (io === null) return; unaVolta.gesto(nome, tempo); mossa(io, nome, durata, impatti); },
     /** un corpo reagisce a un colpo (gioco/regista.ts): è l'istante che si vede, quindi è l'istante in cui si sente */
