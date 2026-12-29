@@ -15,6 +15,7 @@ import { accetta, cartaInvito } from './compagnia.ts';
 import { sfida } from './duello.ts';
 import { figura, POSTI, SUE } from './personaggio.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const FOGLIO = `
 .menu-persona{position:absolute;z-index:74;display:none;width:236u;padding:5u;background:#120d0af5;background-clip:padding-box;pointer-events:auto}.menu-persona.si{display:block}
@@ -33,7 +34,7 @@ const FOGLIO = `
 .schede button{padding:0 9u}.tocco .schede button{flex:1 1 auto;padding:0 5u;font-size:14.5u}.schede .ha::after{content:'';display:inline-block;width:6u;height:6u;margin:0 0 2u 5u;transform:rotate(45deg);background:#e9a6ff}.scrivi .dove{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
 .tocco:not(.verticale) .amici-f{grid-template-columns:auto minmax(0,1fr);gap:6u 18u;align-items:center}.tocco:not(.verticale) .amici-f>:is(.linguette,.elenco-a){grid-column:1/3}.tocco:not(.verticale) .amico-r{padding:3u 2u}.tocco:not(.verticale) .amico-r .chi{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 12u;align-items:baseline}.tocco:not(.verticale) .amico-r.scollegato .chi{grid-template-columns:1fr}
 .amicizia{z-index:18;pointer-events:auto}`;
-export const stilePersone = () => { if (document.getElementById('stile-persone')) return; const s = document.createElement('style'); s.id = 'stile-persone'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+export const stilePersone = () => { if (document.getElementById('stile-persone')) return; const s = document.createElement('style'); s.id = 'stile-persone'; s.textContent = misure(FOGLIO); document.head.append(s); };
 const stile = () => stilePersone();
 /** quanto è lunga una nota: la stessa misura della simulazione */ const NOTA = 60;
 /** secondi: quanto vale una richiesta, come nella simulazione */ const INVITO = 60;
@@ -71,13 +72,14 @@ function scriviNota(cx: Contesto, f: Finestre, a: RigaAmico) {
 export function creaPersone(cx: Contesto, f: Finestre) {
   stile(); const menu = el('div', 'menu-persona targa'), arriva = el('div', 'invito targa amicizia'); cx.radice.append(menu, arriva);
   const chiudi = () => { const c = menu.classList.contains('si'); classe(menu, 'si', false); classe(cx.radice, 'sceglie-persona', false); return c; }, fine = () => { classe(arriva, 'si', false); invito = 0; }; let fino = 0, /** l'invito della Compagnia che si sta leggendo */ invito = 0;
-  window.addEventListener('pointerdown', (e) => { if (!menu.contains(e.target as Node)) chiudi(); }, true);
+  /** il dito che ha aperto il menu tenendo premuto, quando si alza, non sceglie una voce: vale solo un tocco nuovo */ let stesso = false;
+  window.addEventListener('pointerdown', (e) => { stesso = false; if (!menu.contains(e.target as Node)) chiudi(); }, true);
   return {
     /** Esc: true se c'era un menu da chiudere */ chiudi,
     apri(p: Persona, x: number, y: number) {
       const s = cx.arch.stato; if (!s || p.nome === s.nome || cx.arch.stato!.vita <= 0) return; const v = voci(cx, f, p); if (!v.length) return; const n = p.id === undefined ? undefined : cx.arch.enti.get(p.id), livello = n?.e.livello ?? amicoDi(cx, p.nome)?.livello; f.nascondiScheda(); if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
-      menu.replaceChildren(el('header', '', el('b', '', p.nome), livello ? el('small', '', t('nome.livello', { n: livello })) : null), el('div', 'voci-m', ...v.map((k) => { const b = el('button', k.grave ? 'grave' : '', k.testo); b.addEventListener('click', () => { chiudi(); k.fai(); }); return b; }))); classe(menu, 'si', true); classe(cx.radice, 'sceglie-persona', true);
-      const r = cx.radice.getBoundingClientRect(), m = 10, dentro = (q: number, lato: number, tutto: number) => Math.max(m, Math.min(q, tutto - lato - m)); menu.style.left = dentro(x - r.x + 6, menu.offsetWidth, r.width) + 'px'; menu.style.top = dentro(y - r.y - 6, menu.offsetHeight, r.height) + 'px';
+      menu.replaceChildren(el('header', '', el('b', '', p.nome), livello ? el('small', '', t('nome.livello', { n: livello })) : null), el('div', 'voci-m', ...v.map((k) => { const b = el('button', k.grave ? 'grave' : '', k.testo); b.addEventListener('click', (e) => { if (stesso && e.detail) return; chiudi(); k.fai(); }); return b; }))); classe(menu, 'si', true); classe(cx.radice, 'sceglie-persona', true); stesso = true;
+      const r = cx.radice.getBoundingClientRect(), m = 10, dentro = (q: number, lato: number, tutto: number) => Math.max(m, Math.min(q, tutto - lato - m)); const k = getComputedStyle(cx.radice), orlo = (n: string) => parseFloat(k.getPropertyValue(n)) || 0; /* mai sotto la tacca */ menu.style.left = Math.max(m + orlo('--sl'), dentro(x - r.x + 6, menu.offsetWidth, r.width - orlo('--sr'))) + 'px'; menu.style.top = Math.max(m + orlo('--st'), dentro(y - r.y - 6, menu.offsetHeight, r.height - orlo('--sb'))) + 'px';
     },
     evento(e: Evento) {
       if (e.t === 'benvenuto') { fine(); chiudi(); } else if (e.t === 'osservato') { visto = e; cx.apri('osservato'); }

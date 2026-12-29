@@ -281,7 +281,7 @@ def molle(f, durata, ciclica):
     return g
 
 # ---------------------------------------------------------------- movimenti
-ANDATURE = dict(passo=1.10, corsa=5.0, Tp=1.16, Tc=.60); COLPI = dict(attacca1=.48, attacca2=1.16)
+ANDATURE = dict(passo=1.10, corsa=5.0, Tp=1.16, Tc=.60); COLPI = dict(attacca1=.48, attacca2=1.10, attacca3=.42)
 PIEDI = dict(As=(-.010, 0, .045, 0, 0), Ad=(-.010, 0, -.050, 0, 0), Ps=(-.012, 0, -.050, 0, 0), Pd=(-.012, 0, .040, 0, 0), gAs=(-9, 0), gAd=(-9, 0), gPs=(6, 0), gPd=(6, 0), sc_s=-2, sc_d=2)   # punte davanti un po' in dentro, come gli orsi veri
 F0 = {**dict(pos=(0, -.012, 0), rot=(0, 0, 0), lombi=(0, 0, 0), dorso=(0, 0, 0), torace=(0, 0, 0), collo1=(15, 0, 0), collo2=(6, 0, 0), testa=(-14, 0, 0), bocca=.02, labbro=0, naso=0, ciglio=.2, occhi=0, orecchie=(0, 0), coda=(0, 0), lingua=(0, 0, 0, 0), fuori=0, su_s=0, su_d=0), **PIEDI}
 

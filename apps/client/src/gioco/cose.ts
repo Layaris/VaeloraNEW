@@ -6,6 +6,7 @@ import { PERSONE_BORGO } from '@vaelora/mappe';
 import commercio from '../../../../dati/commercio.json';
 import { copre, FUSIONE } from '../effetti/fusione.ts';
 import { caricaModello } from '../grafica/carica.ts';
+import { appenaDentro } from '../grafica/dopo.ts';
 import { MOSSE_PAESANI } from '../personaggi/mosse-paesani.ts';
 
 const DOVE = 'modelli/cose/', VOLO = 0.62, LONTANO = 70, STOFFE = /^bancarella_stoffe_(\d+)$/;
@@ -54,7 +55,7 @@ export class Cose {
     const c: Cosa = { nodo, s, y, da: s.tipo === 'bottino' ? da : null, nata: this.t + attesa(s.id, da) }; nodo.position.set(x, y, z); nodo.rotation.y = s.tipo === 'bottino' ? s.id * 2.4 : s.dir; this.scena.add(nodo); this.vive.set(s.id, c);
     if (s.tipo === 'bottino') { nodo.add(this.fagotto(s.rarita ?? 'comune')); nodo.scale.setScalar(s.rarita === 'leggendario' ? 1.3 : s.rarita === 'raro' ? 1.15 : 1); return; }
     if (pesca) { const m = new THREE.Mesh(this.piano, this.onde); m.scale.setScalar(3); m.renderOrder = 6; nodo.add(m); return; }
-    if (LEGGERE.test(s.modello)) { c.forme = {}; this.segna(c); void this.leggera(c); return; }
+    if (LEGGERE.test(s.modello)) { c.forme = {}; this.segna(c); appenaDentro(() => this.leggera(c)); return; }
     this.segna(c); void this.vesti(c, banco ? commercio.bancarella.colori[+banco[1]] : undefined);
   }
   via(id: IdEntita) { const c = this.vive.get(id); if (!c) return; c.via = true; this.vive.delete(id); if (LEGGERE.test(c.s.modello)) this.svanite.push({ n: c.nodo, da: this.t }); else this.scena.remove(c.nodo); } /** pianta colta o vena finita: si ritira in mezzo secondo invece di sparire di colpo */ private svanite: { n: THREE.Object3D; da: number }[] = [];

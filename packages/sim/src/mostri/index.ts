@@ -25,7 +25,7 @@ const RIUSO = { sec: 0.6, arrivo: 1.5, vicino: 10 };
 const PASSEGGIO = 0.32, GIRATA = 0.55, RITORNO = 1.35, RITORNO_MASSIMO = 20, RICUPERO = 0.25, ANELLO = 3.4, ARIA = 0.25, FIANCO = 0.7;
 
 /** capi dei dungeon: metri oltre la soglia che valgono ancora come sala, perché da lì il capo ci arriva col suo colpo; secondi che aspetta se la sala si svuota (una schivata fuori dalla porta non annulla lo scontro) */
-const SOGLIA = 1.5, ATTESA = 3;
+const SOGLIA = 1.5, ATTESA = 3; /** secondi dopo cui un capo rimasto senza nessuno in sala torna a posto e guarisce */ export const attesaDi = (ia: { attesa?: number }): number => ia.attesa ?? ATTESA;
 
 export type StatoIa = 'dorme' | 'riposo' | 'giro' | 'sospetto' | 'insegue' | 'fugge' | 'ritorno' | 'scappa' | 'guida';
 export interface Mente {
@@ -38,7 +38,7 @@ export interface Mente {
   sorpresa?: Sorpresa; semina?: number; /** Portatore: quello che ha sulle spalle */ carico?: Oggetto; /** Smarrito: il tesoro */ meta?: { x: number; z: number };
   /** giro attorno agli ostacoli in corso */ strada?: { punti: { x: number; z: number }[]; k: number; x: number; z: number; rifai: number } | null;
   /** la preda è in vista (niente muri in mezzo) */ vede?: boolean; /** da quando non la raggiunge */ chiusoDa?: number | undefined; /** in una sala stretta cerca la strada come se fosse più sottile, e poi striscia tra i pilastri: metri */ sottile?: number;
-  /** capo di un dungeon: la sua sala, da cui non esce e in cui si batte. Combatte solo con chi c'è dentro, e torna a casa solo quando dentro non resta nessuno di vivo */ stanza?: { x0: number; x1: number; z0: number; z1: number }; /** da quando la sala è vuota */ vuotaDa?: number | undefined;
+  /** capo di un dungeon: la sua sala, da cui non esce e in cui si batte. Combatte solo con chi c'è dentro, e torna a casa solo quando dentro non resta nessuno di vivo */ stanza?: { x0: number; x1: number; z0: number; z1: number }; /** da quando la sala è vuota */ vuotaDa?: number | undefined; /** quanto aspetta prima di tornare a posto, se non è il solito */ attesa?: number; /** quando ha detto a chi tira da fuori di entrare */ dettoA?: number;
   /** infuriato: quante volte più in fretta attacca */ svelto?: number;
   /** capobranco della Pietra del Branco */ capobranco?: boolean; /** quante volte la Pietra d'Osso lo ha rialzato */ risalite?: number;
 }
@@ -114,11 +114,16 @@ export function creaMostri(m: Mondo): SistemaMostri {
   }
 
   m.quando('danno', ({ da, a, danno, dot }) => {
-    if (!a.m || !da.g || a.tipo !== 'mostro') return;
+    if (!a.m || !da.g || a.tipo !== 'mostro' || a.finto !== undefined) return;
     a.m.danni.set(da.id, (a.m.danni.get(da.id) ?? 0) + danno);
     if (a.vita <= 0) return;
     const ia = mente(a), i = indole(a);
-    if (ia.stanza && !dot && ia.stato !== 'ritorno' && !qualcuno(ia.stanza)) return aCasa(a, ia);   // lo colpiscono da fuori con la sala vuota: niente vittorie gratis dal corridoio
+    if (ia.stanza && !dot && ia.stato !== 'ritorno' && !qualcuno(ia.stanza)) {   // lo colpiscono da fuori con la sala vuota: niente vittorie gratis dal corridoio
+      // chi è uscito un attimo per scansarsi ha ancora in volo una freccia o una pioggia di colpi: non contano, ma lo scontro non finisce per questo
+      if (ia.stato === 'insegue' && (ia.vuotaDa === undefined || m.ora - ia.vuotaDa < attesaDi(ia))) { a.vita = Math.min(a.vitaMax, a.vita + danno); return; }
+      if (m.ora - (ia.dettoA ?? -99) > 4) { ia.dettoA = m.ora; m.manda({ t: 'annuncio', chiave: 'cripta.da_fuori' }, { solo: da.id }); }   // chi tira dalla porta deve sapere perché non serve
+      return aCasa(a, ia);
+    }
     sfida(a, da, danno);
     if (i.ombra) s.combattimento.togliEffetto(a, 'velo');
     if (i.sbuffo && !ia.colpito) mosse.spaventa(a, 4);
@@ -146,7 +151,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
   function incoraggia(e: Entita, quota: number): void {
     const base = MOSTRI.get(e.m!.dato)!.modelloBase;
     for (const a of m.vicine(e.x, e.z, AURA.raggio, 'mostro')) {
-      if (a === e || a.morto || MOSTRI.get(a.m!.dato)!.modelloBase !== base) continue; const f = a.effetti.find((x) => x.id === 'coraggio');
+      if (a === e || a.morto || a.finto !== undefined || MOSTRI.get(a.m!.dato)!.modelloBase !== base) continue; const f = a.effetti.find((x) => x.id === 'coraggio');
       if (!f || (f.da === e.id && f.finoA < m.ora + 1.2)) s.combattimento.effetto(a, { id: 'coraggio', durata: AURA.sec, stat: { attacco: quota }, da: e });
     }
   }
@@ -294,7 +299,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     if (ia.caricaSu !== undefined) { const g = m.giocatori.get(ia.caricaSu); delete ia.caricaSu; if (valido(g, e)) { ia.bersaglio = g.id; mosse.carica(e, ia, g, 0); return 'fermo'; } }
     let g = m.giocatori.get(ia.bersaglio ?? -1);
     if (pensiero || !valido(g, e)) {
-      const nuovo = scegliBersaglio(e, ia); if (!nuovo) { if (ia.stanza) { if (qualcuno(ia.stanza)) ia.vuotaDa = undefined; /* c'è ancora, ma non si vede */ else ia.vuotaDa ??= m.ora; if (ia.vuotaDa === undefined || m.ora - ia.vuotaDa < ATTESA) return 'fermo'; } aCasa(e, ia); return 'fermo'; }
+      const nuovo = scegliBersaglio(e, ia); if (!nuovo) { if (ia.stanza) { if (qualcuno(ia.stanza)) ia.vuotaDa = undefined; /* c'è ancora, ma non si vede */ else ia.vuotaDa ??= m.ora; if (ia.vuotaDa === undefined || m.ora - ia.vuotaDa < attesaDi(ia)) return 'fermo'; } aCasa(e, ia); return 'fermo'; }
       ia.vuotaDa = undefined;
       if (nuovo.id !== ia.bersaglio) { ia.bersaglio = nuovo.id; ia.turno = null; } g = nuovo;
     }
@@ -385,7 +390,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     crea,
     raduna(e, raggio) {
       if (!valido(e)) return 0; let n = 0;
-      for (const x of m.entita.values()) { if (x.tipo !== 'mostro' || !x.m || x.morto || dist(x, e) > raggio) continue; const ia = mente(x); if (ia.sorpresa || !['dorme', 'riposo', 'giro', 'sospetto'].includes(ia.stato)) continue; sfida(x, e, 1, false); n++; }
+      for (const x of m.entita.values()) { if (x.tipo !== 'mostro' || !x.m || x.morto || x.finto !== undefined || dist(x, e) > raggio) continue; const ia = mente(x); if (ia.sorpresa || !['dorme', 'riposo', 'giro', 'sospetto'].includes(ia.stato)) continue; sfida(x, e, 1, false); n++; }
       return n;
     },
     passo(dt) {

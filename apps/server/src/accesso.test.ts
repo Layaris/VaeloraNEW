@@ -72,6 +72,15 @@ test('nomi unici: due che lo chiedono insieme, uno solo lo ha; maiuscole e forme
   for (const n of ['ARIA', 'aria', 'Ａria']) expect((await dentro(z, n, terzo)).chiuso?.motivo, n).toBe('nome_preso'); expect((await dentro(z, 'Ariel', terzo)).chiuso).toBeNull();
 });
 
+test('il nome si prenota alla creazione: chi arriva secondo lo sa subito e non nasce nessun conto', async () => {
+  const r = regno(), z = r.zona(), nasce = (nome: unknown, classe: unknown = 'ninja', ip = '10.2.0.' + Math.floor(Math.random() * 250)) => r.chiama('ospite', { dispositivo: r.d(), nome, classe }, undefined, ip), conti = () => (r.env.CONTO as { m: Map<string, unknown> }).m.size;
+  const a = await nasce('Aria'); expect(a.gettone).toMatch(/^[\w-]{54}$/); const prima = conti(); expect(await nasce('ARIA')).toMatchObject({ stato: 409, motivo: 'nome_preso' }); expect(await nasce('aria', 'guerriero')).toMatchObject({ motivo: 'nome_preso' });
+  for (const [n, m] of [['x', 'nome'], ['1ab', 'nome'], [' Aria', 'nome'], [7, 'nome'], ['a'.repeat(17), 'nome'], ['Moderatore', 'nome_riservato']] as const) expect((await nasce(n)).motivo, String(n)).toBe(m); expect((await nasce('Bice', 'drago')).motivo).toBe('richiesta'); expect(conti()).toBe(prima);
+  const l = await dentro(z, 'Aria', a.gettone); expect(l.chiuso).toBeNull();                                        // la prenotazione è la stessa scritta che cerca il conto: chi l'ha fatta entra
+  expect((await dentro(z, 'Aria', await r.ospite())).chiuso?.motivo).toBe('nome_preso');
+  expect(await r.chiama('nome', { nome: 'Boro', classe: 'ninja' }, a.gettone)).toMatchObject({ stato: 200, ok: true }); expect((await nasce('Boro')).motivo).toBe('nome_preso'); expect((await r.chiama('nome', { nome: 'Cora', classe: 'ninja' })).stato).toBe(401);
+});
+
 test('magazzino del conto: quello che mette uno lo prende l’altro, e il registro torna sempre', async () => {
   const r = regno(), z = r.zona(), g = await r.ospite(), a = await dentro(z, 'Aria', g), st = eroe('Aria').g!.stato; st.aurei += 1000;
   const spada = dai('Aria', 'cosa-1'), o = st.borsa[spada]!; st.magazzino = new Array<Oggetto | null>(CASELLE_MAGAZZINO).fill(null); st.magazzino[0] = o; st.borsa[spada] = null; a.cade(CHIUSURA.esco); await respira(300);

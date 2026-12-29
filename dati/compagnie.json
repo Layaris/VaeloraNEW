@@ -153,6 +153,76 @@
   "gradoDiChiFirma": 6,
   "gradoDiChiEntra": 7
  },
+ "seconda": {
+  "_nota": "La seconda parte delle Compagnie: livelli, deposito comune, guerre, sala. Quello che docs/12 dice sta nei blocchi sopra e vale da lì; i numeri di questo blocco non erano nei documenti: sono proposte (docs/29, righe da 120). Finché un interruttore è spento il gioco è quello di prima.",
+  "accese": { "livelli": false, "deposito": false, "guerre": false, "sala": false },
+  "livelli": {
+   "puntiPerSalire": [400, 1100, 1900, 2800, 3800, 4900, 6100, 7400, 8700, 10000, 11500, 13000, 14500, 16100, 17700, 19400, 21100, 22900, 24700],
+   "espMassimaDelGiorno": 0.1,
+   "puntiPerMinutoDiCaccia": 1,
+   "aureiPerPunto": 1000,
+   "aureiConPuntiAlGiorno": 20000,
+   "missioni": {
+    "aSettimana": 3,
+    "punti": 1000,
+    "membriAttiviGiorni": 7,
+    "membriMinimi": 5,
+    "membriMassimi": 30,
+    "elenco": [
+     { "id": "mostri", "aTesta": 300 },
+     { "id": "pietre", "aTesta": 4 },
+     { "id": "elite", "aTesta": 3 },
+     { "id": "giornate", "aTesta": 4 }
+    ]
+   }
+  },
+  "deposito": {
+   "pagine": 4,
+   "livello": 4,
+   "registroGiorni": 90,
+   "registroPerPagina": 20
+  },
+  "gradi": [
+   { "puo": ["vedere", "prendere", "tesoro", "guerre", "costruire"], "limite": 0 },
+   { "puo": ["vedere", "prendere", "guerre", "costruire"], "limite": 0 },
+   { "puo": ["vedere", "prendere"], "limite": 10 },
+   { "puo": ["vedere"], "limite": 5 },
+   { "puo": ["vedere"], "limite": 5 },
+   { "puo": ["vedere"], "limite": 5 },
+   { "puo": ["vedere", "prendere"], "limite": 3 },
+   { "puo": ["vedere"], "limite": 1 }
+  ],
+  "limiteMassimo": 99,
+  "guerre": {
+   "livello": 2,
+   "collegati": 8,
+   "postaMassima": 1000000,
+   "attesaSecondi": 300,
+   "rispostaMinuti": 10,
+   "massimoPerParte": 40,
+   "rientroSecondi": 8,
+   "fineSecondi": 45,
+   "punteggio": { "inizio": 1000, "passo": 40 },
+   "modi": [
+    { "id": "campo", "misure": [10, 20, 30] },
+    { "id": "arena", "misure": [30, 50, 100], "minuti": 30 },
+    { "id": "stendardo", "misure": [3], "minuti": 30, "velocita": 5, "raggio": 3, "tornaSecondi": 20 },
+    { "id": "assedio", "misure": [10] }
+   ]
+  },
+  "sala": {
+   "stanze": [
+    { "id": "salone", "livello": 3, "costo": 1000000 },
+    { "id": "magazzino", "livello": 4, "costo": 300000 },
+    { "id": "addestramento", "livello": 3, "costo": 200000 },
+    { "id": "trofei", "livello": 3, "costo": 150000 },
+    { "id": "forgia", "livello": 8, "costo": 1500000, "potenziamento": 0.05 },
+    { "id": "giardino", "livello": 5, "costo": 300000, "manca": true },
+    { "id": "stalla", "livello": 6, "costo": 300000, "manca": true },
+    { "id": "altare", "livello": 12, "costo": 3000000, "manca": true }
+   ]
+  }
+ },
  "stendardo": {
   "_nota": "Lo stendardo si compone: sagoma e campo fanno la forma (8 x 5 = 40, docs/12), poi simbolo e colori. Tutto disegnato da noi in apps/client/src/interfaccia/stendardo.ts. Nei salvataggi c'è il posto nell'elenco: si aggiunge solo in fondo, non si toglie e non si sposta.",
   "sagome": ["scudo", "gonfalone", "punta", "coda", "tondo", "torre", "foglia", "quadro"],

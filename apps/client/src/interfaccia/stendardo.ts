@@ -40,11 +40,11 @@ const SIMBOLI: Record<string, string[]> = {
 
 const strade = new Map<string, Path2D>(), strada = (d: string) => { let p = strade.get(d); if (!p) strade.set(d, (p = new Path2D(d))); return p; };
 /** dipinge il simbolo in un quadrato di 48 già al suo posto. bordo: quanto è spesso il contorno scuro */
-function dipingiSimbolo(x: C2, nome: string, colore: string, bordo: number) {
+function dipingiSimbolo(x: C2, nome: string, colore: string, bordo: number, scuro = SCURO) {
   const pezzi = (SIMBOLI[nome] ?? []).map((s) => { let gira = 0, largo = 0, scava = false; if (s[0] === '@') { const i = s.indexOf(' '); gira = +s.slice(1, i); s = s.slice(i + 1); } if (s[0] === '~') { const i = s.indexOf(' '); largo = +s.slice(1, i); s = s.slice(i + 1); } if (s[0] === '!') { scava = true; s = s.slice(1); } return { p: strada(s), gira, largo, scava}; });
   const con = (g: number, f: () => void) => { x.save(); if (g) { x.translate(24, 24); x.rotate((g * Math.PI) / 180); x.translate(-24, -24); } f(); x.restore(); }; x.lineJoin = x.lineCap = 'round';
-  for (const g of new Set(pezzi.map((k) => k.gira))) { const suoi = pezzi.filter((k) => k.gira === g); x.strokeStyle = SCURO; for (const k of suoi) if (!k.scava) con(g, () => { x.lineWidth = k.largo + bordo * 2; x.stroke(k.p); });   // due lame: ognuna con il suo contorno, così si vede quale sta sopra
-    for (const k of suoi) con(k.gira, () => { x.fillStyle = x.strokeStyle = k.scava ? SCURO : colore; if (k.largo) { x.lineWidth = k.largo; x.stroke(k.p); } else x.fill(k.p); }); }
+  for (const g of new Set(pezzi.map((k) => k.gira))) { const suoi = pezzi.filter((k) => k.gira === g); x.strokeStyle = scuro; if (bordo) for (const k of suoi) if (!k.scava) con(g, () => { x.lineWidth = k.largo + bordo * 2; x.stroke(k.p); });   // due lame: ognuna con il suo contorno, così si vede quale sta sopra
+    for (const k of suoi) con(k.gira, () => { x.fillStyle = x.strokeStyle = k.scava ? scuro : colore; if (k.largo) { x.lineWidth = k.largo; x.stroke(k.p); } else x.fill(k.p); }); }
 }
 const fatti = new Map<string, Tela>(), RICORDATI = 400;
 /** Lo stendardo alto tanti pixel veri. Sotto i 34 è quello accanto al nome: niente pieghe né orlo, simbolo più grande e contorno più spesso, così si riconosce lo stesso. */
@@ -56,6 +56,17 @@ export function disegnaStendardo(s: Stendardo, alto: number): Tela {
   const g = piccolo ? 1.04 : 0.86, stretta = B.sagome[s[0]!] === 'foglia' || B.sagome[s[0]!] === 'tondo' ? 0.94 : 1, w = 48 * g * stretta, cy = ({ punta: 33, coda: 33, foglia: 40, tondo: 39, torre: 42, quadro: 39 } as Record<string, number>)[B.sagome[s[0]!]!] ?? 35;
   x.save(); x.translate(32 - w / 2, cy - w / 2); x.scale(w / 48, w / 48); dipingiSimbolo(x, B.simboli[simbolo]!, tinta(c), piccolo ? 3.4 : 2.2); x.restore();
   x.strokeStyle = SCURO; x.lineWidth = piccolo ? 5 : 5.4; x.stroke(forma); if (!piccolo) { x.strokeStyle = '#d8b368'; x.lineWidth = 2.6; x.stroke(forma); x.strokeStyle = '#fff3c866'; x.lineWidth = 0.8; x.stroke(forma); } fatti.set(chiave, q); return q;
+}
+/** Lo stesso stendardo come stoffa vera, per i teli della sala: niente contorno da adesivo, il simbolo cucito tono su tono, l'orlo e la trama del tessuto. Le pieghe e la luce le mette la scena. */
+export function stendardoDiStoffa(s: Stendardo, alto: number): HTMLCanvasElement {
+  if (!stendardoBuono(s)) s = [0, 0, 0, 11, 11, 0]; const k = alto / (ALTO + 2), q = document.createElement('canvas'); q.width = Math.ceil((LARGO + 2) * k); q.height = alto; const x = q.getContext('2d')!, nome = B.sagome[s[0]!]!, forma = strada(SAGOME[nome]!), a = tinta(s[3]!), c = tinta(s[5]!); x.scale(k, k); x.translate(1, 1); x.lineJoin = 'round'; x.save(); x.clip(forma);
+  x.fillStyle = a; x.fillRect(-2, -2, 70, 84); const d = CAMPI[B.campi[s[1]!]!]; if (d) { x.fillStyle = tinta(s[4]!); x.fill(strada(d)); x.strokeStyle = '#0003'; x.lineWidth = 0.5; x.stroke(strada(d)); }
+  const w = 48 * 0.84 * (nome === 'foglia' || nome === 'tondo' ? 0.94 : 1), cy = ({ punta: 33, coda: 33, foglia: 40, tondo: 39, torre: 42, quadro: 39 } as Record<string, number>)[nome] ?? 35; x.save(); x.translate(32 - w / 2, cy - w / 2); x.scale(w / 48, w / 48); /* un filo d'ombra sotto: è cucito sopra, non stampato */ x.shadowColor = '#0008'; x.shadowBlur = 1.6 * k; x.shadowOffsetY = 0.5 * k; dipingiSimbolo(x, B.simboli[s[2]!]!, c, 0, a); x.restore();
+  // orlo ripiegato: la stoffa del campo, doppia e quindi più scura, con una cucitura sola
+  x.strokeStyle = a; x.lineWidth = 6; x.stroke(forma); x.strokeStyle = '#00000059'; x.stroke(forma); x.globalAlpha = 0.6; x.strokeStyle = c; x.lineWidth = 0.5; x.setLineDash([1.3, 0.8]); x.save(); x.translate(32, 39); x.scale(0.93, 0.945); x.translate(-32, -39); x.stroke(forma); x.restore(); x.setLineDash([]); x.globalAlpha = 1; x.restore();
+  // la trama: fili più chiari e più scuri nei due versi, e il colore che il tempo ha un po' spento
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; let n = 7; const caso = () => (n = (n * 16807) % 2147483647) / 2147483647; for (let i = 0; i < q.height; i += 2) { x.fillStyle = caso() < 0.5 ? `rgba(0,0,0,${caso() * 0.12})` : `rgba(255,240,215,${caso() * 0.06})`; x.fillRect(0, i, q.width, 1); } for (let i = 0; i < q.width; i += 2) { x.fillStyle = caso() < 0.5 ? `rgba(0,0,0,${caso() * 0.12})` : `rgba(255,240,215,${caso() * 0.06})`; x.fillRect(i, 0, 1, q.height); }
+  for (let i = 0; i < 26; i++) { const px = caso() * q.width, py = caso() * q.height, r = (0.05 + caso() * 0.16) * q.height, g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, caso() < 0.6 ? 'rgba(30,18,8,.13)' : 'rgba(255,235,200,.07)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); } return q;
 }
 /** solo il simbolo, per i pulsanti che lo scelgono */
 export function disegnaSimbolo(i: number, lato: number, colore = '#f2e0b8'): Tela { const [q, x] = tela(lato, lato); x.scale(lato / 56, lato / 56); x.translate(4, 4); dipingiSimbolo(x, B.simboli[i]!, colore, 2); return q; }

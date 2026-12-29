@@ -20,9 +20,11 @@ describe('bagaglio: i file di chi siede al fuoco', () => {
     const f = bagaglio('guerriero', 'm', 'spadone_20_cripta', 'corazza_20_cripta'); expect(f).toContain('/modelli/armi/spadone_20_cripta.glb'); expect(f).toContain('/modelli/armature/guerriero_20_cripta.glb'); expect(f).toContain('/modelli/leggeri/personaggi/pesante_l1.glb');
     expect(bagaglio('guerriero', 'f', 'spada_20_cripta', 'corazza_20_cripta')).toContain('/modelli/armature/guerriera_20_cripta.glb');
   });
-  it('con una serie che ha un modello suo non si scarica l’arma ricca, ma mosse e ferro di nascita ci sono sempre', () => {
+  it('con una serie che ha un modello suo non si scarica l’arma ricca, e quello di nascita solo se è in mano', () => {
     const P = '/modelli/leggeri/personaggi/', M = '/modelli/personaggi/guerriero_mosse_spadone.glb';
-    const suo = bagaglio('guerriero', 'f', 'spadone_26', 'corazza_26'); expect(suo).toEqual(expect.arrayContaining(['/modelli/armi/spadone_26.glb', M, `${P}sciabola.glb`])); expect(suo).not.toContain(`${P}spadone.glb`);
+    const suo = bagaglio('guerriero', 'f', 'spadone_26', 'corazza_26'); expect(suo).toEqual(expect.arrayContaining(['/modelli/armi/spadone_26.glb', M])); for (const x of [`${P}spadone.glb`, `${P}sciabola.glb`, '/modelli/personaggi/guerriero_mosse.glb']) expect(suo).not.toContain(x);
+    for (const a of [undefined, 'mano', 'spada_26']) expect(bagaglio('guerriero', 'm', a)).toEqual(expect.arrayContaining([`${P}sciabola.glb`, '/modelli/personaggi/guerriero_mosse.glb']));
+    for (const a of [undefined, 'mano']) expect(bagaglio('ninja', 'm', a)).toEqual(expect.arrayContaining([`${P}pugnali.glb`, '/modelli/personaggi/guerriero_mosse_pugnali.glb']));
     for (const id of ['spadone_32', 'spadone_38']) { const f = bagaglio('guerriero', 'f', id); expect(f).toEqual(expect.arrayContaining([`${P}spadone.glb`, M])); expect(f.some((x) => /modelli\/armi/.test(x))).toBe(false); }
     expect(bagaglio('ninja', 'm', 'arco_15')).not.toContain(`${P}arco.glb`); expect(bagaglio('ninja', 'm', 'pugnali_15')).toContain(`${P}pugnali.glb`);
   });

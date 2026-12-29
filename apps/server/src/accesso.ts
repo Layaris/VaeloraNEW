@@ -1,13 +1,15 @@
 // Accesso (docs/01.1, 21.11): ospite, codice via e-mail, codice di recupero, dispositivi. Nessuna password. Ogni risposta è JSON.
 // Il gettone viaggia nell'intestazione Authorization, mai nell'indirizzo; il server ne conserva solo l'impronta.
 import { DATI } from '@vaelora/shared';
+import { nomeNo } from '@vaelora/shared/src/parole.ts';
+import { chiavePersonaggio } from '@vaelora/sim/src/codifica/index.ts';
 import { DOVE, type Ambiente } from './ambiente.ts';
-import type { Conto, Dispositivo } from './conto.ts';
+import { chiaveNome, type Conto, type Dispositivo } from './conto.ts';
 import { impronta, improntaCon, leggiGettone, nuovoConto, nuovoRecupero, pulisciRecupero } from './impronte.ts';
 import type { Freno, Posta, Scopo } from './indice.ts';
 
 /** Quante richieste da un indirizzo di rete: [massimo, finestra in millisecondi]. Oltre si risponde "troppe_prove" senza guardare altro. */
-export const FRENI = { ospite: [10, 3_600_000], codice: [10, 3_600_000], entra: [30, 600_000], recupero: [10, 3_600_000], conto: [240, 600_000] } as const;
+export const FRENI = { ospite: [10, 3_600_000], codice: [10, 3_600_000], entra: [30, 600_000], recupero: [10, 3_600_000], conto: [240, 600_000], nome: [20, 3_600_000] } as const;
 const CORPO_MASSIMO = 2048, EMAIL = /^[^\s@<>()",;:\\[\]]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 interface Spazio<P> { getByName(nome: string, opz?: { locationHint?: string }): P }
 export interface AmbienteAccesso extends Ambiente { FRENO: Spazio<Freno>; POSTA: Spazio<Posta> }
@@ -24,6 +26,9 @@ export const pulisciEmail = (v: unknown): string => { const e = typeof v === 'st
 export const maschera = (e: string) => { const [n = '', d = ''] = e.split('@'), p = d.lastIndexOf('.'); return `${n[0]}•••@${d[0]}•••${d.slice(p)}`; };
 const testo = (v: unknown, max: number, forma: RegExp) => { if (typeof v !== 'string' || v.length > max || !forma.test(v)) throw new Rifiuto('richiesta'); return v; };
 const dispositivo = (v: unknown): Dispositivo => { const d = (v ?? {}) as Record<string, unknown>; return { id: testo(d.id, 64, /^[\w-]{16,64}$/), nome: testo(d.nome, 60, /^[\p{L}\p{N} .,()'/-]{1,60}$/u) }; };
+
+/** Il personaggio che sta per nascere: nome e classe. Le stesse regole di quando entra nel mondo (codifica/comandi.ts), lette prima: chi sbaglia lo sa mentre scrive il nome, non dopo aver caricato il mondo */
+const nascente = (c: Record<string, unknown>) => { if (typeof c.nome !== 'string' || c.nome !== c.nome.trim() || !/^\p{L}[\p{L}\p{N} '-]{1,15}$/u.test(c.nome)) throw new Rifiuto('nome'); if (!DATI.classi.classi.some((x) => x.id === c.classe)) throw new Rifiuto('richiesta'); const no = nomeNo(c.nome); if (no) throw new Rifiuto(no); return { nome: c.nome, classe: c.classe as string }; };
 
 /** Le e-mail vere hanno bisogno di un servizio che oggi non c'è: in locale il codice si scrive nel registro del server e torna nella risposta, così la schermata lo può mostrare come "invio di prova". */
 /** La lettera dice sempre a che cosa serve il codice: chi non l'ha chiesto se ne accorge. Il server non sa in che lingua gioca: tutte e due. */
@@ -59,8 +64,13 @@ export async function accesso(r: Request, env: AmbienteAccesso, che: string): Pr
       const codice = nuovoRecupero(), i = await impronta('recupero:' + pulisciRecupero(codice)); if (!(await env.INDICE.getByName('recupero/' + i, DOVE).prendi(id))) throw new Rifiuto('riprova', 503);
       const f = await contoDi(env, id).nuovoRecupero(segno, i); if (f.vecchio) await env.INDICE.getByName('recupero/' + f.vecchio, DOVE).lascia(id); return codice;
     };
+    /** il nome è suo da adesso, con la stessa scritta che userà il conto quando il personaggio entra (conto.ts, vietato) */
+    const tieniNome = async (id: string, p: { nome: string; classe: string }) => { if (!(await env.INDICE.getByName(chiaveNome(p.nome), DOVE).prendi(`${id}/${chiavePersonaggio(p)}`))) throw new Rifiuto('nome_preso', 409); };
     switch (che) {
-      case 'ospite': { const d = dispositivo(c.dispositivo); await frena('ospite'); return rispondi(r, env, await apri(nuovoConto(), d, null)); }
+      case 'ospite': {                                                                                  // con `nome` e `classe` il conto nasce solo se il nome è libero: chi guarda e basta non scrive niente
+        const d = dispositivo(c.dispositivo), p = c.nome === undefined ? null : nascente(c); await frena('ospite'); const id = nuovoConto(); if (p) await tieniNome(id, p); return rispondi(r, env, await apri(id, d, null));
+      }
+      case 'nome': { const p = nascente(c); await frena('ospite'); const m = await mio(); await tieniNome(m.id, p); return rispondi(r, env, { ok: true }); }
       case 'codice': {                                                                                  // la risposta è la stessa per un indirizzo nuovo e per uno conosciuto: non si scopre chi gioca
         const scopo = (c.scopo ?? 'entrare') as Scopo; if (!Object.hasOwn(SERVE, scopo)) throw new Rifiuto('richiesta'); if (scopo === 'cancellare' && !DATI.regole.cancellazione.approvato) throw new Rifiuto('niente_qui', 404);
         const email = pulisciEmail(c.email); await frena('codice'); const p = await (await posta(email)).chiedi(scopo, scopo === 'cancellare' ? (await mio()).id : undefined); if ('diversa' in p) throw new Rifiuto('email_diversa'); if ('tra' in p) throw new Rifiuto('aspetta', 429, { tra: Math.ceil(p.tra / 1000) });
@@ -83,6 +93,9 @@ export async function accesso(r: Request, env: AmbienteAccesso, che: string): Pr
         const v = await (await posta(email)).conferma('cancellare', codice, m.id); if (!v.ok) throw new Rifiuto(v.motivo, 400, v.rimasti === undefined ? {} : { rimasti: v.rimasti }); const f = await m.conto.cancella(m.segno, nome); if (!f.ok) throw new Rifiuto(f.motivo); return rispondi(r, env, f);
       }
       case 'tieni': { if (!DATI.regole.cancellazione.approvato) throw new Rifiuto('niente_qui', 404); const nome = testo(c.nome, 40, /^\p{L}[\p{L}\p{N} '-]*$/u); await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.tieni(m.segno, nome) }); }
+      case 'rinomina': {                                                                                // docs/01.1: un nome nuovo nei primi giorni. Spenta = come se non ci fosse
+        if (!DATI.regole.cambioNome.approvato) throw new Rifiuto('niente_qui', 404); const nome = testo(c.nome, 40, /^\p{L}[\p{L}\p{N} '-]*$/u), nuovo = testo(c.nuovo, 40, /^[^\p{C}]+$/u).trim(); await frena('nome'); const m = await mio(), f = await m.conto.rinomina(m.segno, nome, nuovo); if (!f.ok) throw new Rifiuto(f.motivo); return rispondi(r, env, f);
+      }
       case 'letti': { await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.letti(m.segno) }); }
       case 'scollega': { await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.scollega(m.segno, c.id === undefined ? null : testo(c.id, 40, /^[\w-]+$/)) }); }
       case 'esci': { await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.esci(m.segno) }); }

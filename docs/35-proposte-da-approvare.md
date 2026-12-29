@@ -7,7 +7,7 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 | N. | Proposta | Chi | Prima mappa |
 |---|---|---|---|
 | 1 | Onore, morte e protezioni. **Nel gioco** | B, poi A | sì |
-| 2 | Dove vale la modalità Libera. **Nel gioco**; resta da decidere la Vendetta | B | sì |
+| 2 | Dove vale la modalità Libera. **Nel gioco**, Vendetta compresa | B | sì |
 | 3 | Famigli (pet) e fusione. **Nel gioco**, mancano i modelli | A e B | sì, il primo |
 | 4 | Più mostri nella prima mappa | A e B | sì |
 | 5 | Le missioni della prima mappa | B, poi A | sì |
@@ -109,23 +109,15 @@ Nessuna si compra con soldi veri.
 ---
 
 ## 2. Dove vale la modalità Libera
-**APPROVATA la proposta A da Daniele il 25/12/2026** ("Dal 15, anche nella prima mappa"). **Nel gioco.** La **Vendetta** resta spenta, DA APPROVARE (tabella sotto) · Chi: B
+**APPROVATA la proposta A da Daniele il 25/12/2026** ("Dal 15, anche nella prima mappa"). **Nel gioco.** · Chi: B
 
 **Com'era prima del 25/12**: Libera solo dal livello 30 nelle mappe di nessuno.
 
 **Proposta A (consigliata)**: Libera dal **livello 15** ovunque fuori dalle zone sicure, anche nella prima mappa, dove i mostri superano il 15 (Cedrombra, Tumuli, Gola). Restano fuori i prati dei principianti. Non si può colpire chi ha 15 o più livelli in meno.
 **Proposta B**: come oggi, solo mappe di nessuno dal 30.
-Dettagli uguali per tutte e due: si cambia modalità in 5 secondi e mai durante uno scontro; chi ti ha attaccato resta "in vendetta" per 10 minuti.
+Dettagli uguali per tutte e due: si cambia modalità in 5 secondi e mai durante uno scontro; chi ti ha attaccato resta "in vendetta" per 5 minuti.
 
-**Vendetta: pronta ma spenta** (24/12). Il documento dice solo "come Regno, più chi ti ha attaccato da poco" (docs/11.10). È costruito questo, e nel gioco non si può ancora scegliere. "Mai durante uno scontro" invece era già scritto ed è acceso, anche contro i mostri. Restano tre domande:
-
-| Che cosa manca | Proposta | Perché |
-|---|---|---|
-| quanto dura "da poco" | 10 minuti | il tempo di rialzarsi, tornare e ritrovarlo |
-| chi risponde a un attacco finisce anche lui tra quelli da punire? | no: conta solo chi ha cominciato | altrimenti chi si difende si ritrova dalla parte del torto |
-| quando finisce prima del tempo | quando lo sconfiggi una volta, o se uno dei due esce dal gioco | una vendetta sola, non una caccia senza fine |
-
-Oggi, con la regola accesa nelle prove, vale chiunque ti abbia colpito fuori da un duello e finisce solo con il tempo: le ultime due righe si costruiscono dopo il sì.
+**Vendetta: APPROVATA da Daniele il 28/12/2026 e accesa.** Parole sue: "puoi attaccare chi ti attacca per 5 minuti, basta che l'altro ti attacca anche 1 sola volta e fino a che muore o che passano i 5 minuti". Dettagli scelti da noi, coerenti con quella frase: chi risponde a un attacco non finisce tra quelli da punire (altrimenti non finirebbe mai); se cade chi si vendica il conto resta aperto; uscire e rientrare non cancella il conto.
 
 **Perché**: Daniele vuole "la modalità libera che ti permette di uccidere tutti". In quel gioco si può colpire un compagno di regno con la modalità Libera, perdendo grado ([Rank](https://en-wiki.metin2.gameforge.com/index.php/Rank)).
 **Che cosa cambia**: con A il pericolo comincia a metà della prima mappa, e la regola 1 si vede subito. Con B i primi livelli sono tranquilli, ma fino al 30 onore e titoli negativi quasi non esistono.

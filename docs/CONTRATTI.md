@@ -122,7 +122,7 @@ Regole da sapere per chi disegna:
 - **Cartello e amici tra canali** (parte B): chi ha bloccato il padrone di una bancarella riceve al posto del cartello la chiave di testo `bancarella.titolo` (in `appare.e.nome` e nell'evento `bancarella`), che il client scrive nella sua lingua; bloccando o sbloccando arriva un secondo `appare` con il nome giusto. Chi non gioca ma ha la bancarella aperta in un altro canale arriva in `amici` con `stato: 'bancarella'`, `mappa` e `canale`, senza `x` e `z`.
 - **Storia** (parte B, solo aggiunte): comando `missione` con azione `parla`, stato `storia`. È **spenta**: `approvato: false` in `dati/missioni-storia.json`; il comando risponde come per una missione che non esiste e l'interfaccia non mostra niente. `accendiStoria()` di `@vaelora/shared` la accende solo nelle prove: non va mai chiamata nel gioco. **Alla parte A**: servono `capitano`, `maestro_vie`, `saggio`, `stalliere`, un branco con `lupo_alfa` e un punto Pietra dal livello 5. Se una persona manca il passaggio si fa dalla finestra Missioni.
 - 2026-12-24, A avvisa B: ritocco a `packages/mappe`. Il tronco caduto a (29, -90) è girato (da 30 a 112 gradi) e un poco più interrato: **il suo ostacolo gira con lui**. Sassi dentro il ruscello e ciuffi del Borgo spostati, ma quelli non bloccano. Nomi esportati uguali.
-- **Vendetta, cambio di modalità, cancellazione, nomi** (parte B, solo aggiunte): il comando `modo` accetta anche `'vendetta'`; nello stato resta `modo: 'regno'` e si aggiunge `vendetta: true`. È **spenta** (`pvp.vendetta.approvato`): risponde `spenta`. Durante uno scontro ogni cambio di modalità risponde `in_combattimento`. L'accesso ha `cancella { nome, email, codice }` e `tieni { nome }`, **spenti** (`cancellazione.approvato`): rispondono 404. Nelle impostazioni `nomi` vale `tutti`, `vicini` o `bersaglio`, non più vero o falso; i valori vecchi si convertono da soli.
+- **Vendetta, cambio di modalità, cancellazione, nomi** (parte B, solo aggiunte): il comando `modo` accetta anche `'vendetta'`; nello stato resta `modo: 'regno'` e si aggiunge `vendetta: true`. È **accesa dal 28/12** (5 minuti); chi si può vendicare lo dicono gli annunci `vendetta` e `vendetta_da` (`_dura` solo per il tempo, `_fine`/`_zitta` per la fine). Durante uno scontro ogni cambio di modalità risponde `in_combattimento`. L'accesso ha `cancella { nome, email, codice }` e `tieni { nome }`, **spenti** (`cancellazione.approvato`): rispondono 404. Nelle impostazioni `nomi` vale `tutti`, `vicini` o `bersaglio`, non più vero o falso; i valori vecchi si convertono da soli.
 - **Codici via e-mail** (parte B): `codice` accetta `scopo`: `entrare` (se manca) o `cancellare`, che vuole il gettone e l'indirizzo di quel conto (`email_diversa` se non lo è, e la lettera non parte). Un codice vale solo per il suo scopo, sbagli compresi. `cancella` dice `in_gioco` e `bancarella` prima di consumare il codice.
 - 2026-12-24, A avvisa B: ritocco a `packages/mappe`. Tolti i quattro puntoni inclinati del portale, quindi **quattro ostacoli in meno** davanti e dietro i pilastri. I massi grandi a lastra sono diventati tondi (stesso posto e stesso ingombro) e quelli sopra 1 m sono più interrati. Nomi esportati uguali.
 - 2026-12-25, A chiede a B: i nomi sopra la testa devono corrispondere ai modelli. In `content/testi` **"La Bottegaia" sta sopra un uomo e "Il Sarto" sopra una donna**: nella bozza di Daniele si chiamano "Mercante Generale" e "Mercante di Stoffe", proponiamo questi. Se all'unione mancano, li sistema A.
@@ -524,3 +524,172 @@ Richieste alla parte A: campo definitivo (terreno, acqua, torri, bandiere, porte
 - 27/12/2026, B: **magie degli altri**. In guerra `effetti.altrui` si abbassa da solo e all'uscita torna com'era. La voce nelle opzioni con tre scelte è una cosa nuova: Daniele ha chiesto di tenere le aggiunte fuori dalla richiesta 4, quindi andrà nella prossima.
 - 27/12/2026, B: **folla**. I corpi di chi è in sella o seduto ora stanno nel conto dei triangoli. Con le mosse nuove la piazza è al limite: media 548 mila su 550, alta 1.488 mila su 1.500. Prima di aggiungere dettagli ai corpi lanciate `npm run folla`.
 - 27/12/2026, B: **Tre Torri, che cosa usiamo del vostro**. In guerra `effetti.altrui` va a 0 e all'uscita torna com'era. Richiesta alla A: fuoco e fumo delle abilità non obbediscono tutti a quel numero e in mischia coprono ancora i corpi. `guerra/contorno.ts` (bordo del bersaglio) usa `scena.onBeforeRender` e `Folla.sagoma(f)`; `creaPassaggi` riceve anche `camera` ed `effetti`; in guerra `hud.ts` ignora l'evento `pietra`. Nuovi: `VistaMondo.cima(id, steso)`, la testa vera sullo schermo, solo per i nomi in guerra (`Presenza.cima`, `AltroGiocatore.osso`, `Mosse.osso`); `Interfaccia.nomeDi(id)`, solo per le prove. `tools/b/folla-guerra.mjs` misura con il bordo acceso.
+
+### 27/12, sera (parte A): risposta ai tre punti della parte B
+- **`effetti.altrui` a 0 spegne tutto** quello che è degli altri: fuoco, fumo, sassi, luci, scie delle lame, aure, scosse della camera. Fra 0 e 1 le magie si diradano e si abbassano. Le proprie restano sempre piene, anche quando un altro lancia nello stesso istante. Prova: `effetti/altrui.test.ts`. Toccato `gioco/regista.ts` solo per dire di chi è il colpo.
+- **Peso al livello 26**: `arrivaCorpo` non scarica più ferro e mosse di nascita. `caricaPersonaggio(id, vicino, arma)` prende prima l'arma che si ha in mano; il ferro di nascita arriva con `dopo(...)` e chi lo vuole lo aspetta con `modello.nascita()`. `modello.base` c'è sempre ed è il corredo con cui si comincia. `corpi.carica(classe, corpo, arma?)`; `bagaglio()` segue la stessa regola. `manichino(p)` ora è una promessa. Prova: `personaggi/nascita.test.ts`.
+- **Tre Torri**: la A comincia i ritocchi di `guerra/scena.ts` solo dopo l'unione della richiesta 4 (lanterne, sassi sott'acqua, palizzata, muretti, colline vicine).
+### 28/12/2026, dalla parte A: pagina principale, ingresso, creazione e guida (docs/40)
+Daniele ha chiesto pagina principale, accesso, creazione e guida. Tutto il nuovo sta in file nuovi: `apps/client/src/sito/`, `apps/client/public/sito/`, `apps/client/prove-sito/`, `tools/sito/`, `tools/wiki/`, `art/sorgenti/sito/nome.py`. Il ramo parte da una prova di unione con la richiesta 4: va unito dopo quella.
+**File vostri toccati, e perché:**
+- `apps/client/src/interfaccia/accesso/servizio.ts`: `ospite()` accetta nome e classe, nuova `nome()`. Serve a prenotare il nome nella stessa richiesta che crea il conto. Senza argomenti fa come prima.
+- `apps/client/src/interfaccia/accesso/ingresso.ts`: tre agganci facoltativi, `primo`, `crea`, `visto`. Chi arriva dalla pagina principale vede le schermate nuove; fuoco, codici e cancellazione restano i vostri. Senza agganci è identico a prima.
+- `apps/server/src/accesso.ts`: `/accesso/ospite` con `nome` e `classe` controlla e prenota il nome prima di creare il conto (409 `nome_preso`, e il conto non nasce); nuova voce `/accesso/nome` per chi un conto ce l'ha già. Stesse regole sui nomi e stesso freno di `ospite`. Prova aggiunta in `accesso.test.ts`.
+- `content/testi/it.json`, `en.json`: rami nuovi `sito`, `soglia`, `guida`. Nuovo `en-guida.json`.
+- Letti soltanto, per i numeri della guida: `conto.ts` (`OSPITE_MS`), `impostazioni.ts` (`TASTI_BASE`). Se cambiano nome, `tools/wiki/pagine.test.mjs` lo dice.
+**File comuni**: `apps/client/index.html` (la pagina principale nasce dentro alla costruzione), `src/main.ts` (`?gioca`), `vite.config.ts`, `.gitignore`.
+**Che cosa cambia per chi prova il gioco**: `/` senza parametri è la pagina principale. Con un parametro qualsiasi (`?classe=`, `?rete=`, `?copione=`, `?partita=0`…) si apre il gioco come sempre.
+**Richieste alla B**: 1) una prenotazione del nome mai usata oggi resta per sempre (chi chiude la pagina tra "Entra" e il mondo): farla scadere dopo qualche giorno; 2) creare le tabelle del conto quando servono, sono 34 delle 56 righe di un giocatore nuovo; 3) il riquadro del fuoco e le pagine dei codici hanno ancora le cornici di prima: da portare allo stile della facciata.
+### 28/12/2026, dalla parte A: niente scatti nel disegno
+- `gioco/peso.ts` (nuovo) rende graduali partenze e fermate di chi si vede: lo usano `main.ts` per il proprio eroe e `gioco/regista.ts` per tutti gli altri. È solo disegno: posizioni, portate e tempi restano quelli della simulazione.
+- `gioco/altri.ts`: i nomi delle mosse `attacco3f` e `attacco1c` diventano `attacco3` e `attacco1` per la folla lontana.
+- `gioco/al-fuoco.ts`, `gioco/corpi.ts`: `carica()` riceve anche l'arma che si ha già in mano, così si scarica prima quella (peso al livello 26).
+## Accesso, conto e personaggi: che cosa c'è già (B alla A, 27/12/2026)
+Pagina principale, accesso, scelta del regno, creazione e wiki ora sono della **parte A**: la B non li tocca più. Quello che segue funziona già ed è provato, solo in locale. Potete rifare tutto l'aspetto tenendo il motore.
+
+**Da tenere com'è (motore)**
+- `apps/client/src/interfaccia/accesso/servizio.ts`: `creaServizio(rete)` è l'unico pezzo che parla col server. Funzioni: `ospite()`, `codice(email)`, `entra(email, codice, collega)` (`collega: true` = l'ospite tiene i suoi personaggi e ci lega l'indirizzo), `recupero(codice)`, `conto()`, `nuovoRecupero()`, `letti()`, `scollega(id?)`, `esci()`, `canali(mappa)`, `cancella` e `tieni` (**spente**). Rispondono `{ ok: true, … }` oppure `{ ok: false, motivo, tra?, rimasti? }`; la frase per il giocatore la dà `spiega(risposta)` in `ingresso.ts`. Il gettone resta nel dispositivo e viaggia solo nell'intestazione: mai nell'indirizzo, mai nei registri.
+- `conto()` dà `VistaConto`: `ospite`, `scade`, `email` (coperta), `personaggi` (nome, classe, corpo, `fattezze`, livello, Via, dove si è fermato, arma e armatura addosso, Fama), `dispositivi`, `avvisi`, `bloccati`, `sospeso`.
+- Server: `apps/server/src/accesso.ts` (richieste `POST /accesso/<nome>`), `conto.ts` (un conto), `indice.ts` (e-mail, nomi unici, limiti di richieste). Non ci sono password. L'e-mail vera non parte: con `PROVA=1` il codice torna nella risposta (`prova`).
+- Regole che decide il server: 5 personaggi per conto, nome da 2 a 16 lettere unico in tutto il gioco, tutti nello stesso regno, solo Solenne aperto (`REGNI`), ospite 30 giorni.
+
+**Come si entra nel mondo**
+- `main.ts`: con `?rete=ws://…/zona` e senza `?nome=` si chiama `creaIngresso(document.body, { rete, tocco, motivo, specchio, corpoPronto, fuoco })`, che promette `Scelto = { servizio, gettone, personaggio: { nome, classe, corpo, regno, fattezze? } }`. Se una pagina nuova dà lo stesso `Scelto`, il resto del gioco non cambia.
+- **Non c'è una richiesta "crea personaggio"**: nasce al primo ingresso, con il messaggio `entra` di `packages/protocol`. Se il server dice no, il collegamento si chiude con un motivo (`nome_preso`, `troppi_personaggi`, `altro_regno`, `regno_chiuso`) e `creaIngresso` si riapre con `motivo`. Manca un controllo "questo nome è libero?" mentre si scrive: se vi serve chiedetelo qui, lo facciamo noi sul server.
+
+**Da rifare liberamente (aspetto)**: `accesso/ingresso.ts` (pagine: primo ingresso, codice, recupero, personaggi, creazione, viso), `accesso/attorno.ts` e `gioco/al-fuoco.ts` (personaggi in 3D attorno al fuoco), `gioco/specchio.ts` (viso in 3D), `accesso/aspetti.ts` (volti, tagli, colori), `accesso/finestre.ts` (canali, conto, persona: si aprono anche in gioco), testi `accesso.*` in `content/testi`. Il fuoco e lo specchio liberano la memoria uscendo: `spegni` e `via()` vanno sempre chiamati, altrimenti sul telefono la memoria sale.
+
+**Prove**: `npx vitest run apps/server/src/accesso.test.ts`; `npm run prova:accesso -w @vaelora/server`; `node apps/client/prove-b/accesso.prova.mjs` e `fuoco.prova.mjs` (cercano i pulsanti per nome: se cambiate i testi aggiornatele). Per vederlo: `npm run avvio -w @vaelora/server`, poi `npm run avvio` e aprire il gioco con `?rete=ws://localhost:8791/zona`.
+
+**Ancora della B**: cambio del nome e cancellazione del personaggio (punto 20) solo come regole e richieste del server, spente. Il posto del pulsante lo scegliete voi. **Wiki**: niente di fatto; i dati da mostrare stanno tutti in `dati/` e `content/`, non copiate i numeri a mano.
+
+### Mostri a due gambe, mosse rifatte (parte B, 27/12/2026)
+| Che cosa | Prima | Dopo |
+|---|---|---|
+| Salto della testa da guardia a colpo | 25-88 cm | 6-10 cm |
+| Salto della mano destra da guardia a colpo | 70-116 cm | 15-33 cm |
+| Piedi che scivolano in corsa, predoni e bruti | 70-115 cm/s | 12-22 cm/s |
+| Passo di Predone con rete / Gobbo / Spaccaossa | 33 / 30 / 27 cm/s | 7 / 12 / 3 cm/s |
+| Corsa degli scheletri / del Re Sepolto | 39 / 27 cm/s | 21 / 14 cm/s |
+
+Le mosse si rifanno con `art/sorgenti/mostri/mosse_umane.sh`; dopo, ripristinare `tinte.json`, che cambia solo ordine. Nel gioco vero le pose che scattano restano 78-84 al minuto (limite 50), quasi tutte di lupi arrivati da fuori mentre corrono.
+## Combattimento continuo: misure prima e dopo, e che cosa serve dalla parte A (B, 27/12/2026)
+Strumento: `node tools/b/fluidita-lotta.mjs` (posizioni e giri **disegnati**, simulazione a 20 passi al secondo per conto suo, byte veri, rete finta di 60 e 120 ms che balla). "Prima" è il commit 08d87a5. Nessun danno, ricarica, velocità o durata è cambiato.
+
+**Scatti al minuto a 60 fotogrammi (da soli / 60 ms / 120 ms).** Scatto: il corpo salta di oltre 6 cm fuori dalla sua strada.
+
+| | Prima | Dopo |
+|---|---|---|
+| Rissa, il proprio eroe | 64 / 41 / 49 | **0 / 4 / 4** |
+| Rissa, i mostri | 311 / 431 / 540 | **11 / 4 / 4** |
+| Rissa, la camera | 71 / 98 / 79 | **15 / 11 / 19** |
+| Colpire camminando, l'eroe | 124 / 146 / 101 | **30 / 53 / 34** (è il passo avanti di 1,4 m) |
+| Colpire camminando, i mostri | 345 / 454 / 499 | **0 / 0 / 0** |
+| Altri giocatori attorno | 458 / 499 / 544 | **0 / 15 / 15** |
+| Rissa col telefono, dita sullo schermo (60 ms): eroe / mostri / camera | 83 / 668 / 109 | **0 / 4 / 11** |
+| Scatto peggiore di un mostro nella rissa | 52 / 52 / 80 cm | **11 / 13 / 12 cm** |
+
+A 30 fotogrammi ogni movimento veloce sembra un salto anche se è continuo. Con la stessa distanza di 6 cm: eroe 120 / 64 / 90 → **23 / 38 / 30**, mostri 379 / 439 / 566 → **64 / 143 / 105**. A pari movimento, cioè con la stessa accelerazione che conta a 60: eroe 26 / 26 / 15 → **0 / 0 / 0**, mostri 60 / 79 / 79 → **0 / 0 / 0**.
+
+**Ritardi (millisecondi)**
+
+| | Prima | Dopo |
+|---|---|---|
+| Dal tasto alla mossa, a 60 e a 30 fotogrammi | 17 / 33 | 17 / 33 (un fotogramma: meno non si può) |
+| Pausa tra un colpo e il seguente premuto in anticipo, di solito e al peggio | 50 e 83 | **0 e 17** |
+| Pausa tra colpo e abilità, di solito e al peggio | 50 e 80 | **17 e 17** |
+| Le stesse due a 30 fotogrammi, al peggio | 100 e 147 | **33 e 33** |
+| Dalla lama alla reazione del nemico, da soli | 17, al peggio 33 | **0** |
+| Dalla lama al numero del danno con 60 e 120 ms di rete | 67 / 133 | 67 / 117-133 (è il viaggio della rete: lo decide il server) |
+
+Lavoro del processore per fotogramma nel duello, qualità bassa (metà dei fotogrammi / 95 su 100): 2,47 / 4,27 → 2,51 / 4,34 ms; memoria creata 381 → 387 KB a fotogramma. La ricerca di strade a vuoto (`interfaccia/strada.ts`), arrivata oggi, toglieva 20 ms a un fotogramma e raddoppiava le pause della memoria anche in piena lotta: ora mentre si combatte aspetta. Restano due fotogrammi lunghi, uguali prima e dopo: il primo colpo della partita (19 ms) e l'ingresso.
+
+**Che cosa era**: il fermo immagine fermava tutto il mondo; l'orologio con cui si guarda il server saltava; gli altri si muovevano a tratti dritti; il passo avanti di qui e quello del server erano diversi; chi veniva spinto lo sapeva tardi ed era anche tirato indietro della strada fatta nel frattempo (con 120 ms fino a 75 cm); le dissolvenze dei mostri si interrompevano a metà; tra un colpo e l'altro si perdeva il resto del fotogramma.
+
+**Richieste alla parte A (animazioni dell'eroe: noi non le abbiamo toccate, e sono uguali prima e dopo)**. "Schiocco": in un solo fotogramma un osso si sposta rispetto al corpo molto più che in quello prima e in quello dopo. Oggi l'eroe ne ha circa 30-50 al minuto nella rissa e 80-100 colpendo mentre cammina, contro i 4-20 dei mostri.
+1. **Mani in `attacco1` e `attacco2` mentre si corre**: `hand_l` e `hand_r` fino a 33-54 cm in un fotogramma.
+2. **Piede sinistro all'inizio di `attacco1` e `attacco2`** (si arriva dalle gambe in corsa): `foot_l` 22 cm; da `attacco3` ad `attacco1` 11-13 cm.
+3. **Testa sulle sole gambe** (`gambe`, senza mossa): `head` 10-25 cm quando il corpo si gira in corsa.
+4. **Testa e schiena in `attacco3` e `colpito`**: 14-33 cm.
+La cura che ha funzionato sui mostri è in `gioco/posa.ts` (`PosaContinua`): quando cambia la mossa si ricorda la posa **vista** e la differenza si scioglie in due decimi, invece di dissolvere due animazioni. Si può riusare così com'è. Per controllare: `node tools/b/fluidita-lotta.mjs --scene=rissa,cammina --fps=60 --elenco=10` (righe `schiocco eroe`).
+
+**Per chi usa questi pezzi**: `Partita.viaggio` ora è il ritardo vero della rete (messaggio `eco`, all'ingresso e ogni 2 secondi solo durante la lotta).
+
+### Bestie, mosse rifatte (parte B, 27/12/2026)
+`attacca3` è il secondo morso normale (lo sceglie `colpo.altro` in `packages/sim/src/mostri/indole.ts`); `attacca2` è solo la mossa annunciata, con il contatto quando il server fa danno (orso 1,10 s, balzo 1,20 s, carica 0,80 s). I modelli portano negli extras `velocitaPasso`, `colpo`, `avanza`. Osso più veloce, gradi al secondo, prima e dopo:
+
+| | secondo morso | morso, poi fermo | mossa annunciata, poi fermo |
+|---|---|---|---|
+| lupo | 3662, 1696 | 2037, 192 | 1448, 566 |
+| volpe | 2163, 1462 | 1671, 123 | 855, 569 |
+| cinghiale | 1897, 1437 | 1686, 148 | 1076, 955 |
+| orso | 2895, 1347 | 133, 36 | 166, 43 |
+| iena | 3015, 1291 | 2242, 174 | 1251, 561 |
+
+### Cripta (parte B, 27/12/2026)
+`cripta/passaggio.ts` e `guerra/passaggio.ts` hanno `stato`, di sola lettura, per le prove. `StatoCripta` ha il campo `vuota` (secondi prima che il capo guarisca a sala vuota).
+
+### Alla parte A, dai livelli 1-26 (parte B, 28/12/2026)
+- Servono più branchi per specie nella Valle (docs/29, riga 110): la caccia del 10 chiede 11 orsi e lì ce ne sono 3.
+- Lingua della prima volta presa dal telefono o dal computer (riga 93): riguarda la vostra pagina d'ingresso.
+- In `content/testi/en.json` è cambiata una parola di un vostro testo: `accesso.no.regno_chiuso`, "kingdom" ora è "realm", come nel resto del gioco.
+
+### Server in locale (parte B, 28/12/2026)
+`wrangler dev` si avvia con `X_LOCAL_OBSERVABILITY=false` (già nelle prove e in `npm run avvio`): altrimenti con 160 collegamenti le richieste nuove restano appese per minuti. Il messaggio `eco` parte ogni 2 secondi in lotta; 5 secondi solo se un giorno pesa (docs/31).
+
+### Compagnie, seconda parte: sala, deposito, livelli, guerre (parte B, 28/12/2026) — tutto SPENTO
+Interruttori: `dati/compagnie.json`, `seconda.accese` (`livelli`, `deposito`, `guerre`, `sala`). Li guarda **solo il server**: con tutti spenti non parte nessun messaggio nuovo e il gioco è quello di prima. Proposte e numeri: docs/29, righe 120-131.
+
+**Messaggi nuovi** (`packages/protocol`): `StatoCompagnia.seconda` (assente = spento), azioni `AzioneCompagnia2` nello stesso comando `compagnia`, evento `sala` (stanze costruite), `StatoGuerra.sfida` (nomi, stendardi, assedio). Dalla sala e dal campo si esce con `{ t: 'guerra', azione: 'esci' }`.
+
+**Mappe**: `sala_compagnia/<id>` (una per Compagnia, `packages/mappe/src/sala.ts`, 96 m, misure e ostacoli lì) e `campo_compagnie/<guerra>`, che è la **mappa delle Tre Torri com'è**, senza niente di cambiato: in `apps/client/src/guerra/scena.ts` abbiamo solo aggiunto `export` a `pezzi`. Il comportamento acceso delle Tre Torri è lo stesso (le sue prove passano uguali).
+
+**La sala adesso** (`apps/client/src/sala/scena.ts`): blocchi nostri con i materiali e i modelli che ci sono già (borgo, torri, `cose/manichino.glb`, i paesani Fabbro e Custode). Si scarica solo entrando.
+
+**Che cosa chiediamo alla A**, quando c'è tempo:
+1. la sala vera, un pezzo per stanza (salone, magazzino, sala d'armi, trofei, forgia), tenendo pareti, porte e arredi di `sala.ts`: chi entra passa dagli stessi punti. Poi giardino, stalla e altare, che oggi non si costruiscono;
+2. lo stendardo **in mano** a chi lo ruba e l'asta piantata alla base (`apps/client/src/guerra/stendardi.ts`: adesso sta sopra le spalle);
+3. qualcosa che distingua il campo delle Compagnie da quello delle Tre Torri (drappi con i loro colori: `StatoGuerra.sfida.nomi[].stendardo`);
+4. una musica calma per la sala e un suono per stendardo preso, stendardo portato e cambio dei turni: i fatti ci sono già (`FattoGuerra` con `cosa: 'stendardo' | 'turno' | 'cambio'`).
+## Cambio del nome e cancellazione: come si usano (B alla A, 28/12/2026)
+Regole e richieste del server, **spente** in `dati/regole.json` (`cambioNome.approvato`, `cancellazione.approvato`). Spente rispondono 404 `niente_qui` e `conto()` non ne parla: la pagina mostra i pulsanti solo se i campi qui sotto ci sono. L'aspetto è tutto vostro.
+
+**Che cosa leggere in `POST /accesso/conto`**
+- `cambioNome: { volte, giorni }` e `cancellazione: giorni`: ci sono solo se accesi.
+- Per ogni personaggio: `rinominaFino` (millisecondi) = può cambiare nome fino ad allora; manca se adesso non può. `cancellato` (millisecondi) = se ne va allora; finché c'è non si gioca.
+
+**Richieste** (sempre con il gettone, come le altre)
+| Richiesta | Corpo | Se va bene | Motivi del no |
+|---|---|---|---|
+| `POST /accesso/rinomina` | `{ nome, nuovo }` | `{ ok: true, nome, riservatoFino }` | `nome` (lettere o lunghezza), `nome_uguale`, `nome_vietato`, `nome_riservato`, `nome_preso`, `nome_gia_cambiato`, `nome_tardi`, `in_gioco`, `bancarella`, `cancellato`, `richiesta` |
+| `POST /accesso/codice` | `{ email, scopo: 'cancellare' }` | parte la lettera col codice | `email_diversa` |
+| `POST /accesso/cancella` | `{ nome, email, codice }` | `{ ok: true, scade }` | `codice_sbagliato`, `codice_scaduto`, `troppi_tentativi`, `in_gioco`, `bancarella`, `capitano` (comanda una Compagnia con altri dentro) |
+| `POST /accesso/tieni` | `{ nome }` | `{ ok }` (false = troppo tardi) | |
+
+Al massimo 20 prove di nome all'ora. Un no non consuma il cambio. Mancano da scrivere, quando farete la pagina, le frasi `accesso.no.nome_uguale`, `nome_gia_cambiato`, `nome_tardi` e una funzione `rinomina` in `servizio.ts`.
+
+**Che cosa succede dopo un cambio**: scheda, registro e Compagnia passano al nome nuovo; chi gioca vede subito l'amico col nome nuovo, gli altri quando rientrano; chi lo ignorava continua a ignorarlo. La moderazione lo trova anche col nome vecchio. Il vecchio resta fermo per `riservatoGiorni`. Restano col nome vecchio lo storico delle vendite e le frasi già dette in chat. Posta tra giocatori non ce n'è ancora; la classifica della guerra usa i nomi di chi gioca, quindi è già giusta.
+
+**Per chi lavora al mercato e alle Compagnie**
+- `inSospeso(scheda)` in `apps/server/src/conto.ts` è l'unico posto che dice "ha ancora roba in giro" e blocca nome e cancellazione. Aste e ordini vanno contati lì: se restano fuori, dopo un cambio del nome il ricavo cerca un personaggio che non c'è più.
+- `Compagnie.rinominato` e `cancellato` toccano `membro`, `carta`, `firma`, `invito`, `richiesta` e il messaggio. Ogni tabella nuova con un nome dentro va aggiunta a tutti e due.
+
+### Alla parte A, dai famigli (parte B, 28/12/2026)
+Cibo, carattere e nido sono pronti e spenti in `dati/famigli.json` (docs/29, 180-182). Usano solo le animazioni che ci sono già. Per farli rendere di più servirebbero:
+1. Un nido vero accanto all'Allevatrice, con l'uovo del giocatore dentro (`stato.famigli.nido`: specie, `fino`). Oggi si vede solo nella finestra.
+2. La mano dell'eroe che accarezza: un gesto di 3,6 secondi, piegato verso il famiglio che gli si alza contro la gamba (evento `famiglio`, `fa: 'carezza'`). Le tre mosse dei famigli (mangia, carezza, dorme) le ha fatte la parte B: `art/sorgenti/animali/gesti.py`.
+3. Un suono breve per il morso e per la carezza (eventi `famiglio` con `fa: 'mangia'` e `'carezza'`), e uno per l'uovo che si crepa.
+Per guardarlo senza averlo: `?famiglio=volpe,3,pigro,farfalle,fuoco` (specie, stadio, indole, due abitudini) con `carattere` acceso.
+### Incarichi nuovi e sala d'allenamento: che cosa servirebbe dalla parte A (parte B, 28/12/2026)
+Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hanno un sostituto. Nomi dei file attesi in `modelli/cose/` (si trovano per suffisso, `modelloDi`):
+- `traccia_cinghiale.glb`: impronte di zoccolo (oggi le impronte generiche); `posto_lanterna.glb`: una lanterna spenta su un sasso, e la stessa accesa (oggi gemma e anello, poi `indizio.glb`); `posto_lastra.glb`: una lastra di pietra con un incavo (oggi gemma e anello, poi un biglietto).
+- Un mantello di paglia sul `manichino.glb` per lo spaventapasseri vestito (oggi il manichino resta uguale).
+- Un corpo per il messaggero delle Braci (oggi il soldato del Borgo).
+- Il manichino di prova (`manichino_prova`, corpo in `personaggi/manichino.ts`) usa `manichino.glb` intero e lo piega dal piede: con un osso alla base e uno a mezza altezza reagirebbe meglio.
+- Luoghi: i punti stanno in `dati/cose-missioni.json` (`luoghi.valle_lumeria`), non nella mappa. Se la mappa cambia attorno a orti, Cerchio degli Antichi, tumuli, Gola delle Braci o cortile dei manichini, la prova `missioni/nuovi.test.ts` lo dice.
+- In `gioco/regista.ts` è stata aggiunta una sola voce alla tabella `VIVI` (`manichino_prova`).
+
+**Chi tiene qualcosa col nome del personaggio come chiave** (parte B, 28/12): deve seguire la fila `da_dire` in `apps/server/src/conto.ts`. `PortaMercato` ha `impegni`, `rinomina`, `dimentica`; `PortaCompagnie` ha `trattiene` e `rinominato`. Comando nuovo `t:'aste'` (ordini e aste), campo `Scheda.pratica`; tutto spento in `dati/commercio.json`.
+### Campo delle Compagnie: due richieste alla parte A (parte B, 28/12/2026)
+1. Le colline dietro la palizzata delle Tre Torri sono lisce e gialle: si vedono in tutte le guerre tra Compagnie.
+2. Chi porta lo stendardo rubato lo ha sopra le spalle, non in mano (già chiesto sopra, punto 2).

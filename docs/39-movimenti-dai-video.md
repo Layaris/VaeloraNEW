@@ -120,3 +120,57 @@ Daniele ha bocciato di nuovo Guerriero ed Eclissario. Studio rifatto su serie in
 **Eclissario, magie.** Tre tempi: si raccoglie (palla di vetro nero con aghi, oppure stella bianca), lampo quasi bianco, fuoco e fumo che si consumano per circa un secondo. Due colori che si contrastano. Le forme nuove stanno in `effetti/magia.ts`: scoppio, fuoco che sale, ago, palla, guscio strappato, tenda di luce. La tavola del fluido nasce da `art/sorgenti/effetti/fluido.py`.
 
 **Lo stesso metodo per tutte le classi (27/12/2026, dopo le 06:00 UTC).** I pezzi comuni stanno in `effetti/arte.ts` (`boato`, `vampa`, `ago`, `raggiera`, `palla`, `velame`, `tenda`, `basso`, `impatto`). Sciamana: fuoco arancio, tempesta indaco, acqua verde. Ninja: smeraldo e fumo verde scuro per i pugnali, blu elettrico e viola per l'arco. Guerriero (`effetti/guerriero.ts`): fuoco d'oro e fumo nero per la Lama, bronzo e terra per lo Scudo, verde per lo Spirito; il rosso della Furia sta solo addosso. Un colore che brucia e uno di contrasto, mai tre. Controllo: dodici quadri per abilità, poi il filmato in gioco con i suoni.
+
+## Quarto giro (27/12/2026, sera): il Guerriero con la spada da capo
+- **Fonte**: `vero.py` prende i colpi da un animatore (licenza CC0, `CREDITS.md`). Le registrazioni libere del CMU non hanno colpi di spada usabili.
+- **Portati sul nostro corpo**: braccia e gambe ridistese sulle nostre misure, piedi dove appoggiano, tempi del gioco (`gioco/azioni.ts`) invariati.
+- **`ammorbidisci`**: il polso non gira più di pochi gradi a fotogramma nel caricamento. **`passo`** sotto 1: il piede d'appoggio resta piatto, si torna in guardia un piede alla volta. **`fuori` e `porta`**: la lama resta dalla sua parte anche di corsa.
+- **Serie**: il secondo e il quarto colpo partono da dove finisce quello prima.
+- **Per guardare da vicino**: `node tools/studio.mjs "?classe=…" tavola.jpg "0.1 attacco3" --viste=90`.
+
+## Quinto giro (27/12/2026, notte): tutte le classi da mosse di un animatore
+Nessuna mossa è registrata da una persona vera: vengono da un animatore (raccolte CC0 in `CREDITS.md`), portate sulle nostre ossa. Tempi e numeri di gioco non cambiano.
+
+| Classe | File | Da dove |
+|---|---|---|
+| Guerriero, spada | `vero.py` | raccolta SoulsLike, spada a una mano; `~` in fondo al nome = la stessa mossa allo specchio |
+| Guerriero, spadone | `vero_due.py` | la stessa raccolta, arma a due mani: fendenti larghi, il corpo gira prima della lama |
+| Ninja, pugnali | `vero_paio.py` | la stessa raccolta, due armi |
+| Ninja, spada | `vero_lampo.py` | i colpi di mano sinistra della raccolta, allo specchio: nessun'altra classe li usa |
+| Eclissario | `vero_luna.py` | spada a una mano con le chiusure lunghe (`_Rec`) |
+| Sciamana | `vero_vento.py` | gesti di magia e di lancio; le benedizioni: braccia larghe al cielo (due armi) e due mani sopra la testa (arma a due mani) |
+
+**Il difetto "a scatti" ha un numero.** `mosse.py` stampa per ogni mossa "fermo X s da Y": per quanto tempo, dopo il colpo, la lama va sotto 0,8 metri al secondo. Prima arrivava a 0,45 s sullo spadone e 0,32 sulla spada del Ninja; adesso sta entro 0,10, con qualche potenziamento a 0,17. L'istante del colpo non si sposta mai.
+
+**Frecce vere**: legno, punta e piume (`effetti/ninja.ts`), non più righe di luce.
+
+**Magie**: via aghi, croci, falci, comete e righe dritte da tutte le classi. Pezzi nuovi in `effetti/arte.ts`: `squarcio` (sbuffi lungo un taglio) e `corrono` (scintille da un punto all'altro). La Fenice è un uccello con le ali di fuoco che battono; il fulmine è uno solo, sottile, e trema due volte. Le benedizioni non fanno fumo.
+
+## Sesto giro (28/12/2026): i colpi in catena
+La misura "fermo" a 0,8 metri al secondo diceva che tutto andava bene, ma nel filmato il corpo aspettava. Alzata a 1,6 (`SOTTO=1.6` prima di `mosse.py`) il difetto si vede: da 0,12 a 0,30 s dopo quasi ogni colpo. Ora i colpi base di tutte le classi stanno entro 0,03 s, tranne l'ultimo dello spadone (0,08: la lama è piantata a terra).
+
+Come si fa, in ogni `vero*.py`: l'ultimo terzo di un colpo non è più il ritorno, è il caricamento del colpo dopo (`L1 … (.66, L2, .010), (1, L2, .175)`), e il ritorno in guardia comincia solo nella coda (oltre 1). `continua` fa ripartire il movimento nuovo da dove è arrivato il corpo; `regge=[(da, a, piede)]` pianta il piede con il peso.
+
+| Arma | Catena |
+|---|---|
+| Spada | L1, L2, L3, L2, giro |
+| Spadone | L1 (falciata), L2 (rovescio), C1 (dal basso fino sopra la testa), R (raccolto e taglio alla cintura), C2 (dall'alto a terra) |
+| Pugnali | A1, A2, A3, RA, H1 |
+| Eclissario | Regular_A, Regular_B, affondo, Sword_Attack, Regular_C (continua lo stesso giro) |
+
+Alito di Fuoco della Sciamana: due ventate larghe con tutto il corpo, prima restava tre quarti di secondo con il braccio teso. Tempi e istanti dei colpi non sono cambiati.
+
+## Settimo giro (28/12/2026): misurato in partita
+`tools/fermo.mjs` guarda un combattimento vero e segna ogni fotogramma in cui bacino, testa o mani cambiano velocità di colpo. Da lì sono uscite quattro cause che nei file delle mosse non si vedevano: il corpo che si gira, il ritorno dal terzo colpo al primo, il bacino che scende quando si colpisce correndo, il polso che si rovescia.
+
+| Pezzo | Dove |
+|---|---|
+| `attacco3f`, `attacco1c`: chiudere e ripartire con tre colpi | `vero*.py`, scelti da `sequenza` in `personaggi/index.ts` |
+| mescolare due pose senza ribaltare braccia e lama | `fondi`, `continuo`, `ricorda` in `vero.py` |
+| cambio di movimento più lungo solo dove serve | `sfumi={numero del cambio: secondi}` |
+| avambraccio che segue la mano, ma mai oltre mezzo giro | `Scheletro.avvita` |
+| gomito e mano dell'arciere | `_gomito` in `movimenti.py`, `lascia` e `APERTA` in `arco.py` |
+
+Restano sopra i 60 gradi in un sessantesimo, tutti dentro il taglio (la lama è continua, gira solo il polso): quinto colpo della spada, Carica del Leone, Affondo Ruggente, quarto colpo del ventaglio.
+
+28/12, più tardi: anche grido e pelle di bronzo del Guerriero (spada e spadone) vengono da un animatore (`urlo_guerra`, `pelle_bronzo` in `vero.py` e `vero_due.py`). Ancora pose nostre: ruota della tempesta, furia, lama ardente, pestone, spirito indomito, pioggia di lame e tutto l'arco.

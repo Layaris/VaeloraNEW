@@ -31,5 +31,22 @@
   {"id": "ombra", "gruppo": "speciale", "livello": 20, "da": "maestro_vie", "a": "maestro_vie", "passi": [{"fai": "ombra", "cosa": "cerchio_ombra", "quanti": 1, "luogo": "prova_via", "ombre": {"guerriero": "guardiano_osso", "ninja": "ossuto_errante", "eclissario": "ossuto_errante", "sciamana": "arciere_osso"}}], "premio": {"esperienza": 0.05, "titolo": "via"}},
   {"id": "cripta", "gruppo": "speciale", "livello": 20, "da": "capitano", "a": "capitano", "serve": ["cripta"], "passi": [{"fai": "uccidi", "cosa": "custode_cripta", "quanti": 1}], "premio": {"esperienza": 0.1, "pezzi": [{"posto": "arma", "serie": 20, "piu": 0, "rarita": "fine"}, {"posto": "armatura", "serie": 20, "piu": 0, "rarita": "fine"}]}},
   {"id": "cavallo", "gruppo": "speciale", "livello": 25, "da": "stalliere", "a": "stalliere", "serve": ["persona:stalliere"], "fila": true, "passi": [{"fai": "stadio", "cosa": "1", "quanti": 1}, {"fai": "nome", "cosa": "*", "quanti": 1}]}
- ]
+ ],
+ "nuovi": {
+  "_nota": "PROPOSTA SPENTA (docs/29, righe 25, 43, 53, 87 e dal 140): i sei incarichi per i livelli che non ne hanno. Con accesi = false nessuno li vede e il gioco è identico a prima; per accenderli basta scrivere true. esperienza: dall'8 al 10 il 5% come tutti gli altri; dal 21 al 26 è quella di circa 25 minuti di caccia, perché a quei livelli tra una missione e l'altra non c'è altro. messaggero: come carro (metri al secondo e metri), voci = a che punto della strada parla. veglia: nemici per ondata, ondate = a che punto dell'attesa arrivano, livello = quanti in meno di chi gioca, da e a = metri da cui spuntano, fuori = secondi concessi fuori dal cerchio. fermo: metri entro cui chi ascolta non si sta muovendo.",
+  "accesi": false,
+  "numeri": {
+   "messaggero": {"velocita": 3.3, "parte": 7, "vicino": 14, "nemici": 3, "agguati": [0.3, 0.68], "voci": [0.08, 0.45, 0.88], "perso": 60, "aspetta": 30, "resta": 6, "gruppo": 40},
+   "veglia": {"nemici": 3, "ondate": [0.12, 0.55], "livello": 0, "da": 11, "a": 16, "fuori": 5},
+   "fermo": 0.4
+  },
+  "incarichi": [
+   {"id": "impronte", "gruppo": "villaggio", "livello": 8, "da": "custode", "a": "custode", "fila": true, "passi": [{"fai": "segui", "cosa": "traccia_cinghiale", "quanti": 3, "luogo": "impronte"}, {"fai": "attendi", "cosa": "siepe", "quanti": 20, "luogo": "impronte_fine", "fermo": true}, {"fai": "raccogli", "cosa": "biglietto_misure", "quanti": 1, "luogo": "misure"}], "premio": {"esperienza": 0.05, "aurei": 1500}},
+   {"id": "spaventapasseri", "gruppo": "villaggio", "livello": 9, "da": "mercante_stoffe", "a": "mercante_stoffe", "fila": true, "passi": [{"fai": "posa", "cosa": "manichino_orto", "quanti": 3, "luogo": "orti"}, {"fai": "attendi", "cosa": "orto", "quanti": 45, "luogo": "orto_veglia", "agguato": ["lupo_nero"]}], "premio": {"esperienza": 0.05, "titolo": "paglia"}},
+   {"id": "nota", "gruppo": "villaggio", "livello": 10, "da": "fabbro", "a": "fabbro", "fila": true, "passi": [{"fai": "attendi", "cosa": "nota_1", "quanti": 12, "luogo": "nota_1", "fermo": true}, {"fai": "attendi", "cosa": "nota_2", "quanti": 12, "luogo": "nota_2", "fermo": true}, {"fai": "attendi", "cosa": "nota_3", "quanti": 12, "luogo": "nota_3", "fermo": true}, {"fai": "parla", "cosa": "minatore", "quanti": 1}], "premio": {"esperienza": 0.05, "oggetti": [{"id": "scheggia_mistica", "quanti": 1}]}},
+   {"id": "lanterna", "gruppo": "villaggio", "livello": 21, "da": "saggio", "a": "saggio", "fila": true, "passi": [{"fai": "posa", "cosa": "posto_lanterna", "quanti": 3, "luogo": "lanterne", "entro": 90}, {"fai": "attendi", "cosa": "cerchio", "quanti": 60, "luogo": "fra_le_lanterne", "agguato": ["lupo_spettrale"]}], "premio": {"esperienza": 0.4, "titolo": "lanterna"}},
+   {"id": "conto", "gruppo": "villaggio", "livello": 23, "da": "capitano", "a": "capitano", "fila": true, "passi": [{"fai": "trofeo", "cosa": "borsa_paga", "quanti": 5, "mostri": ["sentinella_tumuli"], "prob": 0.6}, {"fai": "raccogli", "cosa": "biglietto_registro", "quanti": 1, "luogo": "registro"}, {"fai": "posa", "cosa": "posto_lastra", "quanti": 3, "luogo": "lastre"}], "premio": {"esperienza": 0.35, "aurei": 8000}},
+   {"id": "cenere", "gruppo": "villaggio", "livello": 26, "da": "maestro_armi", "a": "maestro_armi", "fila": true, "passi": [{"fai": "scorta", "cosa": "messaggero", "quanti": 1, "luogo": "strada_cenere", "agguato": ["iena_braci", "predone_cremisi"]}, {"fai": "parla", "cosa": "capitano", "quanti": 1}], "premio": {"esperienza": 0.28, "oggetti": [{"id": "polvere_brace", "quanti": 2}]}}
+  ]
+ }
 }

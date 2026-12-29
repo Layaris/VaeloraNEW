@@ -66,7 +66,7 @@ Si può giocare anche tutto con il mouse (clic sul terreno per andare), come chi
 2. Ogni finestra sta almeno 16 px dentro lo schermo e non copre vita e mana.
 3. Nomi sopra le teste a grandezza fissa sullo schermo, mai sovrapposti: si vede il più vicino. Sotto la minimappa spariscono.
 4. Messaggi importanti su targhetta scura, uno alla volta, massimo 2 righe, 3 secondi, sopra tutto.
-5. I numeri del danno nascono sopra il nome.
+5. I numeri del danno nascono sulla testa di chi li riceve, davanti a tutto, e **un colpo si legge sempre**: gialli grandi quelli che dai, critici arancioni quasi il doppio con lampo e scritta, rossi quelli che prendi, piccoli e grigi quelli degli altri (Daniele, 28/12/2026).
 6. Massimo due tocchi per le 10 azioni più usate.
 7. Ogni icona ha un nome al tocco lungo. Ogni parola del gioco è cliccabile e spiegata.
 8. Colori: vita #C8321E, mana #2F6FE0, oro #D9A441, fondo #14110E, testo #F1E7D3. Contrasto minimo 4,5 a 1.

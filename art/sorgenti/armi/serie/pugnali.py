@@ -18,11 +18,11 @@ def s1():
 
 def s5():
     """del Borgo: coltellaccio dal ventre largo con il dorso di rame chiodato, guardia ad anello, cuoio rosso cucito."""
-    do = [(-.018, 0), (-.021, .10), (-.022, .19), (-.017, .275)]; C = giro(Q(20, (.019, 0), (.022, .05), (.042, .14), (.057, .235), (.050, .32), (.014, PU)), Q(8, (.014, PU), (.002, .335), (-.017, .275)), Q(6, *do[::-1])); pz = lastra('lama', su_(C), 'lama', .0040, .0004, lambda x, z: np.where(x > 0, .017, .006))
+    do = [(-.018, 0), (-.021, .10), (-.022, .19), (-.017, .275)]; C = giro(Q(20, (.019, 0), (.022, .05), (.038, .13), (.047, .21), (.038, .30), (-.018, PU)), Q(8, (-.018, PU), (-.014, .335), (-.017, .275)), Q(6, *do[::-1])); pz = lastra('lama', su_(C), 'lama', .0040, .0004, lambda x, z: np.where(x > 0, .017, .006))
     B = giro(Q(7, (-.004, .003), (-.006, .10), (-.007, .19), (-.006, .265)), Q(7, (-.022, .262), (-.0275, .19), (-.0265, .10), (-.0235, .003))); pz += lastra('dorso', su_(B), 'rame', .0072, .0055, .003, dens=1.)
     a = np.linspace(0, 2 * PI, 19)[:-1]; pz.append(tubo_('cerchio', np.stack([.040 * np.cos(a), 0 * a, GU - .004 + .0215 * np.sin(a)], 1), .0062, 'rame', ns=6, chiuso=True, su=(0, 1, 0), dens=.9)); pz.append(tornio('collare', (0, 0, GU - .004), (0, 0, 1), [(-.013, .0155), (-.009, .0200), (.009, .0200), (.013, .0165)], 'ottone', 10, schiaccia=.85))
     pz.append(elsa()); pz.append(tornio('pomo', (0, 0, -.066), (0, 0, -1), [(-.006, .0140), (-.002, .0180), (.004, .0150), (.010, .0205), (.022, .0205), (.030, .0120), (.033, .0005)], 'ottone', 11, schiaccia=.95)); pz += ciuffi('nappa', (0, 0, -.096), (0, 0, -1), .004, .050, 7, 1, 'nappa', 3, .14, .0060, 1., scarto=.12)
-    def lama(r): d = lamaio(r, 'acciaio', .013, base=.60, velo=.24, pulito=1.); q = curva([(.006, GU + .02), (.012, GU + .13), (.022, GU + .23), (.022, GU + .32)], 30); f = segno(r, [q], .0060); d['h'] -= disegni.sfoca(f, 1.6) * .0014; d['c'] = d['c'] * (1 - .22 * f)[..., None]; return d
+    def lama(r): d = lamaio(r, 'acciaio', .013, base=.60, velo=.24, pulito=1.); q = curva([(.006, GU + .02), (.010, GU + .13), (.015, GU + .22), (.008, GU + .31)], 30); f = segno(r, [q], .0060); d['h'] -= disegni.sfoca(f, 1.6) * .0014; d['c'] = d['c'] * (1 - .22 * f)[..., None]; return d
     def rame(r):
         d = met(r, 'rame', None, .0012, .60, .82, .36)
         if 'x0' in r.p.extra: borchia(d, r, [(.022 + .043 * i, r.W * 0 + np.interp(.022 + .043 * i, [0, .26], [-.0138, -.0165]) - r.p.extra['x0']) for i in range(6)], .0055, 'ottone_', .0028)
@@ -30,17 +30,17 @@ def s5():
     return pz, dict(lama=lama, rame=rame, ottone=lambda r: met(r, 'ottone_', .52 + .12 * np.cos(tav(r)[1] * 6 * PI), .001, .60, .82, .36), manico=lambda r: (lambda d: trama.cucitura(d, r, np.abs(r.V - r.H * .5), .0022, .0080, '#BC5A48'))(fasciato(r, '#6E2A1E', None, .0140, 'giro', '#BC5A48', .5, .0013, .35)), nappa=lambda r: pelo(r, '#983A30', '#501C18', '#D9573C')), nodi()
 
 def s10():
-    """del Cacciatore: artiglio ricurvo di ferro brunito, lunga zanna legata sul dorso, pelliccia alla guardia, artiglio in fondo."""
-    C = giro(Q(24, (.020, 0), (.030, .05), (.034, .12), (.026, .20), (.026, .27), (.050, .345), (.088, PU)), Q(24, (.088, PU), (.030, .372), (-.012, .300), (-.028, .215), (-.026, .12), (-.020, .05), (-.018, 0))); pz = lastra('lama', su_(C), 'lama', .0044, .0004, lambda x, z: np.interp(z - GU, [0, .2, .35, .4], [.010, .015, .012, .008]))
+    """del Cacciatore: artiglio ricurvo, filo sul lato gonfio e punta verso il dorso (28/12: prima al contrario), ferro brunito, lunga zanna legata sul dorso, pelliccia alla guardia, artiglio in fondo."""
+    C = giro(Q(24, (.020, 0), (.029, .05), (.036, .12), (.039, .20), (.031, .27), (.008, .345), (-.052, PU)), Q(24, (-.052, PU), (-.036, .345), (-.026, .285), (-.021, .215), (-.020, .12), (-.019, .05), (-.018, 0))); pz = lastra('lama', su_(C), 'lama', .0044, .0004, lambda x, z: np.interp(z - GU, [0, .2, .35, .4], [.010, .015, .012, .008]))
     z1 = dente('zanna', (-.016, 0, GU + .030), (-.32, 0, 1), .150, .0125, piega=(-.022, 0, .0), n=8, ns=7); pz.append(z1); capo = None
     for i, z in enumerate((.040, .086)): p = tornio(f'laccio{i}', (-.004 - .010 * i, 0, GU + z), (0, 0, 1), [(-.009, .024), (-.005, .031), (.005, .031), (.009, .024)], 'laccio', 10, schiaccia=.44); capo and gem(p, capo); capo = capo or p; pz.append(p)
     for i, s in enumerate((1, -1)): pz.append(dente(f'elsa{i}', (s * .008, 0, GU - .002), (s, 0, -.05), .052, .0105, piega=(-.006 * s, 0, .026 * s), n=6, ns=7, capo=z1))
     pz += ciuffi('pelo', (0, 0, GU + .004), (0, 0, -1), .014, .048, 9, 2, 'pelo', 4, .50, .0110); pz.append(tornio('nocca', (0, 0, GU + .002), (0, 0, 1), [(-.010, .014), (-.004, .0190), (.004, .0190), (.010, .0160), (.014, .006)], 'laccio', 10, schiaccia=.8)); pz.append(elsa(z1=.045)); pz.append(tornio('ghiera', (0, 0, -.064), (0, 0, -1), [(-.008, .0145), (-.004, .0180), (.005, .0180), (.009, .0145)], 'ferro', 10, schiaccia=.85)); pz.append(dente('artiglio', (0, 0, -.068), (0, 0, -1), .046, .0135, piega=(.030, 0, .008), n=6, ns=7, capo=z1))
     def lama(r):
-        d = lamaio(r, 'brunito', .012, base=.50, velo=.5, met=.86, ruv=.36, chiaro='#D5DCE2'); q = np.array([(np.interp(t, [0, .12, .2, .29], [.004, .006, .000, .010]), GU + .03 + t) for t in np.linspace(0, .28, 30)]); g = []
+        d = lamaio(r, 'brunito', .012, base=.50, velo=.5, met=.86, ruv=.36, chiaro='#D5DCE2'); q = np.array([(np.interp(t, [0, .12, .2, .29], [.004, .008, .008, -.002]), GU + .03 + t) for t in np.linspace(0, .28, 30)]); g = []
         for i in range(3, 27, 3): a = q[i]; T = q[i + 1] - q[i - 1]; T /= np.linalg.norm(T); n_ = A(T[1], -T[0]); g += [[a - n_ * .009 - T * .006, a, a + n_ * .009 - T * .006]]
         return scava(d, r, segno(r, g + [q[1:29]], .0014), .0007, '#07090C', .85)
-    return pz, dict(lama=lama, osso=dente_, laccio=lambda r: fasciato(r, '#4A3020', None, .006, 'giro', None, .6, .0012, .15), pelo=lambda r: pelo(r, '#8A7358', '#33261B', '#D9CBB0'), ferro=lambda r: met(r, 'brunito', None, .001, .55), manico=lambda r: fasciato(r, '#5B3F2A', '#A58B62', .0130, 'corda', None, .5, .0012, .3)), nodi(.01)
+    return pz, dict(lama=lama, osso=dente_, laccio=lambda r: fasciato(r, '#4A3020', None, .006, 'giro', None, .6, .0012, .15), pelo=lambda r: pelo(r, '#8A7358', '#33261B', '#D9CBB0'), ferro=lambda r: met(r, 'brunito', None, .001, .55), manico=lambda r: fasciato(r, '#5B3F2A', '#A58B62', .0130, 'corda', None, .5, .0012, .3)), nodi(-.002)
 
 def s15():
     """dei Predoni: ferraccio nero a sega che finisce a uncino doppio, bende rosse alla radice, un anello di ferro in fondo."""

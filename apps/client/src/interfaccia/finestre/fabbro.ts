@@ -1,5 +1,6 @@
 // Fabbro: prima e dopo, probabilità scritta e scomposta, costo, aiuti, Ardore. Se fallisce scende di un grado, mai distrutto.
 import type { Oggetto, PostoEquip } from '@vaelora/protocol';
+import { aiutoForgia } from './sala.ts';
 import { ARDORE_DAL_GRADO, CASELLE, DATI, fabbroInsegna, preventivo, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
 import { regnoMio, TINTE_REGNO } from '../aura.ts';
 import { bottone, classe, copia, el, num, perc, t, tr } from '../dom.ts';
@@ -16,6 +17,7 @@ const insegna = () => { const q = insegnaScudo(64); q.className = 'ic'; return q
 const SUSPENSE = DURATA * 1000, SOMMO = DATI.potenziamento.passi.length; // le martellate prima dell'esito, che si possono saltare; l'ultimo grado
 const AIUTI = ['polvere_brace', 'sigillo_fabbro'], ARDORE = DATI.potenziamento.ardoreDellaForgia;
 interface Fatto { si: boolean; da: number; a: number; stat: string; prima: number; dopo: number; quando: number }
+const colorata = (n: HTMLElement, c: string) => { n.style.color = c; return n; };
 export const fabbro: Costruttore = (cx, f, uid) => {
   const nodo = el('div', 'fabbro'); let id = uid ?? null, aiuti: string[] = [], lavoro = false, fatto: Fatto | null = null, salta: (() => void) | null = null, sopra = '', vista = '', alta = 0, larga = 0; const R = rito();
   const conta = (k: string, min = 0) => (cx.arch.stato?.borsa ?? []).reduce((s, o) => s + (o && o.id === k && o.livello >= min ? o.quanti : 0), 0);
@@ -34,7 +36,7 @@ export const fabbro: Costruttore = (cx, f, uid) => {
   function disegna() {
     // la finestra non cambia altezza tra un tentativo e l'altro
     if (nodo.offsetWidth !== larga) { larga = nodo.offsetWidth; alta = 0; nodo.style.minHeight = ''; } alta = Math.max(alta, nodo.offsetHeight); if (alta) nodo.style.minHeight = alta + 'px';
-    const s = cx.arch.stato; if (!s) return; vista = firma(); const o = cerca(); let p = o && preventivo(o, aiuti); if (o && p && !p.si && aiuti.length) { aiuti = []; p = preventivo(o); }
+    const s = cx.arch.stato; if (!s) return; vista = firma(); const o = cerca(); const casa = aiutoForgia(cx); let p = o && preventivo(o, aiuti, undefined, casa); if (o && p && !p.si && aiuti.length) { aiuti = []; p = preventivo(o, [], undefined, casa); }
     const incudine = el('div', 'incudine' + (o ? '' : ' vuota') + (lavoro ? ' batte' : '') + (fatto ? (fatto.si ? ' si' : ' no') : ''), copia(fucina()), el('i', 'braci'), R.tela, o ? pezzo(o) : el('span', 'targa', t('fabbro.scegli'))); nodo.replaceChildren(incudine); posa(o); const sommo = !!o && o.piu >= SOMMO; classe(nodo, 'sommo', sommo); nodo.dataset.regno = regnoMio(); incudine.addEventListener('click', () => salta?.()); if (lavoro) incudine.append(el('small', 'affretta', t(cx.tocco ? 'fabbro.affretta_tocco' : 'fabbro.affretta')));
     const gradi = (n: number, verso = 0) => el('div', 'gradi', ...Array.from({ length: SOMMO }, (_, i) => el('i', i < n ? 'si' : i < verso ? 'poi' : '')));
     if (o && sommo) { // il grado supremo ha una scena tutta sua
@@ -49,13 +51,13 @@ export const fabbro: Costruttore = (cx, f, uid) => {
     }
     f.suggerisci(incudine.querySelector('.pezzo') as HTMLElement, () => schedaOggetto(o, s)); nodo.append(el('h4', 'nome', tr(voceCatalogo(o.id).nome)));
     if (!p.si) { nodo.append(el('p', 'spiega', t('motivo.' + p.motivo)), bottone(t('fabbro.altro'), lascia, 'grande')); return; }
-    const lezione = fabbroInsegna(s, voceCatalogo(o.id).posto ?? '', p.a); if (lezione) p = { ...p, riuscita: 1, riuscitaBase: 1, bonusAiuti: 0, bonusArdore: 0 }; // la storia: questo tentativo riesce sempre
+    const lezione = fabbroInsegna(s, voceCatalogo(o.id).posto ?? '', p.a); if (lezione) p = { ...p, riuscita: 1, riuscitaBase: 1, bonusAiuti: 0, bonusArdore: 0, bonusForgia: 0 }; // la storia: questo tentativo riesce sempre
     const [k, v] = forza(o), dopo = forza({ ...o, piu: p.a })[1];
     const lato1 = el('div', 'lato'), lato2 = el('div', 'lato'); lato1.append(...nodo.childNodes); nodo.append(lato1, lato2); // sul telefono di lato due colonne, altrove una sola
     lato1.append(gradi(p.da, p.a), el('div', 'passo', el('b', '', '+' + p.da), el('i', 'freccia'), el('b', 'dopo', '+' + p.a), v ? el('span', '', nomeForza(k) + ' ' + num(v), el('i', 'freccia piccola'), el('b', 'su', num(dopo))) : null));
     // la barra è fatta a pezzi: base, aiuti, Ardore
-    const bar = el('div', 'riuscita', el('i', 'base'), el('i', 'da-aiuti'), el('i', 'da-ardore'), el('b', '', t('fabbro.riuscita', { p: perc(p.riuscita) }))), extra = p.riuscita - p.riuscitaBase, somma = p.bonusAiuti + p.bonusArdore || 1; bar.style.setProperty('--a', String(p.riuscitaBase)); bar.style.setProperty('--b', String(p.riuscitaBase + (extra * p.bonusAiuti) / somma)); bar.style.setProperty('--c', String(p.riuscita)); lato1.append(bar);
-    if (extra > 0) lato1.append(el('small', 'somma', t('fabbro.base', { p: perc(p.riuscitaBase) }), p.bonusAiuti ? el('em', 'da-aiuti', `+${perc(p.bonusAiuti)} ${t('fabbro.da_aiuti')}`) : null, p.bonusArdore ? el('em', 'da-ardore', `+${perc(p.bonusArdore)} ${t('fabbro.ardore')}`) : null));
+    const bar = el('div', 'riuscita', el('i', 'base'), el('i', 'da-aiuti'), el('i', 'da-ardore'), el('b', '', t('fabbro.riuscita', { p: perc(p.riuscita) }))), extra = p.riuscita - p.riuscitaBase, somma = p.bonusAiuti + p.bonusArdore + (p.bonusForgia ?? 0) || 1; bar.style.setProperty('--a', String(p.riuscitaBase)); bar.style.setProperty('--b', String(p.riuscitaBase + (extra * p.bonusAiuti) / somma)); bar.style.setProperty('--c', String(p.riuscitaBase + (extra * (p.bonusAiuti + p.bonusArdore)) / somma)); if (p.bonusForgia) { const i = el('i', 'da-sala'); i.style.cssText = `z-index:-2;transform:scaleX(${p.riuscita});background:linear-gradient(#e8e0ff,#8d7bd0 45%,#352a63)`; bar.append(i); } lato1.append(bar);
+    if (extra > 0) lato1.append(el('small', 'somma', t('fabbro.base', { p: perc(p.riuscitaBase) }), p.bonusAiuti ? el('em', 'da-aiuti', `+${perc(p.bonusAiuti)} ${t('fabbro.da_aiuti')}`) : null, p.bonusArdore ? el('em', 'da-ardore', `+${perc(p.bonusArdore)} ${t('fabbro.ardore')}`) : null, p.bonusForgia ? colorata(el('em', 'da-sala', `+${perc(p.bonusForgia)} ${t('fabbro.da_sala')}`), '#c3b6ff') : null));
     if (p.da >= ARDORE_DAL_GRADO) { const n = o.ardore ?? 0, massimo = Math.round(ARDORE.massimo / ARDORE.perFallimento), riga = el('div', 'ardore', el('span', '', t('fabbro.ardore_nome')), el('i', 'fiamme', ...Array.from({ length: massimo }, (_, i) => el('u', i < n ? 'si' : ''))), el('b', '', '+' + perc(p.bonusArdore))); riga.title = t('fabbro.ardore_spiega', { p: perc(ARDORE.perFallimento) }); lato2.append(riga); }
     let basta = true; const costi = el('div', 'costi'), voce = (ic: HTMLElement, nome: string, ho: number, serve: number) => { const ok = ho >= serve; basta &&= ok; costi.append(el('div', 'costo' + (ok ? '' : ' manca'), ic, el('span', '', nome), el('b', '', num(serve)), el('small', '', t('fabbro.ne_hai', { n: num(ho) })))); };
     voce(copia(iconaOggetto('aurei', 1, 0, 48)), t('aurei_nome'), s.aurei, p.aurei); for (const m of p.materiali) if (!aiuti.includes(m.id)) voce(iconaDi(m.id, 0, 48), tr(voceCatalogo(m.id).nome) + (conta(m.id) > conta(m.id, m.livelloMinimo) ? ' · ' + t('ogg.livello', { n: m.livelloMinimo ?? 0 }).toLowerCase() : ''), conta(m.id, m.livelloMinimo), m.quanti);

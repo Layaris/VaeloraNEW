@@ -2,7 +2,7 @@
 // le Cacce del Capitano (dati/missioni-caccia.json), la storia e gli incarichi del Borgo (letti da shared/storia.ts) e la bacheca, che è spenta; le settimanali si aggiungono qui.
 // Quello che si vede nel mondo (cose da raccogliere, carro, ombra) sta in luoghi.ts, i soldati in alleati.ts.
 import type { Oggetto, StatoMissione } from '@vaelora/protocol';
-import { CATALOGO, compiuta, curvaDi, DATI, INCARICHI, type MissioneStoria, missioneScritta, mostriDi, oggettiCaccia, oraItaliana, type PassoStoria, pezzoPer, premioCaccia, type PremioPezzo, type PremioStoria, sbloccata, siPuoFare, STORIA, storiaAccesa } from '@vaelora/shared';
+import { CATALOGO, compiuta, curvaDi, DATI, INCARICHI, INCARICHI_NUOVI, incarichiNuovi, type MissioneStoria, missioneScritta, mostriDi, oggettiCaccia, oraItaliana, type PassoStoria, pezzoPer, premioCaccia, type PremioPezzo, type PremioStoria, sbloccata, siPuoFare, STORIA, storiaAccesa } from '@vaelora/shared';
 import type { Entita, Mondo, SistemaMissioni } from '../nucleo.ts';
 import { libroACaso, tiraIncisioni } from '../oggetti/bottino.ts';
 import { type Esito, no, privato, unaVolta, vicinoA } from '../oggetti/privato.ts';
@@ -28,10 +28,12 @@ export const MISSIONI = new Map<string, Missione>(DATI.cacce.cacce.map((c) => [i
   id: idCaccia(c.livello), tipo: 'caccia', livello: c.livello, passi: c.bersagli.map((b) => ({ fai: 'uccidi', cosa: b.mostro, quanti: b.quanti })),
   premio: { esperienza: Number(/^(\d+)% del livello$/.exec(c.esperienza)![1]) / 100, aurei: c.aurei, pezzi: premioCaccia(c.livello), ...(oggettiCaccia(c.livello).length && { oggetti: oggettiCaccia(c.livello) }) },
 }]));
-for (const q of [...STORIA, ...INCARICHI]) MISSIONI.set(q.id, { id: q.id, tipo: q.numero ? 'storia' : 'incarico', livello: q.livello, passi: q.passi, premio: { esperienza: 0, aurei: 0, pezzi: [], ...q.premio }, ...(q.numero && { numero: q.numero }), da: q.da, a: q.a, ...(q.dopo && { dopo: q.dopo }), scritta: q });
+const scrivi = (q: MissioneStoria) => MISSIONI.set(q.id, { id: q.id, tipo: q.numero ? 'storia' : 'incarico', livello: q.livello, passi: q.passi, premio: { esperienza: 0, aurei: 0, pezzi: [], ...q.premio }, ...(q.numero && { numero: q.numero }), da: q.da, a: q.a, ...(q.dopo && { dopo: q.dopo }), scritta: q });
+for (const q of [...STORIA, ...INCARICHI]) scrivi(q);
 for (const i of BA.incarichi as Incarico[]) { const q = incaricoDi(i); MISSIONI.set(q.id, q); }
 
 export function creaMissioni(m: Mondo): SistemaMissioni {
+  /* gli incarichi nuovi ci sono solo se sono accesi quando il mondo si apre */ for (const q of INCARICHI_NUOVI) if (!incarichiNuovi()) MISSIONI.delete(q.id); else if (!MISSIONI.has(q.id)) scrivi(q);
   const mie = (e: Entita) => (e.g!.stato.missioni ??= []);
   /** la caccia si riconosce dal numero, le altre dall'elenco di quelle consegnate */
   const fatta = (e: Entita, q: Missione) => (q.scritta ? compiuta(e.g!.stato, q.scritta) : q.tipo === 'caccia' ? (e.g!.stato.cacciaFatta ?? 0) >= q.livello : !!privato(e).missioni?.includes(q.id));
@@ -103,9 +105,10 @@ export function creaMissioni(m: Mondo): SistemaMissioni {
   function libroPer(via: string | null | undefined): string { const suoi = [...CATALOGO.values()].filter((v) => v.abilita && VIA_DI.get(v.abilita) === via).map((v) => v.id); return suoi.length ? m.caso.scegli(suoi) : libroACaso(m.caso); }
   /** una persona ha scelto quale titolo portare */
   function titolo(e: Entita, id: string | null): Esito { const st = e.g!.stato; if (id !== null && !st.titoli?.includes(id)) return no('missione.titolo'); if (id) st.titolo = id; else delete st.titolo; e.titolo = id ?? undefined; m.sporca(e, 'titolo'); return { ok: true }; }
-  function fatto(e: Entita, fai: string, cosa: string, quanti = 1) {
+  /** nonScritte: solo cacce e bacheca. La Pietra di storia e incarichi si conta a parte, perché ha le sue condizioni (`vale`) */
+  function fatto(e: Entita, fai: string, cosa: string, quanti = 1, nonScritte = false) {
     let cambiata = false;
-    for (const s of e.g!.stato.missioni ?? []) { const q = MISSIONI.get(s.id); q?.passi.forEach((p, k) => {
+    for (const s of e.g!.stato.missioni ?? []) { const q = MISSIONI.get(s.id); if (nonScritte && q?.scritta) continue; q?.passi.forEach((p, k) => {
       const v = s.passi[k]; if (!v || (q.scritta?.fila && s.passi.slice(0, k).some((x) => x.fatti < x.quanti)) || p.fai !== fai || (p.cosa !== '*' && p.cosa !== cosa) || v.fatti >= v.quanti) return;
       v.fatti = Math.min(v.quanti, fai === 'grado' ? Math.max(v.fatti, quanti) : v.fatti + quanti); s.pronta = s.passi.every((x) => x.fatti >= x.quanti); cambiata = true;
     }); }
@@ -117,7 +120,7 @@ export function creaMissioni(m: Mondo): SistemaMissioni {
     const o = aperti(chi); if (cosa.m) {
       const dato = cosa.m.dato; fatto(chi, 'uccidi', dato);
       for (const x of o) if (x.p.mostri?.includes(dato)) { if (x.p.fai === 'uccidi') { if (x.p.cosa !== dato) avanza(x); } else trofeo(x); }
-    } else if (cosa.p) { const dato = cosa.p.dato; for (const s of chi.g!.stato.missioni ?? []) if (!missioneScritta(s.id)) { fatto(chi, 'pietra', dato); break; } for (const x of o) if (x.p.fai === 'pietra' && (x.p.cosa === '*' || x.p.cosa === dato) && vale(x, cosa)) avanza(x); }
+    } else if (cosa.p) { const dato = cosa.p.dato; fatto(chi, 'pietra', dato, 1, true); for (const x of o) if (x.p.fai === 'pietra' && (x.p.cosa === '*' || x.p.cosa === dato) && vale(x, cosa)) avanza(x); }
   });
   /** mai sotto il 10%, e ogni uccisione a vuoto alza la probabilità della metà di quella di partenza (docs/10.6) */
   function trofeo(o: Aperto) { const v = o.s.passi[o.k]!, prob = Math.max(0.1, o.p.prob ?? 0.5); if (m.caso.prova(Math.min(1, prob * (1 + (v.vuoti ?? 0) / 2)))) { v.vuoti = 0; avanza(o); } else { v.vuoti = (v.vuoti ?? 0) + 1; m.sporca(o.e, 'missioni'); } }

@@ -136,10 +136,15 @@ class Scheletro:
     def _clavicola(s, p, k, Rt, presa, testa):
         H, D = s.H, s.D; seg = 1 if k == 'l' else -1; cl, n1 = 'clavicle_' + k, 'upperarm_' + k; c = testa(cl); sp = c + Rt @ (H(n1) - H(cl)); v = Rt.T @ (presa - sp); v = v / max(np.linalg.norm(v), .35); ex = p.get('s' + k, (0, 0))
         al = math.radians(-6 + 28 * float(liscio(-.45, 1.0, v[2])) + float(ex[0])); av = math.radians(18 * float(np.clip(-v[1] - .25, -.7, .75)) + 16 * float(np.clip(-v[0] * seg, 0, 1)) + float(ex[1])); D[cl] = Rt @ ry(-seg * al) @ rz(-seg * av); return testa(n1)
+    @staticmethod
+    def avvita(tw):
+        """quanto l'avambraccio segue il giro della mano (tw, radianti): poco più di metà, finché il giro è di quelli che un braccio può fare. Oltre torna piano verso il dritto e a mezzo giro è zero:
+        così passando dall'altra parte non c'è nessun salto. Prima polso e avambraccio si rovesciavano in un fotogramma (28/12, quindici mosse)"""
+        tw = math.remainder(tw, 2 * math.pi); return .55 * tw * (1 - float(liscio(1.75, math.pi, abs(tw))))
     def _deciso(s, p, k, Rt, presa, b, testa):
         """Braccio con mano e gomito già scelti: nessun ripensamento, quindi nessun salto."""
         import due_mani as dm_; H, D, P = s.H, s.D, s.P; n1, n2, n3 = 'upperarm_' + k, 'lowerarm_' + k, 'hand_' + k; a = s._clavicola(p, k, Rt, presa, testa); q = lambda v: np.asarray(v, float)[None]; A, F, Dm, g, f, polso, av, piega, tw, manca = [x[0] for x in dm_.braccio(s, k, q(a), q(presa), q(b), q(p['e_' + k]), q(p['q_' + k]), np.array([p['s_' + k + '_']]))]
-        D[n1], D[n2], D[n3] = A, asse(av, np.clip(float(tw), -2.6, 2.6) * .55) @ F, Dm; P[n2], P[n3] = g, f; lat, dm = s.mano[k]; D['presa_' + k] = terna(b, np.asarray(p['e_' + k], float)) @ terna(lat, dm).T; testa('presa_' + k)
+        D[n1], D[n2], D[n3] = A, asse(av, s.avvita(float(tw))) @ F, Dm; P[n2], P[n3] = g, f; lat, dm = s.mano[k]; D['presa_' + k] = terna(b, np.asarray(p['e_' + k], float)) @ terna(lat, dm).T; testa('presa_' + k)
         s.info['tira_' + k] = float(np.linalg.norm(f - polso)); s.info['polso_' + k] = (math.degrees(piega), math.degrees(tw)); s.info['gomito_' + k] = 0.
         s._dita(k, Dm, b, *((float(np.ravel(p['pugnor'])[0]), float(np.clip(np.ravel(p['due'])[0], 0, 1))) if s.tira and k == 'r' else (1., 1.)))
     def _dita(s, k, Dm, b, g, stretta):

@@ -6,18 +6,22 @@ import { impronta, nuovoCodice } from './impronte.ts';
 
 /** Un oggetto per ogni nome di personaggio e per ogni codice di recupero: dentro c'è solo di chi è. Le richieste a uno stesso oggetto vanno in fila, quindi due che chiedono lo stesso nome insieme non possono averlo tutti e due. */
 export class Indice extends DurableObject<Ambiente> implements PortaIndice {
-  constructor(ctx: StatoOggetto, env: Ambiente) { super(ctx, env); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS voce (uno INTEGER PRIMARY KEY CHECK (uno = 1), chi TEXT NOT NULL)'); }
+  constructor(ctx: StatoOggetto, env: Ambiente) { super(ctx, env); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS voce (uno INTEGER PRIMARY KEY CHECK (uno = 1), chi TEXT NOT NULL)'); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS riserva (uno INTEGER PRIMARY KEY CHECK (uno = 1), chi TEXT NOT NULL, verso TEXT NOT NULL, fino INTEGER NOT NULL)'); }
   private leggi() { return this.ctx.storage.sql.exec<{ chi: string }>('SELECT chi FROM voce').toArray()[0]?.chi ?? null; }
-  async prendi(chi: string) { this.ctx.storage.sql.exec('INSERT OR IGNORE INTO voce VALUES (1, ?)', chi); return this.leggi() === chi; }
+  /** passati i giorni la riserva se ne va da sola, quando qualcuno guarda */
+  private riservato() { const sql = this.ctx.storage.sql, [q] = sql.exec<{ chi: string; verso: string; fino: number }>('SELECT chi, verso, fino FROM riserva').toArray(); if (!q || q.fino > Date.now()) return q; sql.exec('DELETE FROM riserva'); return undefined; }
+  async riserva(chi: string, verso: string, fino: number) { const sql = this.ctx.storage.sql; if (this.leggi() !== chi) return; this.ctx.storage.transactionSync(() => { sql.exec('DELETE FROM voce'); sql.exec('INSERT OR REPLACE INTO riserva VALUES (1, ?, ?, ?)', chi, verso, fino); }); }
+  async verso() { return this.riservato()?.verso ?? null; }
+  async prendi(chi: string) { if (this.riservato()) return false; this.ctx.storage.sql.exec('INSERT OR IGNORE INTO voce VALUES (1, ?)', chi); return this.leggi() === chi; }
   async chi() { return this.leggi(); }
   async lascia(chi: string) { this.ctx.storage.sql.exec('DELETE FROM voce WHERE chi = ?', chi); }
 }
 
-/** Uno per regno: in quale zona sta giocando ognuno. Si scrive una riga solo quando cambia qualcosa, e una per zona al minuto. */
+/** Uno per regno: in quale zona sta giocando ognuno. Si scrive una riga solo quando cambia qualcosa, e una per zona al minuto. Senza ROWID: con una chiave di testo ogni scrittura ne varrebbe due. */
 export class Presenze extends DurableObject<Ambiente> implements PortaPresenze {
   constructor(ctx: StatoOggetto, env: Ambiente) {
-    super(ctx, env); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS zona (nome TEXT PRIMARY KEY, vita TEXT NOT NULL, visto INTEGER NOT NULL)');
-    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS presenza (chiave TEXT PRIMARY KEY, zona TEXT NOT NULL, riga TEXT NOT NULL)');
+    super(ctx, env); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS zona (nome TEXT PRIMARY KEY, vita TEXT NOT NULL, visto INTEGER NOT NULL) WITHOUT ROWID');
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS presenza (chiave TEXT PRIMARY KEY, zona TEXT NOT NULL, riga TEXT NOT NULL) WITHOUT ROWID'); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS cambiato (chiave TEXT PRIMARY KEY, nome TEXT) WITHOUT ROWID');
   }
   private riga(nome: string): RigaAltrove | null {
     const [r] = this.ctx.storage.sql.exec<{ riga: string }>('SELECT p.riga AS riga FROM presenza p JOIN zona z ON z.nome = p.zona WHERE p.chiave = ? AND z.visto > ?', chiave(nome), Date.now() - SCADE_MS).toArray(); return r ? (JSON.parse(r.riga) as RigaAltrove) : null;
@@ -33,6 +37,13 @@ export class Presenze extends DurableObject<Ambiente> implements PortaPresenze {
   async esce(zona: string, nome: string) { this.ctx.storage.sql.exec('DELETE FROM presenza WHERE chiave = ? AND zona = ?', chiave(nome), zona); }
   async trova(nomi: string[]) { return nomi.flatMap((n) => this.riga(n) ?? []); }
   async dove(nome: string) { return this.riga(nome)?.zona ?? null; }
+  async zone() { return this.ctx.storage.sql.exec<{ nome: string }>('SELECT nome FROM zona WHERE visto > ?', Date.now() - SCADE_MS).toArray().map((z) => z.nome); }
+  // ---- i nomi cambiati (docs/29, 183). Chi ha un amico o un ignorato scritto col nome vecchio lo ritrova con quello nuovo quando rientra, anche dopo mesi
+  async rinomina(vecchio: string, nuovo: string | null) {
+    const k = chiave(vecchio), sql = this.ctx.storage.sql; this.ctx.storage.transactionSync(() => { if (nuovo !== null) sql.exec('DELETE FROM cambiato WHERE chiave = ?', chiave(nuovo)); for (const { chiave: q, nome } of sql.exec<{ chiave: string; nome: string | null }>('SELECT chiave, nome FROM cambiato WHERE nome IS NOT NULL').toArray()) if (chiave(nome!) === k) sql.exec('UPDATE cambiato SET nome = ? WHERE chiave = ?', nuovo, q); sql.exec('INSERT OR REPLACE INTO cambiato VALUES (?, ?)', k, nuovo); });
+  }
+  async nomi(l: string[]) { return l.flatMap((n): [string, string | null][] => { const [q] = this.ctx.storage.sql.exec<{ nome: string | null }>('SELECT nome FROM cambiato WHERE chiave = ?', chiave(n)).toArray(); return q ? [[n, q.nome]] : []; }); }
+  async rinato(nome: string) { this.ctx.storage.sql.exec('DELETE FROM cambiato WHERE chiave = ?', chiave(nome)); }
 }
 
 /** Limite per indirizzo (docs/21.11): conta le prove dentro una finestra di tempo che scorre. Oltre, si rifiuta senza guardare altro. */

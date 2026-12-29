@@ -1,4 +1,5 @@
 // Le Ricerche del Saggio, con mouse e dita veri. Uso: node apps/client/prove-b/ricerche.prova.mjs [cartella per le immagini]
+import { segate } from './bordi.mjs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const R = fileURLToPath(new URL('../../../', import.meta.url)), { chromium } = createRequire(R + 'tools/scatta.mjs')('playwright'), { createServer } = await import('vite'), foto = process.argv[2];
@@ -9,7 +10,7 @@ try {
   for (const [nome, w, h, dita, domanda] of [['computer', 1280, 720, false, ''], ['telefono di lato', 844, 390, true, '&tocco=1&tacca=47'], ['telefono dritto', 390, 844, true, '&tocco=1&tacca=47']]) {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: dita, deviceScaleFactor: dita ? 2 : 1 }), p = await c.newPage(); p.on('pageerror', (e) => va(nome + ': nessun errore di pagina', false, e.message));
     await p.goto('http://localhost:5195/prove-b/interfaccia.html?attesa=100&momento=quieto&libri=2' + domanda); await p.waitForFunction('window.PRONTO', null, { timeout: 60000 });
-    const detti = () => p.evaluate(() => JSON.parse(JSON.stringify(window.DETTI.splice(0))).filter((k) => k.t === 'ricerca')), scatta = async (n) => { await p.evaluate(() => window.PASSO(0)); await p.waitForTimeout(150); if (foto) await p.screenshot({ path: `${foto}/ricerche-${nome.replaceAll(' ', '-')}-${n}.png` }); }, clic = (q) => (dita ? q.tap() : q.click());
+    const detti = () => p.evaluate(() => JSON.parse(JSON.stringify(window.DETTI.splice(0))).filter((k) => k.t === 'ricerca')), scatta = async (n) => { await p.evaluate(() => window.PASSO(0)); await p.waitForTimeout(150); { const s = await segate(p); va(nome + ': ' + n + ', niente segato dal bordo', !s.length, s.join('; ')); } if (foto) await p.screenshot({ path: `${foto}/ricerche-${nome.replaceAll(' ', '-')}-${n}.png` }); }, clic = (q) => (dita ? q.tap() : q.click());
     const metti = async (ricerche, livello, quanti = 0, id = 'occhio_lucido') => { await p.evaluate(([ricerche, livello, quanti, id]) => { const borsa = Array(180).fill(null); if (quanti) borsa[0] = { uid: 'q', id, quanti, piu: 0, rarita: 'comune', livello: 1 }; window.UI.evento({ t: 'stato', stato: { ricerche: ricerche ?? undefined, livello, borsa } }); window.PASSO(0.05); }, [ricerche, livello, quanti, id]); };
     const testo = () => p.locator('.ricerche').innerText(), dai = p.locator('.ricerche .bt'), linguette = p.locator('.dal-saggio>.linguette button');
     await p.evaluate(() => window.UI.apri('saggio')); va(nome + ': si apre sui libri', await p.locator('.dal-saggio .saggio .due-vie').isVisible()); await scatta('0-libri'); await metti(null, 12); await clic(linguette.nth(1));

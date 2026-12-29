@@ -41,7 +41,7 @@ function materiale(tempo: THREE.IUniform) {
 }
 const TEMPO = { value: 0 };
 export class EnergiaCorpo {
-  /** con quale grado nasce la prossima luce addosso */ grado = 0;
+  /** con quale grado nasce la prossima luce addosso */ grado = 0; /** 0 = è di un altro giocatore e chi guarda ha spento le magie degli altri */ mia = 1;
   private parti: THREE.SkinnedMesh[] = []; private guscio: { mesh: THREE.SkinnedMesh; mat: THREE.ShaderMaterial }[] = []; private copie: { mesh: THREE.SkinnedMesh; mat: THREE.ShaderMaterial; da: number; durata: number; forza: number }[] = []; private da = -9; private durata = 1; private picco = 1; private prossima = 0; private finoA = -9; private ogni = 0.05; private cC = new THREE.Color(); private c2 = new THREE.Color();
   constructor(private scena: THREE.Object3D, parti: THREE.SkinnedMesh[], private quante = 5) { this.cambia(parti); }
   /** il corpo ha maglie nuove (un'altra armatura): la luce ne prende la forma */
@@ -56,7 +56,7 @@ export class EnergiaCorpo {
     }
   }
   /** fiamma attorno al corpo: sale, resta, si spegne */
-  avvolgi(colore: THREE.Color, colore2: THREE.Color, durata: number, picco = 1, gonfia = 0.05, pieno = 0.05) { this.da = TEMPO.value; this.durata = durata; this.picco = picco; for (const g of this.guscio) { const u = g.mat.uniforms; tingi(this.grado, colore, colore2, u.colore.value, u.colore2.value); vestiUniformi(u, this.grado); u.gonfia.value = gonfia; u.pieno.value = pieno; u.fiamma.value = 1; u.scaglie.value = 0; } }
+  avvolgi(colore: THREE.Color, colore2: THREE.Color, durata: number, picco = 1, gonfia = 0.05, pieno = 0.05) { if (this.mia <= 0) return; this.da = TEMPO.value; this.durata = durata; this.picco = picco; for (const g of this.guscio) { const u = g.mat.uniforms; tingi(this.grado, colore, colore2, u.colore.value, u.colore2.value); vestiUniformi(u, this.grado); u.gonfia.value = gonfia; u.pieno.value = pieno; u.fiamma.value = 1; u.scaglie.value = 0; } }
   /** il metallo sale dai piedi alla testa e copre la pelle a scaglie */
   private sale = 0.7; metallo(colore: THREE.Color, colore2: THREE.Color, durata: number, sale = 0.7) { this.sale = sale; this.avvolgi(colore, colore2, durata, 1, 0.004, 0.1); for (const g of this.guscio) { g.mat.uniforms.scaglie.value = 1; g.mat.uniforms.fronte.value = 0; } }
   private resta: { colore: THREE.Color; colore2: THREE.Color; forza: number; gonfia: number; pieno: number; fiamma: number; scaglie: number; grado: number } | null = null; private dolce = 0;
@@ -66,16 +66,17 @@ export class EnergiaCorpo {
   lampo(colore: THREE.Color, durata = 0.16) { if (this.durata > 1 && TEMPO.value - this.da < this.durata) return; this.avvolgi(colore, colore, durata, 0.8, 0.012, 0.28); for (const g of this.guscio) g.mat.uniforms.fiamma.value = 0; }
   /** lascia una copia di luce nella posa di adesso */
   scatta(colore: THREE.Color, colore2: THREE.Color, durata = 0.4, forza = 0.8) {
+    if (this.mia <= 0) return;
     for (const p of this.parti) { const n = this.copie.findIndex((q) => q.mesh.geometry === p.geometry); if (n < 0) continue; const c = this.copie.splice(n, 1)[0]; p.skeleton.update(); c.mesh.position.copy(p.position); const s = c.mesh.skeleton; s.boneMatrices!.set(p.skeleton.boneMatrices!.subarray(0, Math.min(s.boneMatrices!.length, p.skeleton.boneMatrices!.length))); s.boneTexture!.needsUpdate = true; const u = c.mat.uniforms; tingi(this.grado, colore, colore2, u.colore.value, u.colore2.value); vestiUniformi(u, this.grado); u.pieno.value = 0.1; u.gonfia.value = 0; c.da = TEMPO.value; c.durata = durata; c.forza = forza; this.copie.push(c); }
   }
   /** copie a ripetizione per un tempo: scatti e schivate */
-  striscia(colore: THREE.Color, colore2: THREE.Color, durata: number, ogni = 0.05) { this.finoA = TEMPO.value + durata; this.prossima = TEMPO.value; this.ogni = ogni; this.cC.copy(colore); this.c2.copy(colore2); }
+  striscia(colore: THREE.Color, colore2: THREE.Color, durata: number, ogni = 0.05) { if (this.mia <= 0) return; this.finoA = TEMPO.value + durata; this.prossima = TEMPO.value; this.ogni = ogni; this.cC.copy(colore); this.c2.copy(colore2); }
   /** quanto è accesa adesso l'energia di un potenziamento, 0..1 */ get accesa() { return Math.min(1, this.dolce * 1.6); }
   aggiorna() {
     const t = TEMPO.value, e = (t - this.da) / this.durata, vivo = e >= 0 && e < 1, f = vivo ? Math.min(1, e * this.durata / 0.1) * (1 - Math.max(0, (e - 0.6) / 0.4)) * this.picco : 0; const q = vivo ? null : this.resta; this.dolce += ((q ? q.forza : 0) - this.dolce) * 0.12; const w = vivo ? f : this.dolce;
-    for (const g of this.guscio) { g.mesh.visible = w > 0.01; const u = g.mat.uniforms; if (vivo && u.scaglie.value) u.fronte.value = -0.05 + Math.min(1, e * this.durata / this.sale) * 1.15; u.forza.value = vivo ? f : w * (0.86 + 0.14 * Math.sin(t * 4.1)); if (q) { tingi(q.grado, q.colore, q.colore2, u.colore.value, u.colore2.value); vestiUniformi(u, q.grado); u.gonfia.value = q.gonfia; u.pieno.value = q.pieno; u.fiamma.value = q.fiamma; u.scaglie.value = q.scaglie; u.fronte.value = 2; } }
+    for (const g of this.guscio) { g.mesh.visible = w > 0.01; const u = g.mat.uniforms; if (vivo && u.scaglie.value) u.fronte.value = -0.05 + Math.min(1, e * this.durata / this.sale) * 1.15; u.forza.value = vivo ? f * (u.scaglie.value ? 1 : 0.42) : w * 0.6 * (0.86 + 0.14 * Math.sin(t * 4.1)); if (q) { tingi(q.grado, q.colore, q.colore2, u.colore.value, u.colore2.value); vestiUniformi(u, q.grado); u.gonfia.value = q.gonfia; u.pieno.value = q.pieno; u.fiamma.value = q.fiamma; u.scaglie.value = q.scaglie; u.fronte.value = 2; } }
     if (t < this.finoA && t >= this.prossima) { this.prossima = t + this.ogni; this.scatta(this.cC, this.c2, 0.34, 0.75); }
-    for (const c of this.copie) { const k = (t - c.da) / c.durata; c.mesh.visible = k >= 0 && k < 1; if (c.mesh.visible) c.mat.uniforms.forza.value = c.forza * (1 - k) * (1 - k); }
+    for (const c of this.copie) { const k = (t - c.da) / c.durata; c.mesh.visible = k >= 0 && k < 1; if (c.mesh.visible) c.mat.uniforms.forza.value = 0.3 * c.forza * (1 - k) * (1 - k); }
   }
   /** per la preparazione iniziale */ mostra(si: boolean) { for (const g of this.guscio) g.mesh.visible = si; for (const c of this.copie) c.mesh.visible = si; }
   libera() { for (const c of this.copie) { this.scena.remove(c.mesh); c.mesh.skeleton.dispose(); c.mat.dispose(); } for (const g of this.guscio) { g.mesh.removeFromParent(); g.mat.dispose(); } }

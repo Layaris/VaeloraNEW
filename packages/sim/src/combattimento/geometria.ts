@@ -8,6 +8,10 @@ const TRATTO = 0.35;
 /** Si misura la salita su questo tratto (metri): un gradino basso non ferma. */
 const SONDA = 0.5;
 const MARGINE_BORDO = 1;
+/** Chi gioca si ferma prima dell'orlo, dove cominciano le montagne: lo stesso posto sul suo schermo e sul server. Le mappe piccole hanno i loro muri. */
+const MARGINE_GIOCATORE = 26, MAPPA_PICCOLA = 90;
+/** raggio del corpo di chi gioca, come lo crea la simulazione */
+export const RAGGIO_GIOCATORE = 0.45;
 const CELLA = 8;
 /** Dove il terreno è dolce non serve misurare la salita a ogni passo: quadrati di questo lato, guardati una volta sola ogni SONDA metri. Dolce = meno di questa quota della pendenza massima, così resta margine per quello che c'è tra una misura e l'altra. */
 const PIANO = 4, DOLCE = 0.55;
@@ -72,7 +76,7 @@ export function creaTerreno(mappa: MappaSim) {
       }
       if (!mosso) break;
     }
-    const m = mappa.lato / 2 - MARGINE_BORDO - raggio;
+    const m = mappa.lato / 2 - ((p as { tipo?: string }).tipo === 'giocatore' && mappa.lato > MAPPA_PICCOLA ? MARGINE_GIOCATORE : MARGINE_BORDO + raggio);
     p.x = Math.min(m, Math.max(-m, p.x)); p.z = Math.min(m, Math.max(-m, p.z));
     return !toccato;
   }

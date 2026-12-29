@@ -19,6 +19,10 @@ export * as cripta from './cripta.ts';
 import { MAPPA_TORRI, mappaTorri } from './torri.ts';
 export * as torri from './torri.ts';
 export { MAPPA_TORRI } from './torri.ts';
+import { MAPPA_SALA, mappaSala } from './sala.ts';
+export { MAPPA_SALA } from './sala.ts';
+export * as sala from './sala.ts';
+/** nome della zona per una guerra tra Compagnie: la mappa che si vede è quella delle Tre Torri */ export const MAPPA_CAMPO = 'campo_compagnie';
 export { QUIETO, type Salto } from './ruscello.ts';
 
 
@@ -296,12 +300,13 @@ export const PERSONE_BORGO: PersonaBorgo[] = [...PNG_LUMERIA.map((p) => ({ ...p,
 export const CORPO_PERSONA = 0.32;
 
 /** Se questa mappa esiste, senza farne nascere gli ostacoli: chi smista i collegamenti chiede solo questo. */
-/** mappe che nascono una volta per ogni gruppo (o per ogni guerra) che entra, e poi spariscono */ export const istanza = (id: string) => id === MAPPA_CRIPTA || id === MAPPA_TORRI;
+/** mappe che nascono una volta per ogni gruppo (o per ogni guerra) che entra, e poi spariscono */ export const istanza = (id: string) => id === MAPPA_CRIPTA || id === MAPPA_TORRI || id === MAPPA_CAMPO || id === MAPPA_SALA;
 export const esisteMappa = (id: string) => id === lumeria.id || istanza(id);
 export function caricaMappa(id: string): MappaSim {
   if (!esisteMappa(id)) throw new Error('mappa sconosciuta: ' + id);
   if (id === MAPPA_CRIPTA) return criptaChiusa();
   if (id === MAPPA_TORRI) return mappaTorri();
+  if (id === MAPPA_CAMPO) return { ...mappaTorri(), sfida: true }; if (id === MAPPA_SALA) return mappaSala();   // delle Compagnie (docs/12): lo stesso campo delle Tre Torri con altre regole, e la sala
   return { ...lumeria, zone: ZONE, png: PNG_LUMERIA, altezza: altezzaLumeria, ostacoli: ostacoliValle(), principianti: PRATI };
 }
 export const DATI_LUMERIA = lumeria;

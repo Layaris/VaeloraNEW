@@ -51,13 +51,14 @@ describe('la porta della Cripta', () => {
   });
 });
 
+/** secondi perché un capo a sala vuota aspetti, torni a posto e guarisca */ const TORNA = N.proposte.attesaVuota + 5;
 describe('le tre sale', () => {
   it('Ossari: tre gruppi da cinque a ondate; finiti tutti si apre la porta e arriva il Custode', () => {
     const { p, e } = dentro('Aldo'); expect(mostri(p).length).toBe(N.ossari.gruppi * N.ossari.schiera.length); expect(stato(p).gruppi.every((g: any) => g.ondate === N.ossari.ondate[0])).toBe(true); expect(p.sim.mondo.mappa.ostacoli.length).toBe(LUOGO.ostacoliCripta(LUOGO.chiuse(0)).length); expect(p.sim.salva(e.id)!.extra.oggetti).toMatchObject({ cripta: { sala: 0 } });
     fino(p, e, 1); expect(stato(p)).toMatchObject({ sala: 1, aperte: 1, scudo: { colpi: 10, su: 10 } }); expect(p.sim.mondo.mappa.ostacoli.length).toBe(LUOGO.ostacoliCripta(LUOGO.chiuse(1)).length); expect(mostri(p).map((x) => x.modello)).toEqual(['custode_cripta']); expect(bigliettoDi(p.sim.salva(e.id))!.sala).toBe(1);
   });
   it('Custode: dieci colpi rompono lo scudo, i veleni non contano, e poi si riforma', () => {
-    const { p, e } = dentro('Aldo', { sala: 1 }), c = mostri(p)[0]!, C = p.sim.mondo.s.combattimento, colpo = (tipo: 'normale' | 'dot' = 'normale') => C.infliggi(e, c, { coeff: 0, tipo, fisso: 10 }); expect(c.vitaMax).toBe(Math.round(curvaDi(23).mostro.vita * 8 * scala(1)));
+    const { p, e } = dentro('Aldo', { sala: 1 }), c = mostri(p)[0]!, C = p.sim.mondo.s.combattimento, colpo = (tipo: 'normale' | 'dot' = 'normale') => C.infliggi(e, c, { coeff: 0, tipo, fisso: 10 }); expect(c.vitaMax).toBe(Math.round(curvaDi(23).mostro.vita * 8 * N.custode.vita * scala(1)));
     colpo('dot'); for (let k = 0; k < 9; k++) expect(colpo()).toBe(0); p.vai(0.1); expect(stato(p).scudo.colpi).toBe(1); expect(colpo()).toBe(0); expect(colpo()).toBe(10); const visti = p.eventi.filter((x) => x.t === 'colpo' && x.a === c.id && x.da === e.id) as any[]; expect(visti.filter((x) => x.parato && x.tipo === 'mancato').length).toBe(10); expect(visti.at(-1).parato).toBeUndefined(); mente(c).stato = 'insegue'; c.m!.minaccia.set(e.id, 5);
     e.x = c.x; e.z = c.z + 4; let t = 0; p.vai(N.custode.riforma + 1, () => { e.vita = e.vitaMax; if (!t && c.effetti.some((f) => f.id === 'scudo_runico')) t = p.sim.mondo.ora; }); expect(t).toBeGreaterThan(N.custode.riforma - 0.1); expect(colpo()).toBe(0);
   });
@@ -78,7 +79,7 @@ describe('le tre sale', () => {
       const tieni = () => { sana(e, b); Object.assign(e, A); Object.assign(b, B); if (c.z > q.z1 || c.z < q.z0) fuori++; }; tieni(); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(2, tieni); expect(mente(c).bersaglio).toBe(e.id);
       const vita = c.vita; A = { ...soglia }; let casa = 0; p.vai(12, () => { tieni(); if (mente(c).stato === 'ritorno') casa++; }); expect(mente(c).bersaglio, `sala ${sala}`).toBe(b.id); expect([casa, fuori, c.vita]).toEqual([0, 0, vita]);
       // scappa anche il secondo, molto più in là: adesso sì, torna a casa e guarisce
-      Object.assign(B, { x: 0, z: 30 }); p.vai(8, tieni); expect(c.vita).toBe(c.vitaMax); expect(Math.hypot(c.x - c.m!.casa.x, c.z - c.m!.casa.z)).toBeLessThan(7); expect(fuori).toBe(0);
+      Object.assign(B, { x: 0, z: 30 }); p.vai(TORNA, tieni); expect(c.vita).toBe(c.vitaMax); expect(Math.hypot(c.x - c.m!.casa.x, c.z - c.m!.casa.z)).toBeLessThan(7); expect(fuori).toBe(0);
     }
   });
   it('chi tira dalla soglia, con la sala vuota, non lo consuma: torna a casa e guarisce', () => {
@@ -86,8 +87,19 @@ describe('le tre sale', () => {
   });
   it('una schivata oltre la porta non annulla lo scontro, e un passo fuori il capo ci arriva ancora', () => {
     for (const [sala, soglia] of SOGLIE) { const { p, e } = dentro('Aldo', { sala }), c = mostri(p)[0]!, q = R(sala); p.vai(1); delete c.difende; let A: { x: number; z: number } = { x: 0, z: q.z1 - 1.5 }; const tieni = () => { sana(e); Object.assign(e, A); }; tieni(); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(5, tieni); const vita = c.vita; expect(vita).toBeLessThan(c.vitaMax);
-      A = { ...soglia }; p.vai(2, tieni); expect(mente(c).stato).toBe('insegue'); A = { x: 0, z: q.z1 + 1.4 }; let presi = 0; p.vai(12, () => { if (e.vita < e.vitaMax) presi++; tieni(); }); expect(presi, `sala ${sala}`).toBeGreaterThan(0); expect(c.vita).toBe(vita); expect(c.z).toBeLessThanOrEqual(q.z1); A = { ...soglia }; p.vai(9, tieni); expect(c.vita).toBe(c.vitaMax); }
+      A = { ...soglia }; p.vai(2, tieni); expect(mente(c).stato).toBe('insegue'); A = { x: 0, z: q.z1 + 1.4 }; let presi = 0; p.vai(12, () => { if (e.vita < e.vitaMax) presi++; tieni(); }); expect(presi, `sala ${sala}`).toBeGreaterThan(0); expect(c.vita).toBe(vita); expect(c.z).toBeLessThanOrEqual(q.z1); A = { ...soglia }; p.vai(TORNA, tieni); expect(c.vita).toBe(c.vitaMax); }
   });
+  it('chi esce un attimo vede quanto ha per rientrare, il colpo ancora in volo non annulla lo scontro, e se resta fuori gli si dice che il capo è guarito', () => {
+    for (const [sala, soglia] of SOGLIE) { const { p, e } = dentro('Aldo', { sala }), c = mostri(p)[0]!, q = R(sala); p.vai(1); delete c.difende; let A: { x: number; z: number } = { x: 0, z: q.z1 - 1.5 }; const tieni = () => { sana(e); Object.assign(e, A); }, note = (k: string) => p.eventi.filter((x) => x.t === 'annuncio' && x.chiave === k).length; tieni(); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(2, tieni); const vita = c.vita; expect(stato(p).vuota).toBeUndefined();
+      A = { ...soglia }; p.vai(1.5, tieni); expect(stato(p).vuota - p.sim.mondo.ora).toBeGreaterThan(1); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); expect([mente(c).stato, c.vita], `sala ${sala}`).toEqual(['insegue', vita]);
+      A = { x: 0, z: q.z1 - 1.5 }; p.vai(1, tieni); expect(stato(p).vuota).toBeUndefined(); expect([c.vita, note('cripta.guarito')]).toEqual([vita, 0]);
+      A = { ...soglia }; p.vai(TORNA, tieni); expect(c.vita).toBe(c.vitaMax); expect(note('cripta.guarito')).toBe(1); expect(note('cripta.da_fuori')).toBe(0); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(1, tieni); expect(note('cripta.da_fuori')).toBe(1); expect(c.vita).toBe(c.vitaMax); }
+  });
+  it('a chi è a terra non si dice di rientrare: il conto della sala vuota è solo per chi è vivo fuori', () => {
+    for (const [sala] of SOGLIE) { const { p, e } = dentro('Aldo', { sala }), c = mostri(p)[0]!, q = R(sala); p.vai(1); delete c.difende; Object.assign(e, { x: 0, z: q.z1 - 1.5 }); sana(e); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(0.5, () => sana(e)); expect(mente(c).stato).toBe('insegue');
+      const da = p.eventi.length; p.sim.mondo.s.combattimento.infliggi(c, e, { coeff: 0, tipo: 'normale', fisso: 1e7 }); expect(e.morto).toBe(true); p.vai(5); expect(p.eventi.slice(da).filter((x) => x.t === 'cripta' && (x as any).stato?.vuota).length, `sala ${sala}`).toBe(0); }
+  });
+  it('la Cripta lunga è accesa (Daniele, 29/12): Custode dieci volte più forte, ondate 8/11/14/17, otto secondi a sala vuota', () => { expect(N.proposte.accese).toBe(true); expect([N.custode.vita, N.ossari.ondate, N.proposte.attesaVuota]).toEqual([10, [8, 11, 14, 17], 8]); });
   it('i servi spariscono a ogni ritorno a casa del Re, anche senza furia, e al nuovo scontro ne chiama solo tre', () => {
     const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!; p.vai(1); let A = { x: 0, z: re.z + 4 }; const tieni = () => { sana(e); Object.assign(e, A); };
     for (let giro = 0; giro < 2; giro++) { A = { x: 0, z: -34 }; tieni(); p.sim.mondo.s.combattimento.infliggi(e, re, { coeff: 0, tipo: 'normale', fisso: 1 }); p.vai(1, tieni); re.vita = re.vitaMax * 0.6; p.vai(6, tieni); expect(mostri(p, 'ossuto_cripta').length, `giro ${giro}`).toBe(3); expect(stato(p).furia).toBeUndefined(); A = { x: 0, z: -10 }; p.vai(10, tieni); expect(re.vita).toBe(re.vitaMax); expect(mostri(p).map((x) => x.modello)).toEqual(['re_sepolto']); }
@@ -147,6 +159,9 @@ describe('il forziere e i rientri', () => {
     const { p, e } = (() => { const p = apri(MAPPA_CRIPTA), s = salvatoPer('via_lama', 20, 'Aldo', {}); s.stato.segnalibri = { [MAPPA_CRIPTA]: [{ x: 0, z: -25, nome: 'Trono' }] }; return { p, e: entra(p, 'Aldo', s) }; })(), z = e.z;
     p.sim.comando(e.id, { t: 'segnalibro', op: 's', azione: 'vai', quale: 0 }); p.vai(9); expect(esito(p, 's')).toMatchObject({ ok: false, motivo: 'cripta.non_qui' }); expect(Math.abs(e.z - z)).toBeLessThan(1);
   });
+  it('ogni Via la finisce da sola al livello 20, senza che nessuna resti ferma in un angolo', () => {
+    for (const via of ['via_lama', 'via_scudo', 'via_pugnale', 'via_arco', 'via_lama_oscura', 'via_eclissi', 'via_fulmine', 'via_fenice']) { const r = giocaCripta({ vie: [via], livello: 20, seme: 3 }); expect(r.finita, via).toBe(true); expect(r.minuti, via).toBeLessThan(16); }
+  }, 60_000);
   it('una squadra finta la finisce: il Re dura quanto dice docs/09 per due e per quattro', () => {
     const due = giocaCripta({ vie: ['via_scudo', 'via_fenice'], livello: 20, seme: 1 }), quattro = giocaCripta({ vie: ['via_scudo', 'via_arco', 'via_eclissi', 'via_fulmine'], livello: 20, seme: 1 }); for (const r of [due, quattro]) { expect(r.finita).toBe(true); expect(r.re).toBeGreaterThan(110); expect(r.re).toBeLessThan(260); }
   }, 60_000);

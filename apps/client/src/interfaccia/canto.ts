@@ -1,6 +1,7 @@
 // La barra di quello che si fa stando fermi: tornare al villaggio, rialzare un compagno, chiamare tutti a sé. Il tempo lo dice l'effetto mandato dal server.
 import type { Contesto } from './contesto.ts';
 import { classe, el, scrivi, t, variabile } from './dom.ts';
+import { misure } from './misure.ts';
 
 export const CANTI = ['ritorno', 'rialza', 'richiamo', 'segnalibro'];
 const FOGLIO = `
@@ -10,7 +11,7 @@ const FOGLIO = `
 .f-morte .morte{grid-template-columns:minmax(0,1fr)}.vi .morte .bt.grande{white-space:normal;width:100%;height:auto;min-height:44px;line-height:1.15}
 .morte .chi-rialza{font-size:17u;color:#cdbf9f}.morte .chi-rialza.si{color:#9fe08a;font-weight:700}.morte .posto-lacrima:empty{display:none}`;
 export function creaCanto(cx: Contesto) {
-  if (!document.getElementById('stile-canto')) { const s = document.createElement('style'); s.id = 'stile-canto'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  if (!document.getElementById('stile-canto')) { const s = document.createElement('style'); s.id = 'stile-canto'; s.textContent = misure(FOGLIO); document.head.append(s); }
   const scritta = el('span'), pieno = el('i'), n = el('div', 'canto', scritta, el('i', '', pieno)); cx.radice.append(n);
   return { ogni() {
     const vivo = cx.arch.stato && cx.arch.stato.vita > 0 && CANTI.map((id) => [id, cx.arch.effettiMiei.get(id)] as const).find(([, e]) => e && e.finoA > cx.arch.ora); classe(n, 'si', !!vivo); classe(cx.radice, 'canta', !!vivo); if (!vivo) return;

@@ -7,7 +7,7 @@
 // l'oggetto dorme e non costa più niente. (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle)
 import { DurableObject, type FiloServer, type StatoOggetto } from 'cloudflare:workers';
 import { BATTITO, CHIUSURA, VERSIONE_RETE } from '@vaelora/sim/src/codifica/index.ts';
-import { DOVE, type Ambiente, type Banco, type EsitoSussurro, type NotiziaCompagnia, type Ordine, type Perche, type RigaAltrove } from './ambiente.ts';
+import { DOVE, type Ambiente, type Banco, type DettoPiazza, type EsitoSussurro, type NotiziaCompagnia, type Ordine, type Perche, type RigaAltrove } from './ambiente.ts';
 import type { CosaMostrata } from '@vaelora/protocol';
 import { creaStanza, type Diario, type Filo, type Scritta, type Stanza } from './stanza.ts';
 
@@ -22,12 +22,12 @@ export class Zona extends DurableObject<Ambiente> {
   /** Il nome dell'oggetto è "mappa/canale". */
   private apri(): Stanza {
     const nome = this.ctx.id.name ?? 'valle_lumeria/1';
-    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, mercato: () => this.env.MERCATO.getByName('tutto', DOVE), compagnie: () => this.env.COMPAGNIE.getByName('tutto', DOVE), prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`), finita: () => this.butta() }));
+    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, mercato: () => this.env.MERCATO.getByName('tutto', DOVE), compagnie: () => this.env.COMPAGNIE.getByName('tutto', DOVE), prova: this.env.PROVA === '1', sveglia: (q) => { this.ctx.waitUntil((q === null ? this.ctx.storage.deleteAlarm() : this.ctx.storage.setAlarm(q)).catch((e) => console.error('sveglia', e))); }, cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`), finita: () => this.butta() }));
   }
   /** in SQLite, dentro alla zona: le scritture diventano vere prima che partano i messaggi verso chi gioca */
   private diario(): Diario {
     const sql = this.ctx.storage.sql, leggi = () => sql.exec<Scritta>('SELECT conto, sessione, chiave, testo, numero, perche FROM diario ORDER BY id').toArray();
-    sql.exec('CREATE TABLE IF NOT EXISTS diario (id INTEGER PRIMARY KEY AUTOINCREMENT, conto TEXT NOT NULL, sessione TEXT NOT NULL, chiave TEXT NOT NULL, testo TEXT NOT NULL, numero INTEGER NOT NULL, perche TEXT NOT NULL)');
+    sql.exec('CREATE TABLE IF NOT EXISTS diario (id INTEGER PRIMARY KEY, conto TEXT NOT NULL, sessione TEXT NOT NULL, chiave TEXT NOT NULL, testo TEXT NOT NULL, numero INTEGER NOT NULL, perche TEXT NOT NULL)');
     sql.exec('CREATE TABLE IF NOT EXISTS foglio (genere TEXT NOT NULL, chiave TEXT NOT NULL, testo TEXT NOT NULL, PRIMARY KEY (genere, chiave)) WITHOUT ROWID');   // bancarelle, compere da lontano, notizie per il mercato
     return { leggi, fogli: (g) => sql.exec<{ chiave: string; testo: string }>('SELECT chiave, testo FROM foglio WHERE genere = ?', g).toArray(), foglio: (g, k) => sql.exec<{ testo: string }>('SELECT testo FROM foglio WHERE genere = ? AND chiave = ?', g, k).toArray()[0]?.testo ?? null,
       scrivi: (l, fogli = []) => this.ctx.storage.transactionSync(() => { for (const f of fogli) if (f.testo === null) sql.exec('DELETE FROM foglio WHERE genere = ? AND chiave = ?', f.genere, f.chiave); else sql.exec('INSERT OR REPLACE INTO foglio VALUES (?, ?, ?)', f.genere, f.chiave, f.testo); for (const s of l) sql.exec('INSERT INTO diario (conto, sessione, chiave, testo, numero, perche) VALUES (?, ?, ?, ?, ?, ?)', s.conto, s.sessione, s.chiave, s.testo, s.numero, s.perche); }), togli: (sessione, finoA) => { sql.exec('DELETE FROM diario WHERE sessione = ? AND numero <= ?', sessione, finoA); } };
@@ -69,8 +69,10 @@ export class Zona extends DurableObject<Ambiente> {
   // Chi arriva da un'altra zona non accende questa: se è spenta non c'è nessuno da avvisare.
   async amicoAltrove(r: RigaAltrove, dentro: boolean, a: string[]) { return this.stanza?.altrove?.amicoAltrove(r, dentro, a) ?? []; }
   async amicoTolto(a: string, da: string) { this.stanza?.altrove?.amicoTolto(a, da); }
+  async rinominato(vecchio: string, nuovo: string | null) { this.stanza?.rinominato(vecchio, nuovo); }
   async sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata, compagnia?: number): Promise<EsitoSussurro> { return this.stanza?.altrove?.sussurro(da, a, testo, mostra, compagnia) ?? { ok: false, motivo: 'sociale.non_qui' }; }
   async compagnia(l: NotiziaCompagnia[]) { await this.stanza?.compagnia(l); }
+  async piazza(l: DettoPiazza[]) { return (await this.stanza?.piazza(l)) ?? []; }
   async compagniaAccetta(a: string, da: string) { return (await this.stanza?.compagniaAccetta(a, da)) ?? false; }
   // La bancarella vive nel database della zona: queste rispondono anche a mondo spento, senza accenderlo.
   async banco(nome: string, id: string) { return this.apri().banchi.banco(nome, id); }
@@ -78,6 +80,8 @@ export class Zona extends DurableObject<Ambiente> {
   async bancoPreso(nome: string, id: string) { this.apri().banchi.preso(nome, id); }
   async ordine(o: Ordine) { return this.apri().banchi.ordine(o); }
   async ordineChiuso(id: string) { this.apri().banchi.ordineChiuso(id); }
+  /** Suona solo se la zona ha ancora qualcosa da raccontare all'archivio delle Compagnie: com'è finita una guerra, che cosa si è cacciato. Non accende il mondo. */
+  async alarm() { await this.apri().svegliata(); }
   async presenti() { return this.stanza?.occupati() ?? 0; }
   async rapporto() { return this.stanza?.rapporto() ?? { accesa: false, giocatori: 0 }; }
 }

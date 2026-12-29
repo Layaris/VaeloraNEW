@@ -81,20 +81,35 @@ test('non si cambia modalità durante uno scontro, né coi mostri né in duello;
   d.b.passi(11); expect(d.modo(d.c, 'pace').ok).toBe(true); expect(d.puo()).toEqual([true, false]);
   const vero = C.inDuello; C.inDuello = (e) => e === d.c; expect(d.modo(d.c, 'regno')).toMatchObject({ ok: false, motivo: 'in_combattimento' }); C.inDuello = vero;
 });
-test('Vendetta: spenta finché non è approvata', () => {
-  const d = due(); expect(DATI.regole.pvp.vendetta.approvato).toBe(false); expect(d.modo(d.a, 'vendetta')).toMatchObject({ ok: false }); expect(d.a.g!.stato.vendetta).toBeUndefined();
-  d.a.g!.stato.vendetta = true; d.modo(d.c, 'libera'); d.b.sim.mondo.s.combattimento.infliggi(d.c, d.a, { coeff: 0.1, tipo: 'normale' }); d.b.passi(DATI.regole.fama.siDifende + 1); expect(d.puo()[0]).toBe(false);   // neanche con una scheda scritta quando era accesa
+test('Vendetta: Daniele, 28/12: basta un colpo, dura 5 minuti; se la regola si spegne non si sceglie più', () => {
+  const V = DATI.regole.pvp.vendetta; expect(V).toMatchObject({ approvato: true, minuti: 5 }); V.approvato = false;
+  try { const d = due(); expect(d.modo(d.a, 'vendetta')).toMatchObject({ ok: false, motivo: 'spenta' }); expect(d.a.g!.stato.vendetta).toBeUndefined();
+    d.a.g!.stato.vendetta = true; d.modo(d.c, 'libera'); tocca(d.b, d.c, d.a); d.b.passi(DATI.regole.fama.siDifende + 1); expect(d.puo()[0]).toBe(false);   // neanche con una scheda scritta quando era accesa
+  } finally { V.approvato = true; }
 });
-test("Vendetta accesa: come Regno, più chi mi ha attaccato da poco; non costa Fama, le protezioni restano, un duello non conta", () => acceso(DATI.regole.pvp.vendetta, () => {
-  const V = DATI.regole.pvp.vendetta, colpisce = (d: ReturnType<typeof due>) => d.b.sim.mondo.s.combattimento.infliggi(d.c, d.a, { coeff: 0.1, tipo: 'normale' });
+test('Vendetta: come Regno, più chi mi ha attaccato; non costa Fama, le protezioni restano, un duello non conta', () => {
+  const V = DATI.regole.pvp.vendetta, pronti = (opz = {}) => { const d = due(opz); d.modo(d.a, 'vendetta'); d.modo(d.c, 'libera'); return d; };
   let d = due({ regno: 'umbrar' }); expect(d.modo(d.a, 'vendetta').ok).toBe(true); expect(d.a.g!.stato).toMatchObject({ modo: 'regno', vendetta: true }); expect(d.puo()[0]).toBe(true);
-  d = due(); d.modo(d.a, 'vendetta'); expect(d.puo()[0]).toBe(false); d.modo(d.c, 'libera'); colpisce(d); expect(d.puo()[0]).toBe(true);
+  d = pronti(); expect(d.puo()[0]).toBe(false); tocca(d.b, d.c, d.a); expect(d.puo()[0]).toBe(true);
   d.b.passi(DATI.regole.fama.siDifende + 5); expect(d.puo()[0]).toBe(true); batti(d.b, d.a, d.c); expect(d.a.g!.stato.fama ?? 0).toBe(0);
-  d = due(); d.modo(d.a, 'vendetta'); d.modo(d.c, 'libera'); colpisce(d); d.b.passi(V.minuti * 60 + 1); expect(d.puo()[0]).toBe(false);
-  d = due(); d.modo(d.a, 'vendetta'); d.modo(d.c, 'libera'); colpisce(d); d.c.livello = DATI.regole.pvp.livelloMinimo - 1; expect(d.puo()[0]).toBe(false); d.c.livello = 30;
+  d = pronti(); tocca(d.b, d.c, d.a); d.b.passi(V.minuti * 60 - 2); expect(d.puo()[0]).toBe(true); d.b.passi(3); expect(d.puo()[0]).toBe(false);
+  d = pronti(); tocca(d.b, d.c, d.a); d.c.livello = DATI.regole.pvp.livelloMinimo - 1; expect(d.puo()[0]).toBe(false); d.c.livello = 30;
   d.b.passi(11); d.modo(d.a, 'regno'); expect(d.a.g!.stato.vendetta).toBe(false); expect(d.puo()[0]).toBe(false);
-  d = due(); d.modo(d.a, 'vendetta'); const C = d.b.sim.mondo.s.combattimento; C.inDuello = () => true; colpisce(d); C.inDuello = () => false; expect(d.puo()[0]).toBe(false);
-}));
+  d.modo(d.a, 'vendetta'); expect(d.puo()[0]).toBe(true);   // anche se la si sceglie dopo l'attacco
+  d = due(); d.modo(d.a, 'vendetta'); const C = d.b.sim.mondo.s.combattimento; C.inDuello = () => true; tocca(d.b, d.c, d.a); C.inDuello = () => false; expect(d.puo()[0]).toBe(false);
+});
+test('Vendetta: finisce quando chi ha attaccato muore, per mano di chiunque; chi si vendica non apre un conto contro di sé', () => {
+  const pronti = () => { const d = due(); d.modo(d.a, 'vendetta'); d.modo(d.c, 'libera'); tocca(d.b, d.c, d.a); d.b.passi(DATI.regole.fama.siDifende + 1); return d; };
+  let d = pronti(); batti(d.b, d.a, d.c); alza(d.b, d.c); d.b.passi(DATI.regole.fama.siDifende + 1); d.modo(d.c, 'pace'); expect(d.puo()[0]).toBe(false);
+  d = pronti(); d.b.sim.mondo.annuncia('morte', { chi: d.c, da: undefined } as never); expect(d.puo()[0]).toBe(false);   // ucciso da un mostro
+  d = pronti(); batti(d.b, d.c, d.a); alza(d.b, d.a); d.b.passi(DATI.regole.fama.siDifende + 1); expect(d.puo()[0]).toBe(true);   // se cade chi si vendica, il conto resta aperto
+  d = pronti(); d.modo(d.c, 'vendetta'); tocca(d.b, d.a, d.c); d.b.passi(DATI.regole.fama.siDifende + 1); d.c.ultimoScontro = -999; expect(d.modo(d.c, 'vendetta').ok).toBe(true); expect(d.puo()).toEqual([true, false]);
+});
+test('Vendetta: i due lo sanno, una volta per attacco e non a ogni colpo; e quando finisce', () => {
+  const d = due(), detti = (e: Entita) => d.b.eventi(e).flatMap((x) => (x.t === 'annuncio' && x.chiave.startsWith('vendetta') ? [[x.chiave, x.valori!.chi]] : [])); d.modo(d.a, 'vendetta'); d.modo(d.c, 'libera'); detti(d.a); detti(d.c);
+  for (let i = 0; i < 4; i++) { tocca(d.b, d.c, d.a); d.b.passi(1); } expect(detti(d.a)).toEqual([['vendetta', 'Due']]); expect(detti(d.c)).toEqual([['vendetta_da', 'Uno']]);
+  d.b.passi(25); tocca(d.b, d.c, d.a); expect(detti(d.a)).toEqual([['vendetta_dura', 'Due']]); batti(d.b, d.a, d.c); expect(detti(d.a)).toEqual([['vendetta_fine', 'Due']]); expect(detti(d.c)).toEqual([['vendetta_dura', 'Uno']].slice(1).concat([['vendetta_da_dura', 'Uno'], ['vendetta_da_fine', 'Uno']]));
+});
 
 // ---- dalla parte di chi viene colpito (docs/11.10): può sempre rispondere, qualunque modalità abbia scelto
 const SI_DIFENDE = DATI.regole.fama.siDifende;

@@ -1,6 +1,6 @@
 # Stato della parte B (regole, mostri, oggetti, server, interfaccia, audio)
 
-Aggiornato il 27/12/2026. Il ramo è `claude/project-thread-gla908`, che contiene anche l'ultimo `claude/project-thread-wxorxm`. Niente è pubblicato; le pull request 1, 2 e 3 sono unite, la 4 aspetta l'ok di Daniele.
+Aggiornato il 28/12/2026, alla chiusura della parte B: **si riparte da `docs/PASSAGGIO-B.md`**. La pull request 4 è unita nel ramo principale; il lavoro nuovo è nella pull request 5, in bozza, ramo `claude/project-thread-gla908-giro4`. Niente è pubblicato.
 
 ## Fatto e provato
 | Pezzo | Che cosa funziona | Prova |
@@ -41,7 +41,7 @@ Aggiornato il 27/12/2026. Il ramo è `claude/project-thread-gla908`, che contien
 | Prova di carico | 2, 30 e 300 giocatori finti in locale con 150 ms e 2% di perdite, linee tagliate, telefoni spenti, server ucciso: 51 controlli su 51. Corretti gruppi persi e personaggi rimasti nel mondo. Mai provati: Cloudflare vero, 24 ore di fila, combattimenti tra giocatori con rete lenta. Da scegliere: un secondo (docs/21.16) o un minuto (docs/31) di caccia persa | `node tools/b/prova-carico.mjs` |
 | Scheletro e Re Sepolto | scheletro (14 specie): mosse rifatte a catena. Re Sepolto (`re_scheletro`): corpo in tre livelli e mosse. I movimenti li giudica Daniele | `npx vitest run apps/client/src/mostri packages/sim/src/mostri` |
 | Prima ora | giocata con le quattro classi su computer e telefono simulato; al livello 10 in 66-75 minuti. Corretti: strada automatica, riquadro delle missioni, Fabbro, primi comandi, levetta, avvisi delle Pietre, chi ti ha battuto. Nel browser fino al livello 4, dal 5 al 10 solo simulazione accelerata. Proposte: docs/29, righe 52-55 | `node tools/b/prima-ora.mjs`, `node tools/b/prima-ora-veloce.mjs` |
-| Ramiro e pose dei predoni | mantello di stoffa calcolata dentro le mosse; predoni e bruti con più gesti da fermi, diversi tra gemelli; sciabola più spessa; collo dell'Arciere chiuso. Resta la piega del cappuccio da vicino | `npx vitest run apps/client/src/mostri` |
+| Ramiro e pose dei predoni | mantello di stoffa calcolata dentro le mosse; predoni e bruti con più gesti da fermi, diversi tra gemelli; sciabola più spessa; collo dell'Arciere chiuso. Mosse di predoni, bruti, Gobbo e Nerina rifatte: partono e tornano alla guardia, il colpo cade con il danno, piedi fermi a terra | `npx vitest run apps/client/src/mostri` |
 | Scelta dei personaggi attorno al fuoco | 3D, personaggi veri, da 0 a 5, computer e telefono, tastiera; se il 3D non va torna l'elenco semplice (`?fuoco=0`). Peso d'ingresso sulla strada vera sotto i 12 MB per i personaggi nuovi (`npm run peso`). Aperto: mai provata su telefoni e schede video vere | `node apps/client/prove-b/fuoco.prova.mjs` (72 su 72) |
 | Bancarella | dal livello 1, anche nel Borgo in due spiazzi segnati sulla mappa (la finestra ci porta). Si apre con cartello, colore e prezzi, resta 24 ore anche da scollegati, gli altri comprano, tassa del 5%. Sul server: venditore, compratore e banco si scrivono insieme; regge canale spento, padrone in un altro canale e zone che cadono a metà. Chi ha bloccato il padrone non legge il cartello; tra gli amici "bancarella aperta" si vede da tutti i canali | `npx vitest run packages/sim/src/bancarella apps/server/src/bancarelle.test.ts`, `npm run prova:mercato -w @vaelora/server` (14 su 14), `node apps/client/prove-b/bancarella.prova.mjs` |
 | Cerca al mercato | filtri per oggetto, tipo, livello, grado, Incisioni e prezzo, prezzo medio di 7 giorni, compera da lontano con il 2% in più. Archivio unico di tutti i canali | le stesse prove del server, `node apps/client/prove-b/mercato.prova.mjs` (214 su 214) |
@@ -122,7 +122,7 @@ Serie completa 1.308 su 1.308 alle 16:47 UTC; ripetuta alle 17:10 con gli ultimi
 - **Predoni e bruti: 16 specie con corpi, vestiti, volti e mani propri** (`predone`, `predone_b`, `predona`, `bruto`, `bruto_b`, `gobbo`, tre livelli di dettaglio). Passo, attacco, "colpito" e caduta nuovi, a catena. Sorgenti in `art/sorgenti/mostri/`. Voto del revisore: predoni 86, bruti 86, fluidità 86.
 - **Per la parte A**: tabella del "colpito" per specie e richiesta sui piedi in pendenza, in fondo a `docs/CONTRATTI.md`.
 - Serie completa: 1.345 su 1.345 (25/12, 23:10 UTC), dopo gli ultimi lavori della parte A. Nel browser tutte riuscite: interfaccia 192, zone 131, incarichi 251, carta 82, accesso 100, storia 216, nomi 54.
-- Restano piccoli: spada del Predone Cremisi troppo sottile di taglio, pose da fermi uguali per tutti, bordo della mantellina dell'Arciere da vicino.
+- Restano piccoli: ossuti con la stessa posa da fermi, lembo dietro il collo del Gobbo, scatto del Custode da colpito ad attacco (14 cm), testa di Nerina e del Predone con la rete che si muove troppo quando sono colpiti.
 - Mancano ancora: il corpo del Re Sepolto, il mantello di Ramiro che si muove con la stoffa.
 
 ## Terzo giro, 26/12/2026: bestie e Cripta
@@ -141,3 +141,16 @@ Serie completa 1.308 su 1.308 alle 16:47 UTC; ripetuta alle 17:10 con gli ultimi
 - **Tre Torri, ultimi ritocchi (27/12)**: revisore 85. Il nemico scelto ha un bordo che si vede sempre, i nomi stanno sulla testa giusta, le magie degli altri in guerra sono al minimo. Folla al Guado e sparsa nei limiti (bassa fino a 228 mila su 230: margine poco). Restano: fuoco e fumo coprono ancora i corpi in mischia (parte A), sul telefono da vicino i tasti coprono le gambe.
 - **Voti di oggi**: fuoco 88, finestre della Cripta 92, rari della Cripta 87, Tre Torri 85.
 - **Controllo completo del 27/12 sera** (commit `10ee2f2`): 49 su 49. Dentro ci sono peso, folla, sette prove del server, tutte le schermate, giro giocato su computer e telefono finto, guerra 194 su 194. Ingresso 10,34-10,72 MB su 12. Piazza in alta 1,492 milioni di triangoli su 1,5: margine poco.
+
+## Lista del 28/12: punti chiusi
+- **Punti 11 e 13, bestie**: fatti e provati; difetti: vita della iena troppo sottile nel primo attacco, cinghiale che torna fermo dopo la carica ancora un po' di scatto.
+- **Punto 12**: fatto e provato (vedi la tabella in CONTRATTI).
+- **Punto 14**: folla nei tetti; la piazza in media una volta ha dato 554.053 su 550.000: ora il conto dei corpi veri è quello pieno e a quadro pieno prima si esce e poi si entra (`gioco/altri.ts`).
+- **Punto 5, Cripta**: quattro partite intere nel browser vinte (da soli 10,7-11,7 minuti, in due 5,5, in quattro 3,6). Rifarle: `node tools/b/cripta-giocata.mjs <cartella> --solo=computer|dritto|dilato`, `node tools/b/cripta.mjs`.
+- **Punto 21, mercato**: i prezzi non restano stabili, nascono 347 Aurei ogni 100 spariti. `node tools/b/mercato-30-giorni.mjs`. Aspettano Daniele le righe 57 e 94-99 di docs/29.
+- **Aggiunta sul combattimento**: fatta per la parte B; misure prima e dopo in fondo a CONTRATTI. Resta alla parte A: mani, piedi e testa dell'eroe che saltano negli attacchi.
+- **Punto 6, livelli 1-26**: le otto Vie arrivano al 26 in simulazione in 16,6-19,0 ore (docs/35 dice 14,7). Nel browser solo tratti di 7-12 minuti ai livelli 1-4, 10, 15, 18, 20, 25, senza blocchi, su una scena semplificata: la grafica 3D no.
+- **Punti 23 e 24**: prima ora provata per circa 12 minuti, si arriva al livello 3-4 e lo schermo dice sempre che cosa fare; italiano e inglese completi. La proposta più importante è la riga 110 di docs/29: quasi ogni specie ha un branco solo.
+- **Punto 7, Tre Torri con 160 collegamenti veri**: 25 minuti interi nel motore di Cloudflare in locale, 36 controlli su 36.
+- **Punto 8, server per ore**: 3 ore più 70 minuti con 100 giocatori finti e 6 crolli: bilancio di Aurei e oggetti esatto, memoria ferma.
+- **Punto 9, consumi**: righe scritte circa un terzo in meno (100 giocatori: da 566 a 378 all'ora a testa). Stime in docs/31, mai provate su un conto vero.

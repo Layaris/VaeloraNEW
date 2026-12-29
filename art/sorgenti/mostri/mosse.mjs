@@ -17,7 +17,7 @@ for (const nome of corpi) {
     metti(nodi.get(D.ossa[0]), 'translation', 'VEC3', m.pos); D.ossa.forEach((o, i) => metti(nodi.get(o), 'rotation', 'VEC4', m.q[i]));
     for (const [o, z] of Object.entries(m.scorre)) { const t = nodi.get(o).getTranslation(); metti(nodi.get(o), 'translation', 'VEC3', z.map((x, i) => x + t[i % 3])); }
   }
-  for (const n of R.listNodes()) if (n.getExtras().appoggi) n.setExtras({ ...n.getExtras(), appoggi: D.appoggi });
+  for (const n of R.listNodes()) if (n.getExtras().appoggi) n.setExtras({ ...n.getExtras(), ...D.extra, appoggi: D.appoggi });   // con le velocita' e gli istanti dei colpi delle mosse nuove
   for (const a of R.listAccessors()) if (a.listParents().every((x) => x === R || x.propertyType === 'Root')) a.dispose();      // via le tracce vecchie
   await io.write(file, doc); console.log(nome, (prima / 1e6).toFixed(2), '->', (statSync(file).size / 1e6).toFixed(2), 'MB');
 }

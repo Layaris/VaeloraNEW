@@ -29,7 +29,7 @@ export function creaServizio(rete: string) {
   const entrato = <T extends { gettone: string }>(r: Esito<T>) => { if (r.ok) tieni(r.gettone); return r; };
   return {
     get gettone() { return gettone; }, dimentica: () => tieni(null),
-    ospite: async () => entrato(await chiama<{ gettone: string }>('ospite', { dispositivo })),
+    /** con il personaggio già scelto il nome si prenota insieme al conto: una richiesta sola, e se è preso il conto non nasce */ ospite: async (nasce?: { nome: string; classe: string }) => entrato(await chiama<{ gettone: string }>('ospite', { dispositivo, ...nasce })), /** chi ha già un conto prenota il nome del personaggio nuovo */ nome: (nome: string, classe: string) => chiama('nome', { nome, classe }, true),
     /** il codice vale solo per lo scopo per cui si chiede */ codice: (email: string, scopo: 'entrare' | 'cancellare' = 'entrare') => chiama<{ /** solo in locale: l'e-mail non parte davvero */ prova?: string }>('codice', { email, scopo }, scopo === 'cancellare'),
     /** se si è già dentro come ospite, l'indirizzo si dà a quel conto */ entra: async (email: string, codice: string, collega: boolean) => entrato(await chiama<{ gettone: string; nuovo: boolean }>('entra', { email, codice, dispositivo }, collega)),
     recupero: async (codice: string) => entrato(await chiama<{ gettone: string; recupero: string }>('recupero', { codice, dispositivo })),

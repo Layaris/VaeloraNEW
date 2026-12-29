@@ -10,3 +10,5 @@ export function dopo(f: Lavoro, presto = false) { if (presto) fila.unshift(f); e
 export function rinvia(f: Lavoro): boolean { const i = fila.indexOf(f); if (i >= 0) fila.splice(i, 1); return i >= 0; }
 /** Si è entrati: la fila parte. Si risolve quando è finita (gli scatti la aspettano, chi gioca no). */
 export function apriFila(): Promise<void> { aperta = true; return (giro ??= scorri()); }
+/** Se si sta già giocando parte subito, senza coda; se si sta ancora entrando aspetta, davanti a tutti. Per le cose del mondo intorno: a volte arrivavano prima della fine dell'ingresso e lo appesantivano. */
+export function appenaDentro(f: Lavoro) { if (aperta) void f(); else dopo(f, true); }

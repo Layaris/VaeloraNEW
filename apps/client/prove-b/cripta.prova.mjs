@@ -1,8 +1,10 @@
 // La Cripta di Lumeria giocata nel gioco vero, dalla porta nella valle al premio e di nuovo fuori. Uso: node apps/client/prove-b/cripta.prova.mjs [cartella per le immagini] [--solo=computer] [--qualita=alta] [--porta=5231]
 // Finestre, pulsanti e colpi sono quelli di chi gioca. Per non durare un quarto d'ora la prova sposta l'eroe da un posto all'altro e lascia poca vita a mostri e capi: le regole e i tempi veri si provano in packages/sim/src/cripta.
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const R = fileURLToPath(new URL('../../../', import.meta.url)), { chromium } = createRequire(R + 'tools/scatta.mjs')('playwright'), { createServer } = await import('vite'), opz = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d, foto = process.argv.slice(2).find((a) => !a.startsWith('--')), solo = opz('solo', '');
+/** la durata scritta nei dati: la finestra deve dire quella */ const DURATA = (() => { const d = JSON.parse(readFileSync(R + 'dati/dungeon.json', 'utf8')), v = Object.values(d).flatMap((x) => Array.isArray(x) ? x : []).find((x) => /cripta/.test(x.id ?? '')); return v.durataMinuti.join('-'); })();
 const PORTA = +opz('porta', '5231'), server = await createServer({ root: R + 'apps/client', server: { port: PORTA, strictPort: true, hmr: false, watch: null }, logLevel: 'error', cacheDir: '/tmp/vite-b-cripta' + (PORTA === 5231 ? '' : PORTA) }); await server.listen();
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let male = 0, fatte = 0;
 try {
@@ -24,7 +26,7 @@ try {
     // ------------------------------------------------ la porta
     await p.evaluate(() => window.STA(436, -413)); await passo(0.5); await passo(0.3); va('davanti alla porta c’è il pulsante', /Cripta|Crypt/.test(await testo('.azione.si')), await testo('.azione')); await scatta('1-porta');
     if (dita) await preme('.azione.si'); else { await p.keyboard.press('f'); await passo(0.3); } await passo(0.3);
-    const f = await testo('.f-cripta'); va('la finestra dice chi, livello, sigillo e durata', /Aldric/.test(f) && /20/.test(f) && /12-18/.test(f) && /(ne hai|you have) 1/i.test(f), f); va('il pulsante dice che si spende un Sigillo', /(spendi 1 Sigillo|spend 1 Seal)/.test(await testo('.f-cripta .preme-cripta .bt')), await testo('.f-cripta .preme-cripta .bt')); await scatta('2-finestra');
+    const f = await testo('.f-cripta'); va('la finestra dice chi, livello, sigillo e durata', /Aldric/.test(f) && /20/.test(f) && f.includes(DURATA) && /(ne hai|you have) 1/i.test(f), f); va('il pulsante dice che si spende un Sigillo', /(spendi 1 Sigillo|spend 1 Seal)/.test(await testo('.f-cripta .preme-cripta .bt')), await testo('.f-cripta .preme-cripta .bt')); await scatta('2-finestra');
     va('niente esce dai lati', await p.evaluate(() => { const c = document.querySelector('.f-cripta .corpo'); return c.scrollWidth <= c.clientWidth + 1; }));
     await preme(p.locator('.f-cripta .bt.forte')); va('si è nella Cripta', await finche(() => window.VAELORA.passaggio.dentro, 5)); await p.waitForFunction('!window.VAELORA.passaggio.velato', null, { timeout: 200000 }); await passo(0.5);
     va('il Sigillo è speso', await p.evaluate(() => !window.IO().g.stato.borsa.some((o) => o?.id === 'sigillo_della_cripta'))); va('il riquadro dice la sala e il tempo', /(Ossari|Ossuar)/i.test(await testo('.riq-cripta')) && /(39|40):\d\d/.test(await testo('.riq-cripta')), await testo('.riq-cripta')); va('il titolo è quello dell’ingresso, con i livelli di docs/09', await finche(() => /18-26/.test(document.querySelector('.annuncio.zona-n.si')?.textContent ?? ''), 4), await testo('.annuncio')); await scatta('3-scala');

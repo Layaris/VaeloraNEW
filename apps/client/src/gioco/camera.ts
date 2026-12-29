@@ -1,15 +1,25 @@
 // Camera da dietro: si aggiorna a ogni fotogramma sulla posizione interpolata (lezione CO6).
 import * as THREE from 'three';
+import { Morbido } from './continuo.ts';
 
 /** radianti: quanto di fianco all'eroe deve stare chi si affronta */ const DI_FIANCO = 0.5;
 
+/** l'occhio sta almeno tanti metri sopra la terra; la strada fra lui e l'eroe si tiene un poco più alta, così quando la terra sale c'è il tempo di alzarsi */ const SOPRA = 0.35, SOPRA_STRADA = 0.6;
+/** oltre questa pendenza (radianti) la camera non si alza più: davanti a una parete si avvicina */ const ALZATA = 0.95;
+/** di quanti radianti si guarda ai lati per accorgersi in anticipo di un muro, e quanti metri di spazio in più si lasciano per ogni radiante che manca ad arrivarci */ const LATI = [0.1, 0.2, 0.3, 0.42, 0.55, 0.68], ANTICIPO = 13, /** entro tanti radianti il muro conta come se fosse già qui: la camera ha il tempo di arrivare */ SUBITO = 0.28;
+/** Fin dove è libera la strada da `da` ad `a`, in metri: si cerca a passi e poi si stringe sul punto preciso. Fermarsi al passo intero farebbe andare la camera a gradini. */
+export function primoUrto(da: THREE.Vector3, a: THREE.Vector3, passo: number, pieno: (x: number, y: number, z: number) => boolean): number {
+  const tot = da.distanceTo(a), n = Math.max(1, Math.ceil(tot / passo)), qui = (k: number) => pieno(da.x + (a.x - da.x) * k, da.y + (a.y - da.y) * k, da.z + (a.z - da.z) * k);
+  for (let i = 1; i <= n; i++) if (qui(i / n)) { let l = (i - 1) / n, h = i / n; for (let j = 0; j < 7; j++) { const m = (l + h) / 2; if (qui(m)) h = m; else l = m; } return tot * l; }
+  return tot; }
+
 export class CameraGioco {
   giro = Math.PI; alza = 0.075; distanza = 6.6; distanzaVoluta = 6.6; altezzaSguardo = 1.95;
-  private vera = 6.4; private fuoco = new THREE.Vector3(); private primo = true; private da = new THREE.Vector3(); private a = new THREE.Vector3();
-  private scossaForza = 0; private scossaT = 0; campo = 52; private campoOra = 52; /** nemici intorno: con tanti la camera si allarga da sola, poi torna */ folla = 0; private largo = 0; private basso = 0;
+  private vera = 6.4; /** la distanza ha una velocità: né entrando né uscendo cambia di colpo */ private vicina = new Morbido(13); /** quanto ci si alza per passare sopra la terra che sta dietro */ private monte = new Morbido(13); private fuoco = new THREE.Vector3(); /** di lato segue l'eroe quasi rigida ma senza strappi: uno slancio non la fa partire di colpo */ private fx = new Morbido(42); private fz = new Morbido(42); private primo = true; private da = new THREE.Vector3(); private a = new THREE.Vector3();
+  private scossaForza = 0; /** la scossa cresce in due fotogrammi: accesa di colpo sarebbe uno scatto dell'immagine */ private scossa = new Morbido(38); private scossaT = 0; campo = 52; private campoOra = 52; /** nemici intorno: con tanti la camera si allarga da sola, poi torna */ folla = 0; private largo = 0; private basso = 0;
   /** aiuto in combattimento: se chi affrontiamo esce dal centro la camera gira piano verso di lui. Si spegne dalle opzioni e tace appena la mano tocca la visuale. */
   aiuto = true; affronto: { x: number; z: number } | null = null; private mano = 9; /** chi affrontiamo è al bordo o dietro: si arretra un poco */ private fuori = false; private svolta = 0; /** da che parte dell'eroe si tiene chi si affronta, e quanto si guarda più dall'alto combattendo */ private parte = 1; private rialzo = 0;
-  /** in combattimento l'inquadratura si sposta verso chi affrontiamo: restano nel quadro tutti e due, senza girare la visuale */ private verso = new THREE.Vector3(); private occhio = new THREE.Vector3();
+  /** in combattimento l'inquadratura si sposta verso chi affrontiamo: restano nel quadro tutti e due, senza girare la visuale */ private verso = new THREE.Vector3(); private vx = new Morbido(14); private vz = new Morbido(14); /** la meta stessa si sposta piano: cambiando nemico salta di tre metri */ private mx = new Morbido(14); private mz = new Morbido(14); private occhio = new THREE.Vector3();
   /** prova automatica: in quanti fotogrammi di combattimento il bersaglio era fuori dal 70% centrale del quadro */ readonly quadro = { visti: 0, fuori: 0 };
   constructor(readonly camera: THREE.PerspectiveCamera, private libera: (da: THREE.Vector3, a: THREE.Vector3) => number, private suolo: (x: number, z: number) => number) {}
 
@@ -17,7 +27,7 @@ export class CameraGioco {
   parla: { x: number; z: number; y: number; cima: number } | null = null; private conChi: object | null = null; private giroParla = 0; private quanto = 0; private meta = new THREE.Vector3(); private prova = new THREE.Vector3();
   /** da che parte guardare chi parla: di tre quarti alle spalle dell'eroe, dove né alberi né case coprono e si gira di meno */
   private lato(x: number, y: number, z: number, p: { x: number; z: number; y: number }) {
-    const verso = Math.atan2(p.x - x, p.z - z); let meglio = verso + 0.8, costo = 99; for (const s of [0.8, -0.8, 0.65, -0.65, 1.1, -1.1, 1.5, -1.5]) { const g = verso + s, da = this.prova.set((x + p.x) / 2, y + 1.5, (z + p.z) / 2), a = new THREE.Vector3(da.x - Math.sin(g) * 4.6, y + 2.1, da.z - Math.cos(g) * 4.6), dietro = this.libera(da, a), volto = new THREE.Vector3(p.x, p.y + 1.6, p.z), d = a.distanceTo(volto), vede = this.libera(volto, a); const gira = Math.abs(Math.atan2(Math.sin(g - this.giro), Math.cos(g - this.giro))), c = (4.6 - Math.min(4.6, dietro)) * 1.5 + (d - Math.min(d, vede)) * 2 + gira * 0.35 + Math.abs(s) * 0.4; if (c < costo) { costo = c; meglio = g; } }
+    const verso = Math.atan2(p.x - x, p.z - z); let meglio = verso + 0.8, costo = 99; for (const s of [0.8, -0.8, 0.65, -0.65, 1.1, -1.1, 1.5, -1.5]) { const g = verso + s, da = this.prova.set((x + p.x) / 2, y + 1.5, (z + p.z) / 2), a = new THREE.Vector3(da.x - Math.sin(g) * 4.6, y + 2.1, da.z - Math.cos(g) * 4.6), dietro = this.strada(da, a), volto = new THREE.Vector3(p.x, p.y + 1.6, p.z), d = a.distanceTo(volto), vede = this.strada(volto, a); const gira = Math.abs(Math.atan2(Math.sin(g - this.giro), Math.cos(g - this.giro))), c = (4.6 - Math.min(4.6, dietro)) * 1.5 + (d - Math.min(d, vede)) * 2 + gira * 0.35 + Math.abs(s) * 0.4; if (c < costo) { costo = c; meglio = g; } }
     return meglio;
   }
 
@@ -26,10 +36,22 @@ export class CameraGioco {
   scuoti(forza: number) { this.scossaForza = Math.max(this.scossaForza, forza); }
   taglia() { this.primo = true; }
 
+  /** di quanto bisogna alzarsi (radianti) perché la terra tra l'occhio e chi si guarda resti sotto. Segue la forma del suolo, quindi cambia senza gradini */
+  private sopra(da: THREE.Vector3, lungo: number) {
+    let m = -9; const n = 14; /* anche un poco ai lati: una gobba che sta per passare dietro si sale da prima */ for (const l of [0, 0.12, -0.12, 0.26, -0.26]) { const sx = -Math.sin(this.giro + l), sz = -Math.cos(this.giro + l), meno = Math.max(0, Math.abs(l) - 0.12) * 0.6; for (let i = 2; i <= n; i++) { const d = (lungo * i) / n; m = Math.max(m, (this.suolo(da.x + sx * d, da.z + sz * d) + SOPRA_STRADA - da.y) / d - meno); } }
+    return Math.atan(m); }
+  /** muri e terra insieme. `libera` conosce solo i muri: alla terra si pensa qui */
+  private strada(da: THREE.Vector3, a: THREE.Vector3) { return Math.min(this.libera(da, a), Math.max(1.2, this.terra(da, a))); }
+  private terra(da: THREE.Vector3, a: THREE.Vector3) { return primoUrto(da, a, 0.45, (x, y, z) => y < this.suolo(x, z) + SOPRA); }
+  /** Quanto spazio c'è dietro. Un muro che sta per finire tra l'occhio e l'eroe si sente da prima, guardando ai lati: ci si avvicina mentre arriva, non quando è già lì. */
+  private spazio(alza: number, /** dove si arriverà alzandosi: solo una parete più ripida ferma la camera */ meta: number) {
+    const c = Math.cos(alza), y = this.da.y + Math.sin(alza) * this.distanza, prova = (g: number) => this.libera(this.da, this.prova.set(this.da.x - Math.sin(g) * c * this.distanza, y, this.da.z - Math.cos(g) * c * this.distanza));
+    let presto = this.distanza; for (const l of LATI) presto = Math.min(presto, prova(this.giro + l) + Math.max(0, l - SUBITO) * ANTICIPO, prova(this.giro - l) + Math.max(0, l - SUBITO) * ANTICIPO); const qui = Math.min(this.distanza, this.libera(this.da, this.a)); const k = Math.cos(meta); presto = Math.min(presto, Math.max(1.2, this.terra(this.da, this.prova.set(this.da.x - Math.sin(this.giro) * k * this.distanza, this.da.y + Math.sin(meta) * this.distanza, this.da.z - Math.cos(this.giro) * k * this.distanza)))); presto = Math.min(qui, presto); return { qui, presto: Math.max(1.1, presto - Math.min(0.3, this.distanza - presto)) }; /* un palmo più avanti del muro: lo spazio per rallentare */ }
+
   aggiorna(dt: number, x: number, y: number, z: number, corre: boolean) {
     const k = (v: number) => (this.primo ? 1 : 1 - Math.exp(-v * dt));
     // di lato segue quasi rigida, in alto morbida: i dislivelli non fanno saltare l'immagine
-    this.fuoco.x += (x - this.fuoco.x) * k(26); this.fuoco.z += (z - this.fuoco.z) * k(26); this.basso += ((this.aiuto && this.affronto ? 0.42 : 0) - this.basso) * k(2.5); this.fuoco.y += (y + this.altezzaSguardo - this.basso - this.fuoco.y) * k(12); // girando si guarda alto, verso le cime; combattendo si guarda il combattimento
+    this.fuoco.x = this.primo ? this.fx.metti(x) : this.fx.passo(x, dt); this.fuoco.z = this.primo ? this.fz.metti(z) : this.fz.passo(z, dt); this.basso += ((this.aiuto && this.affronto ? 0.42 : 0) - this.basso) * k(2.5); this.fuoco.y += (y + this.altezzaSguardo - this.basso - this.fuoco.y) * k(12); // girando si guarda alto, verso le cime; combattendo si guarda il combattimento
     { const fuori = this.fuori; this.fuori = false; const vuole = Math.max(Math.min(1, Math.max(0, this.folla - 2) / 5) * 1.9, fuori ? 1.8 : 0); this.largo += (vuole - this.largo) * k(vuole > this.largo ? 4 : 0.5); } this.distanza += (this.distanzaVoluta + this.largo - this.distanza) * k(9);
     this.campoOra += ((corre ? this.campo + 3 : this.campo) - this.campoOra) * k(4);
     this.mano += dt; { const b = this.affronto; let v = 0; if (this.aiuto && b && this.mano > 1.2) { const px = this.camera.position.x, pz = this.camera.position.z; let g = Math.atan2(b.x - px, b.z - pz) - this.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); const bordo = Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) * 0.5; if (Math.abs(g) > bordo) { this.fuori = true; v = Math.sign(g) * Math.min(1, (Math.abs(g) - bordo) * 4); }
@@ -38,24 +60,26 @@ export class CameraGioco {
       // chi si affronta non resta nascosto dietro la schiena dell'eroe: si gira piano finché spunta di fianco, così il colpo sul suo corpo si vede
       else if (v === 0 && Math.abs(q) < DI_FIANCO && Math.hypot(b.x - x, b.z - z) < 4.5) { if (Math.abs(q) > 0.06) this.parte = Math.sign(q); v = -this.parte * Math.min(0.75, (DI_FIANCO - Math.abs(q)) * 2.6); } }
       this.svolta += (v - this.svolta) * k(4); this.giro += this.svolta * dt; }
-    { const b = this.aiuto ? this.affronto : null; let vx = 0, vz = 0; if (b) { vx = b.x - x; vz = b.z - z; const l = Math.hypot(vx, vz), q = l > 0.01 ? Math.min(1.7, l * 0.45) / l : 0; vx *= q; vz *= q; } const m = k(b ? 5 : 1.6); this.verso.x += (vx - this.verso.x) * m; this.verso.z += (vz - this.verso.z) * m; }
+    { const b = this.aiuto ? this.affronto : null; let vx = 0, vz = 0; if (b) { vx = b.x - x; vz = b.z - z; const l = Math.hypot(vx, vz), q = l > 0.01 ? Math.min(1.7, l * 0.45) / l : 0; vx *= q; vz *= q; } const w = b ? 14 : 5; this.vx.w = this.vz.w = this.mx.w = this.mz.w = w; /* cambiando nemico l'inquadratura parte e arriva piano */ if (this.primo) { this.verso.x = this.vx.metti(this.mx.metti(vx)); this.verso.z = this.vz.metti(this.mz.metti(vz)); } else { this.verso.x = this.vx.passo(this.mx.passo(vx, dt), dt); this.verso.z = this.vz.passo(this.mz.passo(vz, dt), dt); } }
     const q = this.parla; if (q && this.conChi !== q) { this.conChi = q; this.giroParla = this.lato(x, y, z, q); } if (!q) this.conChi = null; this.quanto += ((q ? 1 : 0) - this.quanto) * k(q ? 4.5 : 6);
     if (q && this.mano > 0.6) { const g = Math.atan2(Math.sin(this.giroParla - this.giro), Math.cos(this.giroParla - this.giro)); this.giro += g * k(4.5); }
-    this.rialzo += ((this.aiuto && this.affronto ? 0.11 : 0) - this.rialzo) * k(2.5); const alza = Math.min(1.25, this.alza + this.rialzo), c = Math.cos(alza); // giro = direzione in cui guarda la camera
-    this.da.copy(this.fuoco).add(this.verso);
+    this.rialzo += ((this.aiuto && this.affronto ? 0.11 : 0) - this.rialzo) * k(2.5); let alza = Math.min(1.25, this.alza + this.rialzo), meta = alza; // giro = direzione in cui guarda la camera
+    this.da.copy(this.fuoco).add(this.verso); this.da.y = Math.max(this.da.y, this.suolo(this.da.x, this.da.z) + 0.8);
+    // se dietro la terra sale la camera le passa sopra: avvicinandosi di colpo si vedeva un salto di metri
+    { const serve = Math.max(0, Math.min(ALZATA, this.sopra(this.da, this.distanza * Math.cos(alza))) - alza); meta = alza + serve; alza += this.primo ? this.monte.metti(serve) : this.monte.passo(serve, dt); } const c = Math.cos(alza);
     this.a.set(this.da.x - Math.sin(this.giro) * c * this.distanza, this.da.y + Math.sin(alza) * this.distanza, this.da.z - Math.cos(this.giro) * c * this.distanza);
-    const spazio = Math.min(this.distanza, this.libera(this.da, this.a));
-    this.vera = spazio < this.vera || this.primo ? spazio : this.vera + (spazio - this.vera) * k(5); // entra subito, torna piano
+    { const { qui, presto } = this.spazio(alza, meta), v = this.vicina; if (this.primo) v.metti(presto); else { v.w = presto < v.x ? 13 : 4; /* si avvicina svelta, torna piano */ v.passo(presto, dt); } if (v.x > qui) { v.x = qui; v.v = Math.min(0, v.v); } /* mai dentro un muro, nemmeno se la mano gira la visuale di scatto */ this.vera = v.x; }
     this.a.sub(this.da).multiplyScalar(this.vera / this.distanza).add(this.da);
     if (this.quanto > 0.002) { // ci si avvicina e si guarda il punto che porta il volto di chi parla al centro di quello che la finestra lascia libero
-      if (q) this.meta.set(x + (q.x - x) * 0.6, q.y + 1.6 - (1 - q.cima) * 4.4 * Math.tan((this.camera.fov * Math.PI) / 360), z + (q.z - z) * 0.6); const w = this.quanto; this.prova.set(this.meta.x, y + 1.5, this.meta.z); const oc = this.occhio.set(this.meta.x - Math.sin(this.giro) * 4.4, y + 1.95, this.meta.z - Math.cos(this.giro) * 4.4), l = Math.min(4.42, this.libera(this.prova, oc)); oc.sub(this.prova).multiplyScalar(l / 4.42).add(this.prova); this.a.lerp(oc, w); this.da.lerp(this.meta, w);
+      if (q) this.meta.set(x + (q.x - x) * 0.6, q.y + 1.6 - (1 - q.cima) * 4.4 * Math.tan((this.camera.fov * Math.PI) / 360), z + (q.z - z) * 0.6); const w = this.quanto; this.prova.set(this.meta.x, y + 1.5, this.meta.z); const oc = this.occhio.set(this.meta.x - Math.sin(this.giro) * 4.4, y + 1.95, this.meta.z - Math.cos(this.giro) * 4.4), l = Math.min(4.42, this.strada(this.prova, oc)); oc.sub(this.prova).multiplyScalar(l / 4.42).add(this.prova); this.a.lerp(oc, w); this.da.lerp(this.meta, w);
     }
-    this.a.y = Math.max(this.a.y, this.suolo(this.a.x, this.a.z) + 0.35);
+    this.a.y = Math.max(this.a.y, this.suolo(this.a.x, this.a.z) + SOPRA);
     this.camera.position.copy(this.a);
-    if (this.scossaForza > 0.001) {
-      this.scossaT += dt * 38; const f = this.scossaForza * 0.09; this.scossaForza *= Math.exp(-9 * dt);
-      this.camera.position.x += Math.sin(this.scossaT * 1.3) * f; this.camera.position.y += Math.sin(this.scossaT * 1.9 + 1) * f;
-    }
+    if (this.scossaForza > 0.001 || this.scossa.x > 0.001) {
+      /* un colpo si sente come un tonfo, non come un tremolio: poche onde larghe (quattro al secondo), e i colpi più forti non vanno oltre un palmo. Prima erano otto-undici onde al secondo alte 14 cm: a ogni fotogramma l'immagine saltava */
+      this.scossaT += dt * 24; const f = 0.13 * Math.tanh(this.scossa.passo(this.scossaForza, dt) * 0.7); this.scossaForza *= Math.exp(-8 * dt);
+      this.camera.position.x += Math.sin(this.scossaT * 0.83) * f * 0.7; this.camera.position.y += Math.sin(this.scossaT + 1) * f;
+    } else this.scossaT = 0;
     this.camera.lookAt(this.da);
     if (Math.abs(this.camera.fov - this.campoOra) > 0.01) { this.camera.fov = this.campoOra; this.camera.updateProjectionMatrix(); }
     this.primo = false;

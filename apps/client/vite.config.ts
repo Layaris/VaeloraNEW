@@ -1,9 +1,11 @@
 import { defineConfig, type Plugin } from 'vite';
 // @ts-expect-error: strumento senza tipi
 import { leggeri } from '../../tools/leggeri.mjs';
+// @ts-expect-error: strumento senza tipi
+import { facciata } from '../../tools/sito/vite.mjs';
 
 export default defineConfig({
-  plugins: [leggeri() as Plugin],
+  plugins: [facciata() as Plugin, leggeri() as Plugin],
   server: { port: 5173, host: true },
   worker: { format: 'es' },
   build: {

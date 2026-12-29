@@ -44,7 +44,7 @@ export function ripartisci(voci: readonly Voce[], bilancio: number): number[] {
 }
 
 // ------------------------------------------------ i movimenti in texture
-const RIGHE = 64, PIANI = 72, SALTA = /^(arresto|ferma)_|_(su|giu)$/, PRIMA = ['fermo', 'guardia', 'corre', 'cammina', 'attacco1', 'attacco2', 'attacco3', 'attacco4', 'attacco5', 'colpito', 'caduta', 'morte'];
+const RIGHE = 64, PIANI = 72, SALTA = /^(arresto|ferma)_|_(su|giu)$|^attacco\d[cf]$/, PRIMA = ['fermo', 'guardia', 'corre', 'cammina', 'attacco1', 'attacco2', 'attacco3', 'attacco4', 'attacco5', 'colpito', 'caduta', 'morte'];
 interface Tratto { da: number; n: number; durata: number; giro: boolean }
 export interface Posa { r0: number; r1: number; m: number }
 /** Le mosse di ogni corredo, un fotogramma per riga e un osso ogni tre punti. Si cuociono dalle stesse clip dei corpi veri, un pezzetto per volta. */
@@ -107,7 +107,7 @@ export class Figura {
     if (azione === 'colpito') this.mossa('colpito', 0); else if (azione === 'schiva') this.mossa('schivata', 0);
   }
   mossa(id: string, durata: number) {
-    if (/^(sale|scende)$/.test(id)) return; const m = this.mosse()?.corredi.get(this.corredo)?.mosse ?? this.mosse()?.corredi.get('sciabola')?.mosse; if (!m) return; const nome = m[id] ? id : id === 'schiva' ? 'schivata' : 'attacco1', dati = m[nome], d = durata > 0 ? durata : dati.durata, c = this.corso; if (c && ((c.nome === nome && c.t < 0.06) || (/^(morte|caduta)$/.test(c.nome) && /^colpito/.test(nome)))) return;
+    id = id.replace(/^(attacco\d)[cf]$/, '$1'); if (/^(sale|scende)$/.test(id)) return; const m = this.mosse()?.corredi.get(this.corredo)?.mosse ?? this.mosse()?.corredi.get('sciabola')?.mosse; if (!m) return; const nome = m[id] ? id : id === 'schiva' ? 'schivata' : 'attacco1', dati = m[nome], d = durata > 0 ? durata : dati.durata, c = this.corso; if (c && ((c.nome === nome && c.t < 0.06) || (/^(morte|caduta)$/.test(c.nome) && /^colpito/.test(nome)))) return;
     this.corso = { nome, t: 0, durata: d, scala: d / dati.durata, fine: d + ((dati.coda ?? 0) * d) / dati.durata, soloSopra: this.vel > 2.6 && /^attacco|^colpito/.test(nome) }; if (!/^(morte|saluto|salto)$/.test(nome)) this.guardia = 5;
   }
   colpito(forte: boolean) { this.lampo = 1; const c = this.corso; if (c && !/^(colpito|saluto)/.test(c.nome) && c.t < c.durata) return; if (c && /^colpito/.test(c.nome) && c.t < 0.16) return; this.mossa(forte ? 'colpito_forte' : 'colpito', 0); }

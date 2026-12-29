@@ -18,9 +18,10 @@ export interface VistaMondo {
   /** pixel CSS; null = fuori dallo schermo o nascosto */
   sulloSchermo(id: IdEntita, alzaMetri: number): { x: number; y: number; distanza: number } | null;
   /** dove sta davvero la cima della testa di un altro giocatore, anche piegato in un colpo; per chi è a terra, appena sopra il petto. null = non si sa: vale sulloSchermo */ cima?(id: IdEntita, steso: boolean): { x: number; y: number; distanza: number } | null;
+  /** il proprio famiglio, se si vede: dove sta la cima della sua testa e il gesto che ha appena fatto da sé (dati/famigli.json, abitudini), detto una volta sola */ famiglio?(): { x: number; y: number; distanza: number; gesto: string } | null;
   io: { x: number; z: number; dir: number; dirCamera: number };
   bersaglio: IdEntita | null;
-  luogo: string; canale: string;
+  luogo: string; canale: string; /** si sta combattendo: i lavori che possono aspettare aspettano, i fotogrammi servono alla lotta */ lotta?: boolean;
   /** true = sulloSchermo segue il corpo disegnato anche per le persone (il Fabbro sta davanti all'incudine, non sul suo punto della mappa) */ corpiVeri?: boolean;
 }
 
@@ -54,6 +55,6 @@ export interface Audio3D {
   /** suono continuo fermo in un punto (forgia, ruscello): ritorna come fermarlo */
   punto?(id: string, dove: { x: number; y: number; z: number }, volume?: number): () => void;
   aggiorna(dt: number, orecchio: { x: number; y: number; z: number; dir: number }, inCombattimento: boolean): void;
-  volumi: { generale: number; musica: number; effetti: number; ambiente: number };
+  volumi: { generale: number; musica: number; effetti: number; ambiente: number; /** destra e sinistra uguali, per chi sente da un orecchio solo */ mono?: boolean };
 }
 export type CreaAudio = () => Audio3D;

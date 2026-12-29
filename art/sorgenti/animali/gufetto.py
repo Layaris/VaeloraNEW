@@ -7,7 +7,8 @@ TC = V(0, .274, .020)
 def H(x, y, z): return (TC + V(x, y, z) * TE) * k_
 RO, SG = (.0238, .0232, .0226)[ST - 1] * k_, unita(V(.30, .02, .95)); OC = H(.0420, .004, .0700); SP, GO, PO = K(.098, .196, -.004), K(.120, .134, -.030), K(.108, .082, -.074)      # spalla, gomito, polso dell'ala
 G = [('corpo', None, K(0, .130, -.005)), ('bacino', 'corpo', K(0, .110, -.020)), ('torace', 'corpo', K(0, .165, .000)), ('testa', 'torace', K(0, .232, .008)), ('mascella', 'testa', H(0, -.030, .085)), ('orecchio_s', 'testa', H(.064, .066, .000)), ('palpebra_s', 'testa', OC), ('ala1_s', 'torace', SP), ('ala2_s', 'ala1_s', GO), ('ala3_s', 'ala2_s', PO),
-     ('coscia_s', 'bacino', K(.050, .088, .000)), ('stinco_s', 'coscia_s', K(.053, .054, .012)), ('piede_s', 'stinco_s', K(.053, .022, -.004)), ('coda1', 'bacino', K(0, .078, -.088)), ('cosa', 'testa', H(0, .060, -.004))] + ([('lume', 'torace', K(0, .176, .110))] if ST == 3 else [])
+     *[(f'pen{i}_s', ('ala1_s', 'ala2_s', 'ala3_s')[0 if s_ < .39 else 1 if s_ < .73 else 2], K(.1, .1, 0)) for i, s_ in enumerate(.24 + .74 * np.arange(9) / 8)],      # ogni remigante ha il suo osso: con l'ala aperta si gira di traverso, a ventaglio; prima restava lungo il braccio e l'ala sembrava una tavoletta
+     ('coscia_s', 'bacino', K(.050, .088, .000)), ('stinco_s', 'coscia_s', K(.053, .054, .012)), ('piede_s', 'stinco_s', K(.053, .022, -.004)), ('coda1', 'bacino', K(0, .078, -.088)), ('cosa', 'testa', H(0, .060, -.004))] + ([('lume', 'torace', K(0, .204, .116))] if ST == 3 else [])
 GRIGIO, CHIARO, PANNA, NOTTE, CORNO, AMBRA = map(tinta, ('#495a70', '#7f8b99', '#aba08a', '#202a3b', '#96631f', '#c9811a')); fa.tinta = tinta
 def volume():
     F = Forma(); u = lambda o, c, r, k=.02, op=1, a=None: F.uovo(o, c, V(*r) * k_, k * k_, op, a); t = TE
@@ -19,15 +20,31 @@ def volume():
     F.fuso('coscia_s', K(.050, .092, .000), K(.053, .058, .010), .037 * k_, .027 * k_, .03 * k_); F.fuso('stinco_s', K(.053, .058, .010), K(.053, .026, -.002), .025 * k_, .0165 * k_, .016 * k_)       # calzoni di piume
     for d in (-1, 0, 1): F.fuso('piede_s', K(.053, .015, .000), K(.053 + d * .021, .0100, .038 - .006 * abs(d)), .0105 * k_, .0082 * k_, .006 * k_)
     F.fuso('piede_s', K(.053, .015, .000), K(.053, .0095, -.026), .0100 * k_, .0075 * k_, .006 * k_); F.fuso('coda1', K(0, .088, -.075), K(0, .052, -.150), (.040 * k_, .022 * k_), (.034 * k_, .008 * k_), .03 * k_); return F
-TG = dict(su=(.84, .78, .72)[ST - 1], giu=(.80, .76, .72)[ST - 1], incl=.02, largo=1.16); FORMA = volume(); OC = posa_occhio(FORMA, H(.0420, .004, .0700), SG, RO, k_, .66); SK = Ossa([(a, b, OC if a == 'palpebra_s' else c) for a, b, c in G])
-def volume(): return FORMA
-p_ = .0033 * k_; ASSI = (asse([(0, .15 * k_ * 1.08, p_)]), asse([(-.008, .42 * k_ * 1.06, p_)]), asse([(-.19 * k_, .16 * k_ * 1.08, p_)]))
+TG = dict(su=(.84, .78, .72)[ST - 1], giu=(.80, .76, .72)[ST - 1], incl=.02, largo=1.16); FORMA = volume(); OC = posa_occhio(FORMA, H(.0420, .004, .0700), SG, RO, k_, .66); p_ = .0033 * k_; ASSI = (asse([(0, .15 * k_ * 1.08, p_)]), asse([(-.008, .42 * k_ * 1.06, p_)]), asse([(-.19 * k_, .16 * k_ * 1.08, p_)]))
+PEN = [.24 + .74 * i / 8 for i in range(9)]; VPEN = [V(-.40 - .10 * s, -.62 - .30 * s, -1. + .30 * s) for s in PEN]
 def sull_ala(s, w):
     """Punto dell'ala chiusa: s da spalla (0) a punta (1), w da davanti (-1) a dietro (1)."""
-    q = [np.interp(s, (0, .42, .78, 1), [a[i] for a in (SP, GO, PO, K(.080, .050, -.108))]) for i in range(3)]; la = np.interp(s, (0, .15, .42, .75, 1), (.030, .044, .049, .036, .010)) * k_; return V(*q) + V(-.10, -.42 * s, -1.) * w * la
+    q = [np.interp(s, (0, .42, .78, 1), [a[i] for a in (SP, GO, PO, K(.080, .050, -.108))]) for i in range(3)]; la = np.interp(s, (0, .15, .42, .75, 1), (.042, .056, .060, .046, .016)) * k_; return V(*q) + V(-.10, -.42 * s, -1.) * w * la
+def addosso(p, cam, alto=.006):
+    """L'ala chiusa abbraccia il fianco: ogni punto va alla stessa distanza dal corpo, così da dietro non sembra un braccio staccato."""
+    p = np.atleast_2d(p); n = unita(cam.normale(p, .02) * [1, .3, .8]); return p + n * np.clip(alto * k_ - cam(p), -.030 * k_, .05 * k_)[:, None]
+CAM0 = campo(FORMA, ASSI) if 'ASSI' in globals() else None
+def base_penna(i, cam): s = PEN[i]; return addosso(sull_ala(s, .15), cam, .0205 - .0060 * s - .0006 * i)[0]
+SK = Ossa([(a, b, OC if a == 'palpebra_s' else base_penna(int(a[3]), CAM0) if a[:3] == 'pen' else c) for a, b, c in G])
+def volume(): return FORMA
+def _giro_penna(i):
+    """Asse e angolo che portano la remigante dalla posa chiusa (lungo il braccio) a quella aperta: le interne dritte all'indietro, le ultime quasi in linea con la punta."""
+    s = PEN[i]; br = unita(sull_ala(min(s + .10, 1), 0) - sull_ala(s - .10, 0)); co = V(-.10, -.42 * s, -1.); co = unita(co - br * (co @ br)); f = np.radians(np.interp(i, (0, 4, 6, 8), (4, 12, 21, 34))); d = co * np.cos(f) + br * np.sin(f); n = unita(np.cross(br, co)); A = lambda v: np.stack([v, unita(np.cross(n, v)), n], 1)
+    v = unita(VPEN[i] - n * (VPEN[i] @ n)); R = A(d) @ A(v).T; a = np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)); return unita(V(R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]) + 1e-12), a
+GIRI = [_giro_penna(i) for i in range(9)]
+def ventaglio(P, a):
+    a = float(np.clip(a, 0, 1))
+    if a < .02: return
+    for i, (x, g) in enumerate(GIRI):
+        c, s = np.cos(g * a), np.sin(g * a); X = np.array([[0, -x[2], x[1]], [x[2], 0, -x[0]], [-x[1], x[0], 0]]); R = np.eye(3) + s * X + (1 - c) * X @ X; P.r(f'pen{i}', np.arcsin(np.clip(-R[1, 2], -1, 1)), np.arctan2(R[0, 2], R[2, 2]), np.arctan2(R[1, 0], R[1, 1])).c(f'pen{i}', 1 + .12 * a)
 def ala(cam):
     """Foglia spessa appoggiata al fianco: fuori bombata, dentro cava."""
-    n, m = 8, 5; S_, W_ = np.linspace(0, 1, n), np.linspace(-1, 1, m); E = np.array([[sull_ala(s, w) for w in W_] for s in S_]).reshape(-1, 3); nn = cam.normale(E, .02); nn = unita(nn * [1, .3, .6]); g = np.array([[(.017 * (1 - w * w) + .003) * (1 - .55 * s) for w in W_] for s in S_]).reshape(-1, 1) * k_; d = np.maximum(0, .006 * k_ - cam(E))[:, None]
+    n, m = 8, 5; S_, W_ = np.linspace(0, 1, n), np.linspace(-1, 1, m); E = np.array([[sull_ala(s, w) for w in W_] for s in S_]).reshape(-1, 3); E = addosso(E, cam); nn = cam.normale(E, .02); nn = unita(nn * [1, .3, .8]); g = np.array([[(.017 * (1 - w * w) + .003) * (1 - .55 * s) for w in W_] for s in S_]).reshape(-1, 1) * k_; d = np.maximum(0, .006 * k_ - cam(E))[:, None]
     A = E + nn * (d + g); B = E + nn * (d - .002 * k_); P = np.vstack([A, B]); k = n * m; F = []
     for i in range(n - 1):
         for j in range(m - 1): a = i * m + j; F += [(a, a + 1, a + m + 1), (a, a + m + 1, a + m), (k + a, k + a + m + 1, k + a + 1), (k + a, k + a + m, k + a + m + 1)]
@@ -42,7 +59,7 @@ def pezzi(cam):
         d = V((x - .053) * .5, -.003, .013 if l == 0 else -.011); P, F = tubo([K(x, .0125, z), K(x, .0125, z) + d * k_ * .6, K(x, .0025, z) + d * k_ * 1.15], V(.0062, .0046, .0010) * k_, 4); R.append((P, F, 'piede_s', 3, NOTTE * .7))
     pw = lambda **o: np.array([o.get(x[0] if isinstance(x, (tuple, list)) else x, 0.) for x in SK.ossa]); L_ = []
     for i in range(9):                                                                 # remiganti: dalle corte vicino al corpo alle lunghe della punta, ognuna sopra la vicina
-        s = .24 + .74 * i / 8; a, b = float(gradino(.28, .50, s)), float(gradino(.62, .84, s)); L_.append((sull_ala(s, .15) / k_ + V(.0165 - .0062 * s - .0006 * i, 0, 0), V(-.12 - .12 * s, -.50 - .26 * s, -1. + .20 * s), V(0, .5, -1.), .060 + .024 * np.sin(np.pi * (s - .15) / .95), .0125, pw(ala1_s=1 - a, ala2_s=a * (1 - b), ala3_s=a * b)))
+        s = PEN[i]; L_.append((base_penna(i, cam) / k_, VPEN[i], V(-.35, .5, -1.), .064 + .024 * np.sin(np.pi * (s - .15) / .95), .0215, pw(**{f'pen{i}_s': 1.})))
     penne_vere(R, L_, k_); L_ = []
     for i, (dx, dy, dz, l_, z) in enumerate(((.30, .95, -.10, .046, .004), (.62, .80, -.16, .041, .000), (.02, 1., -.18, .037, -.002), (.92, .55, -.22, .031, -.004), (.42, .85, -.42, .040, -.010))):      # ciuffi: cinque piume morbide che si aprono, curve all'indietro
         L_.append((H(.064 + .012 * dx, .070 + .004 * dy, .004 + z) / k_, V(dx, dy, dz), V(1, -.4, 0), l_ * TE * (.86, .95, 1.)[ST - 1], .0088 * TE, pw(orecchio_s=1.)))
@@ -65,9 +82,9 @@ def sciarpa(R, cam):
         RR.append(r)
     P, F = anelli(RR, False); R.append((P, F, pesi(P), 4, tinta('#1c2b52'), False)); g = np.array(RR[2]); i = int(np.argmin(np.abs(np.arctan2(g[:, 0], g[:, 2]) - .72))); n0 = g[i] + unita(g[i] * [1, 0, 1]) * .004 * k_; P, F = sfera(n0, V(.0165, .0150, .0125) * k_, 9, 6); R.append((P, F, 'torace', 4, tinta('#1b2849'), False)); f = unita(n0 * [1, 0, 1]); l = np.cross(V(0, 1, 0), f)
     for s, L in ((-1, .070), (1, .054)):
-        G_ = [[n0 + (V(0, -1, 0) * L * t + l * s * .020 * t + f * (.010 + .022 * np.sin(np.pi * t * .6)) + l * z * (.010 + .007 * t)) * k_ + f * .003 * np.sin(5 * t + 2 * z) * k_ for z in (-1, 0, 1)] for t in np.linspace(0, 1, 5)]; P, F = lamina(G_); R.append((P, F, 'torace', 4, tinta('#1c2b52'), False))
-        for z in (-1, 0, 1): q = np.array(G_[-1][z + 1]); P, F = tubo([q + V(0, .004, 0) * k_, q - V(0, .013, 0) * k_], V(.0034, .0048) * k_, 4); R.append((P, F, 'torace', 4, tinta('#9fb2cf'), False))
-LU = V(0, .138, .124)
+        G_ = [[n0 + (V(0, -1, 0) * L * t + l * s * .020 * t + f * (.010 + .022 * np.sin(np.pi * t * .6)) + l * z * (.010 + .007 * t)) * k_ + f * .003 * np.sin(5 * t + 2 * z) * k_ for z in (-1, 0, 1)] for t in np.linspace(0, 1, 5)]; P, F = lamina(G_); R.append((P, F, 'torace', 4, tinta('#2b4078'), False))
+        for z in (-1, -.5, 0, .5, 1): i_ = int(z + 1.); q = np.array(G_[-1][min(i_, 1)]) * (1 - (z + 1 - min(i_, 1))) + np.array(G_[-1][min(i_, 1) + 1]) * (z + 1 - min(i_, 1)); P, F = tubo([q + V(0, .003, 0) * k_, q - V(0, .007, 0) * k_ + l * z * .001 * k_, q - V(0, .017 - .002 * abs(z), 0) * k_ + l * z * .003 * k_], V(.0022, .0030, .0010) * k_, 3); R.append((P, F, 'torace', 4, tinta('#3d5790'), False))
+LU = V(0, .159, .124)
 def lanterna(R):
     """Lanternina d'ottone appesa alla sciarpa: cappello a tegola, vetro acceso, quattro montanti."""
     n = 8; a = np.arange(n) * 2 * np.pi / n; q = lambda h, r: K(*LU) + (V(0, h, 0) + np.outer(np.cos(a), V(1, 0, 0)) * r + np.outer(np.sin(a), V(0, 0, 1)) * r) * k_
@@ -93,13 +110,13 @@ def colora(p, n, w, tp, ex, A, ao):
     za = gradino(.030, .020, y + .008 * N2) * b('piede', 'stinco'); col = mescola(col, tinta('#a8814a') * (.7 + .5 * np.sin(p[:, 2] / k_ * 900)[:, None] * .3 + .3 * z[:, None]), za * .92); col = mescola(col, PANNA * .9, gradino(.085, .06, y) * (1 - za) * b('coscia', 'stinco') * .6)
     k = tp == 11
     if k.any():                                                                        # ala: tre ordini di piume, le remiganti scure a fasce chiare
-        d_ = p[k] - SP; s = -(d_ @ unita(PO - SP)) * -1 / np.linalg.norm(PO - SP) * .78; c = d_ @ unita(np.cross(unita(PO - SP), V(1, 0, 0))) / k_; l = s * .19; oo, a2, xx, zz = penne(c + .5, .5 - l, np.where(l > .095, .0145, .020), np.where(l > .095, .046, .022), .10); cc = mescola(np.tile(GRIGIO * .92, (k.sum(), 1)), NOTTE, np.clip(.25 + .6 * (zz - .5) + .9 * N1[k] + .3 * gradino(.08, .14, l), 0, .8)); cc = mescola(cc, CHIARO, np.where(l > .095, gradino(.35, .6, np.sin(a2 * 13)) * .55, gradino(.35, .12, np.hypot(xx, (a2 - .30) * 2)) * .85)); cc = mescola(cc, NOTTE * .7, (1 - oo) * .8); cc = mescola(cc, CHIARO * 1.1, gradino(.12, .04, np.abs(xx)) * .3); col[k] = cc
+        d_ = p[k] - SP; s = -(d_ @ unita(PO - SP)) * -1 / np.linalg.norm(PO - SP) * .78; c = d_ @ unita(np.cross(unita(PO - SP), V(1, 0, 0))) / k_; l = s * .19; oo, a2, xx, zz = penne(c + .5, .5 - l, np.where(l > .095, .0145, .020), np.where(l > .095, .046, .022), .10); cc = mescola(np.tile(GRIGIO * 1.12, (k.sum(), 1)), NOTTE, np.clip(.10 + .5 * (zz - .5) + .8 * N1[k] + .25 * gradino(.08, .14, l), 0, .55)); cc = mescola(cc, CHIARO, np.where(l > .095, gradino(.35, .6, np.sin(a2 * 13)) * .55, gradino(.35, .12, np.hypot(xx, (a2 - .30) * 2)) * .85)); cc = mescola(cc, NOTTE * .7, (1 - oo) * .8); cc = mescola(cc, CHIARO * 1.1, gradino(.12, .04, np.abs(xx)) * .3); col[k] = cc
     k = tp == 18
     if k.any():                                                                        # remiganti a fasce chiare e scure; i ciuffi scuri con l'orlo chiaro
-        s, xx, i = nella_penna(p[k], ex[k]); ci = ex[k][:, 1] > .5; ba = .5 + .5 * np.sin(s * 24 - 5 * np.abs(xx) + 9 * i); cc = mescola(np.tile(GRIGIO * .92, (k.sum(), 1)), NOTTE * 1.1, .30 + .45 * gradino(.35, .65, ba)); cc = mescola(cc, CHIARO, gradino(.42, .12, ba) * gradino(.98, .80, s) * .75); cc = mescola(cc, CHIARO, gradino(.90, .99, s) * .55); cu = mescola(np.tile(NOTTE * 1.05, (k.sum(), 1)), GRIGIO, gradino(.35, .85, np.abs(xx)) * .85); cu = mescola(cu, CHIARO, gradino(.80, 1., np.abs(xx)) * gradino(.9, .3, s) * .6); cc = np.where(ci[:, None], cu, cc)
+        s, xx, i = nella_penna(p[k], ex[k]); ci = ex[k][:, 1] > .5; ba = .5 + .5 * np.sin(s * 24 - 5 * np.abs(xx) + 9 * i); cc = mescola(np.tile(GRIGIO * 1.10, (k.sum(), 1)), NOTTE * 1.1, .12 + .42 * gradino(.35, .65, ba)); cc = mescola(cc, CHIARO, gradino(.42, .12, ba) * gradino(.98, .80, s) * .75); cc = mescola(cc, NOTTE * 1.2, gradino(.86, .98, s) * .5); cu = mescola(np.tile(GRIGIO * 1.35, (k.sum(), 1)), NOTTE * 1.5, gradino(.45, .10, np.abs(xx)) * .75 + .20 * gradino(.6, 1., s)); cu = mescola(cu, CHIARO * 1.1, gradino(.70, 1., np.abs(xx)) * gradino(1., .3, s) * .7); cu = cu * (1.02 + .7 * gradino(.1, -.5, n[k][:, 2]))[:, None]; cc = np.where(ci[:, None], cu, cc)      # da dietro prendono solo la luce del cielo: più chiari, altrimenti sembrano neri
         cc = cc * (.88 + .20 * (.5 + .5 * np.sin(s * 150 + 16 * np.abs(xx))))[:, None]; cc = mescola(cc, CHIARO * .9, gradino(.13, .05, np.abs(xx)) * .45); cc = mescola(cc, NOTTE * .6, gradino(.90, 1., np.abs(xx)) * ~ci * .6); col[k] = cc
     col = col * (.72 + .50 * A[:, None]) * (1 + .18 * N2[:, None]) * (.90 + .20 * RUM2.nuvole(p * 26 / k_, 2)[:, None]); ruv = .82 - .08 * A; ruv = np.where(za > .5, .55, ruv); met = 0 * ruv; quanto = np.where(tp == 11, .6, 1.) * (1 - .3 * te) * (1 - .8 * za); k = (tp >= 3) & (tp != 11) & (tp < 12); m_ = materia(p[k], n[k], tp[k], ex[k][:, :3], ao[k], .42 * k_); col[k], ruv[k], met[k] = m_; quanto[(tp > 0) & (tp != 11) & (tp != 2)] = 0
-    k = tp == 12; col[k] = ex[k][:, :3] * (.86 + .22 * N1[k] + .1)[:, None]; col[k] = mescola(col[k], tinta('#5a6a7e'), gradino(.60, .70, RUM2.nuvole(p[k] * 95 / k_, 2)) * .75); ruv[k] = .62; k = tp == 13; ce = np.linalg.norm((p[k] / k_ - LU) * [1, .8, 1], axis=1); fi = gradino(.016, -.006, np.abs(p[k][:, 1] / k_ - LU[1])); col[k] = mescola(np.tile(tinta('#f39a2a'), (k.sum(), 1)), tinta('#fff3c8'), fi * .85); ruv[k] = .18; met[k] = .5; k = tp == 1
+    k = tp == 4; col[k] *= (1 + .45 * gradino(.1, -.5, n[k][:, 2]))[:, None]; k = tp == 12; col[k] = ex[k][:, :3] * (.86 + .22 * N1[k] + .1)[:, None]; col[k] = mescola(col[k], tinta('#5a6a7e'), gradino(.60, .70, RUM2.nuvole(p[k] * 95 / k_, 2)) * .75); ruv[k] = .62; k = tp == 13; ce = np.linalg.norm((p[k] / k_ - LU) * [1, .8, 1], axis=1); fi = gradino(.016, -.006, np.abs(p[k][:, 1] / k_ - LU[1])); col[k] = mescola(np.tile(tinta('#f39a2a'), (k.sum(), 1)), tinta('#fff3c8'), fi * .85); ruv[k] = .18; met[k] = .5; k = tp == 1
     if k.any(): col[k] = occhio_vero(p[k], OC, SG, tinta('#b87412'), tinta('#5a2c08'), .47, .12); ruv[k] = .04
     return np.clip(col, 0, 1), np.clip(ruv, .05, 1), met, quanto
 def rilievo(p, n, w, tp, ex):
@@ -127,18 +144,18 @@ def chiome(cam, P, T, W, livello):
     metti(orlo, (0, 0, 0), lambda p, n: unita(np.stack([h(p)[:, 0] - .040, h(p)[:, 1] - .004, 0 * p[:, 0]], 1)) * .75 + n * .15 + V(0, -.10, -.45), lambda p: .015 * TE, .0080, C(PANNA * .85, CHIARO * .8, GRIGIO * .8), .28, .10, .85, 3, .5, .08)
     metti(lambda a, b: (gradino(.105, .125, a[:, 1] / k_) * gradino(.225, .200, a[:, 1] / k_) * gradino(.02, .05, a[:, 2] / k_) * (W[:, 0].mean() * 0 + 1)), (34, 16, 0), lambda p, n: V(0, -1., .02) + n * .30, lambda p: .020 + .007 * (ST == 1), .0110, C(CHIARO * .84, CHIARO * .9, PANNA * .84), .22, .30, .92, 12, .5, .08)
     metti(lambda a, b: gradino(.105, .09, a[:, 1] / k_) * gradino(.045, .06, a[:, 1] / k_) * (a[:, 0] > .02), (22, 10, 0), lambda p, n: V(0, -1., 0) + n * .25, lambda p: 0 * p[:, 0] + .021, .0130, C(CHIARO * .9, PANNA * .9, PANNA * .9), .25, .20, .85, 15, .5, .08)
-    metti(lambda a, b: gradino(.02, -.02, a[:, 2] / k_) * gradino(.10, .13, a[:, 1] / k_) * gradino(.335, .315, a[:, 1] / k_) * 1., (44, 22, 10), lambda p, n: V(0, -1., -.12) + n * .28, lambda p: .025 + .006 * (ST == 1), .0145, C(GRIGIO, GRIGIO * .9, CHIARO), .25, .10, .75, 18)
+    metti(lambda a, b: gradino(.02, -.02, a[:, 2] / k_) * gradino(.10, .13, a[:, 1] / k_) * gradino(.335, .315, a[:, 1] / k_) * 1., (44, 22, 10), lambda p, n: V(0, -1., -.12) + n * .28, lambda p: .025 + .006 * (ST == 1), .0145, C(GRIGIO * 1.05, GRIGIO * 1.18, GRIGIO * 1.36), .25, .10, .75, 18)
     # timoniere a ventaglio (le remiganti sono penne vere, in pezzi)
     X = []
     for i in range((4, 3, 2)[livello]): x = (i + .5) / (4, 3, 2)[livello]; w = np.zeros(len(SK.ossa)); w[SK.ix['coda1']] = 1; X.append((K(.030 * x + .004, .062, -.128), V(.1, .9, -.35), w, V(.34 * x, -.42, -1.), .062 - .012 * x))
-    p, n, w, d, L = (np.array(z) for z in zip(*X)); R.append(punte(p, unita(n), w, unita(d), L * k_, .0140 * k_ * (1, 1.25, 1.7)[livello], C(GRIGIO * .8, NOTTE * 1.1, CHIARO * .8), .16, .0, .8, 21, .5, .03)); return somma(R)
+    p, n, w, d, L = (np.array(z) for z in zip(*X)); R.append(punte(p, unita(n), w, unita(d), L * k_, .0140 * k_ * (1, 1.25, 1.7)[livello], C(GRIGIO * .95, NOTTE * 1.4, GRIGIO * .98), .16, .0, .8, 21, .5, .03)); return somma(R)
 CAR = dict(palpebra=TG['su'] + TG['giu'] + .10, h=.130 * k_, passo=(.110 * k_, .56), corsa=(1.2 * k_, .5))
 def mosse(D, sk, car):
     """Tutte sue: cammina dondolando, vola, gira la testa quasi del tutto, e quando ha paura si fa sottile."""
     S, ar, TA, sin, cos, onda, batte = moti.S, moti.arco, moti.TAU, np.sin, np.cos, moti.onda, moti.batte; HH = car['h']; D.clear(); moti.VELOCITA.clear(); moti.VELOCITA.update(cammina=car['passo'][0] / car['passo'][1], vola=3.0 * k_)
-    def ali(P, a, b=0., rit=None): r = b if rit is None else rit; P.r('ala1', .10 * a, -.42 * a, 1.42 * a + b).r('ala2', 0, -.30 * a, .10 * a + .45 * r).r('ala3', 0, -.35 * a, .05 * a + .50 * r).c('ala1', 1, 1 + .42 * a, 1 + .80 * a)
+    def ali(P, a, b=0., rit=None): r = b if rit is None else rit; P.r('ala1', .10 * a, -.86 * a, 1.42 * a + b).r('ala2', 0, -.16 * a, .10 * a + .45 * r).r('ala3', 0, .10 * a, .05 * a + .50 * r).c('ala1', 1, 1 + .42 * a, 1 + .45 * a); ventaglio(P, a)
     ali = car.get('ali', ali)      # chi tiene le ali lungo la schiena (la gazza) le apre in un altro modo
-    def volo(P, s, fre=2.4, amp=.78, a=1.): f = TA * fre * s; ali(P, a, amp * a * sin(f), amp * a * sin(f - .9)); return cos(f)
+    def volo(P, s, fre=2.4, amp=.78, a=1.): f = TA * fre * s; ali(P, a, amp * a * sin(f), amp * a * sin(f - .9)); P.r('ala1', -.26 * a * cos(f)); return cos(f)      # scendendo il bordo davanti va giù, salendo va su
     def zampe(P, x, giu=.5): P.libere |= {'ps', 'pd'}; P.r('coscia', x).r('stinco', -.5 * x).r('piede', giu)
     def respiro(P, t): a = sin(TA * t); P.c('torace', 1 + .016 * a, 1 + .012 * a, 1 + .020 * a)
     def fermo(P, x, s):
@@ -147,9 +164,9 @@ def mosse(D, sk, car):
     def fermo2(P, x, s):                                                               # si guarda dietro senza muovere il corpo, poi arruffa le piume
         g = 2.55 * (S(.05, .20, x) - S(.42, .56, x)); P.r('testa', -.05 * S(.05, .2, x) * (1 - S(.42, .56, x)), g, .22 * ar(x, .24, .28, .34, .40)); P.occhi(batte(s, .10, 1.1, 1.35) + .55 * ar(x, .64, .68, .80, .88)); a = ar(x, .62, .70, .84, .94); sc = onda(x, 11) * ar(x, .66, .70, .82, .90); P.c('torace', 1 + .10 * a, 1 + .05 * a, 1 + .10 * a).c('bacino', 1 + .08 * a, 1, 1 + .08 * a).r('corpo', 0, .16 * sc, .05 * sc).r('testa', .12 * a, -.20 * sc, .10 * sc); ali(P, .28 * a, .16 * sc); P.r('orecchio', 0, 0, .25 * a).r('coda1', -.25 * a, .3 * sc); P.t('corpo', 0, .03 * HH * a, 0)
     D['fermo2'] = (4.0, 0, fermo2)
-    def cammina(P, x, s): moti.passo(P, x, .60, car['passo'][0] * .60, HH * .20, dict(ps=0, pd=.5)); P.t('corpo', .09 * HH * sin(TA * x + .6), .05 * HH * cos(2 * TA * x + .5), 0).r('corpo', .06, .10 * sin(TA * x), .17 * sin(TA * x + .6)); P.r('testa', -.06 + .05 * sin(2 * TA * x), -.10 * sin(TA * x), -.17 * sin(TA * x + .6)).t('testa', 0, 0, .010 * k_ * sin(2 * TA * x + 1)); ali(P, .13, .05 * sin(2 * TA * x)); P.r('coda1', 0, .25 * sin(TA * x)); P.r('cosa', .08 * sin(2 * TA * x)); P.occhi(0)
+    def cammina(P, x, s): moti.passo(P, x, .60, car['passo'][0] * .60, HH * .20, dict(ps=0, pd=.5)); P.t('corpo', .09 * HH * sin(TA * x + .6), .05 * HH * cos(2 * TA * x + .5), 0).r('corpo', .06, .10 * sin(TA * x), .17 * sin(TA * x + .6)); P.r('testa', -.06 + .05 * sin(2 * TA * x), -.10 * sin(TA * x), -.17 * sin(TA * x + .6)).t('testa', 0, 0, .010 * k_ * sin(2 * TA * x + 1)); ali(P, .03, .025 + .03 * sin(2 * TA * x)); P.r('coda1', 0, .25 * sin(TA * x)); P.r('cosa', .08 * sin(2 * TA * x)); P.occhi(0)
     D['cammina'] = (car['passo'][1], 1, cammina)
-    def vola(P, x, s): c = volo(P, x, 2, .80); P.t('corpo', .012 * k_ * sin(TA * x), (.46 - .030 * c) * k_, 0).r('corpo', .62, 0, .05 * sin(TA * x)).r('testa', -.56, 0, -.05 * sin(TA * x)); zampe(P, 1.15); P.r('orecchio', -.55).r('coda1', -.45 + .10 * c); P.r('cosa', .10 * c)
+    def vola(P, x, s): c = volo(P, x, 2, .80); P.t('corpo', .012 * k_ * sin(TA * x), (.46 - .052 * c) * k_, .010 * k_ * c).r('corpo', .24 + .07 * c, 0, .05 * sin(TA * x)).r('testa', -.20 - .06 * c, 0, -.05 * sin(TA * x)); zampe(P, 1.15); P.r('orecchio', -.55).r('coda1', -.42 + .12 * c).c('coda1', 1.55, 1., 1.35); P.r('cosa', .10 * c)
     D['vola'] = (.72, 1, vola)
     def raccoglie(P, x, s):
         c, g, su = ar(x, .02, .10, .14, .24), ar(x, .16, .28, .40, .52), ar(x, .46, .58, .66, .80); al = ar(x, .52, .60, .62, .72); P.t('corpo', 0, HH * (-.16 * c - .30 * g + .30 * al), HH * (.20 * g)).r('corpo', .75 * g - .22 * su).r('testa', .55 * g - .55 * su + .16 * onda(x, 5) * g, 0, .2 * ar(x, .74, .8, .9, .98)).r('mascella', .45 * ar(x, .18, .26, .28, .32) + .30 * ar(x, .56, .6, .64, .7)); ali(P, .55 * ar(x, .14, .24, .42, .6) + .5 * al, .25 * onda(x, 7) * ar(x, .16, .24, .6, .72)); P.occhi(ar(x, .27, .30, .34, .40) + .9 * ar(x, .60, .66, .72, .80)); P.r('coda1', -.6 * g); [P.piede(z, 0, HH * .28 * al, .5 * al) for z in ('ps', 'pd')]
@@ -162,7 +179,7 @@ def mosse(D, sk, car):
         a = ar(x, .10, .20, .74, .88); al = (.9 + .22 * abs(onda(x, 4))) * ar(x, .12, .30, .60, .82); g = ar(x, .02, .07, .10, .15) + .8 * ar(x, .80, .83, .85, .93); P.t('corpo', 0, HH * (1.25 * al - .16 * g), 0).c('corpo', 1 + .06 * g, 1 - .10 * g, 1 + .05 * g).r('corpo', -.12 * a, TA * S(.24, .74, x), 0); ali(P, a, .8 * onda(x, 6) * a); P.r('testa', -.20 * a, 0, .22 * onda(x, 3) * a + .35 * ar(x, .88, .92, .95, 1)).r('mascella', .4 * abs(onda(x, 5)) * a).r('orecchio', .3 * a); P.occhi(ar(x, .84, .88, .95, .995)); P.r('coda1', -.3 * a)
         if al > .03: P.libere |= {'ps', 'pd'}; P.r('coscia', .45 * min(1, al)).r('piede', .5 * min(1, al))
     D['esulta'] = (1.7, 0, esulta)
-    def mangia(P, x, s): m = max(0., onda(x, 3)) ** .6; P.r('corpo', .30 + .22 * m).t('corpo', 0, -.14 * HH, 0).r('testa', .35 + .30 * m, 0, .12 * onda(x, 1)).r('mascella', .25 * abs(onda(x, 6))); ali(P, .12, .05 * onda(x, 3)); P.occhi(.35 * m + .6 * batte(s, 1.0)); P.r('coda1', -.15 - .1 * m); respiro(P, x)
+    def mangia(P, x, s): m = max(0., onda(x, 3)) ** .6; P.r('corpo', .30 + .22 * m).t('corpo', 0, -.14 * HH, 0).r('testa', .35 + .30 * m, 0, .12 * onda(x, 1)).r('mascella', .25 * abs(onda(x, 6))); ali(P, .04, .02 + .03 * onda(x, 3)); P.occhi(.35 * m + .6 * batte(s, 1.0)); P.r('coda1', -.15 - .1 * m); respiro(P, x)
     D['mangia'] = (2.0, 1, mangia)
     def dorme(P, x, s): a = sin(TA * x); P.t('corpo', 0, -.36 * HH + .012 * HH * a, 0).c('torace', 1.07 + .020 * a, 1 + .03 * a, 1.06 + .02 * a).c('bacino', 1.06, 1, 1.06); P.r('testa', .10 + .02 * a, .20, .16 + .02 * a).t('testa', 0, -.004 * k_, .006 * k_); P.occhi(1.); P.r('orecchio', -.15, 0, -.35 - .15 * ar(x, .6, .62, .63, .68)); P.r('ala1', 0, 0, .05 + .02 * a).r('coda1', .12); P.piede('ps', .02 * k_, 0).piede('pd', .02 * k_, 0)
     D['dorme'] = (4.0, 1, dorme)

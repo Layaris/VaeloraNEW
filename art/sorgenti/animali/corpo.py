@@ -87,7 +87,7 @@ def quadri(cam, P, T, uv, W, tipo, extra, lato, verso, colora, rilievo=None, pel
     for _ in range(3): q[corpo] -= np.clip(cam(q[corpo]), -.02, .02)[:, None] * cam.normale(q[corpo])
     n = n0.copy(); g = cam.normale(q[corpo], .0035); ok = (g * n0[corpo]).sum(1) > .25; g[~ok] = n0[corpo][~ok]; n[corpo] = g; acc = 0.
     for h, k in ((.008, .24), (.02, .24), (.05, .26), (.11, .26)): acc = acc + k * np.clip(1 - np.maximum(cam(q + n * h), 0) / h, 0, 1)
-    ao = np.clip(1.06 - acc * .95, .2, 1); n1, t1, b1 = n, Ta, Bi
+    ao = np.clip(1.06 - acc * .95, .2, 1); ao = np.where(np.isin(tp, (11, 18)), np.maximum(ao, .74), np.where(tp == 4, np.maximum(ao, .55), ao))      # sul rovescio di penne e stoffe l'ombra del corpo resta leggera, altrimenti da dietro sono nere; n1, t1, b1 = n, Ta, Bi
     if posa: q, n1, w, t1, b1, ao, n = posa(q, n, w, tp, Ta, Bi, ao)
     d = verso(q, n1, w); d = unita(d - n1 * (d * n1).sum(1, keepdims=True)); fre, lu, alto = pelo; texel = np.sqrt(np.linalg.norm(np.cross(e1, e2), axis=1) / np.abs(det[:, 0])) / lato; f = np.minimum(fre, 1 / np.maximum(1.6 * texel, 1e-4))[:, None]
     peli = lambda x: .72 * pelo_steso(x, d, f, lu, 13) + .28 * pelo_steso(x, d, f * .36, lu * 1.5, 9); A = peli(q); col, ruv, met, quanto = colora(q, n1, w, tp, extra[t], A, ao); s = (alto * quanto)[:, None]; e = .0016

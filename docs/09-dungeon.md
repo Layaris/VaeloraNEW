@@ -17,7 +17,7 @@ Dati in `dati/dungeon.json`. Undici, da 1 a 20 giocatori, da 5 minuti a un'ora.
 <!-- TABELLA:dungeon -->
 ### Cripta di Lumeria
 
-**Livello** 18 (consigliato 18-26) · **Giocatori** 1-4 · **Durata** 12-18 minuti (massimo 40) · **Attesa** nessuna
+**Livello** 18 (consigliato 18-26) · **Giocatori** 1-4 · **Durata** 5-14 minuti (massimo 40) · **Attesa** nessuna
 
 **Ingresso:** 1 Sigillo della Cripta (mostri dei Tumuli e della Gola, cacce 19 e 22).
 

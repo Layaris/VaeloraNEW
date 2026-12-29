@@ -5,6 +5,7 @@ import { DATI } from '@vaelora/shared';
 import type { Contesto } from '../contesto.ts';
 import { bottone, classe, el, num, scrivi, t } from '../dom.ts';
 import type { Finestre } from './telaio.ts';
+import { misure } from '../misure.ts';
 
 const MASSIMA = DATI.regole.pvp.duello.scommessaMassima, SERVONO = Math.floor(DATI.regole.pvp.duello.round / 2) + 1;
 /** secondi in cui resta scritto chi ha vinto */ const RESTA = 5;
@@ -19,7 +20,7 @@ const FOGLIO = `
 .duello.finito .mezzo{grid-column:1/6;font-size:20u}.duello.finito :is(.nome,.vinti){display:none}.duello.vinto .mezzo{color:#9fe08a}.duello.perso .mezzo{color:#ff9a7a}
 /* a duello cominciato la scommessa la si sa gia': resta una riga sola, e sul campo si vede chi si ha davanti */
 .duello.gia .posta{display:none}
-.tocco .duello{gap:2u 7u;padding:4u 9u 5u;min-width:0;width:max-content;top:calc(104u + var(--st))}.tocco .duello .nome{display:none}.tocco .duello .bt{min-width:0;min-height:44px;padding:0 9u!important;font-size:15u}
+.tocco .duello{gap:2u 7u;padding:4u 9u 5u;min-width:0;width:max-content;top:calc(108u + var(--st))}.tocco .duello .nome{display:none}.tocco .duello .bt{min-width:0;min-height:44px;padding:0 9u!important;font-size:15u}
 .tocco .duello:not(.finito){grid-template-columns:auto auto auto;margin-left:-66u;height:40u;align-content:center}.tocco .duello:not(.finito) .vinti{grid-column:1}.tocco .duello:not(.finito) .mezzo{grid-column:2}.tocco .duello:not(.finito) .vinti.b{grid-column:3}.tocco .duello:not(.finito) .posta{grid-column:1/4}
 .verticale .duello{top:calc(278u + var(--st));left:12u;transform:none;margin-left:0!important;gap:2u 5u;padding:4u 6u 5u}.verticale .duello .mezzo{font-size:14.5u}.verticale .duello .bt{left:calc(100% + 3u);padding:0 5u!important;font-size:14u}`;
 
@@ -29,7 +30,7 @@ export function sfida(cx: Contesto, f: Finestre, chi: IdEntita, nome: string) {
   const fine = f.domanda(el('p', '', t('duello.quanto', { nome })), q, el('div', 'due', bottone(t('no'), () => fine()), bottone(t('duello.proponi'), () => { const scommessa = Math.max(0, Math.min(ho, Math.round(+q.value) || 0)); fine(); cx.invia({ t: 'duello', azione: 'proponi', chi, scommessa }); }, 'forte')));
 }
 export function creaDuelli(cx: Contesto, f: Finestre) {
-  if (!document.getElementById('stile-duello')) { const s = document.createElement('style'); s.id = 'stile-duello'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  if (!document.getElementById('stile-duello')) { const s = document.createElement('style'); s.id = 'stile-duello'; s.textContent = misure(FOGLIO); document.head.append(s); }
   const arriva = el('div', 'invito targa sfida'), n = el('div', 'duello targa'), nomi = [el('span', 'nome'), el('span', 'nome b')], vinti = [0, 1].map((k) => el('div', 'vinti' + (k ? ' b' : ''), ...Array.from({ length: SERVONO }, () => el('i')))), mezzo = el('div', 'mezzo'), posta = el('div', 'posta'),
     resa = bottone(t('duello.resa'), () => f.chiedi(t('duello.resa_sicuro'), t('duello.resa'), () => cx.invia({ t: 'duello', azione: 'resa' })), 'piccolo');
   n.append(nomi[0], mezzo, nomi[1], vinti[0], posta, vinti[1], resa); cx.radice.append(n, arriva); let d: StatoDuello | null = null, fino = 0;

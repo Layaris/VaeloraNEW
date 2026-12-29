@@ -37,8 +37,8 @@ def s5():
     return pz, dict(lama=lama, rame=rame, ottone=lambda r: met(r, 'ottone_', .52 + .12 * np.cos(tav(r)[1] * 6 * PI), .001, .60, .82, .36), rosso=lambda r: fasciato(r, '#A32A1E', None, .006, 'giro', None, .3, .0012, .3), manico=lambda r: (lambda d: trama.cucitura(d, r, np.abs(r.V - r.H * .5), .0026, .0100, '#BC5A48'))(fasciato(r, '#6E2A1E', None, .0195, 'giro', '#BC5A48', .5, .0015, .35)), nappa=lambda r: pelo(r, '#983A30', '#501C18', '#D9573C')), nodi()
 
 def s10():
-    """del Cacciatore: lama a un filo grossa come una mandibola, denti veri piantati sul dorso, pelliccia folta alla guardia, corna per elsa."""
-    C = giro(Q(5, (.040, 0), (.044, .05), (.062, .115)), Q(24, (.062, .115), (.070, .34), (.082, .62), (.118, .90), (.146, 1.07)), Q(12, (.146, 1.07), (.158, 1.18), (.132, 1.285), (.070, PU)), Q(16, (.070, PU), (.010, 1.240), (-.040, 1.10), (-.066, .96)), Q(18, (-.066, .96), (-.074, .74), (-.070, .45), (-.066, .12)), Q(5, (-.066, .12), (-.046, .05), (-.040, 0))); F = giro(Q(16, (.072, 1.225), (.030, 1.13), (.012, 1.03), (.030, 1.05), (.060, 1.13), (.090, 1.20), (.072, 1.225))); pz = lastra('lama', su_(C), 'lama', .0085, .0009, lambda x, z: np.where(x > 0, np.interp(z - GU, [0, .1, .9, 1.3], [.012, .030, .048, .030]), .012)); capo = None
+    """del Cacciatore: lama a un filo grossa come una mandibola, denti veri piantati sul dorso, pelliccia folta alla guardia, corna per elsa. La punta torna verso il dorso (28/12)."""
+    C = giro(Q(5, (.040, 0), (.044, .05), (.062, .115)), Q(24, (.062, .115), (.072, .34), (.084, .62), (.100, .86), (.104, 1.00)), Q(16, (.104, 1.00), (.094, 1.13), (.052, 1.24), (-.074, PU)), Q(12, (-.074, PU), (-.066, 1.235), (-.050, 1.10), (-.066, .96)), Q(18, (-.066, .96), (-.074, .74), (-.070, .45), (-.066, .12)), Q(5, (-.066, .12), (-.046, .05), (-.040, 0))); pz = lastra('lama', su_(C), 'lama', .0085, .0009, lambda x, z: np.where(x > 0, np.interp(z - GU, [0, .1, .9, 1.3], [.012, .030, .048, .030]), .012)); capo = None
     # la mandibola d'osso sul dorso, con i denti
     J = giro(Q(14, (-.040, .150), (-.044, .45), (-.046, .74), (-.036, .930)), Q(5, (-.036, .930), (-.052, .985), (-.074, .955)), Q(14, (-.074, .955), (-.092, .74), (-.088, .45), (-.080, .150)), Q(4, (-.080, .150), (-.062, .128), (-.040, .150))); pz += lastra('mandibola', su_(J), 'mandibola', .0165, .0080, .014, dens=.95)
     for i, (z, l) in enumerate(((.205, .062), (.315, .074), (.430, .086), (.545, .094), (.660, .094), (.770, .084), (.870, .070))): p = dente(f'dente{i}', (-.076 - .010 * math.sin(min(1, z / .74) * PI / 2), 0, GU + z), (-1, 0, .35), l, .0185, piega=(.006, 0, .036), capo=capo, ns=7); capo = capo or p; pz.append(p)
@@ -49,11 +49,11 @@ def s10():
     for i, z in enumerate((-.268, -.098)): p = tornio(f'ghiera{i}', (0, 0, z), (0, 0, -1), [(-.012, .0185), (-.007, .0225), (.007, .0225), (.012, .0185)], 'ferro', 10, schiaccia=.85); capo and gem(p, capo); capo = capo or p; pz.append(p)
     pz.append(dente('artiglio', (0, 0, -.272), (0, 0, -1), .098, .0200, piega=(.052, 0, .012), n=7, ns=8, capo=z1)); pz += ciuffi('coda', (0, 0, -.262), (0, 0, -1), .016, .075, 7, 1, 'pelo', 7, .35, .0150)
     def lama(r):
-        d = lamaio(r, 'brunito', .026, base=.50, velo=.6, met=.86, ruv=.36, chiaro='#D5DCE2'); q = np.array([(np.interp(t, [0, .5, .8, 1.04], [.012, .010, .030, .070]), GU + .16 + t) for t in np.linspace(0, 1.0, 56)]); g = []
+        d = lamaio(r, 'brunito', .026, base=.50, velo=.6, met=.86, ruv=.36, chiaro='#D5DCE2'); q = np.array([(np.interp(t, [0, .5, .8, 1.04], [.012, .014, .018, .004]), GU + .16 + t) for t in np.linspace(0, 1.0, 56)]); g = []
         for i in range(3, 53, 3): a = q[i]; T = q[min(i + 1, 55)] - q[i - 1]; T /= np.linalg.norm(T); n_ = A(T[1], -T[0]); l = .022 * np.interp(i, [3, 36, 53], [.8, 1.2, .7]); g += [[a - n_ * l - T * l * .7, a, a + n_ * l - T * l * .7]]
         return scava(d, r, segno(r, g + [q[1:55]], .0026), .0011, '#07090C', .85)
     def mand(r): e = di(r); return osso(r, np.clip(1.3 - np.abs(e - .0075) / .0010, 0, 1) * .5, '#D3C29C')
-    return pz, dict(lama=lama, osso=dente_, mandibola=mand, laccio=lambda r: fasciato(r, '#4A3020', None, .009, 'giro', None, .6, .0014, .15), pelo=lambda r: pelo(r, '#8A7358', '#33261B', '#D9CBB0'), ferro=lambda r: met(r, 'brunito', None, .001, .55), manico=lambda r: fasciato(r, '#5B3F2A', '#A58B62', .0175, 'corda', None, .5, .0014, .3)), nodi(.02)
+    return pz, dict(lama=lama, osso=dente_, mandibola=mand, laccio=lambda r: fasciato(r, '#4A3020', None, .009, 'giro', None, .6, .0014, .15), pelo=lambda r: pelo(r, '#8A7358', '#33261B', '#D9CBB0'), ferro=lambda r: met(r, 'brunito', None, .001, .55), manico=lambda r: fasciato(r, '#5B3F2A', '#A58B62', .0175, 'corda', None, .5, .0014, .3)), nodi(.004)
 
 def s15():
     """dei Predoni: lastra di ferro nero strappata a una porta, filo a sega, uncino in cima, tre fori, catena di bende rosse, guardia di chiodi."""

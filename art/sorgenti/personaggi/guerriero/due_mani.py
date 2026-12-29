@@ -42,8 +42,8 @@ def cammino(C, vm, vg):
     a, g = np.unravel_index(int(S.argmin()), S.shape); A, G = [float(a)], [g]; giro = float(a)
     for t in range(n - 1, 0, -1): i, j = da[t, a, g]; a = (a - i) % na; g = g - j; giro -= i; A.append(giro); G.append(g)
     return np.array(A[::-1]), np.array(G[::-1])
-def scegli(sk, righe, fps, ciclo, filo=None):
-    """righe: per ogni istante spalle (a_l, a_r), pugni (g_l, g_r), lama b (o b_l e b_r, se ogni mano ha la sua), gomiti voluti (p_l, p_r). filo: (verso, peso) dove il filo deve guardare, uno per mano se le lame sono due. Ritorna per ogni istante i versi delle nocche e i gomiti."""
+def scegli(sk, righe, fps, ciclo, filo=None, capi=(None, None)):
+    """righe: per ogni istante spalle (a_l, a_r), pugni (g_l, g_r), lama b (o b_l e b_r, se ogni mano ha la sua), gomiti voluti (p_l, p_r). filo: (verso, peso) dove il filo deve guardare, uno per mano se le lame sono due. capi: come sono le mani prima di cominciare e dopo la fine, {'r': (nocche, gomito), 'l': …}: così due colpi in fila si incontrano con la stessa presa. Ritorna per ogni istante i versi delle nocche e i gomiti."""
     n = len(righe); tre = 3 if ciclo else 1; R = [righe[i % (n - 1)] for i in range(3 * (n - 1) + 1)] if ciclo else righe; Z = {k: np.array([r[k] for r in R]) for k in R[0]}; coppia = 'b_l' in Z; T = len(R); ang = np.arange(PASSI) * 2 * math.pi / PASSI; out = {}; scelto = None
     for k in ('r', 'l'):
         b = N3(Z['b_' + k] if coppia else Z['b']); e0 = np.zeros((T, 3)); e0[0] = norm(np.cross(b[0], V(1, .01, 0)))      # riferimento che accompagna la lama senza girarle attorno
@@ -54,6 +54,8 @@ def scegli(sk, righe, fps, ciclo, filo=None):
             v, w = filo[k] if coppia else filo; v = np.array([v[i % (n - 1)] for i in range(T)]) if ciclo else v; w = np.array([w[i % (n - 1)] for i in range(T)]) if ciclo else w; c = np.clip((E * X(v)).sum(-1), -1, 1); C = C + w[:, None, None] * 3.2 * (np.degrees(np.arccos(c)) / 30) ** 2
         if k == 'l' and not coppia:          # l'altra mano stringe la stessa elsa: le nocche stanno più o meno dalla stessa parte, ma può scorrere attorno
             c = np.clip((E * X(scelto)).sum(-1), -1, 1); C = C + .5 * (np.degrees(np.arccos(c)) / 45) ** 2
+        for i, c in ((0, capi[0]), (-1, capi[1])):
+            if c: C[i] = C[i] + 60 * (np.degrees(np.arccos(np.clip((E[i] * c[k][0]).sum(-1), -1, 1))) / 30) ** 2 + 20 * ((np.degrees(GOM) - math.degrees(c[k][1])) / 30) ** 2
         s60 = fps / 60; A, G = cammino(C, .16 * s60, .10 * s60); A = sfuma((A * 2 * math.pi / PASSI)[:, None], 2.2 * s60)[:, 0]; G = sfuma(np.interp(G, np.arange(len(GOM)), GOM)[:, None], 2.4 * s60)[:, 0]
         if k == 'r': scelto = gira(e0, b, A)
         e = gira(e0, b, A); u = slice(n - 1, 2 * n - 1) if ciclo else slice(0, n); out['e_' + k], out['s_' + k] = e[u], G[u]

@@ -33,3 +33,14 @@ test('ogni nome e ogni frase dei dati ha la traduzione inglese', () => {
   expect([...manca].filter((s) => !UGUALI.has(s))).toEqual([]);
 });
 const UGUALI = new Set<string>(['Porto Franco']);
+
+// Una cosa si chiama sempre nello stesso modo (chi legge "kingdom" qui e "realm" lì pensa a due cose), e nessuna frase resta nell'altra lingua.
+test('in inglese ogni cosa del gioco ha un nome solo, e nessuna frase è nella lingua sbagliata', () => {
+  const piatti = (o: object, su = ''): [string, string][] => Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? [[su + k, v] as [string, string]] : piatti(v as object, su + k + '.')));
+  const it = piatti(leggi('content/testi/it.json')), en = new Map(piatti(leggi('content/testi/en.json'))), senzaSegni = (s: string) => s.replace(/\{\w+\}/g, '');
+  const NOMI: [RegExp, RegExp][] = [[/\bregn[oi]\b/i, /\bkingdoms?\b/i], [/\bFama\b/, /\bfame\b/i], [/\bgruppo\b/i, /\bgroup (leader|has)|your group\b|a group of \{/i], [/\bFabbro\b/, /\bsmith\b/i], [/\bmagazzino\b/i, /\bwarehouse\b/i], [/\bborgo\b/i, /\btown\b/i]];
+  expect(it.flatMap(([k, v]) => NOMI.filter(([a, b]) => a.test(v) && b.test(en.get(k)!)).map(() => `${k}: ${en.get(k)}`))).toEqual([]);
+  // nella pagina inglese il bottone che porta all'italiano parla italiano, e viceversa: è l'unica eccezione
+  expect([...en].filter(([k, v]) => k !== 'sito.lingua_spiega' && /\b(della|delle|degli|nella|sono|questo|questa|perché|livello|più|dalla|adesso)\b/i.test(senzaSegni(v)))).toEqual([]);
+  expect(it.filter(([k, v]) => k !== 'sito.lingua_spiega' && /\b(the|your|you|with|and|this|from)\b/i.test(senzaSegni(v)))).toEqual([]);
+});

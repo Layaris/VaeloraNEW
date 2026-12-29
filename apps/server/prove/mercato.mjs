@@ -15,7 +15,7 @@ const cambia = (che, da, a) => { if (!che.includes(da)) throw new Error('non tro
 await build({ plugins: [finta], entryPoints: [qui + 'src/index.ts'], outfile: stato + '/codice/server.mjs', bundle: true, format: 'esm', target: 'es2022', external: ['cloudflare:workers'], logLevel: 'error' });
 async function accendi() {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CF_|CLOUDFLARE_)/.test(k)));
-  w = spawn(process.execPath, [fileURLToPath(new URL('../../../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'dev', stato + '/codice/server.mjs', '--no-bundle', '--config', qui + 'wrangler.jsonc', '--local', '--port', String(PORTA), '--inspector-port', '9295', '--var', 'PROVA:1', '--var', 'CANALI:2', '--persist-to', stato + '/dati'], { env: { ...env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, detached: true });
+  w = spawn(process.execPath, [fileURLToPath(new URL('../../../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'dev', stato + '/codice/server.mjs', '--no-bundle', '--config', qui + 'wrangler.jsonc', '--local', '--port', String(PORTA), '--inspector-port', '9295', '--var', 'PROVA:1', '--var', 'CANALI:2', '--persist-to', stato + '/dati'], { env: { ...env, WRANGLER_SEND_METRICS: 'false', /* wrangler non esce da questo computer */ CLOUDFLARE_CF_FETCH_ENABLED: 'false', X_LOCAL_OBSERVABILITY: 'false', CI: '1' }, detached: true });
   w.stdout.on('data', (d) => (log += d)); w.stderr.on('data', (d) => (log += d));
   if (!(await finche(() => fetch(BASE + '/stato/valle_lumeria').then((r) => r.ok, () => false), 40000))) { console.log(log); throw new Error('wrangler dev non parte'); }
 }
@@ -41,7 +41,7 @@ try {
   const righe = await finche(async () => { const l = await cerca(b); return l.length && l; }); prova('dal canale 2 si trova', righe?.[0]?.oggetto.uid === arma.uid && righe[0].di === 'Aria' && righe[0].canale === 1 && righe[0].prezzo === 1000, JSON.stringify(righe)?.slice(0, 200));
   const vuota = await op(b, { t: 'mercato', azione: 'cerca', tipo: 'libro', incisioni: [{ tipo: 'critico %', valore: 1 }] }); prova('i filtri funzionano', vuota?.ok && vuota.dati.righe.length === 0);
   // il padrone esce, poi il server muore di colpo: la bancarella c'è ancora
-  a.filo.chiudi(); await attesa(33_000); prova('senza nessuno il canale 1 è spento', (await fetch(BASE + '/stato/valle_lumeria/1').then((r) => r.json())).accesa === false); await spegni(true); await accendi();
+  a.filo.chiudi(); await attesa(33_000); prova('senza nessuno il canale 1 è spento', (await fetch(BASE + '/stato/valle_lumeria/1').then((r) => r.json())).accesa === false); await spegni(true); b.filo.chiudi(); /* il server è già morto con Boro dentro: qui sotto Boro riapre il gioco, e la finestra di prima non deve riprendersi il posto a metà prova */ await accendi();
   const c = cliente('Boro', gb, '/zona/valle_lumeria/2', 'ninja'); await finche(() => c.stato, 15000); const ancora = await cerca(c); prova('dopo un guasto si trova ancora', ancora[0]?.oggetto.uid === arma.uid);
   const no = await op(c, { t: 'mercato', azione: 'compra', di: 'Aria', uid: arma.uid, prezzo: 999 }); prova('il prezzo dev’essere quello vero', no?.motivo === 'bancarella.prezzo_cambiato', no?.motivo);
   const si = await op(c, { t: 'mercato', azione: 'compra', di: 'Aria', uid: arma.uid, prezzo: 1000 }); await finche(() => quanti(c, arma.uid)); prova('si compra da lontano: 1.020 Aurei e l’arma in borsa', si?.ok && quanti(c, arma.uid) === 1 && c.stato.aurei === 3980, `${si?.motivo ?? ''} Aurei ${c.stato.aurei}`);

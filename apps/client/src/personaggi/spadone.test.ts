@@ -20,7 +20,7 @@ describe('spadone a due mani', () => {
   it('la scheda sceglie il corredo dal nome dell\'arma', () => { expect(corredoDi('spadone_10')).toBe('spadone'); expect(corredoDi('spada_10')).toBe('sciabola'); expect(corredoDi(undefined)).toBe('sciabola'); });
   it('stesse mosse, stesse durate e stessi istanti dei colpi della sciabola nelle abilità', () => {
     expect(Object.keys(MOSSE_SPADONE).sort()).toEqual(Object.keys(MOSSE).sort());
-    for (const n of Object.keys(MOSSE)) if (!/^(attacco|cammina|corre|arresto|ferma)/.test(n)) { expect(MOSSE_SPADONE[n].durata, n).toBeCloseTo(MOSSE[n].durata, 3); expect(MOSSE_SPADONE[n].eventi.filter((e) => e[1] === 'colpo'), n).toEqual(MOSSE[n].eventi.filter((e) => e[1] === 'colpo')); }
+    for (const n of Object.keys(MOSSE)) if (!/^(attacco|cammina|corre|arresto|ferma|guardia)/.test(n)) { /* la guardia è un ciclo: ogni arma respira col suo tempo */ expect(MOSSE_SPADONE[n].durata, n).toBeCloseTo(MOSSE[n].durata, 3); expect(MOSSE_SPADONE[n].eventi.filter((e) => e[1] === 'colpo'), n).toEqual(MOSSE[n].eventi.filter((e) => e[1] === 'colpo')); }
   });
   it('la mano sinistra resta sull\'elsa: riposo, guardia, passo, corsa, arresti, giri', () => {
     for (const all of [false, true]) for (const mol of [1, 0.25]) { const s = conSpadone(undefined, all), v = `${all} ${mol}`; s.v.moltiplicatore = mol; expect(guarda(s, 1).mano, v).toBeLessThan(0.015); s.v.dz = 1; expect(guarda(s, 1.6).mano, v).toBeLessThan(0.02); s.v.dz = -1; expect(guarda(s, 1).mano, v).toBeLessThan(0.02); s.v.dz = 0; const f = guarda(s, 1.5); expect(f.mano, v).toBeLessThan(0.02); expect(f.punta, v).toBeGreaterThan(0.05); }

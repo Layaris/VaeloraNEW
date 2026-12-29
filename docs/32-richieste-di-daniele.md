@@ -117,3 +117,21 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
   - Unire l'ultimo lavoro della parte A, rifare tutte le prove e scrivere ultimo commit, prove riuscite, peso d'ingresso e difetti rimasti: «Con quel messaggio decido se unire la 4. Prima non unire niente.»
   - Movimenti, armi in mano ed effetti di Guerriero ed Eclissario li rifà la parte A: non si toccano.
   - «Nessun numero e nessuna regola cambia senza di me, niente pubblicato, niente speso.»
+
+**27/12/2026, pomeriggio (ora UTC), parte A**
+- 16:14: la richiesta 4 resta ferma: «NON unirla: decido io». Sul ramo della parte A non si manda altro finché non è unita. Tre punti da preparare: peso al livello 26, magie degli altri che si spengono davvero, dettagli delle Tre Torri (questi solo dopo l'unione).
+- 16:19: combattimento bocciato in tutte le classi: colori e animazioni delle abilità, spade tenute male, movimenti non fluidi né naturali, suoni delle spade, a scatti, «sembra una roba da fumetto». Lo vuole da gioco grande (AAA).
+- 16:23 e 16:24: lavorare almeno 8 ore, poi anche senza fine; finita la cosa in corso con 2 agenti, **uno solo**. Alla fine video ed elenco di quello che è stato sistemato. YouTube si può guardare per studiare la fluidità.
+- 16:25: i video vanno anche nella chat principale del progetto.
+- 16:30: pagina principale, accesso, scelta del regno, creazione del personaggio e wiki, tutto AAA: prima le idee, poi lo sviluppo. Deve consumare poco (piano gratuito di Cloudflare, due o tre amici; il server grande dopo). Non è un sì a pubblicare.
+
+## 28/12/2026
+- 06:58: la parte B si ferma, si continua da soli con un agente. Ordine: finire i pezzi a metà, rileggere incarichi, famigli e telefono, controllo completo, peso al livello 26, poi dirgli com'è andata e chiedere il sì per la richiesta 5. Dieci scelte, una alla volta, prima la modalità Vendetta.
+- 07:00: spade e pugnali «sembrano mantenute al contrario o in maniera non naturale», e **i numeri dei danni e i critici non si vedono come in Metin2**. Viene prima di tutto il resto.
+- 16:19 UTC: lista nuova per la parte B, prima **due agenti insieme**, un minuto dopo **sei** («aumenta a 6 agenti insieme»), salvataggio su GitHub ogni 20 minuti. Testo intero in `docs/PROMPT-PARTE-B-6.md`. Prima di tutto il resto, dopo la 4: «Il combattimento non mi piace: va a scatti, non è fluido e continuo.»
+- 15:07: Vendetta: "puoi attaccare chi ti attacca per 5 minuti basta che l'altro ti attacca anche 1 sola volta e fino a che muore o che passano i 5 minuti va bene". Accesa così.
+
+## 29/12/2026
+- 03:45: carta sulla richiesta 5: **«Sì, uniscila»**, dopo l'ultimo controllo. Non è un sì a metterla in rete.
+- 03:45: carta sulla Cripta: **«Sì, più lunga»**. Accesa: Custode dieci volte più forte e più ondate.
+- 03:46: «Lancia 6 agenti insieme e continua a sviluppare il gioco per le prossime 5 ore. Comunque ancora non ci siamo con i movimenti, con i dettagli dei personaggi, con animazioni, suoni, è ancora tutto migliorabile. Aggiornami dopo 5 ore.» (fino alle 08:46 UTC)
