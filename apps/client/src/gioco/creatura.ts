@@ -8,6 +8,7 @@ import { caricaModello } from '../grafica/carica.ts';
 import { AL_CHIUSO, fondi, nomePezzo, restituisci, svanito, type Fusa, type Svanito, type Tinta } from './fusa.ts';
 import { Reazione } from './reazione.ts';
 import { Vivo } from './vivo.ts';
+import { dirada } from './dirada.ts';
 import { aTerraDopo, cedeDa, rifletti } from './riflesso.ts';
 import { mescola, type Andatura } from './trotto.ts';
 import { PosaContinua } from './posa.ts';
@@ -19,8 +20,8 @@ const leggiTinte = () => (tinte ??= fetch('/modelli/mostri/tinte.json').then((r)
 const materiali = new Map<string, THREE.Material>();
 /** un materiale per specie, condiviso da tutto il branco */
 /** in ombra le bestie si perdevano nel prato: un filo di cielo sul contorno le stacca sempre dal fondo */
-function contorno(m: THREE.MeshStandardMaterial) { if (m.userData.contorno || m.name === 'bagliore' || m.name === 'occhi') return m; m.userData.contorno = true; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey();
-  m.onBeforeCompile = (s, r) => { prima.call(m, s, r); s.uniforms.uChiuso = AL_CHIUSO; s.fragmentShader = ('uniform float uChiuso;\n' + s.fragmentShader).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance += vec3(.50, .60, .74) * (.09 * pow(orlo, 2.8)) + uChiuso * (pow(dot(diffuseColor.rgb, vec3(.35, .5, .15)), .8) * vec3(.38, .56, .78) * .62 + vec3(.30, .60, 1.) * 1.1 * pow(orlo, 1.9)); }'); }; m.customProgramCacheKey = () => chiave + 'contorno'; m.needsUpdate = true; return m; }
+function contorno(m: THREE.MeshStandardMaterial) { if (m.userData.contorno || m.name === 'bagliore' || m.name === 'occhi') return dirada(m); m.userData.contorno = true; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => { prima.call(m, s, r); s.uniforms.uChiuso = AL_CHIUSO; s.fragmentShader = ('uniform float uChiuso;\n' + s.fragmentShader).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance += vec3(.50, .60, .74) * (.09 * pow(orlo, 2.8)) + uChiuso * (pow(dot(diffuseColor.rgb, vec3(.35, .5, .15)), .8) * vec3(.38, .56, .78) * .62 + vec3(.30, .60, 1.) * 1.1 * pow(orlo, 1.9)); }'); }; m.customProgramCacheKey = () => chiave + 'contorno'; m.needsUpdate = true; return dirada(m); }
 /** Il pelo trasparente visto da vicino, tenuto fuori dalla maglia unica: prima si spegne il colore della trama, poi si tinge. Moltiplicare un pelo rosso per l'argento darebbe ancora rosso (la stessa cosa per il resto del corpo sta in fusa.ts). */
 function spegni(n: THREE.MeshStandardMaterial, g: number, c: number) {
   n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `vec4 tinta = diffuseColor; diffuseColor = vec4(1.);\n#include <map_fragment>\n#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.35, .5, .15))), ${g.toFixed(3)}) * ${c.toFixed(3)}; diffuseColor *= tinta;`); };
@@ -53,7 +54,7 @@ const accesi = new Map<string, THREE.MeshStandardMaterial>();
 /** la versione accesa per il colpo. I bagliori (occhi di brace, rune) sono già luce pura e non hanno emissione: restano come sono, altrimenti il disegno si ferma con un errore */
 export function lucente(m: THREE.MeshStandardMaterial) { if (m.userData.spento || !m.emissive) return m; let n = accesi.get(m.uuid); if (!n) { n = m.clone(); n.userData = {}; n.emissive = new THREE.Color(1, 0.62, 0.28); n.emissiveIntensity = m.name === 'pelo' ? 0.35 : 1.5; n.emissiveMap = null;
   // solo il contorno si accende: dentro si vedono ancora pelo e muscoli
-  n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); float lontano = length(vViewPosition); totalEmissiveRadiance *= .003 + pow(orlo, 6. + 1.7 * max(0., lontano - 4.)) * min(1., 25. / (lontano * lontano)); }'); }; n.customProgramCacheKey = () => 'colpito'; n.userData = { spento: m }; accesi.set(m.uuid, n); } return n; }
+  n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); float lontano = length(vViewPosition); totalEmissiveRadiance *= .003 + pow(orlo, 6. + 1.7 * max(0., lontano - 4.)) * min(1., 25. / (lontano * lontano)); }'); }; n.customProgramCacheKey = () => 'colpito'; n.userData = { spento: m }; dirada(n); accesi.set(m.uuid, n); } return n; }
 
 /** Quanto è alta e quanto sporge davanti una specie: si misura una volta sola, su un vertice ogni tanto. Misurare ogni bestia che compare fermava il gioco per decine di millisecondi. */
 const misure = new Map<string, [number, number]>();
