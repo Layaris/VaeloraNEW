@@ -1,17 +1,11 @@
 // Piccoli ritocchi alla forma dei corpi già finiti, senza rifare le immagini: si aprono i file del gioco, si cambia la rete e si richiudono. Le immagini restano byte per byte.
 //   node art/sorgenti/personaggi/ritocchi.mjs [cartella dei modelli]      (dopo finisci.mjs, una volta sola: chi è già ritoccato si salta)
 // polsi: tra il bracciale e il guanto di Ninja ed Eclissario si vedeva attraverso (la mano sembrava staccata): sotto c'è un polso vero, un manicotto che segue avambraccio e mano.
-// viso: spostamenti in metri del Guerriero, come i volti di fattezze.ts.
+// viso: spostamenti in metri del Guerriero, come i volti di fattezze.ts. Il viso del Guerriero non si ritocca qui: nasce già giusto dai sorgenti (guerriero/fisionomia.py).
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'; import { fileURLToPath } from 'node:url'; import { statSync } from 'node:fs';
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const P = process.argv[2] ?? fileURLToPath(new URL('../../../apps/client/public/modelli/personaggi', import.meta.url)), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-const POLSI = ['ninja', 'ninja_f', 'eclissario', 'eclissario_f'], VISI = { guerriero: [[ // guance più scavate, zigomi e mento più netti: meno bambola
-  { c: [0.053, 1.680, 0.095], r: [0.021, 0.022, 0.045], d: [-0.0042, 0, -0.0026] }, { c: [0.062, 1.718, 0.085], r: [0.020, 0.013, 0.045], d: [0.0014, 0.0004, 0.0018] }, { c: [0.060, 1.645, 0.055], r: [0.024, 0.020, 0.050], d: [0.0036, -0.0010, 0] }, { c: [0.021, 1.620, 0.110], r: [0.018, 0.016, 0.045], d: [0.0030, -0.0014, 0.0018] }, { c: [0.030, 1.768, 0.135], r: [0.026, 0.009, 0.035], d: [0, -0.0008, 0.0024] }],
-  // secondo giro: la mandibola scende larga dalle orecchie con l'angolo netto, mento largo, sopracciglia basse, occhi stretti, naso più corto. Le misure si prendono di fronte da due metri e mezzo: da vicino la lente gonfia le guance
-  [{ c: [0.050, 1.663, 0.065], r: [0.030, 0.021, 0.050], d: [0.0165, -0.002, 0] }, { c: [0.050, 1.645, 0.060], r: [0.026, 0.014, 0.042], d: [0.0055, -0.003, 0] }, { c: [0.034, 1.7520, 0.150], r: [0.020, 0.0055, 0.030], d: [0, -0.0026, 0] }, { c: [0.034, 1.768, 0.152], r: [0.034, 0.0085, 0.035], d: [0, -0.0045, 0.0015] }, { c: [0, 1.700, 0.168], r: [0.018, 0.014, 0.026], d: [0, 0.003, -0.0025] }, { c: [0, 1.6655, 0.150], r: [0.030, 0.011, 0.030], d: [0, 0.002, 0] }, { c: [0.022, 1.634, 0.125], r: [0.016, 0.014, 0.035], d: [0.0045, -0.001, 0.003] }],
-  // terzo giro: sotto la bocca il viso torna a stringersi verso il mento
-  [{ c: [0.048, 1.641, 0.070], r: [0.026, 0.014, 0.045], d: [-0.0070, 0.001, 0] }]] };
-/** la testa sotto l'armatura pesante è la stessa */ VISI.pesante = VISI.guerriero;
+const POLSI = ['ninja', 'ninja_f', 'eclissario', 'eclissario_f'], VISI = {};
 // Eclissario e Sciamano: sotto gli zigomi il viso si stringeva di colpo; la mandibola scende più larga, ma resta fine. Il primo giro (polsi e strati) non toccava il viso
 VISI.eclissario = VISI.sciamana = VISI.pesante_e = [[], [{ c: [0.043, 1.664, 0.065], r: [0.030, 0.022, 0.050], d: [0.0125, -0.001, 0] }, { c: [0.040, 1.645, 0.060], r: [0.026, 0.014, 0.042], d: [0.0045, -0.002, 0] }, { c: [0.020, 1.634, 0.120], r: [0.016, 0.014, 0.035], d: [0.0035, 0, 0.002] }]];
 /** Gli ultimi delle Sciamane sono i cordoni con i sonagli, che pendono sopra la gonna. strati: i pezzi di stoffa che devono restare sopra gli altri (rettangolo nell'immagine, metri): il gioco li disegna un poco più vicini, così correndo quello di sotto non li buca (personaggi/opaco.ts). Misurati con le isole della rete. */

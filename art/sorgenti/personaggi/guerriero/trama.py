@@ -80,7 +80,7 @@ def pelle(r, col=PELLE, vene=1.0):
 BLU, ROSSO, CUOIO, NERO, ORO = '#414A60', '#572A24', '#46281B', '#1E1A19', '#A38A62'
 def d_bavero(r):
     """Bavero di cuoio nero con filo rosso sottile sull'orlo, un'impuntura e una costa in rilievo; in piedi diventa stoffa blu notte."""
-    d = cuoio(r, '#2B2422', .7, .60); u = r.U; t = np.minimum(u, r.W - u); z = r.P[..., 2]; bl = tela(r, '#333847', usura=.6, col2='#20222D'); g = liscio(1.560, 1.60, z) * liscio(.008, .009, t) * liscio(-.03, .02, r.P[..., 1]); ro = tela(r, '#652C27', usura=.4); f = liscio(.0050, .0040, t)
+    d = cuoio(r, '#20150F', .22, .56); u = r.U; t = np.minimum(u, r.W - u); z = r.P[..., 2]; bl = tela(r, '#333847', usura=.6, col2='#20222D'); g = 0 * t; ro = tela(r, '#652C27', usura=.4); f = liscio(.0050, .0040, t)
     for m, e in ((bl, g), (ro, f)):
         for k in 'chrm': d[k] = mix(d[k], m[k], e) if k == 'c' else d[k] * (1 - e) + m[k] * e
     q = np.clip(1.3 - np.abs(t - .0135) / .0016, 0, 1) * (1 - g); d['h'] = d['h'] + f * .0012 + q * .0010; d['c'] = d['c'] * (1 + .25 * q)[..., None]; return cucitura(d, r, t, .0088, .0065, '#6E5236')
@@ -116,7 +116,7 @@ def d_corda(r):
 def d_treccia_piatta(r):
     d = tela(r, '#6F2F2C', .0014, usura=.3); s, S, l = (r.U, r.W, r.V) if r.W < r.H else (r.V, r.H, r.U); t = np.sin((l + np.abs(s - S / 2) * 1.5) * 2 * np.pi / .017); d['h'] = d['h'] + t * .0020; d['c'] = d['c'] * (.80 + .26 * t[..., None]); return d
 def d_nappa(r):
-    d = tela(r, '#4C1D18', .002, usura=.2); st = ridim(np.random.RandomState(5).rand(2, max(4, r.w // 3)), r.h, r.w); or_ = ridim(np.random.RandomState(8).rand(1, max(4, r.w // 4)) * np.ones((2, 1)), r.h, r.w); d['c'] = mix(d['c'], r.pieno('#8E6C3A'), np.clip(or_ * 6 - 4.4, 0, 1) * .7); d['c'] = d['c'] * (.65 + .52 * st[..., None]); d['h'] = d['h'] + st * .002; al = (r.V < r.H * (.70 + .32 * st)).astype(float); d['a'] = np.where((r.V > r.H * .78) & (st < .26), 0, al); return d
+    d = tela(r, '#4C1D18', .002, usura=.2); st = ridim(np.random.RandomState(5).rand(2, max(4, r.w // 3)), r.h, r.w); or_ = ridim(np.random.RandomState(8).rand(1, max(4, r.w // 4)) * np.ones((2, 1)), r.h, r.w); d['c'] = mix(d['c'], r.pieno('#8E6C3A'), np.clip(or_ * 6 - 4.4, 0, 1) * .7); d['c'] = d['c'] * (.65 + .52 * st[..., None]); d['h'] = d['h'] + st * .002; d['a'] = (r.V < r.H * (.90 + .10 * st)).astype(float); return d
 def d_oro(r): return oro_da(r, np.clip(.45 + .5 * r.n(.01, 3), 0, 1), r.n(.006, 2), alto=.0006)
 
 # ---------------------------------------------------------------- stoffe che pendono
