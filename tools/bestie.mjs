@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)('playwright'), [uscita = 'be
 const server = await createServer({ root: fileURLToPath(new URL('../apps/client', import.meta.url)), server: { port: 7100 + (process.pid % 700), hmr: false, watch: null }, logLevel: 'error', cacheDir: `/tmp/vite-bestie-${process.pid % 700}` }); await server.listen();
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let n = 0;
 try {
-  const p = await b.newPage({ viewport: { width: lato, height: lato } }); p.on('pageerror', (e) => console.log('ERRORE', e.message));
+  const p = await b.newPage({ viewport: { width: lato, height: lato } }); p.on('pageerror', (e) => console.log('ERRORE', e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) console.log('CONSOLE', m.text().slice(0, 900)); });
   await p.goto(`http://localhost:${server.config.server.port}/?classe=guerriero&qualita=${opz('qualita', 'alta')}&manuale=1&partita=0&interfaccia=0&giro=0&dir=0&pos=5,-144&comparse=0&bersagli=${lista[0]}`); await p.waitForFunction('window.PRONTO', null, { timeout: 240000 });
   for (const m of lista) {
     await p.evaluate(async ([m, ora]) => { window.ORA = ora; const V = VAELORA; V.eroe.radice.visible = false; V.bersagli.modello = m; V.bersagli.quanti = 1; V.bersagli.schiera(V.moto.x, V.moto.z, 0); const r = V.bersagli.regista, id = V.bersagli.vivi[0]; for (let i = 0; i < 400; i++) { PASSO(1 / 30); const c = r.attori.get(id)?.corpo; if (c?.radice?.visible && i > 40) break; await new Promise((q) => setTimeout(q, 60)); } for (let i = 0; i < 20; i++) { PASSO(1 / 30); await new Promise((q) => setTimeout(q, 40)); } }, [m, +opz('ora', 12.5)]);
