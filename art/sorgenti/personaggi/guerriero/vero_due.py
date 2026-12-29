@@ -46,7 +46,8 @@ class Due(Vero):
     def _una(s, sk, P, Rt, g, polo):
         """L'originale taglia con una mano sola: qui l'elsa sta dove dicono `mani` (metri dal centro delle spalle, nel verso in cui guarda il petto), così ci arrivano tutte e due; gomiti in fuori."""
         H = sk.H; t = s.t[s.i]; w = float((liscio(0, s.entra, t) if s.entra else 1.) * (1 - liscio(s.tot - s.esce, s.tot - .02, t))); c = P['spine_03'] + Rt @ ((H('upperarm_l') + H('upperarm_r')) / 2 - H('spine_03')); G = rz(gira_y(Rt)); v = mv.curva([x[0] * s.durata for x in s.mani], [x[1] for x in s.mani], np.array([t]))[0]
-        return g + (c + G @ v - g) * w, {l: norm(polo[l] * (1 - w) + w * (G @ V((1 if l == 'l' else -1) * .75, .10, -.55))) for l in 'lr'}
+        def fuori(l): x = 1 if l == 'l' else -1; k = float(liscio(.0, .16, -x * v[0])); return V(x * (.75 - .55 * k), .10 - .45 * k, -.55 - .30 * k)      # il braccio che passa davanti al petto tiene il gomito basso
+        return g + (c + G @ v - g) * w, {l: norm(polo[l] * (1 - w) + w * (G @ fuori(l))) for l in 'lr'}
     def _braccia(s, sk, q, D, P, info, testa):
         H = sk.H; S3 = q.D['spine_03']; Rt = D['spine_03']; X = Rt @ S3.T; i = s.i
         if s.scelte is None:      # primo giro: dove sta l'elsa. In mezzo ai due palmi dell'animatore, con braccia lunghe come le nostre
@@ -85,7 +86,7 @@ def serie(sk, D, G):
     P2 = dict(l=[(.10, .36, LX, .66, 0)], r=[(.62, .98, RX, -.08, 0)], bacino=[(.12, .08, .02, -.185), (.24, .06, .12, -.220), (.40, .0, .36, -.202), (.54, -.03, .42, -.167), (.70, -.02, .39, -.150), (1., -.02, .28, -.132)])
     P3 = dict(l=[(.12, .37, LX, .70, 0)], r=[(.66, 1.0, RX, -.06, 0)], bacino=[(.12, -.06, .0, -.114), (.24, -.05, .12, -.100), (.40, .02, .42, -.211), (.50, .05, .48, -.273), (.64, .05, .46, -.255), (.80, .03, .40, -.185), (1., .0, .30, -.141)])
     P5 = dict(l=[(.14, .43, LX, .74, 0)], r=[(.72, 1.0, RX, -.02, 0)], bacino=[(.14, -.06, -.02, -.114), (.28, -.05, .10, -.100), (.45, .02, .46, -.238), (.55, .05, .52, -.308), (.70, .05, .50, -.290), (.86, .03, .44, -.211), (1., .0, .36, -.150)])
-    W1, W2, W3 = (-.85, -.10, .50), (.85, -.15, -.35), (-.35, .30, .90)      # la lama caricata: dietro a destra, dietro a sinistra bassa, dietro la testa
+    W1, W2, W3, W4 = (-.85, -.10, .50), (.85, -.15, -.35), (-.35, .30, .90), (.80, -.55, -.10)      # la lama caricata: dietro a destra, dietro a sinistra bassa, dietro la testa; di fianco per il quattro
     H1, H2, H3 = (-.16, -.30, -.10), (.16, -.30, -.22), (-.04, -.22, .26)      # e l'elsa
     def largo(da, h, k=1., a=W2, ah=H2):      # la falciata da destra: (petto a 50 gradi, lama 50 gradi indietro: dritta davanti)
         return dict(drizza=[(0, da, 1), (.18, W1, 1), (.30, (-.88, -.42, -.10), 1), (.40, (-.72, -.68, -.38), 1), (.52, (-.05, -.99, -.34), 1), (.66, (.50, -.86, -.16), 1), (1., a, 1), (1.3, a, .0), (2.2, a, 0)], mani=[(0, h), (.18, H1), (.30, (-.12, -.36, -.14)), (.40, (-.04, -.44, -.18)), (.54, (.06, -.42, -.16)), (.70, (.12, -.34, -.16)), (1., ah), (2.2, ah)], piega=[(0, 0, 0, 0), (.16, -4, 0, 0), (.30, -26, 0, 0), (.42, -26, 0, 0), (.60, -12, 0, 0), (1., -8, 0, 0), (1.9, 0, 0, 0)])
@@ -94,8 +95,8 @@ def serie(sk, D, G):
     io = (-.3, .2, .93); hg = (-.10, -.26, .10)
     colpo('attacco1', [(0, B_, .06), (.16, B_, .155), (.28, B_, .205), (.40, B_, .245), (.52, B_, .285), (.66, B_, .34), (.84, A_, .09), (1., A_, .135), (1.4, A_, .15), (2., A_, .16)], sfuma_s=.16, piante=P1, frena=4., sguardo=.55, **largo(io, hg))
     colpo('attacco2', [(0, A_, .135), (.16, A_, .17), (.28, A_, .205), (.40, A_, .240), (.52, A_, .262), (.66, A_, .28), (.84, C_, .46), (1., C_, .50), (1.4, C_, .52), (2., C_, .53)], 'attacco1', sfuma_s=.16, piante=P2, frena=4., sguardo=.55, **risale())
-    colpo('attacco3', [(0, C_, .50), (.16, C_, .57), (.28, C_, .61), (.40, C_, .665), (.50, C_, .70), (.64, C_, .76), (.80, C_, .82), (1., A_, .135), (1.73, A_, .15)], 'attacco2', sfuma_s=.20, piante=P3, frena=4., sguardo=.55, come='attacco2', **cala(W2, H2))      # come: alla fine il pugno è girato come all'inizio del due, che il quattro riprende
-    colpo('attacco4', [(0, A_, .135), (.16, A_, .17), (.28, A_, .205), (.40, A_, .240), (.52, A_, .265), (.66, A_, .29), (.84, C_, .46), (1., C_, .50), (1.4, C_, .52), (1.84, C_, .53)], 'attacco3', sfuma_s=.16, piante=P2, frena=4., sguardo=.55, **risale())
+    colpo('attacco3', [(0, C_, .50), (.16, C_, .57), (.28, C_, .61), (.40, C_, .665), (.50, C_, .70), (.64, C_, .76), (.80, C_, .82), (1., A_, .135), (1.73, A_, .15)], 'attacco2', sfuma_s=.20, piante=P3, frena=4., sguardo=.55, come='attacco2', **cala(W4, H2))      # come: alla fine il pugno è girato come all'inizio del due, che il quattro riprende
+    colpo('attacco4', [(0, A_, .135), (.16, A_, .17), (.28, A_, .205), (.40, A_, .240), (.52, A_, .265), (.66, A_, .29), (.84, C_, .46), (1., C_, .50), (1.4, C_, .52), (1.84, C_, .53)], 'attacco3', sfuma_s=.16, piante=P2, frena=4., sguardo=.55, **risale(W4))
     colpo('attacco5', [(0, C_, .50), (.20, C_, .57), (.34, C_, .61), (.45, C_, .665), (.54, C_, .70), (.70, C_, .78), (1., C_, 1.05), (1.58, C_, 1.4)], 'attacco4', sfuma_s=.20, scia=(.36, .56), pianta=(.38, .50, .70, .90, -.12), piante=P5, frena=4., sguardo=.55, **cala((-.3, -.7, .5), hg, 1.12, -1.1))
     colpo('attacco3f', [(0, C_, .50), (.16, C_, .57), (.28, C_, .61), (.40, C_, .665), (.50, C_, .70), (.62, C_, .735), (.80, B_, .215), (1., B_, .185), (1.73, B_, .16)], 'attacco2', sfuma_s=.36, piante=P3, frena=4., sguardo=.55, **cala(W1, H1))
     colpo('attacco3v', [(0, C_, .50), (.16, C_, .57), (.28, C_, .61), (.40, C_, .665), (.50, C_, .70), (.62, C_, .735), (.80, B_, .215), (1., B_, .185), (1.73, B_, .16)], 'attacco2', sfuma_s=.36, piante=P3, frena=4., sguardo=.55, **cala(W1, H1, x=.55))      # un giro sì e uno no cade di traverso, dalla spalla sinistra
