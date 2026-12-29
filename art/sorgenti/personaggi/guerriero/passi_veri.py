@@ -1,7 +1,7 @@
 """Le gambe dei colpi (29/12/2026). Busto, braccia e ferro restano quelli dell'animatore; i piedi no: sul posto, senza la sua strada, scivolavano rasoterra anche di mezzo metro e il corpo sembrava senza peso.
 Qui ogni piede o regge, e allora non si muove, o fa un passo vero: si alza, passa, tocca appena prima del colpo. Il bacino va scritto a mano: si carica su una gamba, scende, parte verso l'altra, frena e si rialza.
     piante = dict(l=[(da, a, x, avanti, giro)…], r=[…], bacino=[(quando, x, avanti, giu)…])
-quando, da, a: frazioni della durata. x: metri verso sinistra; avanti: metri davanti al centro; giro: gradi oltre a come il piede sta in guardia; giu: metri sotto (o sopra) l'altezza della guardia.
+quando, da, a: frazioni della durata. x: metri verso sinistra; avanti: metri davanti al centro; giro: gradi oltre a come il piede sta in guardia; dritto: 0..1, quanto il ginocchio punta avanti mentre il piede è in aria. giu: metri sotto (o sopra) l'altezza della guardia.
 La prima riga del bacino e il posto di partenza dei piedi li dà la mossa prima. Nella coda si torna in guardia un piede per volta. Il tallone di chi resta indietro si alza da solo quanto serve: è la gamba che spinge."""
 import math
 import numpy as np
@@ -53,4 +53,4 @@ def piede(s, sk, l, i, a, s0):
         hi = 62.
         for _ in range(16): m = (lo + hi) / 2; lo, hi = (m, hi) if np.linalg.norm(prova(m)[1] - a) > L else (lo, m)
     F, _ = prova(hi); T = asse(ax, math.radians(hi if hi < 0 else hi * .45 * U[i])) @ T0
-    fuori = V(1 if l == 'l' else -1, 0, 0); return F, T, d + fuori * .16
+    fuori = V(1 if l == 'l' else -1, 0, 0); v = U[i] * s.piante.get('dritto', 0.); return F, T, norm(d * (1 - v) + V(0, -1, 0) * v) + fuori * .16 * (1 - v)      # dritto: in aria il ginocchio passa in avanti, sopra la punta; da solo seguiva il piede girato in fuori e la gamba si apriva
