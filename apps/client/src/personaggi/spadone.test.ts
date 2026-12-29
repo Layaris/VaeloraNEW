@@ -30,7 +30,7 @@ describe('spadone a due mani', () => {
     for (const [x, z] of [[0, 2], [0, -2], [2, 0], [-2, 0]]) for (const forte of [false, true]) { const s = conSpadone(undefined, true); s.p.colpitoDa({ x, z }, forte); expect(guarda(s, 0.9).mano, `colpito ${x},${z} ${forte}`).toBeLessThan(0.02); }
   }, 60000);
   it('attacchi in serie al ritmo del gioco: 1,75 al secondo, cinque colpi di fila, mani ferme sull\'elsa', () => {
-    const s = conSpadone(undefined, true); for (let i = 0; i < 10; i++) { s.p.mossa('attacco' + (i % 5 + 1), 1 / 1.75); const g = guarda(s, 1 / 1.75); expect(g.mano, `colpo ${i + 1}`).toBeLessThan(0.02); if (i % 5 === 4) { expect(g.punta, 'il quinto entra nella terra').toBeLessThan(-0.04); expect(g.punta).toBeGreaterThan(-0.25); } else expect(g.punta, `colpo ${i + 1}`).toBeGreaterThan(0); }
+    const s = conSpadone(undefined, true); for (let i = 0; i < 10; i++) { s.p.mossa('attacco' + (i % 5 + 1), 1 / 1.75); const g = guarda(s, 1 / 1.75); expect(g.mano, `colpo ${i + 1}`).toBeLessThan(0.02); expect(g.punta, `colpo ${i + 1}`).toBeGreaterThan(0); /* il quinto (30/12) è un taglio piatto e largo: la punta passa all'altezza del petto, non sfiora mai il prato */ if (i % 5 === 4) expect(g.punta, 'il quinto resta alto').toBeGreaterThan(0.5); }
   });
   it('la punta non entra nel terreno, in piano e sui pendii, se la mossa non lo vuole', () => {
     for (const [nome, suolo] of [['piano', () => 0], ['salita', (_x: number, z: number) => z * 0.25], ['discesa', (_x: number, z: number) => -z * 0.25], ['traverso', (x: number) => x * 0.25]] as const) {
