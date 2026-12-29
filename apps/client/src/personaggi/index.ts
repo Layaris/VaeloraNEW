@@ -488,7 +488,7 @@ export class Personaggio {
     // colpo in corsa: le gambe corrono, il busto tiene il più possibile la direzione disegnata nel colpo
     if (c?.soloSopra && v?.bacino) {
       const r = v.bacino.evaluate(tempo) as unknown as number[]; const b = this.ossa.get('pelvis')!, s = this.ossa.get('spine_01')!; qa.copy(b.quaternion).invert().multiply(qb.set(r[0], r[1], r[2], r[3]).normalize());
-      const y = 2 * Math.atan2(qa.y, qa.w), giro = Math.atan2(Math.sin(y), Math.cos(y)), resta = 0.6 * Math.tanh(giro / 0.6); qb.setFromAxisAngle(v0.set(0, 1, 0), -giro); qa.multiply(qb).slerp(qc.identity(), 0.35).multiply(qb.setFromAxisAngle(v0, resta)); this.schiena.copy(s.quaternion); this.torta = true; s.quaternion.premultiply(qa);
+      const y = 2 * Math.atan2(qa.y, qa.w), giro = Math.atan2(Math.sin(y), Math.cos(y)), resta = 0.6 * Math.tanh(giro / 0.6) * (1 - THREE.MathUtils.smoothstep(Math.abs(giro), 1.5, 3.1)) /* i colpi che fanno il giro intero passano per la schiena: lì destra e sinistra sono lo stesso punto, e il busto saltava da una all'altra di settanta gradi */; qb.setFromAxisAngle(v0.set(0, 1, 0), -giro); qa.multiply(qb).slerp(qc.identity(), 0.35).multiply(qb.setFromAxisAngle(v0, resta)); this.schiena.copy(s.quaternion); this.torta = true; s.quaternion.premultiply(qa);
     }
   }
   /** le gambe sono quelle della corsa o della camminata piena, con o senza un colpo sopra */ private get corrono() { return (!this.corso || this.corso.soloSopra) && this.pesi.cammina + this.pesi.corre > 0.95; } private gambeCorse = false; /** la spinta sentita dal busto: arriva in due centesimi, non in un fotogramma */ private accM = 0; private torta = false; private schiena = new THREE.Quaternion();
