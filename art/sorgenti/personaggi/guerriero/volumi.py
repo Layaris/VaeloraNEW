@@ -81,7 +81,10 @@ def applica(pz, c):
             s = nuovo(f'tira{i}{j}_l', v, [(k * 6 + h, k * 6 + h + 1, k * 6 + h + 7, k * 6 + h + 6) for k in range(n - 1) for h in range(5)], uv, w, b, 40); L.append(fuori(s, raggi(v)))
         f = P[f'fibb_{"fgh"[i]}_l'], P[f'fibb_{"fgh"[i]}_r']; t = raggi(f[0].v.mean(0)[None])[0] * .0022; f[0].v = f[0].v + t; f[1].v = f[1].v + t * V(-1, 1, 1)
     # la belva sta sulla ginocchiera; lo stinco resta pulito con due coste, alla caviglia una punta
-    t = bvh_pezzi(P['scudo_l'], P['scudetto_l']); cx = gambe.ax(.495)[0] + .006
+    cx = gambe.ax(.495)[0] + .006
+    for n in ('scudo', 'scudetto'):      # ali dello scudo meno piegate indietro: col ginocchio piegato affondavano nei calzoni e restava fuori solo il muso
+        for l, s in (('l', 1), ('r', -1)): p = P[f'{n}_{l}']; p.v = p.v - V(0, 1, 0) * (.45 * .062 / .080 * np.abs(p.v[:, 0] * s - cx))[:, None]
+    t = bvh_pezzi(P['scudo_l'], P['scudetto_l'])
     def ginocchio(x, y):
         z = .520 + .057 - y * .92; X = np.linspace(-.05, .05, 13); Z = np.linspace(.455, .60, 15); R = np.array([[(lambda h: -h.y if h else np.nan)(t.ray_cast(Vector((cx + a, -.5, b)), Vector((0, 1, 0)))[0]) for a in X] for b in Z]); R = np.where(np.isnan(R), np.nanmin(R), R)
         for _ in range(5): Q = np.pad(R, 1, mode='edge'); R = (Q[:-2, 1:-1] + Q[2:, 1:-1] + Q[1:-1, :-2] + Q[1:-1, 2:]) / 4
