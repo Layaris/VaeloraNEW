@@ -45,7 +45,7 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
 #endif
   metalnessFactor = smoothstep(.08, .58, metalnessFactor); float nudo = 1. - metalnessFactor;
   // l'immagine compressa tiene pochi livelli per colore e sulla pelle liscia lasciava chiazze rosa e gialle: chi è già color pelle prende la tinta da qui, con il suo chiaro e scuro
-  float collo = testa * smoothstep(1.50, 1.53, vMt.y) * step(ax, .092) * max(smoothstep(1.77, 1.75, vMt.y), smoothstep(.04, .07, vMt.z)); collo *= 1. - step(.08, vMt.z) * smoothstep(1.4, .9, length(vec2(ax / .029, (vMt.y - mix(1.6655, 1.6715, eroe)) / .0135))); // su viso e collo c'è poco altro: anche la pelle in ombra è pelle
+  float collo = testa * smoothstep(1.50, 1.53, vMt.y) * step(ax, .092) * max(smoothstep(1.77, 1.75, vMt.y), smoothstep(.04, .07, vMt.z)); collo *= 1. - step(.08, vMt.z) * smoothstep(1.4, .9, length(vec2(ax / .029, (vMt.y - mix(1.6655, 1.6740, eroe)) / .0135))); // su viso e collo c'è poco altro: anche la pelle in ombra è pelle
   sPelle = (1. - smoothstep(mix(.030, .100, collo), mix(.070, .180, collo), distance(c / max(somma, 1e-4), vec3(.539, .284, .177)))) * smoothstep(mix(.06, .02, collo), mix(.16, .07, collo), somma) * nudo * step(1.35, c.r / max(c.b, 1e-4)) * smoothstep(.33, .39, c.g / max(c.r, 1e-4));
   if (collo < .5 && sPelle > 0.) sPelle *= smoothstep(.09, .17, dot(texture2D(map, vMapUv, 4.).rgb, vec3(.2126, .7152, .0722))); // un filetto chiaro in mezzo al nero non è pelle
 #ifdef USE_ALPHATEST
@@ -54,7 +54,7 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
   sCapo = testa * max(smoothstep(mix(1.768, 1.776, eroe), mix(1.786, 1.792, eroe), vMt.y), smoothstep(.055, .03, vMt.z) * smoothstep(1.665, 1.69, vMt.y)) * nudo * (1. - sPelle) * step(ax, .115);
 #endif
   float occhi = testa * step(.05, vMt.z) * smoothstep(1.25, .85, length(vec2((ax - .034) / .0185, (vMt.y - 1.7445) / .0090))); sOcchio = occhi * (1. - sPelle) * (1. - sCapo); float orlo = sOcchio * smoothstep(.0056, .0068, abs(vMt.y - 1.7440) + max(0., ax - .034) * .10); sOcchio -= orlo; // l'orlo della palpebra è ombra e ciglia, non occhio bagnato
-  float viso = testa * step(1.60, vMt.y) * step(.045, vMt.z) * step(vMt.y, 1.775) * step(ax, .082) * (1. - sPelle) * (1. - sCapo) * nudo * smoothstep(.02, .06, lume) * step(1.25, c.r / max(c.g, 1e-4)) * max(step(1.722, vMt.y), smoothstep(1.3, .9, length(vec2(ax / .032, (vMt.y - mix(1.6655, 1.6715, eroe)) / .018)))); // labbra e bordi delle palpebre: carne, non stoffa
+  float viso = testa * step(1.60, vMt.y) * step(.045, vMt.z) * step(vMt.y, 1.775) * step(ax, .082) * (1. - sPelle) * (1. - sCapo) * nudo * smoothstep(.02, .06, lume) * step(1.25, c.r / max(c.g, 1e-4)) * max(step(1.722, vMt.y), smoothstep(1.3, .9, length(vec2(ax / .032, (vMt.y - mix(1.6655, 1.6740, eroe)) / .018)))); // labbra e bordi delle palpebre: carne, non stoffa
   vec3 largo = texture2D(map, vMapUv, 3.).rgb; float resto = nudo * (1. - sPelle) * (1. - sCapo) * (1. - occhi) * (1. - viso) * (1. - faccia), rb = (largo.r + .003) / (largo.b + .003), gr = (largo.g + .003) / (largo.r + .003); lume = max(lume, 1e-4); sCuoio = resto * smoothstep(1.25, 1.7, rb) * smoothstep(.36, .50, gr) * smoothstep(.16, .09, dot(largo, vec3(.2126, .7152, .0722))); sPanno = resto - sCuoio;
   vec2 salto = vec2(0.); float pieghe = 0., vicino = smoothstep(.0017, .0008, passo);
 #ifdef SENZA_GRANA

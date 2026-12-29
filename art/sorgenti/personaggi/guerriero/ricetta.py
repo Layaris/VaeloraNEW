@@ -132,7 +132,7 @@ if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True); c, ao, pz = costruisci(dati); T = lambda p: sum(len(q) - 2 for q in p.f)
     print('geometria', round(time.time() - t0, 1), 's; triangoli', sum(map(T, pz)), 'ossa', len(ao.data.bones)); print({p.nome: T(p) for p in pz if T(p) > 500})
     k = impacchetta(pz, lato); print('densità', round(k / 100, 2), 'pixel/cm'); tagli.rettangoli(pz, lato, lav); rasterizza(pz, lato); pittura.MAT.update(volto=volto_dipinto.d_volto, scollo=volto_dipinto.d_scollo, capelli=volto_dipinto.d_capelli); pittura.d_occhio = volto_dipinto.d_occhio; C, Nn, ORM, A = dipingi(pz, c, lato); print('pittura', round(time.time() - t0, 1), 's')
-    vesti = bvh_pezzi(*[p for p in pz if p.nome in ('gilet', 'corpetto', 'bavero_l', 'bavero_r', 'emblema', 'giromanica_l', 'giromanica_r')]); acconciature = capelli.tagli(c, vesti); fisionomia.applica(pz); [fisionomia.applica(q) for q in acconciature]      # i tagli in più nascono sulla testa di prima, poi si piegano con lei
+    vesti = bvh_pezzi(*[p for p in pz if p.nome in ('gilet', 'corpetto', 'bavero_l', 'bavero_r', 'emblema', 'giromanica_l', 'giromanica_r')]); acconciature = capelli.tagli(c, vesti); fisionomia.applica(pz, corti=True); [fisionomia.applica(q) for q in acconciature]      # i tagli in più nascono sulla testa di prima, poi si piegano con lei
     bc = imm('guerriero_bc', np.dstack([C, A]), lav, True); n = imm('guerriero_n', Nn * .5 + .5, lav, False); orm = imm('guerriero_orm', ORM, lav, False); mats = [materiale('guerriero', bc, n, orm, False), materiale('guerriero_stoffe', bc, n, orm, True)]; ob = mesh('guerriero', pz, lato, ao, mats)
     na = int(opt.get('ao', 32)); ob.data.uv_layers.active = ob.data.uv_layers['cottura']
     if na:

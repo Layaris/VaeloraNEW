@@ -17,7 +17,7 @@ MIRE=[
  # arcata e fronte
  (('f',14,1758),(14,155.5,1755)),(('f',26,1759),(26,151,1757)),(('f',38,1760),(38,144.5,1762)),(('f',49,1761),(48.5,134.5,1764)),(('f',30,1775),(30,148,1776)),(('f',18,1768),(18,154,1768)),(('f',44,1772),(44,139.5,1773)),(('f',50,1785),(50,None,None)),
  # palpebre
- (('f',21.5,1743),(19.5,134.5,1741.5)),(('f',50,1747),(48,127.5,1749)),(('f',34,1751),(34,138.0,1749.6)),(('f',34,1741),(34,137,1741.6)),(('f',26,1749),(26,137,1746.8)),(('f',43,1750.5),(43,134.5,1750.6)),(('f',44,1741.5),(44,132.5,1743)),
+ (('f',21.5,1743),(19.5,134.5,1741.5)),(('f',50,1747),(48,127.5,1749)),(('f',34,1751),(34,138.0,1749.6)),(('f',34,1741),(34,137,1742.3)),(('f',26,1749),(26,137,1746.8)),(('f',43,1750.5),(43,134.5,1750.6)),(('f',44,1741.5),(44,132.5,1743.6)),
  # guance
  (('f',16,1722),(16,139,1722)),(('f',24,1722),(24,136.5,1722)),(('f',34,1733),(34,133.5,1733)),(('f',32,1720),(32,134.5,1721)),(('f',40,1722),(40,131.5,1723)),(('f',48,1722),(48,126.5,1724)),(('f',56,1722),(56,117,1724)),
  (('f',24,1696),(25,137,1694)),(('f',32,1697),(33,131,1695)),(('f',40,1696),(40,123,1696)),(('f',48,1696),(47.5,111.5,1697)),
@@ -33,6 +33,8 @@ MIRE=[
 ]
 FERMI=[(0,-30,1750),(0,-30,1700),(0,-20,1660),(0,60,1841),(40,60,1830),(40,-10,1800),(0,89,1622),(25,86,1622),(45,60,1622),(60,20,1625),(0,95,1634),(60,-10,1625)]
 ORECCHIO=[(80,50,1750),(86,42,1742),(74,60,1750),(80,47,1728),(80,45,1712),(72,62,1702),(70,66,1745),(70,66,1722),(70,62,1700),(70,38,1725),(69,40,1740)]; SU_ORECCHIO=(1.5,-10.0,15.0)
+SU=2.7
+def su_(z,D): return SU*liscio(1708,1696,z)*liscio(70,110,D)      # la lente: da due metri e mezzo quello che sporge sembra più basso, bocca e mento tornano su di altrettanto
 @functools.lru_cache(None)
 def _campo(chiave):
     v,f=_rete[chiave]; t=BVHTree.FromPolygons(v.tolist(),[list(q) for q in f]); A,B=[],[]
@@ -40,7 +42,7 @@ def _campo(chiave):
         if k=='f': h=t.ray_cast(Vector((a/1e3,-.5,z/1e3)),Vector((0,1,0)))[0]
         else: h=t.ray_cast(Vector((.3,-a/1e3,z/1e3)),Vector((-1,0,0)))[0]
         if h is None: raise RuntimeError(f'punto fuori dal volto: {k} {a} {z}')
-        s=np.array([h.x,-h.y,h.z])*1e3; g=np.array([s[i] if d[i] is None else d[i] for i in range(3)],float); A.append(s); B.append(g)
+        s=np.array([h.x,-h.y,h.z])*1e3; g=np.array([s[i] if d[i] is None else d[i] for i in range(3)],float); g[2]+=su_(g[2],g[1]); A.append(s); B.append(g)
         if abs(s[0])>.5: A.append(s*[-1,1,1]); B.append(g*[-1,1,1])
     for q in FERMI:
         for l in ((1,-1) if q[0] else (1,)): A.append(np.array(q,float)*[l,1,1]); B.append(A[-1])
@@ -54,7 +56,7 @@ def sposta(P):
     A,w=_campo('t'); Q=np.asarray(P,float)*[1e3,-1e3,1e3]; o=np.zeros_like(Q)
     for i in range(0,len(Q),4000): q=Q[i:i+4000]; K=np.linalg.norm(q[:,None]-A[None],axis=-1); o[i:i+4000]=K@w[:len(A)]+np.c_[np.ones(len(q)),q]@w[len(A):]
     f=liscio(1615,1640,Q[:,2])*liscio(1.0,.0,(Q[:,2]-1850)/60)*liscio(-45,-15,Q[:,1]); return o*f[:,None]*[1e-3,-1e-3,1e-3]
-BORDO=[(45,1680),(62,1666),(80,1653.5),(99,1642.5),(121,1634),(140,1632)]      # filo della mandibola: quanto sta in avanti -> quota
+BORDO=[(45,1680),(62,1666.5),(80,1655),(99,1645),(121,1636.7),(140,1634.7)]      # filo della mandibola: quanto sta in avanti -> quota
 def solco(Q):
     """sotto il filo della mandibola il collo rientra, sopra la carne sporge appena: il viso si stacca dal collo"""
     x,D,z=np.abs(Q[:,0])*1e3,-Q[:,1]*1e3,Q[:,2]*1e3; s=np.interp(D,*zip(*BORDO))-z; f=liscio(38,56,D)*liscio(128,108,D)*liscio(12,24,x)
@@ -68,9 +70,11 @@ def deforma(P,w=None,nome=''):
         m=liscio(20,27,x)*liscio(72,60,x)*liscio(1716,1700,z)*liscio(50,70,D)*(1-liscio(1688,1692,z)*liscio(24,20,x)); m=np.maximum(m,liscio(10,15,x)*liscio(1662,1656,z)*liscio(90,110,D)*.9); zb=np.interp(-Q[:,1]*1e3,*zip(*BORDO)); m=m*liscio(1,7,Q[:,2]*1e3-zb); Q=Q+(liscia(Q,fa,7,.5)-Q)*m[:,None]      # non sul filo: lì la pelle si cuce al collo
         for l in (1,-1): c=OCCHIO*[l,1,1]; d=Q-c; n=np.linalg.norm(d,axis=1); k=(n<RAGGIO+.0014)&(n>RAGGIO*.35)&(d[:,1]<RAGGIO*.2); Q[k]=c+d[k]/n[k][:,None]*(RAGGIO+.0014)
     return Q
-def applica(pezzi):
+def applica(pezzi, corti=False):
     """Tutti i pezzi della testa, sul posto. La prima volta prende la misura dal volto."""
     for p in pezzi:
         if p.nome=='testa': prepara(p.v,p.f)
     for p in pezzi:
         if p.nome in ('testa','scollo','massa','capelli','legaccio'): p.v=deforma(p.v,None,p.nome)
+        if corti and p.nome=='capelli':      # taglio corto: l'orecchio resta scoperto, le punte si fermano sopra
+            x,D,z=np.abs(p.v[:,0])*1e3,-p.v[:,1]*1e3,p.v[:,2]*1e3; f=liscio(60,68,x)*liscio(16,26,D)*liscio(70,60,D); p.v[:,2]-=np.minimum(z-1766,0)*f*.85/1e3
