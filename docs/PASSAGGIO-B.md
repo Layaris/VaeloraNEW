@@ -42,7 +42,7 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 
 ## Scelte che aspettano Daniele, con la proposta
 1. ~~Modalità Vendetta~~ **decisa il 28/12**: accesa, 5 minuti o finché chi ha attaccato muore.
-2. (scheda mandata il 28/12, risposta in attesa) Durata della Cripta: capi più lunghi, e 8 secondi al posto di 3 prima che il capo guarisca (docs/29, 57 e 94).
+2. ~~Durata della Cripta~~ **decisa il 29/12**: più lunga, accesa.
 3. Più branchi per specie nella Valle: sì (docs/29, 110).
 4. Una nuova uscita di Aurei: serve una spesa grande, la sola tassa più alta non basta (docs/29, 95-96).
 5. Compagnie: accendere prima livelli e deposito, poi guerre, poi sala (120-133).
