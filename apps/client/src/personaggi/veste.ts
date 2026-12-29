@@ -7,6 +7,7 @@ const TELO = /^(tab_|falda|rosso|str_|blu_|strac)/, GAMBA = ['thigh_', 'calf_', 
 /** quanto la stoffa sta fuori dal mezzo della gamba, metri */ const SCOSTA = 0.075;
 /** la stoffa tesa su una gamba fa una tenda: larga così quando la sfiora, e tanto di più per ogni metro che la gamba sporge. Di lato, e in su verso la vita */ const LATO = [0.15, 0.55] as const, SU = [0.10, 0.80] as const;
 /** la gonna di sotto resta più vicina alla gamba, quella di sopra le passa sopra con agio, i grembiuli ancora sopra: metri */ const STRATO = (i: number) => (i ? 0.022 + 0.012 * (i - 1) : -0.02), /** la gonna di sotto ha i punti radi: tesa quanto l'altra la bucherebbe fra un punto e l'altro */ SOTTO = 0.75;
+/** la gonna di sotto è rossa e i teli bianchi le ballano addosso: dove si sfiorano spuntava a macchie. Scivola di tanto lungo lo sguardo di chi guarda: non si sposta di un punto sullo schermo, ma vincono sempre i teli. Davanti, dove nello spacco c'è solo lei, si avvicinano i teli */ const DIETRO = 0.08, DAVANTI = 0.045;
 /** da un risalto in giù la stoffa pende e rientra piano: metri di rientro per metro di caduta */ const PENDE = 0.30;
 
 /** quanto (metri) la gamba spinge in fuori, lungo `dir` che è orizzontale, un punto della veste. La stessa regola è scritta sotto per la scheda video */
@@ -25,7 +26,8 @@ float vesteGamba( vec3 p, vec3 d, mat4 g, float m ) { m = vesteUna( p, d, mix( g
 	float fuori = length( aVeste.xy ); if ( fuori > .5 ) { // le gambe sono scritte in coda alla tavola delle ossa: quattro punti ciascuna, e nel quarto numero il verso del corpo e quanto conta
 		int lato = textureSize( boneTexture, 0 ).x; float ultima = float( lato * lato / 4 ); mat4 gs = getBoneMatrix( ultima - 1. ), gd = getBoneMatrix( ultima - 2. ); float quanto = gs[2].w;
 		if ( quanto > 0. ) { float cs = gs[0].w, sn = gs[1].w; vec2 v = aVeste.xy / fuori; vec3 d = vec3( v.x * cs + v.y * sn, v.y * cs - v.x * sn, aVeste.z );
-			vec3 qui = skinned.xyz / skinned.w; /* i pesi compressi non fanno uno esatto: lontano dall'origine del mondo sarebbe mezzo metro */ float m = max( 0., vesteGamba( qui, d, gd, vesteGamba( qui, d, gs, 0. ) ) - fuori + 1. ) * quanto * aVeste.w * skinned.w; skinned.xz += d.xy * m; skinned.y += ${n(ALZA)} * m; } }
+			vec3 qui = skinned.xyz / skinned.w; /* i pesi compressi non fanno uno esatto: lontano dall'origine del mondo sarebbe mezzo metro */ float m = max( 0., vesteGamba( qui, d, gd, vesteGamba( qui, d, gs, 0. ) ) - fuori + 1. ) * quanto * aVeste.w * skinned.w; skinned.xz += d.xy * m; skinned.y += ${n(ALZA)} * m; }
+		vec3 via = skinned.xyz / skinned.w - cameraPosition; float avanti = smoothstep( .1, .6, aVeste.y / fuori ); skinned.xyz += via / max( length( via ), .1 ) * ( ( aVeste.z < 0. ? ${n(DIETRO)} * ( 1. - avanti ) : ${n(-DAVANTI)} * avanti ) * smoothstep( .1, .6, aVeste.w ) * skinned.w ); }
 `;
 THREE.ShaderChunk.skinning_pars_vertex = THREE.ShaderChunk.skinning_pars_vertex.replace(/#endif\s*$/, CAPO + '#endif\n');
 THREE.ShaderChunk.skinning_vertex = THREE.ShaderChunk.skinning_vertex.replace('transformed = ( bindMatrixInverse', CORPO + '\ttransformed = ( bindMatrixInverse');
