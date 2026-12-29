@@ -28,3 +28,33 @@ Le voci, i passi, gli animali e i metalli inventati dal calcolo suonano finti. L
 
 ## 38.4 I colpi della spada (27/12/2026)
 Daniele: i suoni delle spade non danno l'idea di un colpo vero. Tolta la nota calcolata che scendeva dentro ogni fendente (regola 1, terzo strato): ora il taglio è fatto di registrazioni di spade vere, aria e contatto separati. Le fonti nuove sono in `CREDITS.md` e `tools/suoni/fonti.json`. Il giudizio resta al suo orecchio.
+
+## 38.5 Il colpo si compone nel gioco (29/12/2026)
+Daniele: i colpi di spada "non sembrano un impatto vero". Misurati uno per uno (`node tools/suoni/misura.mjs`), i vecchi file avevano quattro difetti: il contatto saliva in 15-54 millesimi (un colpo vero in meno di 12), il critico era più **piano** del colpo normale, i fendenti non avevano niente sopra i 2.000 Hz (aria cupa), e il suono aspettava la risposta del server mentre il corpo del nemico reagiva subito: arrivava tardi.
+
+**Strati.** Non esiste più "il file del colpo". Il gioco impasta al volo pochi pezzi corti (`s_*`, in `tools/suoni/ricette.mjs`), ognuno con più versioni; le dosi stanno in `apps/client/src/audio/colpi.ts`:
+
+| Strato | Che cos'è | Quando |
+|---|---|---|
+| fendente `s_aria`, `s_filo`, `s_vento` | l'aria vera di una lama; la cima passa 35 millesimi **prima** del contatto e poi si spegne | dal gesto |
+| contatto `s_netto` (freccia: `s_dardo`) | la lama che entra | 0 |
+| corpo `s_corpo` | petto e pancia che ricevono, con una copia a 300-600 Hz per il telefono | 0 |
+| materia `s_polpa`, `s_schiocco`, `s_ferro`, `s_scheggia`, `s_legno` | carne, osso e guscio, metallo, pietra, legno | 0-15 millesimi |
+| critico `s_schianto` | più grave, più lungo, più eco | 4 millesimi |
+| chi colpisce `s_stoffa`, `s_maglia` | tessuto o piastre che si muovono; anche a ogni passo | intorno al gesto |
+
+**Insieme all'immagine.** Il mio fendente parte con il mio gesto (`Audio3D.mia`), il contatto quando il corpo reagisce davanti a me (`Audio3D.tocca`): nessuno dei due aspetta la rete. Se poi la simulazione dice "critico", si aggiunge solo lo schianto.
+
+**In mezzo a dieci nemici.** I miei colpi hanno la precedenza; se ne prendo tanti insieme il primo è pieno e gli altri arrivano sfalsati di una ventina di millesimi e più piani, al massimo quattro. Quando colpisco si abbassano per un decimo di secondo musica, ambiente e colpi degli altri. Mai più di tre versi di bestia ogni mezzo secondo. Il compressore finale lascia passare i primi 14 millesimi: è lì che un colpo fa male.
+
+**Quote da rispettare** (`node tools/suoni/prova.mjs` compone e misura): salita sotto i 15 millesimi; colpo almeno 8 dB sopra quello che lo precede; critico almeno 3 dB sopra il normale; sotto i 200 Hz fra il 15 e il 45 per cento (spadone fino al 60). Le abilità erano per l'80-100 per cento sotto i 200 Hz, cioè mute sul telefono: ora il montaggio le schiarisce (`VIVO` in `ricette.mjs`).
+
+**Volumi uguali fra le bestie.** Un cinghiale colpito urlava dieci decibel più di un orso e copriva la spada: ora ogni famiglia ha lo stesso livello percepito (`LIVELLO`), l'orso un filo di più. Volpi, rapaci, insetti, fantasmi e cervi hanno voci registrate loro. Gli altri camminano: passi piano, solo entro 13 metri, più gravi se sono grossi.
+
+**Magie.** Quelle della Sciamana e dell'Eclissario erano calcolate e sembravano elettroniche: ora vetro, accordi, sussurri e lamenti registrati, con lo stesso contatto dei colpi di spada a 0,14 secondi.
+
+**Interfaccia.** I pulsanti danno un tocco di legno, le finestre un fruscio di cuoio quando si aprono e si chiudono: lo fa da solo `ascoltaPagina` in `audio/index.ts`, l'interfaccia non deve chiamare niente. La cima arriva entro 50 millesimi dal dito.
+
+**Borgo e campagna.** Il fondo del borgo era vento con lo stesso gallo ogni undici secondi: ora è un brusio di voci lontane, e il gallo canta di rado. In campagna meno vento e più uccelli, che si rispondono da due parti.
+
+**Per provare senza orecchie**: `node tools/suoni/scena.mjs note.json uscita.wav 6` suona una scena con il motore vero del gioco. Il giudizio finale resta all'orecchio di Daniele.

@@ -71,10 +71,10 @@ function conColori(m: THREE.MeshStandardMaterial, tinta: number, pelle: number):
   const u = { fCapelli: { value: new THREE.Vector4(c.r, c.g, c.b, TINTE_CAPELLI[tinta] ? 1 : 0) }, fPelle: { value: new THREE.Vector3(...p) } };
   r.onBeforeCompile = (s, x) => { prima.call(m, s, x); Object.assign(s.uniforms, u);
     s.vertexShader = 'attribute vec2 aZona; varying vec2 vZona;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvZona = aZona;');
-    s.fragmentShader = 'uniform vec4 fCapelli; uniform vec3 fPelle; varying vec2 vZona;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    s.fragmentShader = '#define COLORI_SCELTI\nuniform vec4 fCapelli; uniform vec3 fPelle; varying vec2 vZona; vec3 tonoScelto = vec3(1.);\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 { vec3 q = diffuseColor.rgb; float l = dot(q, vec3(.2126, .7152, .0722)), h = vZona.x * fCapelli.a${stoffe ? '' : ' * smoothstep(.09, .045, l)'};
   diffuseColor.rgb = mix(q, fCapelli.rgb * clamp(pow(l / .03, .6), .3, 1.5), h * smoothstep(3.6, 2.6, q.r / max(q.g, 1e-4)));
-  ${stoffe ? '' : 'float rg = q.r / max(q.g, 1e-4), gb = q.g / max(q.b, 1e-4), pel = vZona.y * smoothstep(1.25, 1.5, rg) * smoothstep(3.2, 2.5, rg) * smoothstep(1.02, 1.12, gb) * smoothstep(2.1, 1.8, gb) * smoothstep(.05, .10, l); diffuseColor.rgb *= mix(vec3(1.), fPelle, pel * (1. - h));'} }`); };
+  ${stoffe ? '' : 'float rg = q.r / max(q.g, 1e-4), gb = q.g / max(q.b, 1e-4), pel = vZona.y * smoothstep(1.25, 1.5, rg) * smoothstep(3.2, 2.5, rg) * smoothstep(1.02, 1.12, gb) * smoothstep(2.1, 1.8, gb) * smoothstep(.05, .10, l); tonoScelto = mix(vec3(1.), fPelle, pel * (1. - h)); diffuseColor.rgb *= tonoScelto;'} }`); };
   r.customProgramCacheKey = () => chiave + 'fattezze'; vestiti.set(k, r); return r;
 }
 /** lo stesso viso su un'altra maglia di quel corpo (la testa ritagliata sotto l'armatura): la forma, e le zone che servono ai colori. Il materiale lo mette chi veste. */

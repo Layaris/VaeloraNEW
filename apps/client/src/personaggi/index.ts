@@ -271,7 +271,7 @@ export class Personaggio {
   }
 
   /** quanti colpi ha la sequenza di questo personaggio: si impara guardandolo. L'ultimo riporta l'arma dove il primo la carica (attacco3f), e il primo riparte da lì (attacco1c) invece che dalla guardia */
-  private sequenza = 3;
+  private sequenza = 3; /** chi ha tre colpi li ripete per ore: un giro sì e uno no la chiusura è un'altra (attacco3v), con lo stesso tempo e lo stesso istante */ private altra = true;
   /**
    * Suona un attacco o un'abilità nella durata voluta, a partire da questo fotogramma. Oltre la durata continua la coda (il rientro in guardia), che ogni comando
    * o il movimento interrompono. k: quanta della strada disegnata il gioco percorre davvero (0..1); i piedi si correggono da soli.
@@ -281,7 +281,7 @@ export class Personaggio {
     if (this.lavori?.inSella) { if (id === 'impennata') return this.lavori.impenna(); id = inSella(id, this.lato); }
     const c0 = this.corso, prima = c0 && !c0.soloSopra && c0.t > c0.durata * 0.5 && c0.t < c0.durata * 1.3 ? +(/^attacco(\d)/.exec(c0.nome)?.[1] ?? 0) : 0;      // il colpo che sta finendo adesso
     if (prima > 2 && id === 'attacco1') this.sequenza = prima; else if (prima === 3 && id === 'attacco4') this.sequenza = Math.max(4, this.sequenza);
-    const v = id === 'attacco1' && prima > 2 ? id + 'c' : id === 'attacco3' && this.sequenza === 3 ? id + 'f' : id; if (this.voci.has(v)) id = v;
+    const v = id === 'attacco1' && prima > 2 ? id + 'c' : id === 'attacco3' && this.sequenza === 3 ? id + ((this.altra = !this.altra) && this.voci.has('attacco3v') ? 'v' : 'f') : id; if (this.voci.has(v)) id = v;
     const nome = this.voci.has(id) ? id : id === 'schiva' ? 'schivata' : 'attacco1', dati = this.corredo.mosse[nome], d = durata > 0 ? durata : dati.durata, c = this.corso;
     if (c && c.nome === nome && c.t < 0.06 && !c.lavoro) return;      // stesso ordine arrivato due volte
     if (c?.nome === 'colpito_forte' && c.t < BASSA && /^(attacco|colpito)/.test(nome)) {      // dopo un colpo pesante la spada resta giù per tre decimi: l'attacco ordinato intanto parte dopo, già in pari col suo tempo

@@ -130,3 +130,8 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 07:00: spade e pugnali «sembrano mantenute al contrario o in maniera non naturale», e **i numeri dei danni e i critici non si vedono come in Metin2**. Viene prima di tutto il resto.
 - 16:19 UTC: lista nuova per la parte B, prima **due agenti insieme**, un minuto dopo **sei** («aumenta a 6 agenti insieme»), salvataggio su GitHub ogni 20 minuti. Testo intero in `docs/PROMPT-PARTE-B-6.md`. Prima di tutto il resto, dopo la 4: «Il combattimento non mi piace: va a scatti, non è fluido e continuo.»
 - 15:07: Vendetta: "puoi attaccare chi ti attacca per 5 minuti basta che l'altro ti attacca anche 1 sola volta e fino a che muore o che passano i 5 minuti va bene". Accesa così.
+
+## 29/12/2026
+- 03:45: carta sulla richiesta 5: **«Sì, uniscila»**, dopo l'ultimo controllo. Non è un sì a metterla in rete.
+- 03:45: carta sulla Cripta: **«Sì, più lunga»**. Accesa: Custode dieci volte più forte e più ondate.
+- 03:46: «Lancia 6 agenti insieme e continua a sviluppare il gioco per le prossime 5 ore. Comunque ancora non ci siamo con i movimenti, con i dettagli dei personaggi, con animazioni, suoni, è ancora tutto migliorabile. Aggiornami dopo 5 ore.» (fino alle 08:46 UTC)

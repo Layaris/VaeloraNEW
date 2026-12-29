@@ -87,7 +87,7 @@ export class Presenza implements Corpo {
     if (f.corso) { a.corpo.mossa(f.corso.nome, f.corso.durata); const c = dentro(a).corso; if (c) c.t = f.corso.t; } d.fase = f.fase; d.t = f.t; d.guardia = f.guardia; d.velMorbida = v ? 5.6 : va ? 1.5 : 0; d.muove = va; d.corsa = d.corsaSu = v; d.pesi = { fermo: f.base === 'fermo' ? 1 : 0, guardia: f.base === 'guardia' ? 1 : 0, cammina: f.base === 'cammina' ? 1 : 0, corre: v }; d.taglio = 0; d.accumulo = 0; d.inerzia.pronta = false; d.massa.pronta = false; q.visible = true; posaNuova(q); a.corpo.aggiorna(0, Math.min(f.distanza, 14.9)); /* si mette in posa subito, senza far passare tempo */ f.meta = 0; this.cede = 0; if (this.speciale) { a.scheda(this.chi); if (this.lavoro) a.lavora(this.lavoro.fa, this.lavoro.dati); this.usato = true; }
   }
   /** torna figura: quella prende la posa del corpo, che resta sotto finché i puntini non si sono chiusi */
-  svanisce() { if (!this.vero || this.cede) return; const d = dentro(this.vero), f = this.figura, c = d.corso; f.corso = c && !/^(arresto|ferma)_/.test(c.nome) ? { nome: c.nome.replace(/^(attacco\d)[cf]$/, '$1'), t: c.t, durata: c.durata, scala: c.scala, fine: c.fine, soloSopra: c.soloSopra } : null; f.fase = d.fase; f.t = d.t; f.guardia = d.guardia; f.meta = 1; this.cede = 1e-6; }
+  svanisce() { if (!this.vero || this.cede) return; const d = dentro(this.vero), f = this.figura, c = d.corso; f.corso = c && !/^(arresto|ferma)_/.test(c.nome) ? { nome: c.nome.replace(/^(attacco\d)[cfv]$/, '$1'), t: c.t, durata: c.durata, scala: c.scala, fine: c.fine, soloSopra: c.soloSopra } : null; f.fase = d.fase; f.t = d.t; f.guardia = d.guardia; f.meta = 1; this.cede = 1e-6; }
   libera() { this.c.esce(this); }
 }
 

@@ -1,0 +1,23 @@
+// Il passo svelto di chi va su due gambe: i predoni giravano attorno all'eroe a due metri e mezzo al secondo col passo della passeggiata, e i piedi scivolavano. Qui nasce dal passo e dalla corsa che il modello ha già,
+// presi nello stesso istante della falcata e mescolati. Si calcola una volta per modello mentre si carica: non pesa niente da scaricare.
+import * as THREE from 'three';
+
+export interface Andatura { /** metri al secondo a cui i piedi non scivolano */ v: number; /** a che punto di ogni clip la gamba sinistra è più avanti, 0..1 */ fase: { cammina: number; trotta: number; corre: number } }
+const N = 24;
+
+/** `figura`: una copia del modello, che si può muovere. Niente se le due andature non hanno una falcata per giro */
+export function mescola(cammina: THREE.AnimationClip, corre: THREE.AnimationClip, figura: THREE.Object3D, quanto = 0.4): { clip: THREE.AnimationClip; dati: Andatura } | null {
+  const s = figura.getObjectByName('punta_s'), d = figura.getObjectByName('punta_d'); if (!s || !d) return null; const mixer = new THREE.AnimationMixer(figura), p = new THREE.Vector3();
+  const piedi = (c: THREE.AnimationClip) => { mixer.stopAllAction(); mixer.clipAction(c).reset().play(); return Array.from({ length: N }, (_, i) => { mixer.setTime((c.duration * i) / N); figura.updateMatrixWorld(true); const a = p.setFromMatrixPosition(s.matrixWorld).clone(), b = p.setFromMatrixPosition(d.matrixWorld).clone(); return [a, b] as const; }); };
+  const fase = (c: THREE.AnimationClip) => { const z = piedi(c).map(([a, b]) => a.z - b.z), onda = (k: number) => { let x = 0, y = 0; z.forEach((v, i) => { const g = (2 * Math.PI * k * i) / N; x += v * Math.cos(g); y += v * Math.sin(g); }); return [Math.hypot(x, y), Math.atan2(y, x) / (2 * Math.PI)] as const; }, [f1, g1] = onda(1); return f1 > onda(2)[0] * 1.5 ? (g1 + 1) % 1 : null; };
+  const fc = fase(cammina), fr = fase(corre); if (fc === null || fr === null) { mixer.uncacheRoot(figura); return null; }
+  const durata = cammina.duration + (corre.duration - cammina.duration) * quanto, tempi = Float32Array.from({ length: N + 1 }, (_, i) => (durata * i) / N), altre = new Map(corre.tracks.map((t) => [t.name, t])), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
+  const tracce: THREE.KeyframeTrack[] = []; for (const t of cammina.tracks) { const u = altre.get(t.name), l = t.getValueSize(), leggi = (x: THREE.KeyframeTrack) => (x as never as { createInterpolant(b: Float32Array): THREE.Interpolant }).createInterpolant(new Float32Array(l)); if (!u) { tracce.push(new (t.constructor as typeof THREE.VectorKeyframeTrack)(t.name, [0], [...t.values.slice(0, l)])); continue; }
+    if (t.times.length < 2 && u.times.length < 2 && l === 3) { tracce.push(t.clone()); continue; } const a = leggi(t), b = leggi(u), v = new Float32Array((N + 1) * l); for (let i = 0; i <= N; i++) { const g = (i % N) / N, x = a.evaluate(g * cammina.duration) as never as ArrayLike<number>, y = b.evaluate(((((g - fc + fr) % 1) + 1) % 1) * corre.duration) as never as ArrayLike<number>; if (l === 4) q1.fromArray(x as never).normalize().slerp(q2.fromArray(y as never).normalize(), quanto).toArray(v, i * 4); else for (let k = 0; k < l; k++) v[i * l + k] = x[k]! + (y[k]! - x[k]!) * quanto; }
+    if (l === 4) for (let i = 1; i <= N; i++) { let k = 0; for (let j = 0; j < 4; j++) k += v[i * 4 + j]! * v[i * 4 - 4 + j]!; if (k < 0) for (let j = 0; j < 4; j++) v[i * 4 + j]! *= -1; } tracce.push(new (t.constructor as typeof THREE.VectorKeyframeTrack)(t.name, tempi as never, v as never)); }
+  const clip = new THREE.AnimationClip('trotta', durata, tracce);
+  // mescolando due falcate una punta può finire sotto terra: il bacino sale quanto basta, e solo lì
+  const suolo = Math.min(...piedi(cammina).flatMap(([a, b]) => [a.y, b.y])), giu = piedi(clip).map(([a, b]) => Math.max(0, suolo - Math.min(a.y, b.y))), b = tracce.find((t) => t.name === 'bacino.position'); if (b && b.times.length > 1 && Math.max(...giu) > 0.002) for (let i = 0; i <= N; i++) b.values[i * 3 + 1]! += Math.max(...[-1, 0, 1].map((k) => giu[(i + k + N) % N]!));
+  const dove = piedi(clip), h = durata / N, andare: number[] = []; for (const l of [0, 1] as const) { const min = Math.min(...dove.map((x) => x[l].y)); for (let i = 0; i < N; i++) { const a = dove[i]![l], b = dove[(i + 1) % N]![l]; if (a.y < min + 0.03 && b.y < min + 0.03) andare.push((a.z - b.z) / h); } }
+  mixer.stopAllAction(); mixer.uncacheRoot(figura); andare.sort((a, b) => a - b); const v = andare[andare.length >> 1] ?? 0; return v > 0.5 ? { clip, dati: { v, fase: { cammina: fc, trotta: fc, corre: fr } } } : null;
+}
