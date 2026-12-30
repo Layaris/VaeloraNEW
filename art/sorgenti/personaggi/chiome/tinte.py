@@ -30,13 +30,13 @@ def pieghe(t, quale, h, luce, forza=1.):
 def orlo(t, quale, viola=1.45, luna=1.25):
     S = t.S; v = quale * liscio(18, 28, S[..., 2] - S[..., 0]); b = quale * liscio(120, 160, S.min(2)); t.c *= (1 + (viola - 1) * v + (luna - 1) * b)[..., None]
 LUCE = np.array([.2126, .7152, .0722])
-def capelli(t, contrasto=1., tinta=None, massa=.72, luce=1.04):
+def capelli(t, contrasto=1., tinta=None, massa=.72, luce=1.04, forza=1.):
     """Il pezzo d'immagine delle ciocche è piccolo e sulla testa si allunga: ogni quadretto della compressione diventava una maglia. Lungo la ciocca si liscia; con l'argento si avvicinano anche le strisce, se no ogni ciocca pareva un pezzo a sé"""
     H = t.c.shape[0]; V = t.m.via; k = max(range(1, len(V)), key=lambda i: V[i][2] - V[i][0]); chiaro = None
     for i in (k, 0):      # le ciocche, poi la massa che ci sta sotto: stessa tinta, un poco più scura
         a, b, d, e = [int(round(v * H)) for v in V[i]]; q = t.c[b:e, a:d]; ok = t.bc[b:e, a:d, 3] > .5; q = np.stack([sfuma(q[..., j], (6, .6)) for j in range(3)], -1); L = q @ LUCE; m = float(L[ok].mean()); chiaro = chiaro or m * luce
         n = t.n[b:e, a:d]; n = np.stack([sfuma(n[..., 0], (9, .5)) * .8, sfuma(n[..., 1], (9, .5)) * .3, np.ones(n.shape[:2])], -1); t.n[b:e, a:d] = n / np.linalg.norm(n, axis=2, keepdims=True); r = np.clip(L / m, .2, 3)[..., None]
-        t.c[b:e, a:d] = (chiaro if i == k else chiaro * massa) * r ** contrasto * np.array(tinta) if tinta else q * r ** (contrasto - 1)
+        t.c[b:e, a:d] = (chiaro if i == k else chiaro * massa) * r ** contrasto * np.array(tinta) if tinta else q * r ** (contrasto - 1) * forza
 def tratto(a, z, ax, az, bx, bz, w):
     """una pennellata morbida da un punto a un altro"""
     s = np.clip(((a - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); return np.exp(-((a - ax - (bx - ax) * s) ** 2 + (z - az - (bz - az) * s) ** 2) / w ** 2)
@@ -48,6 +48,8 @@ def volto(t, tono=(1.83, .83, .50), labbra=(.300, .098, .080), sotto=1., orbite=
     # una pelle sola: il chiaro e scuro resta, le chiazze rosa e gialle no
     w = sfuma((testa & (m < .3) & (rosa > 20) & (S[..., 0] > 70)).astype(np.float32), 1.5) * testa; C = mescola(C, L[..., None] * np.array(tono), w)
     # ombre
+    # il sopracciglio finiva in una riga sottile che scendeva fino alla tempia: si toglie, la coda muore poco dopo l'angolo dell'occhio
+    zt = davanti & (z > 1742) & (z < 1792) & (a > 46) & (a < 88) & (m < .05); lt = media(L, zt | davanti & (z > 1735) & (z < 1800) & (a > 40), 9); riga = zt & (L < .95 * lt); riga = sfuma(riga.astype(np.float32), 1.6) > .12; puro = np.stack([media(C[..., j], davanti & ~riga & (m < .05) & (a > 47), 6) for j in range(3)], -1); C = mescola(C, puro, sfuma(riga.astype(np.float32), .8) * liscio(49, 54, a) * zt); L = C @ LUCE
     zb = zb or (1683.8 if donna else 1680.); naso = 1699. if donna else 1696.; mento = .34 * sotto * bolla(a, z - zb + giu + 7, 12.5, 3.4)
     o = .24 * orbite * bolla(a - 19, z - 1752, 9, 8) + .16 * orbite * bolla(a - 37, z - 1754, 22, 4.5) + .10 * orbite * bolla(a - 30, z - 1734, 17, 4) + .22 * bolla(a, z - naso + 1, 11, 3.2) + .10 * bolla(a - 12, z - 1722, 4, 14) + solco * tratto(a, z, 18, naso + 4, 31, zb + 4, 3.2) + incavo * tratto(a, z, 60, 1712, 40, 1682, 11) + .16 * bolla(a - largo - 1.5, z - zb, 3.2, 3)
     C = np.where(davanti[..., None], C * (1 - np.clip(o, 0, .7)[..., None] * np.array([.80, 1., 1.05])) * (1 + guance * (liscio(60, 85, D) * bolla(a - 47, z - 1704, 17, 13))[..., None] * np.array([.35, -.55, -.45])), C)
@@ -93,6 +95,6 @@ def occhi(t, grigio=0.):
         if not (p['opaco'] and p['n'] == 416 and p['capo'] > .9 and p['min'][2] > 1725 and p['max'][2] < 1772): continue
         q = t.m.I == k; a = np.abs(t.x); ca, cz = p['max'][0] - 16., (p['min'][2] + p['max'][2]) / 2; r = np.hypot(a - ca, t.z - cz); w = (liscio(6.1, 7., r) * q)[..., None]; om = (1 - .58 * liscio(1.5, 7.5, t.z - cz)) * (1 - .50 * liscio(7, 15.5, np.abs(a - ca)))
         L = (t.c @ LUCE)[..., None]; g = (q * liscio(6.6, 6., r) * grigio)[..., None]; t.c = t.c * (1 - g) + L * np.array([1.02, 1.0, .92]) * g; t.c = t.c * (1 - w) + om[..., None] * np.array([.335, .300, .268]) * w; print('occhi', int(q.sum()))
-def ninja_f(t): capelli(t); occhi(t, .55); volto(t, (1.76, .840, .480), orbite=1.1)
+def ninja_f(t): capelli(t, 1.45, forza=1.45);      # la coda nera era una macchia: più luce, e più stacco fra un filo e l'altro occhi(t, .55); volto(t, (1.76, .840, .480), orbite=1.1)
 if __name__ == '__main__':
     corpo, lav = sys.argv[1:3]; t = Tela(corpo, lav); globals()[corpo](t); t.salva(); print(corpo, 'tinte fatte')
