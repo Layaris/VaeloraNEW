@@ -40,7 +40,7 @@
      ]
     }
    ],
-   "premi": "sempre 1 oggetto raro viola della serie della Cripta (35% due), libri, Cuore di Pietra 20%",
+   "premi": "sempre 1 oggetto raro viola della serie della Cripta, già a +3 (35% due), libri, Cuore di Pietra 20%",
    "numeri": {
     "_nota": "Forma tecnica delle righe qui sopra, per il gioco. Sono PROPOSTE della parte B (26/12/2026), da confermare (docs/29): schiera, ondate, pausa, riforma, vita, ogni, attacco, caduti, vicini. Il resto ripete numeri già scritti. vita = moltiplicatore della vita dei dati (1 = com'è scritta). ondate[n-1] = ondate di ogni gruppo con n persone. vicini: metri dalla porta. Tempi in secondi.",
     "previsti": 4,
@@ -56,7 +56,7 @@
      "servi": { "chi": "ossuto_cripta", "quanti": 3, "sotto": [0.66, 0.33] },
      "furia": { "sotto": 0.25, "velocita": 0.3, "danno": 0.25 }
     },
-    "forziere": { "scelte": 3, "secondo": 0.35, "cuore": 0.2 },
+    "forziere": { "scelte": 3, "piu": 3, "secondo": 0.35, "cuore": 0.2 },
     "proposte": {
      "_nota": "ACCESE da Daniele il 29/12/2026 (docs/29, punto 57): valgono con accese = true, tutte insieme. attesaVuota: secondi che un capo aspetta, a sala vuota, prima di tornare a posto e guarire (senza: 3). custodeVita e ondate prendono il posto di custode.vita e ossari.ondate.",
      "accese": true,

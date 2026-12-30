@@ -125,7 +125,7 @@ describe('le tre sale', () => {
 describe('il forziere e i rientri', () => {
   const vince = (o = {}, seme = 5) => { const r = dentro('Aldo', { sala: 2, ...o }, seme); abbatti(r.p, r.e, mostri(r.p)[0]!); r.p.vai(1); return r; };
   it('tre rari della Cripta, prima quelli della propria classe; se ne prende uno, una volta sola, anche da un salvataggio', () => {
-    const { p, e } = vince(), f = (p.eventi.filter((x) => x.t === 'cripta' && x.premio).at(-1) as any).premio.scelte; expect(stato(p).fatta).toBe(true); expect(f.length).toBe(3); for (const o of f) { expect(o.rarita).toBe('raro'); expect(RARI_CRIPTA).toContain(o.id); expect(voceCatalogo(o.id).classi).toContain('guerriero'); }
+    const { p, e } = vince(), f = (p.eventi.filter((x) => x.t === 'cripta' && x.premio).at(-1) as any).premio.scelte; expect(stato(p).fatta).toBe(true); expect(f.length).toBe(3); expect(N.forziere.piu).toBe(3); for (const o of f) { expect([o.rarita, o.piu]).toEqual(['raro', N.forziere.piu]); /* già a +3, come le armi delle cacce (Daniele, 30/12/2026) */ expect(RARI_CRIPTA).toContain(o.id); expect(voceCatalogo(o.id).classi).toContain('guerriero'); }
     cmd(p, e, 'premio', 'p1', { scelta: 0 }); expect(esito(p, 'p1').motivo).toBe('cripta.lontano_forziere'); const salvato = p.sim.salva(e.id)!; e.x = LUOGO.FORZIERE.x; e.z = LUOGO.FORZIERE.z + 2; cmd(p, e, 'premio', 'p2', { scelta: 1 }); expect(esito(p, 'p2').ok).toBe(true); expect(esito(p, 'p2').dati.presi[0].id).toBe(f[1].id); expect(e.g!.stato.borsa.some((o) => o?.uid === f[1].uid)).toBe(true);
     cmd(p, e, 'premio', 'p3', { scelta: 0 }); expect(esito(p, 'p3').motivo).toBe('cripta.niente_forziere');
     // il server si ferma prima del salvataggio: si torna al forziere chiuso, con gli stessi pezzi e il Re che non ricompare
@@ -133,12 +133,29 @@ describe('il forziere e i rientri', () => {
     // chi ha già preso e rientra non ne trova un altro
     const z = apri(MAPPA_CRIPTA, 11), h = entra(z, 'Aldo', q.sim.salva(g.id)!); z.vai(1); h.x = 0; h.z = LUOGO.FORZIERE.z; cmd(z, h, 'premio', 'p5', { scelta: 0 }); expect(esito(z, 'p5').motivo).toBe('cripta.niente_forziere');
   });
+  describe('il forziere è di chi era nella sala durante lo scontro con il Re (Daniele, 30/12/2026)', () => {
+    const forzieri = (e: Entita) => ((e.g!.oggetti as any).forzieri ?? []).length, bice = () => salvatoPer('via_scudo', 20, 'Bice', { sala: 2 }), detto = (p: Prova) => p.eventi.filter((x) => x.t === 'annuncio' && x.chiave === 'cripta.senza_forziere').length;
+    /** Aldo combatte il Re per un po' da vicino; Bice sta dove dice `dove` */
+    const lotta = (dove?: { x: number; z: number }) => { const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!, b = dove && entra(p, 'Bice', bice()), A = { x: 0, z: re.z + 4 }, tieni = () => { for (const x of b ? [e, b] : [e]) x.vita = x.vitaMax; Object.assign(e, A); if (b && p.sim.mondo.giocatori.has(b.id)) Object.assign(b, dove); }; tieni(); p.sim.mondo.s.combattimento.infliggi(e, re, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(3, tieni); return { p, e, re, b: b!, A, tieni }; };
+    it('chi è rimasto sulla soglia non lo apre, chi era dentro sì, anche senza colpire e anche a terra', () => {
+      const s = lotta({ x: 0, z: -18 }); abbatti(s.p, s.e, s.re); s.p.vai(1); expect([forzieri(s.e), forzieri(s.b), detto(s.p)]).toEqual([1, 0, 1]);
+      const d = lotta({ x: 6, z: -30 }); d.b.g!.invulnerabileFinoA = 0; d.p.sim.mondo.s.combattimento.infliggi(d.re, d.b, { coeff: 0, tipo: 'normale', fisso: 1e7 }); expect(d.b.morto).toBe(true); abbatti(d.p, d.e, d.re); d.p.vai(1); expect([forzieri(d.e), forzieri(d.b), detto(d.p)]).toEqual([1, 1, 0]);
+    });
+    it('chi arriva o rientra a Re già battuto non lo trova; chi era caduto dalla linea in quello scontro sì, anche se la zona si è riaccesa', () => {
+      const s = lotta({ x: 6, z: -30 }), b = s.p.sim.esci(s.b.id)!; s.p.vai(3, s.tieni); abbatti(s.p, s.e, s.re); s.p.vai(1); const dopo = entra(s.p, 'Ciro', salvatoPer('via_arco', 20, 'Ciro', { sala: 2 })), torna = entra(s.p, 'Bice', structuredClone(b)); s.p.vai(1); expect([forzieri(s.e), forzieri(dopo), forzieri(torna), detto(s.p)]).toEqual([1, 0, 1, 1]);
+      expect(forzieri(entra(s.p, 'Bice', s.p.sim.esci(torna.id)!))).toBe(1);   // uno solo, anche se esce e rientra
+      const z = apri(MAPPA_CRIPTA, 9); entra(z, 'Aldo', s.p.sim.salva(s.e.id)!); const g = entra(z, 'Bice', structuredClone(b)), c = entra(z, 'Ciro', s.p.sim.salva(dopo.id)!); z.vai(1); expect([mostri(z).length, forzieri(g), forzieri(c)]).toEqual([0, 1, 0]);
+    });
+    it('se il Re guarisce si ricomincia: chi era caduto dalla linea nello scontro perso non conta per quello vinto', () => {
+      const s = lotta({ x: 6, z: -30 }), b = s.p.sim.esci(s.b.id)!; s.A.z = -10; s.p.vai(TORNA, s.tieni); expect(s.re.vita).toBe(s.re.vitaMax); s.A.z = s.re.z + 4; s.tieni(); s.p.sim.mondo.s.combattimento.infliggi(s.e, s.re, { coeff: 0, tipo: 'normale', fisso: 300 }); s.p.vai(3, s.tieni); abbatti(s.p, s.e, s.re); s.p.vai(1); const torna = entra(s.p, 'Bice', b); s.p.vai(1); expect([forzieri(s.e), forzieri(torna)]).toEqual([1, 0]);
+    });
+  });
   it('a borsa piena il forziere aspetta, e si può prendere anche dopo, dalla porta', () => {
     const { p, e } = vince(); e.x = 0; e.z = LUOGO.FORZIERE.z; const st = e.g!.stato; for (let i = 0; i < 180; i++) st.borsa[i] ??= p.sim.mondo.s.oggetti.crea('pergamena_del_ritorno', { quanti: 200 }); cmd(p, e, 'premio', 'p1', { scelta: 0 }); expect(esito(p, 'p1').motivo).toBe('borsa_piena'); expect(st.borsa.some((o) => o && RARI_CRIPTA.includes(o.id))).toBe(false);
     st.borsa.fill(null, 0, 180); cmd(p, e, 'esci', 'x'); expect(p.passa.at(-1)!.verso).toBe('valle_lumeria/1'); const v = apri('valle_lumeria', 5, ADESSO + 9e4), f = entra(v, 'Aldo', p.sim.esci(e.id)!); expect(v.eventi.filter((x) => x.t === 'cripta').length).toBe(0); v.sim.rientra(f.id); expect(v.eventi.some((x) => x.t === 'cripta' && x.premio)).toBe(true); cmd(v, f, 'premio', 'p2', { scelta: 0 }); expect(esito(v, 'p2').ok).toBe(true);
   });
   it('un secondo raro nel 35% dei casi e un Cuore di Pietra nel 20%', () => {
-    let due = 0, cuori = 0; const n = 160; for (let k = 0; k < n; k++) { const { p, e } = vince({}, k + 1), f = (e.g!.oggetti as any).forzieri[0]; due += +f.altri.some((o: any) => o.rarita === 'raro'); cuori += +f.altri.some((o: any) => o.id === 'cuore_di_pietra'); for (const o of f.altri) expect(f.scelte.map((s: any) => s.id)).not.toContain(o.id); void p; } expect(due / n).toBeGreaterThan(0.23); expect(due / n).toBeLessThan(0.47); expect(cuori / n).toBeGreaterThan(0.1); expect(cuori / n).toBeLessThan(0.3);
+    let due = 0, cuori = 0; const n = 160; for (let k = 0; k < n; k++) { const { p, e } = vince({}, k + 1), f = (e.g!.oggetti as any).forzieri[0]; for (const o of f.altri) expect(o.piu).toBe(o.rarita === 'raro' ? N.forziere.piu : 0); due += +f.altri.some((o: any) => o.rarita === 'raro'); cuori += +f.altri.some((o: any) => o.id === 'cuore_di_pietra'); for (const o of f.altri) expect(f.scelte.map((s: any) => s.id)).not.toContain(o.id); void p; } expect(due / n).toBeGreaterThan(0.23); expect(due / n).toBeLessThan(0.47); expect(cuori / n).toBeGreaterThan(0.1); expect(cuori / n).toBeLessThan(0.3);
   });
   it('a 40 minuti sono tutti fuori, anche chi era a terra', () => { const p = apri(MAPPA_CRIPTA, 5, ADESSO + CRIPTA_DATI.limiteMinuti * 60 - 3), e = entra(p, 'Aldo', salvatoPer('via_lama', 20, 'Aldo')); p.vai(2); expect(p.passa.length).toBe(0); p.vai(2); expect(p.passa[0]).toMatchObject({ chi: e, verso: 'valle_lumeria/1' }); });
   it('chi rientra trova la sala a cui era arrivato il gruppo', () => { const { p, e } = dentro('Aldo'); const b = entra(p, 'Bice', salvatoPer('via_scudo', 20, 'Bice')), s = p.sim.esci(b.id)!; fino(p, e, 1); const c = entra(p, 'Bice', s); expect(LUOGO.salaDi(c.z)).toBe(1); expect(bigliettoDi(p.sim.salva(c.id))!.sala).toBe(1); });

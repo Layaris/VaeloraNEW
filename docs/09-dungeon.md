@@ -9,6 +9,7 @@ Dati in `dati/dungeon.json`. Undici, da 1 a 20 giocatori, da 5 minuti a un'ora.
 - **Chi cade dalla linea** ha 10 minuti per rientrare nello stesso posto.
 - **Sconfitta**: un compagno può rialzarti in 5 secondi, 3 volte a scontro. Se cadono tutti si riparte dall'inizio della sala, non del dungeon.
 - **Bottino personale**, più un forziere finale con scelta tra 3 oggetti.
+- **Di chi è il forziere** (Daniele, 30/12/2026): di chi era nella sala del Re durante lo scontro in cui è caduto, anche a terra, o ci è caduto dalla linea in quello scontro. Chi è rimasto sulla soglia o arriva dopo no, e il gioco glielo dice.
 - **Chiavi e ingressi** solo dal gioco. Vendere ingressi per soldi veri è vietato dalle regole di Vaelora.
 - **Niente attese cattive**: dove c'è un'attesa si può entrare lo stesso ad aiutare amici, senza premio.
 - **Tempo e classifica**: ogni dungeon ha un record di gruppo, premi solo estetici.
@@ -29,7 +30,7 @@ Dati in `dati/dungeon.json`. Undici, da 1 a 20 giocatori, da 5 minuti a un'ora.
 **Boss:**
 - **Re Sepolto** (livello 25): colpo a terra con cerchio di 5 m (1,15 s di preavviso); 3 servi al 66% e al 33%; furia sotto il 25%: +30% velocità, +25% danno.
 
-**Premi:** sempre 1 oggetto raro viola della serie della Cripta (35% due), libri, Cuore di Pietra 20%.
+**Premi:** sempre 1 oggetto raro viola della serie della Cripta, già a +3 (35% due), libri, Cuore di Pietra 20%.
 
 ### Miniere Cieche
 

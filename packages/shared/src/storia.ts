@@ -17,6 +17,7 @@ export interface PassoStoria {
   /** 'uccidi' e 'trofeo': vanno bene tutti questi mostri */ mostri?: string[];
   /** 'trofeo': probabilità alla prima uccisione; ogni uccisione a vuoto la alza della metà */ prob?: number;
   /** soldati del Borgo che arrivano quando comincia lo scontro */ aiuto?: number;
+  /** la Pietra di chi comincia: con questa, i mostri dell'arrivo e della prima ondata sono tanti così (da, a) invece di quelli di sempre */ primaOndata?: { pietra: string; mostri: [number, number] };
   /** 'pietra': quanti compagni vicini servono, e nessuno deve cadere */ insieme?: number; illesi?: boolean;
   /** chi viene colpito, sale in sella o cade rifà il passo di prima */ fragile?: boolean;
   /** 'scorta': chi attacca il carro. 'ombra': di quale mostro ha la forma, per classe */ agguato?: string[]; /** 'attendi': chi si muove ricomincia */ fermo?: boolean; /** 'posa': secondi dalla prima all'ultima, poi si ricomincia */ entro?: number; ombre?: Record<Classe, string>;

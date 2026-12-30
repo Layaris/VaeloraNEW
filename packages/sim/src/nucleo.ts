@@ -186,6 +186,7 @@ export interface SistemaMissioni extends Sistema {
   /** è successa una cosa che le missioni possono contare: fai = 'uccidi', 'pietra', 'potenzia'... cosa = id di quello che si è fatto */
   fatto(e: Entita, fai: string, cosa: string, quanti?: number): void;
   /** il prossimo potenziamento fino a questo grado è un tentativo di missione, che riesce sempre (docs/10, Atto 1) */ fabbroSicuro(e: Entita, grado: number, posto?: string): boolean;
+  /** quanti mostri nella prima ondata di questa Pietra, se è quella che la sua storia gli chiede adesso */ primaOndata(e: Entita, pietra: string): [number, number] | undefined;
   /** ha una missione con questo passo ancora da fare */ aperta(e: Entita, fai: string): boolean;
 }
 export interface BonusOggetti { attArma: number; difesa: number; /** somma delle incisioni per tipo */ incisioni: Record<string, number>; arma: { tipo: string; livello: number; piu: number } | null }
