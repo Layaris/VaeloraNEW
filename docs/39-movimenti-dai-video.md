@@ -458,15 +458,16 @@ Le pose vengono dall'anatomia e da descrizioni scritte: le raccolte di foto vere
 | Pugnali, terzo colpo: piede sinistro di lato | 17 cm | 41 cm |
 | Spadone, terzo colpo: ferro nascosto dal corpo | da 1,40 a 1,60 s | mai (sottile a 1,60 s) |
 | Spada, terzo colpo: ferro ridotto a un capello | da 1,40 a 1,50 s | solo a 1,40 s, quando passa davanti al petto |
-| Piatto della lama che si vede dalla camera del gioco (0 di taglio, 1 pieno), media dei cinque colpi | spada 0,48, spadone 0,47 | spada 0,60, spadone 0,59 |
-| Filo contro il verso del taglio (limite 35 gradi) | 1-7 gradi | 4-20 gradi |
+| Piatto della lama che si vede dalla camera del gioco (0 di taglio, 1 pieno), media dei cinque colpi | spada 0,46, spadone 0,36 | spada 0,59, spadone 0,56 |
+| Filo contro il verso del taglio (limite 35 gradi) | 1-7 gradi | 3-23 gradi (29 nella seconda chiusura) |
 | Camminata con la spada: quanto dondola la mano che la porta | 9 cm (Eclissario 9) | 30 cm (Eclissario 31) |
 | Camminata: angolo fra lama e avambraccio, quanto cambia in un passo | 7 gradi (Eclissario 5) | 16 gradi (Eclissario 14) |
-| Corsa: quanto gira la lama attorno alla sua direzione di mezzo | 38 gradi in su e in giù (Eclissario 38) | 27 (Eclissario 25) |
+| Corsa: quanto gira la lama attorno alla sua direzione di mezzo | 38 gradi (Eclissario 38) | 27 (Eclissario 23) |
+| Corsa: angolo fra lama e avambraccio, quanto cambia in un passo | 4 gradi (Eclissario 5) | 29 gradi (Eclissario 24) |
 
-**Le andature di tutte le classi** sono state guardate a dodici quadri dalla camera del gioco. Spalle contro bacino da 37 a 78 gradi, testa ferma entro 5 gradi: a posto in tutte. Le due peggiori erano la spada del Guerriero e quella dell'Eclissario: pugno fermo all'anca, lama dritta davanti come una canna da pesca, e in corsa una frusta. Spadone, pugnali, arco e ventaglio non toccati. Le correzioni sono scritte a mano (`al_fianco` in `vero.py`), gambe e busto restano dell'animatore.
+**Le andature di tutte le classi** sono state guardate a dodici quadri dalla camera del gioco. Spalle contro bacino da 37 a 78 gradi, testa ferma entro 5 gradi: a posto in tutte. Le due peggiori erano la spada del Guerriero e quella dell'Eclissario: pugno fermo all'anca, lama dritta davanti come una canna da pesca, e in corsa una frusta dall'orizzontale al cielo. Ora correndo la lama resta di traverso in fuori e gira nel pugno per mostrare il piatto (`piatto` nel corredo). Spadone, pugnali, arco e ventaglio non toccati. Le correzioni sono scritte a mano (`al_fianco` in `vero.py`), gambe e busto restano dell'animatore.
 
-**Piatto della lama** (`mostra` in `filo_lama.py`): il ferro gira nel pugno quel poco che serve perché dalla camera del gioco si veda il piatto; mentre taglia mai più di 22 gradi, fuori dal taglio fino a 46.
+**Piatto della lama** (`mostra` in `filo_lama.py`): il ferro gira nel pugno quel poco che serve perché dalla camera del gioco si veda il piatto; mentre taglia mai più di 26 gradi, fuori dal taglio fino a 46.
 
 **Fermarsi in discesa**: le braccia si aprono a metà e tornano giù in mezzo secondo. Prima il sinistro restava dritto all'altezza della spalla. Vale per tutti, tranne spadone e arco che hanno le mani occupate.
 

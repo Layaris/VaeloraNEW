@@ -69,7 +69,7 @@ def serie(sk, D):
     return M
 def portamento(q, e, prima, c):
     """L'Eclissario non cammina come il Guerriero: la mano vuota sta davanti all'anca, aperta, pronta a prendere l'ombra, e il ferro va basso e in fuori; correndo il braccio vuoto resta indietro e quasi disteso, pompa poco. e: da -1 (sinistro avanti) a 1."""
-    q = al_fianco(q, e, prima, c, (48, 40), (12, -24), -.55); p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); S = q.D['spine_03']; r = np.radians; corsa = c == 'Sprint'      # il ferro dondola col braccio e arriva dopo, basso e largo (30/12): prima il pugno era fermo all'anca
+    q = al_fianco(q, e, prima, c, (56, 40), (9, -24), -.55); p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); S = q.D['spine_03']; r = np.radians; corsa = c == 'Sprint'      # il ferro dondola col braccio e arriva dopo, basso e largo (30/12): prima il pugno era fermo all'anca
     u, v = (norm(V(.46, .50, -.74)), norm(V(.36, .02, -.93))) if corsa else (norm(V(.34, .16, -.93)), norm(V(.10, -.86, -.50))); k, h = (-15., -20.) if corsa else (-6., -7.)
     u, v = S @ mv.rx(r(k * e)) @ u, S @ mv.rx(r(k * e * .5 + h * prima)) @ v; a, b, w = q.braccio_l; A1, B1 = gira_verso(a, u, 1), gira_verso(b, v, 1); d = norm(u + v * .9); x = u - d * (u @ d)
     p.D['upperarm_l'] = A1 @ q.D['upperarm_l']; p.D['hand_l'] = B1 @ q.D['hand_l']; p.lama_l = tuple(B1 @ z for z in q.lama_l); p.braccio_l = (u, v, x * .3)

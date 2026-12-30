@@ -38,12 +38,12 @@ def piatto(m, S, mano, g):
     """quanto si vede il piatto della lama dalla camera del gioco, dietro e in alto: 0 di taglio (una riga), 1 in pieno"""
     R, P = osso(m, S, 'presa_' + mano); b, M = R[:, :, 1], P + R[:, :, 1] * .5; M[:, 2] -= np.asarray(m['radice'])[:m['n']]; v = np.array([0, 2.9, -5.6]) - M;      # qui y è in alto e z è avanti; la camera segue il personaggio
     v /= np.linalg.norm(v, axis=1, keepdims=True)
-    return lambda d: np.abs(((R[:, :, 2] * np.cos(g + d)[:, None] - R[:, :, 0] * np.sin(g + d)[:, None]) * v).sum(1))
+    return lambda d: np.abs(((R[:, :, 2] * np.cos(g + d)[:, None] + R[:, :, 0] * np.sin(g + d)[:, None]) * v).sum(1))
 def mostra(m, S, mano, g, tagli, serve=.62):
-    """una lama vista di taglio sparisce: il polso gira quel poco che basta a mostrare il piatto. Mentre taglia al massimo 22 gradi (il filo resta avanti), fuori dal taglio 46; il giro più piccolo e più morbido che ci riesce"""
+    """una lama vista di taglio sparisce: il polso gira quel poco che basta a mostrare il piatto. Mentre taglia al massimo 26 gradi (il filo resta avanti), fuori dal taglio 46; il giro più piccolo e più morbido che ci riesce"""
     u = np.arange(m['n']) / m['fps'] / m['durata']; z = np.linspace(0, 1, 41); g = np.zeros(41) if g is None else np.array(g); f = piatto(m, S, mano, np.interp(u, z, g)); G = np.radians(np.arange(-46, 47, 2.)); dentro = np.zeros(41)
     for q0, q1 in tagli or []: dentro = np.maximum(dentro, np.interp(z, [q0 - .05, q0, q1, q1 + .05], [0, 1, 1, 0]))
-    V = np.array([np.interp(z, u, f(d)) for d in G]); lim = np.radians(46 - 24 * dentro); C = 30 * np.clip(serve - V, 0, None) ** 2 + .05 * G[:, None] ** 2 + 99 * (np.abs(G[:, None]) > lim[None] + .01); C[:, 0] += 99 * (G != 0); C[:, 40] += 99 * (G != 0)
+    V = np.array([np.interp(z, u, f(d)) for d in G]); lim = np.radians(46 - 20 * dentro); C = 30 * np.clip(serve - V, 0, None) ** 2 + .05 * G[:, None] ** 2 + 99 * (np.abs(G[:, None]) > lim[None] + .01); C[:, 0] += 99 * (G != 0); C[:, 40] += 99 * (G != 0)
     J = 12 * (G[:, None] - G[None]) ** 2; c = C[:, 0]; da = []
     for k in range(1, 41): t = c[None] + J; da.append(t.argmin(1)); c = t.min(1) + C[:, k]
     i = [int(c.argmin())]

@@ -46,7 +46,7 @@ export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vic
   let p = pronti.get(id);
   if (!p) {
     const n = NASCE[id];
-    const nato: NomeCorredo = n?.corredo ?? 'sciabola'; let sua: Promise<Corredo> | null = null; const nascita = () => { if (!sua) { sua = Promise.all([arrivaFerro(DOVE, n?.mosse ?? 'guerriero_mosse', n?.ferro ?? 'sciabola', rifinisci), n?.dati()]).then(([f, mosse]): Corredo => (mosse ? monta(f.arma, f.mosse, mosse, n!.corredo) : { nome: 'sciabola', arma: f.arma, clip: dividi(f.mosse), mosse: MOSSE, piatto: [0, 0, 0, 0], tocca: TOCCA_TERRA })); sua.catch(() => { sua = null; }); } return sua; };
+    const nato: NomeCorredo = n?.corredo ?? 'sciabola'; let sua: Promise<Corredo> | null = null; const nascita = () => { if (!sua) { sua = Promise.all([arrivaFerro(DOVE, n?.mosse ?? 'guerriero_mosse', n?.ferro ?? 'sciabola', rifinisci), n?.dati()]).then(([f, mosse]): Corredo => (mosse ? monta(f.arma, f.mosse, mosse, n!.corredo) : { nome: 'sciabola', arma: f.arma, clip: dividi(f.mosse), mosse: MOSSE, piatto: [0, 0, -0.65, 0], tocca: TOCCA_TERRA })); sua.catch(() => { sua = null; }); } return sua; };
     const nome = arma && arma !== MANO ? corredoPer(nato, arma) : nato, altra = nome !== nato && nome !== 'sciabola', prima = altra ? caricaCorredo(nome, arma).catch(() => nascita()) : nascita();
     p = Promise.all([arrivaCorpo(DOVE, id, vicino, rifinisci), prima, caricaTagli(id, DOVE)]).then(([a, base]) => { if (altra) dopo(nascita); return { id, livelli: a.livelli, base, nato, nascita, attende: a.attende, subito: a.subito }; });
     pronti.set(id, p); p.catch(() => pronti.delete(id));

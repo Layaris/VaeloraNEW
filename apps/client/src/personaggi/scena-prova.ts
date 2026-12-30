@@ -33,7 +33,7 @@ export async function caricaProva() {
   // l'arco: solo i punti e una scheggia per pezzo, la forma vera qui non serve
   const legno = new THREE.Group(); for (const n of ['arco', 'freccia']) { const o = new THREE.Group(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0.8, -0.1, 0, -0.5, -0.1], 3)); o.name = n; const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial()); m.name = n + '_l0'; o.add(m); legno.add(o); }
   arco = monta(legno, (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse_arco'), '')).animations, MOSSE_ARCO, 'arco');
-  modello = { id: 'prova', livelli: [s, new THREE.Group(), new THREE.Group()], base: { nome: 'sciabola', arma, clip, mosse: MOSSE, piatto: [0, 0, 0, 0], tocca: /^(caduta|morte)$/ } };
+  modello = { id: 'prova', livelli: [s, new THREE.Group(), new THREE.Group()], base: { nome: 'sciabola', arma, clip, mosse: MOSSE, piatto: [0, 0, -0.65, 0], tocca: /^(caduta|morte)$/ } };
   return modello;
 }
 
