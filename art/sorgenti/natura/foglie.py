@@ -1,4 +1,4 @@
-"""Uso: python foglie.py <uscita.png> [cedro]. Atlante delle foglie (4 caselle 512: rametto a foglie larghe per lontano, rametto a foglie fini per vicino, felce, cespuglio) con trasparenza a ritaglio."""
+"""Uso: python foglie.py <uscita.png> [cedro]. Atlante delle foglie (4 caselle 512: mazzo fitto di foglie piccole per le chiome, rametto a foglie fini per vicino, felce, cespuglio) con trasparenza a ritaglio."""
 import sys, os; sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'comune'))
 import numpy as np
@@ -38,6 +38,21 @@ def rametto(quante, lung, larg, colori):
         if fine.min() < 14 or fine.max() > Q-14: continue
         foglia(d, *p, an, L, larg*r.uniform(.8, 1.15), C[r.integers(len(C))], .60+.46*q+r.uniform(-.12, .12))
     return im
+def mazzo(quante=1150, lung=62, larg=30, seme=17):
+    """Mazzo fitto di foglie piccole, tondo e sfrangiato: riempie i gruppi della chioma. Dietro scure, davanti chiare; sull'orlo ogni foglia si vede da sola."""
+    q = np.random.default_rng(seme); im = Image.new('RGBA', (Q, Q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); C = [hexa(c) for c in V+['#7e8d44']]; c0 = np.array([Q*.5, Q*.5]); fz = q.uniform(0, 6.28, 3); orlo = lambda a: Q*(.345+.045*np.sin(3*a+fz[0])+.035*np.sin(5*a+fz[1])+.025*np.sin(9*a+fz[2])); punte = []
+    for i in range(15):
+        a = i/15*6.283+q.uniform(-.2, .2); e = c0+np.array([np.cos(a), np.sin(a)])*orlo(a)*1.02; ramo(d, c0, e, 6)
+        for t in (.35, .5, .65, .8, .92):
+            for lato in (-1, 1): b = a+lato*q.uniform(.45, .95); f = c0+(e-c0)*t; g = f+np.array([np.cos(b), np.sin(b)])*Q*.085*q.uniform(.6, 1.25); ramo(d, f, g, 3); punte.append((g, b))
+        punte.append((e, a))
+    for s in range(quante):
+        t = s/quante; e, a = punte[q.integers(len(punte))]; p = e+q.normal(0, Q*.016, 2)
+        if t < .45: a = q.uniform(0, 6.283); p = c0+np.array([np.cos(a), np.sin(a)])*orlo(a)*q.uniform(0, 1)**.55*.93          # il fondo del mazzo, in ombra
+        an = a+q.normal(0, .70); L = lung*q.uniform(.72, 1.2); fine = p+np.array([np.cos(an), np.sin(an)])*L
+        if fine.min() < 12 or fine.max() > Q-12: continue
+        foglia(d, *p, an, L, larg*q.uniform(.8, 1.15)*.5, C[q.integers(len(C))], .50+.60*t+q.uniform(-.12, .12))
+    return im
 def felce():
     """Fronda di felce con il gambo in basso al centro: foglioline a coppie che si accorciano verso la punta."""
     im = Image.new('RGBA', (Q, Q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); C = [hexa(c) for c in ('#56602b', '#686f34', '#474f26', '#7c803f')]; d.line([(Q*.5, Q*.995), (Q*.5, Q*.04)], fill=(92, 78, 40, 255), width=9)
@@ -70,4 +85,5 @@ if len(sys.argv) > 2:
     o = [finisci(aghi(2, 92, 8, 9, 1.2)), finisci(aghi(2, 74, 6, 11)), finisci(felce()), finisci(aghi(2, 80, 7, 10))]
     o = np.vstack([np.hstack(o[:2]), np.hstack(o[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1]); sys.exit()
 c = [finisci(rametto(84, 168, 60, V+['#7e8d44'])), finisci(rametto(300, 74, 27, V+['#7e8d44'])), finisci(felce()), finisci(grappolo(330, 92, 30, ['#5d6528', '#6d722b', '#7b7f36', '#4c5423'], .42))]
+c[0] = finisci(mazzo())                                              # fatto per ultimo: le altre caselle restano identiche
 o = np.vstack([np.hstack(c[:2]), np.hstack(c[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1])
