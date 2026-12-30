@@ -111,6 +111,7 @@ def serie(sk, D, G):
     colpo('attacco1c', [(0, Bs, .185), (.12, Bs, .178), (.18, Bs, .183), (.28, Bs, .21), (.40, Bs, .245), (.52, Bs, .285), (.66, Bs, .34), (.84, B_, .11), (1., B_, .15), (1.4, B_, .16), (2., B_, .17)], 'attacco3f', sfuma_s=.16, piante=P1C, frena=4., sguardo=.55, **largo(W1, H1))
     if SOLO: return M
     # le abilità: tempi e istanti dei colpi sono quelli della spada (vero.py)
+    L1, C1, C2 = 'SS_TH_Light_Attack_01', 'SS_TH_Charge01_Heavy', 'SS_TH_Charge02_Heavy'      # mancavano dal 29/12: senza, il file intero non si rifaceva più (i modelli erano a posto)
     S1, S2, RA, SP, ID = 'SS_TH_Charge01_Start', 'SS_TH_Charge02_Start', 'SS_TH_Run_Attack', 'Sprint_SS_TH', 'Idle_SS_TH'
     colpo('colpo_spaccaguardia', [(0, S1, .06), (.16, S1, .34), (.20, C1, .39), (.316, C1, .50), (.44, C1, .62), (.51, C1, .71), (.57, C1, .84), (.80, C1, .97), (1.05, C1, 1.09), (1.47, C1, 1.25)], ritmo=(.95, .316), coda=.45, scia=(.22, .46), sfuma_s=.08, tiene=.70, alto=.9)
     colpo('affondo_ruggente', [(0, RA, .02), (.08, RA, .11), (.22, RA, .30), (.35, RA, .425), (.42, RA, .56), (.49, RA, .74), (.52, S2, .10), (.61, S2, .30), (.63, C2, .33), (.70, C2, .45), (.79, C2, .54), (.85, C2, .59), (.91, C2, .69), (1.05, C2, .76), (1.45, C2, .91)], ritmo=(1., .35), coda=.45, scia=(.24, .46), poi=[(.60, 'scia_inizio'), (.70, 'colpo'), (.80, 'scia_fine')], tiene=.92, alto=.9, sfuma_s=.09, filo=.6, centro=(0, -.65))
