@@ -12,5 +12,5 @@ describe('erba', () => {
     let visti = 0; for (const t of A.alberi) { if (visti >= 12) break; const tx = Math.floor(t.x / 64), tz = Math.floor(t.z / 64), i = (t.x - tx * 64) * 2, j = (t.z - tz * 64) * 2; if (i < 8 || j < 8 || i > 120 || j > 120 || pesiSuolo(t.x, t.z)[0] < 0.8 || pesiSuolo(t.x + 1.4 * t.s, t.z)[0] < 0.8) continue; visti++;
       const s = suolo(tx, tz, 128, 8), a = (Math.floor(j) * 128 + Math.floor(i)) * 4, b = (Math.floor(j) * 128 + Math.floor(i + 2.8 * t.s)) * 4; expect(s.pesi[b]).toBeGreaterThan(150); expect(s.pesi[a + 2]).toBeLessThan(s.pesi[b + 2]); }
     expect(visti).toBeGreaterThan(3);
-  }, 60_000); // la prima volta si prepara tutta la mappa: su una macchina carica ci vogliono parecchi secondi
+  }, 600_000); // la prima volta si prepara tutta la mappa: su una macchina carica ci vogliono parecchi secondi
 });

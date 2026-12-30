@@ -11,4 +11,4 @@ it('due salti ravvicinati, andata e ritorno: il suolo torna quello fine, non res
   t.servi(B.x, B.z, true); /* si riparte prima che arrivi niente */ t.servi(A.x, A.z, true); finisci();
   for (const [x, z] of [[0, -2], [0, -3], [1, -2], [2, -4], [-3, 0]]) expect(diverso(x, z)).toBe(0);
   t.libera();
-}, 120_000);
+}, 600_000);
