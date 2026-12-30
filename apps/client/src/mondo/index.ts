@@ -149,7 +149,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   const chiarore = new THREE.AmbientLight(new THREE.Color(0.79, 0.81, 0.78), 0); radice.add(chiarore);
 
   // --- terreno ed erba
-  const erba = creaErba(q, terreno.pesi, terreno.altezze, FINESTRA); for (const e of erba) { radice.add(e.rete); terreno.ascolta(e.rileggi); }
+  const erba = creaErba(q, terreno.pesi, terreno.altezze, FINESTRA, (x, z) => THREE.MathUtils.smoothstep(Math.hypot(x, z + 6), 24, 31)); for (const e of erba) { radice.add(e.rete); terreno.ascolta(e.rileggi); }
   const lanterne = creaLanterne(q, altezzaTerreno), acquaAria = creaPioggia(q, terreno.altezze, FINESTRA, terreno.pesi); radice.add(lanterne.gruppo, acquaAria.gruppo);
 
   // --- edifici: un disegno per gruppo, due dettagli
