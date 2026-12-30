@@ -379,3 +379,15 @@ Voti di partenza del revisore: spada 83, spadone 78, cadute su due gambe 83, bes
 **File:** `morso.ts` (nuovo), `reazione.ts` (molle delle bestie), `crollo.ts` (`RESTI`, `assesta`, `sopraErba`, `fermaPolso`, `siede`), `vero.py`, `vero_due.py`. **Prove nuove:** `colpita.test.ts`; in `crollo.test.ts` l'assestamento delle bestie e la spada del Re. **Una prova cambiata, su richiesta:** il quinto colpo dello spadone ora deve avere la punta fra 0 e 12 cm da terra all'impatto.
 
 **Che cosa resta:** il busto del quinto colpo dello spadone è piegato qualche grado più del chiesto. Il balzo delle bestie (`attacca2`) e l'orso che si alza in piedi non sono cambiati. Dopo il morso il lupo torna giù in 0,15-0,20 s, perché la durata del morso è una regola di gioco. Una gamba del soldato d'ossa a volte resta piegata.
+
+### Sedicesimo giro (30/12/2026): il peso di chi cade
+
+| Misura | quindicesimo giro | adesso |
+|---|---|---|
+| Orso: spinta all'indietro, a terra dopo | 1,15 m, circa 0,4 s | 0,30 m, 0,72-0,76 s |
+| Lupo: spinta all'indietro, a terra dopo | 1,15 m, circa 0,4 s | 0,55 m, 0,46-0,52 s |
+| Due gambe: il bacino arriva giù (media) | 0,40-0,44 s | 0,49-0,52 s; Bruto e Spaccaossa 0,55 s |
+| Due gambe: modi di cominciare a cadere | uno | tre: lungo, su un ginocchio, di lato torcendosi |
+| Spadone, quinto: punta in salita rispetto al taglio | 44% | 37% |
+
+La spinta sta in `crollo.ts` (tabella `PESO`) e cambia solo quello che si vede: dove muore il mostro lo decide la simulazione. Il Gobbo lascia il bastone dopo due decimi. Restano da fare: il Bruto a terra non prima di sei decimi; la zampa davanti dell'orso preso da dietro si trascina ancora una ventina di centimetri.
