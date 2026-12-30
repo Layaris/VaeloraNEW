@@ -106,7 +106,7 @@ def allarga(t):
     altri = binary_dilation(np.asarray(im), iterations=5)
     for k, pr in ((0, lambda p: p['opaco']),):
         q = t.isola(pr); d, (iy, ix) = vicini(~q, return_indices=True); via = (t.m.I < 0) & (d < 24) & ~altri; t.c[via] = t.c[iy[via], ix[via]]; t.n[via] = t.n[iy[via], ix[via]]; print('allargate', int(via.sum()))
-def eclissario(t): neri(t); occhi(t); volto(t, (1.64, .870, .575), (.250, .122, .096), 1.05, .62, 22.5, 4.8, 7.2, incavo=.12, solco=.05); collo(t, (1.64, .870, .575)); sopracciglia(t, [(12, 1761.5), (27, 1765.5), (44, 1770.5), (60, 1768.5)], 3.1, (.026, .021, .022))
+def eclissario(t): neri(t); occhi(t); ciglia(t); volto(t, (1.64, .870, .575), (.225, .112, .090), 1.15, .80, 23., 5.4, 7.6, incavo=.18, solco=.12); collo(t, (1.64, .870, .575))
 def neri(t):
     x, D, z = t.x, t.D, t.z; onda = lambda f, g=0.: np.sin(2 * math.pi * (f + g)); cresta = lambda a: 1 - 2 * np.abs(np.sin(math.pi * a)) ** .8      # valli strette e creste larghe, come la stoffa che pende
     # il mantello: pieghe che nascono alla spalla e si allargano fino all'orlo
@@ -120,21 +120,21 @@ def neri(t):
     # calzoni e gambali di stoffa
     q = t.isola(lambda p: p['max'][2] > 480 and p['max'][2] < 1200 and p['min'][2] < 500 and p['n'] > 1500 and p['max'][0] > 190); gx = np.sign(x) * 105; g = np.arctan2(x - gx, D - 15); h = 3.0 * np.exp(-((z - 545) / 75) ** 2) * cresta((z + 14 * np.sin(g * 2)) / 34.) + 3.2 * liscio(620, 900, z) * onda(g * .9 + (z / 260.)) + 2.2 * np.exp(-((z - 180) / 70) ** 2) * cresta((z + 10 * np.sin(g * 2 + 1)) / 28.); pieghe(t, q, h * q, .46 + .12 * np.sin(g + .5))
     t.rilievo(1.); capelli(t, .62, (.970, .990, 1.07), .85, 1.45)
-def eclissario_f(t): neri(t); occhi(t); volto(t, (1.64, .870, .575), (.250, .088, .088), .8, .70, 21.5, 6.6, 8.4, incavo=.08, solco=0); sopracciglia(t, [(13, 1765.5), (28, 1769), (43, 1772.5), (60, 1769)], 2.6, (.020, .015, .016))
+def eclissario_f(t): neri(t); occhi(t); volto(t, (1.64, .870, .575), (.238, .080, .084), 1., 1.1, 21.5, 6.6, 8.4, incavo=.14, solco=.02)
 def schede(lav, R, tinta):
     """le chiome a schede: i fili di fili.py (fili.png nella cartella) entrano piccoli, già tinti, nell'immagine del corpo. Da vicino il gioco usa l'immagine intera (opaco.ts); questa serve all'ombra, alla folla, da lontano e ai telefoni"""
     im = Image.open(f'{lav}/bc_nuovo.png').convert('RGBA'); f = np.asarray(Image.open(f'{lav}/fili.png'), float) / 255; w, h = R[2] - R[0], R[3] - R[1]; giu = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((w, h), Image.BOX)); a = giu(f[..., 3]); c = giu(f[..., 0] * f[..., 3]) / np.maximum(a, .02); c = np.where(a > .02, c, giu(f[..., 0])); c = .25 * c.mean() + .75 * c
     im.paste(Image.fromarray((np.clip(np.dstack([c[..., None] * np.array(tinta), a * 255 * 1.15]), 0, 255) + .5).astype(np.uint8), 'RGBA'), R[:2]); im.save(f'{lav}/bc_nuovo.png')
 SCHEDE = dict(eclissario=((1580, 8, 2018, 544), (230, 231, 237)), eclissario_f=((1512, 8, 1950, 544), (230, 231, 237)), sciamana=((116, 100, 644, 484), (100, 63, 42)), sciamana_f=((104, 780, 624, 1160), (108, 67, 42)), ninja=((124, 8, 564, 496), (72, 67, 69)), ninja_f=((120, 8, 556, 496), (80, 76, 77)))
-def sciamana(t): bianco(t); occhi(t); capelli(t); volto(t, (1.73, .848, .500), (.262, .118, .086), 1., .65, 24.5, 3.9, 6.2, guance=.05, incavo=.06, solco=.05); sopracciglia(t, [(12, 1766), (28, 1766.8), (45, 1767.2), (61, 1764)], 3.5, (.022, .014, .010))
+def sciamana(t): bianco(t); occhi(t); capelli(t); volto(t, (1.73, .848, .500), (.232, .082, .072), 1., .9, 23.5, 5.6, 8.0, guance=.08, incavo=.05, solco=.08)
 def sciamana_f(t): bianco(t); occhi(t); capelli(t); volto(t, (1.73, .848, .505), (.272, .094, .078), .8, .60, 21., 6.8, 9.0, guance=.16, incavo=.02, solco=0, zb=1686.7); sopracciglia(t, [(14, 1766), (28, 1770.5), (43, 1772.5), (58, 1767.5)], 2.6, (.018, .010, .007))
-def ninja(t): capelli(t); occhi(t); volto(t, (1.76, .840, .480), orbite=.8); sopracciglia(t, [(11, 1761), (27, 1764.5), (45, 1769), (61, 1768)], 2.9, (.016, .013, .012), pieno=.92)
+def ninja(t): capelli(t); occhi(t); volto(t, (1.76, .840, .480), orbite=1.3)
 def occhi(t, grigio=0.):
     """Il bianco dell'occhio era una striscia dritta fra due bande brune: ora è tondo, in ombra sotto la palpebra e verso gli angoli. grigio: quanto si spegne il colore dell'iride"""
     for k, p in enumerate(t.m.pezzi):
         if not (p['opaco'] and p['n'] == 416 and p['capo'] > .9 and p['min'][2] > 1725 and p['max'][2] < 1772): continue
         q = t.m.I == k; a = np.abs(t.x); ca, cz = p['max'][0] - 16., (p['min'][2] + p['max'][2]) / 2; r = np.hypot(a - ca, t.z - cz); w = (liscio(6.1, 7., r) * q)[..., None]; om = (1 - .58 * liscio(1.5, 7.5, t.z - cz)) * (1 - .50 * liscio(7, 15.5, np.abs(a - ca)))
         L = (t.c @ LUCE)[..., None]; g = (q * liscio(6.6, 6., r) * grigio)[..., None]; t.c = t.c * (1 - g) + L * np.array([1.02, 1.0, .92]) * g; t.c = t.c * (1 - w) + om[..., None] * np.array([.335, .300, .268]) * w; print('occhi', int(q.sum()))
-def ninja_f(t): capelli(t, 1.45, forza=1.45); occhi(t, .55); volto(t, (1.76, .840, .480), orbite=.75); sopracciglia(t, [(13, 1766), (28, 1767.8), (44, 1769.5), (61, 1767)], 3.0, (.008, .006, .006))      # la coda nera era una macchia: più luce, e più stacco fra un filo e l'altro
+def ninja_f(t): capelli(t, 1.45, forza=1.45); occhi(t, .55); volto(t, (1.76, .840, .480), orbite=1.1)      # la coda nera era una macchia: più luce, e più stacco fra un filo e l'altro
 if __name__ == '__main__':
     corpo, lav = sys.argv[1:3]; t = Tela(corpo, lav); globals()[corpo](t); radici(t); allarga(t); t.salva(); corpo in SCHEDE and schede(lav, *SCHEDE[corpo]); print(corpo, 'tinte fatte')
