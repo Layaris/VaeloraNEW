@@ -97,9 +97,15 @@ def radici(t):
     k = (np.where(g < 100, k, liscio(0, 5, s) * viso) * .96)[..., None]; col = np.array(RADICI[t.corpo.split('_')[0]]); t.c = t.c * (1 - k) + col * (.72 + .5 * pelo)[..., None] * k; print('radici', int((k > .5).sum()))
 def allarga(t):
     """il colore delle isole trabocca nel vuoto attorno: sulle cuciture il gioco leggeva il bianco di fuori, una riga di puntini chiari lungo guancia e orecchio"""
-    from scipy.ndimage import distance_transform_edt as vicini
+    from scipy.ndimage import distance_transform_edt as vicini, binary_dilation; from PIL import ImageDraw
+    h, w = t.m.I.shape; im = Image.new('1', (w, h)); di = ImageDraw.Draw(im)
+    for p in json.load(open(f'{t.lav}/corpo.json'))['pezzi']:      # frecce, faretra e foderi stanno nella stessa immagine ma non sono isole del corpo: il loro posto non si copre
+        if p['nome'].startswith('guerriero'): continue
+        uv = np.array(p['uv'], float).reshape(-1, 2) * [w, h]
+        for f in np.array(p['f']).reshape(-1, 3): di.polygon([tuple(q) for q in uv[f]], fill=1, outline=1)
+    altri = binary_dilation(np.asarray(im), iterations=5)
     for k, pr in ((0, lambda p: p['opaco']),):
-        q = t.isola(pr); d, (iy, ix) = vicini(~q, return_indices=True); via = (t.m.I < 0) & (d < 24); t.c[via] = t.c[iy[via], ix[via]]; t.n[via] = t.n[iy[via], ix[via]]; print('allargate', int(via.sum()))
+        q = t.isola(pr); d, (iy, ix) = vicini(~q, return_indices=True); via = (t.m.I < 0) & (d < 24) & ~altri; t.c[via] = t.c[iy[via], ix[via]]; t.n[via] = t.n[iy[via], ix[via]]; print('allargate', int(via.sum()))
 def eclissario(t): neri(t); occhi(t); volto(t, (1.64, .870, .575), (.250, .122, .096), 1.05, .62, 22.5, 4.8, 7.2, incavo=.12, solco=.05); collo(t, (1.64, .870, .575)); sopracciglia(t, [(12, 1761.5), (27, 1765.5), (44, 1770.5), (60, 1768.5)], 3.1, (.026, .021, .022))
 def neri(t):
     x, D, z = t.x, t.D, t.z; onda = lambda f, g=0.: np.sin(2 * math.pi * (f + g)); cresta = lambda a: 1 - 2 * np.abs(np.sin(math.pi * a)) ** .8      # valli strette e creste larghe, come la stoffa che pende
