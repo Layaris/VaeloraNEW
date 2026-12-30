@@ -581,3 +581,7 @@ Formato da usare:
 - **Un nero si legge con le creste, non schiarendolo tutto (30/12).** Mantello e giacca restano neri nelle valli; le creste delle pieghe vanno verso il blu notte e il rilievo segue le stesse pieghe. Così il disegno sobrio non cambia e da dietro si legge.
 - **L'armatura pesante ha la stessa testa (30/12).** Ogni cambio a capelli o volto va rifatto anche sui file `pesante_*`, sennò cambiando armatura si cambia faccia.
 - **Quello che non si vede da vicino si vede in qualità bassa (30/12).** Con la rete semplificata le labbra lasciano una fessura e spuntavano i denti chiari. L'interno della bocca va dipinto scuro.
+- **Prima di correggere un movimento si guarda chi lo fa (30/12, revisore: "i lupi saltano in piedi").** Sembrava il colpo subito, invece era soprattutto il loro morso, che alzava la schiena di 27 gradi in sette centesimi → si scrive la mossa in corso accanto a ogni fotogramma, poi si tocca quella giusta (`morso.ts`, `reazione.ts`).
+- **Effetto e gesto devono toccarsi (30/12, revisore).** Volavano le zolle e la lama era all'altezza del petto → la prova misura la punta nell'istante dell'effetto, non solo a fine colpo.
+- **Un corpo che batte a terra si assesta (30/12, revisore: "congelate").** Prima il petto, un decimo dopo la testa, due decimi dopo le zampe, poi fermo entro un secondo.
+- **Una lama non gira su sé stessa (30/12, revisore).** Quando il gomito passava da una parte all'altra la spada del Re si voltava di novanta gradi → il verso del filo si porta avanti da un fotogramma all'altro.
