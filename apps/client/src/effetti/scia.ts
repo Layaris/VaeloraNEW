@@ -1,6 +1,7 @@
 // Scia della lama: un nastro solo, filo acceso e corpo trasparente (lezione CO1).
 import * as THREE from 'three';
 import { copre, FUSIONE } from './fusione.ts';
+import { Lampo } from './lampo.ts';
 import { GLSL_VESTE, tingi, uniformiVeste, VESTI, vestiUniformi } from './grado.ts';
 const N = 72, STORIA = 60, /** secondi per spegnersi a taglio finito: poco, o resta un filo lontano dalla lama già passata oltre */ SPEGNE = 0.055;
 const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
@@ -44,7 +45,7 @@ export class Scia {
   ferro(forte: boolean, quanto = 1) { this.stretta = 1; this.acciaio.value = 1; this.forza.value = (forte ? 1.2 : 1) * quanto; this.durata = (forte ? 0.1 : 0.08) * (0.5 + 0.5 * quanto); this.lunga = this.uLunga.value = 1; }
   /** distanza in metri fra la testa del nastro e la lama: la prova automatica pretende che non si stacchi mai */
   distacco(punta: THREE.Vector3) { return this.mesh.visible ? this.punti[0].b.distanceTo(A.copy(punta).sub(this.punti[0].a).multiplyScalar(this.uLunga.value).add(this.punti[0].a)) : 0; }
-  spegni() { this.attiva = this.prima = this.chiusa = false; this.viva = 0; this.punti.length = 0; this.mesh.visible = false; }
+  spegni() { if (this.lampo) this.lampo.mesh.visible = false; this.attiva = this.prima = this.chiusa = false; this.viva = 0; this.punti.length = 0; this.mesh.visible = false; }
   private fatta = new Float32Array(STORIA + 1);
   brucia(si: boolean) { this.fuoco.value = si ? 1 : 0; }
   private lisci = Array.from({ length: STORIA + 1 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }));
@@ -59,10 +60,13 @@ export class Scia {
   aggiorna(t: number, punta: THREE.Vector3, base: THREE.Vector3) {
     const L = this.coppia, g = this.gemella ??= L ? new Scia(this.mesh.parent!) : null; this.ampia.value = this.sella; if (!L) { const l = this.lunga; this.fine2 = this.presto = this.davanti.value = 1; this.spegne = SPEGNE; this.pieno.value = 0.35 * this.sella; this.lunga = this.uLunga.value = l + 0.22 * this.sella; if (g?.mesh.visible) g.spegni(); this.passo(t, punta, base); this.lunga = l; return; }
     const si = this.attiva, durata = this.durata, lunga = this.lunga; this.fine2 = g!.fine2 = SOTTILE * this.stretta; this.presto = g!.presto = PRESTO; this.spegne = g!.spegne = RESTA; this.pieno.value = g!.pieno.value = 0.3; /* piena sembrava un pezzo di vetro: ora è un velo di fili */ this.ampia.value = g!.ampia.value = AMPIA + this.sella; this.durata = g!.durata = Math.min(durata, DURA); this.lunga = this.uLunga.value = g!.lunga = g!.uLunga.value = Math.max(lunga, OLTRE); this.davanti.value = g!.davanti.value = 0.85; /* quello che passa davanti al corpo si fa velo: il Ninja si vede sempre */ g!.acciaio.value = this.acciaio.value; if (!this.fuoco.value) { this.colore.value.copy(ACQUA); this.coda.value.copy(NOTTE); }
-    this.attiva = si && L.taglia('r'); this.passo(t, punta, gomito(punta, base, this.pc)); this.attiva = si; this.durata = durata; this.lunga = lunga;
+    this.attiva = si && L.taglia('r'); this.passo(t, punta, gomito(punta, base, this.pc)); this.attiva = si; this.brilla(t, base, punta); this.durata = durata; this.lunga = lunga;
     for (const k of ['forza', 'fuoco'] as const) g![k].value = this[k].value; g!.colore.value.copy(this.colore.value); g!.coda.value.copy(this.coda.value); for (const k of Object.keys(this.veste) as (keyof typeof this.veste)[]) (g!.veste[k] as { value: unknown }).value = this.veste[k].value;
-    g!.attiva = si && L.taglia('l'); L.punta.getWorldPosition(this.pa); L.base.getWorldPosition(this.pb); g!.passo(t, this.pa, gomito(this.pa, this.pb, this.pc));
+    g!.attiva = si && L.taglia('l'); L.punta.getWorldPosition(this.pa); L.base.getWorldPosition(this.pb); g!.passo(t, this.pa, gomito(this.pa, this.pb, this.pc)); g!.brilla(t, this.pb, this.pa);
   }
+  private lampo: Lampo | null = null; private acceso = false;
+  /** una volta per taglio, appena la lama è veloce: il lampo le corre sul filo */
+  private brilla(t: number, base: THREE.Vector3, punta: THREE.Vector3) { const si = this.acciaio.value > 0 && this.attiva && this.uViva.value > 0.12; if (si && !this.acceso) (this.lampo ??= new Lampo(this.mesh.parent!)).accendi(t); if (!this.attiva || this.uViva.value <= 0) this.acceso = false; else if (si) this.acceso = true; this.lampo?.passo(t, base, punta); }
   private passo(t: number, punta: THREE.Vector3, base: THREE.Vector3) {
     this.tempo.value = t; this.perno.value.copy(base);
     if (this.attiva && !this.prima) this.punti.length = 0; if (this.prima && !this.attiva) this.fine = t; if (this.attiva !== this.prima) { this.chiusa = false; if (this.attiva) this.svelta = 0; } this.prima = this.attiva; // un taglio nuovo non si attacca al precedente
