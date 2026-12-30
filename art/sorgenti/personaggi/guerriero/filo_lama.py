@@ -34,11 +34,28 @@ def tagli(m, l):
     t = m.get('_tagli') or {}
     if t: return t.get(l)
     e = [u for u, n in m['eventi'] if n.startswith('scia')]; return list(zip(e[::2], e[1::2])) if l == 'r' else None
+def piatto(m, S, mano, g):
+    """quanto si vede il piatto della lama dalla camera del gioco, dietro e in alto: 0 di taglio (una riga), 1 in pieno"""
+    R, P = osso(m, S, 'presa_' + mano); b, M = R[:, :, 1], P + R[:, :, 1] * .5; M[:, 2] -= np.asarray(m['radice'])[:m['n']]; v = np.array([0, 2.9, -5.6]) - M;      # qui y è in alto e z è avanti; la camera segue il personaggio
+    v /= np.linalg.norm(v, axis=1, keepdims=True)
+    return lambda d: np.abs(((R[:, :, 2] * np.cos(g + d)[:, None] - R[:, :, 0] * np.sin(g + d)[:, None]) * v).sum(1))
+def mostra(m, S, mano, g, tagli, serve=.62):
+    """una lama vista di taglio sparisce: il polso gira quel poco che basta a mostrare il piatto. Mentre taglia al massimo 22 gradi (il filo resta avanti), fuori dal taglio 46; il giro più piccolo e più morbido che ci riesce"""
+    u = np.arange(m['n']) / m['fps'] / m['durata']; z = np.linspace(0, 1, 41); g = np.zeros(41) if g is None else np.array(g); f = piatto(m, S, mano, np.interp(u, z, g)); G = np.radians(np.arange(-46, 47, 2.)); dentro = np.zeros(41)
+    for q0, q1 in tagli or []: dentro = np.maximum(dentro, np.interp(z, [q0 - .05, q0, q1, q1 + .05], [0, 1, 1, 0]))
+    V = np.array([np.interp(z, u, f(d)) for d in G]); lim = np.radians(46 - 24 * dentro); C = 30 * np.clip(serve - V, 0, None) ** 2 + .05 * G[:, None] ** 2 + 99 * (np.abs(G[:, None]) > lim[None] + .01); C[:, 0] += 99 * (G != 0); C[:, 40] += 99 * (G != 0)
+    J = 12 * (G[:, None] - G[None]) ** 2; c = C[:, 0]; da = []
+    for k in range(1, 41): t = c[None] + J; da.append(t.argmin(1)); c = t.min(1) + C[:, k]
+    i = [int(c.argmin())]
+    for t in reversed(da): i.append(int(t[i[-1]]))
+    d = G[i[::-1]]; d = np.convolve(np.pad(d, 3, 'edge'), [.06, .13, .2, .22, .2, .13, .06], 'valid'); d[[0, 40]] = 0
+    return None if np.abs(d).max() < .05 and not g.any() else [round(float(x), 2) for x in g + d]
 FERME = ('lama_volante',)      # il ferro parte dalla mano: lì non taglia
 def metti(m, S, coppia, nome=''):
     m.pop('gira', 0); m.pop('gira_l', 0)
     for l, dove in (('r', 'gira'), ('l', 'gira_l')):
         g = gira(m, S, l, tagli(m, l), .35 if coppia else .8) if (l == 'r' or coppia) and nome not in FERME else None
+        if not coppia and nome.startswith('attacco'): g = mostra(m, S, l, g, tagli(m, l))
         if g: m[dove] = g
 if __name__ == '__main__':      # filo_lama.py pose.json scheletro.json : quanto manca, prima e dopo; con 'rifai' ('pugnali' se le lame sono due) lo riscrive nelle pose già fatte
     import json, sys
