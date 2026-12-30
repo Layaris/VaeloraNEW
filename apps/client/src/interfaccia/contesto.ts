@@ -13,6 +13,7 @@ export interface Contesto {
   avviso(testo: string, tipo?: 'buono' | 'cattivo' | 'normale' | /** della battaglia: quando finisce se ne va anche lui */ `${'buono' | 'cattivo' | 'normale'} di-guerra` | /** dove si sta andando: se ne va appena si apre un dialogo */ 'strada'): void;
   /** manda un comando con la sua op e chiama f quando torna l'esito */ operazione(crea: (op: string) => Comando, f?: (e: Esito) => void): void;
   /** applica e salva le preferenze */ applica(): void;
+  /** disegna il viso vero di chi gioca sopra il medaglione, appena può: prima resta l'emblema della classe */ viso?(tela: HTMLCanvasElement): void;
   /** modello 3D del personaggio dentro la sua finestra, se il mondo lo offre */ figura?(quadro: HTMLElement, stato: StatoGiocatore): (() => void) | void;
   /** la persona del villaggio con questo id che si vede sullo schermo: dove stanno testa e piedi, e se è a portata di mano */ persona(modello: string): { x: number; su: number; giu: number; vicina: boolean } | null;
   /** la mappa in cui si è non è di nessun regno (docs/11.1) */ neutrale(): boolean;

@@ -104,7 +104,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     if (a.a === 'vai') return strada.va(a.x, a.z); if (strada.attiva) { if (a.a === 'muovi' && (a.x || a.y)) strada.lascia(); else if (a.a === 'attacca' && a.premuto) { if (opz.tocco) strada.ferma(); else strada.lascia(); } } opz.azione(a);
   }
   const cx: Contesto = {
-    radice: vi, arch, imp, tocco: opz.tocco, u: 1, nomiTutti: false, invia: (c: Comando) => opz.invia(c), azione: agisci, figura: opz.figura, rete: opz.rete,
+    radice: vi, arch, imp, tocco: opz.tocco, u: 1, nomiTutti: false, invia: (c: Comando) => opz.invia(c), azione: agisci, figura: opz.figura, viso: opz.viso, rete: opz.rete,
     apri: (id, d) => { if (id === 'dialogo') hud.arrivati(); finestre.apri(id, d); }, chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k), scorda: (k) => { hud.scorda(k); hud.fermaConto(); },
     operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: performance.now() / 1000 }); opz.invia(crea(op)); },
     persona(modello) {
