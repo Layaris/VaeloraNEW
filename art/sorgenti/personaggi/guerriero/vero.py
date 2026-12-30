@@ -460,7 +460,7 @@ def misto(a, b):
     q = Posa(); q.__dict__.update(a.__dict__); q.D = dict(a.D); X = a.D['spine_03'] @ b.D['spine_03'].T
     for k in ('clavicle_l', 'upperarm_l', 'hand_l'): q.D[k] = X @ b.D[k]
     q.braccio_l = tuple(X @ x for x in b.braccio_l); q.lama_l = tuple(X @ x for x in b.lama_l); return q
-def dondola(q, e, prima, mancina=17., destra=11., alza=13., ferma=None):
+def dondola(q, e, prima, mancina=22., destra=11., alza=13., ferma=None):
     """Al passo le braccia pendolano contro le gambe: la sinistra libera di più, la destra meno perché regge il ferro. L'avambraccio arriva in ritardo e la lama resta quasi ferma, un poco più alta: è il suo peso. e: da -1 (sinistro avanti) a 1; prima: lo stesso un momento fa"""
     p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); S3 = q.D['spine_03']
     for l, k in (('r', destra), ('l', -mancina)):
@@ -478,10 +478,21 @@ def scorre(m, tratti=None):
             for p in (m.piedi.get(l) or [None])[1:]: p.a, p.b = f(p.a), f(p.b)
         m.eventi = [(round(f(t), 4), n) for t, n in m.eventi]
     return m
+def al_fianco(q, e, prima, c):
+    """Il Guerriero con la spada (30/12). Al passo il braccio pende davvero: la mano dondola di venticinque centimetri dalla spalla, il gomito è appena piegato e la lama guarda avanti e in basso, fuori dalla gamba; prima il pugno stava fermo all'anca e il ferro dritto davanti come una canna da pesca.
+    In corsa il braccio pompa come prima ma il polso tiene il ferro: la punta resta davanti e in alto e arriva in ritardo, invece di frustare dall'orizzontale al cielo come se fosse incollata all'avambraccio. e: da -1 (sinistro avanti, braccio destro avanti) a 1; prima: lo stesso un momento fa"""
+    p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); r = np.radians; verso = lambda fuori_, alzo: V(-math.sin(r(fuori_)) * math.cos(r(alzo)), -math.cos(r(fuori_)) * math.cos(r(alzo)), math.sin(r(alzo)))
+    b, f = q.lama_r; tardi = float(np.clip((prima - .848 * e) / .53, -1, 1))      # il ferro arriva un quarto di passo dopo il braccio
+    if c == 'Sprint':
+        t = verso(36 + 5 * tardi, 22 - 5 * e - 9 * tardi); a = math.degrees(math.acos(float(np.clip(norm(b) @ t, -1, 1)))); G = gira_verso(b, t, 34 * math.tanh(a / 34) / max(a, 1e-3)); p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = (G @ b, G @ f); return p
+    S3 = q.D['spine_03']; k = 7.; u, v = S3 @ mv_rx(k * e + 3) @ norm(V(-.17, .03, -.98)), S3 @ mv_rx(k * (.45 * e + .75 * prima) - 13) @ norm(V(-.13, -.16, -.98)); a, w, _ = q.braccio_r; d = norm(u + v * .9); x = u - d * (u @ d)
+    p.D['upperarm_r'] = gira_verso(a, u, 1) @ q.D['upperarm_r']; p.braccio_r = (u, v, x * .3)
+    t = verso(27 + 4 * tardi, -27 - 3 * e - 8 * tardi); g = norm(perp(V(-.25, -.30, -1), t)); G = terna(t, g) @ terna(norm(b), norm(perp(f, b))).T; p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = (t, g); return p
+def mv_rx(g): return rx(math.radians(g))
 def passi(sk, D, mosse, vezzo=None):
     """vezzo(posa, e, prima, clip): come questa classe cambia braccia e ferro al passo e in corsa; senza, è il portamento del Guerriero.
     La spada si porta come la porta chi l'ha in mano davvero: bassa e avanti al passo, il braccio che pompa nella corsa, la punta verso terra da fermi (Daniele, 27/12: \"come mantengono le spade\")."""
-    f = D + A; F = Fonte(f); cache = {}
+    vezzo = vezzo or al_fianco; f = D + A; F = Fonte(f); cache = {}
     def posa(c, t):
         n = F[c][0] / F.fps; k = (c, round((t % n) * 240)); cache[k] = cache.get(k) or leggi(sk, F, c, (t % n)); return cache[k]
     def fase(m, c):      # il passo dell'originale va a tempo col nostro
