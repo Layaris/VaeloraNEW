@@ -33,7 +33,7 @@ THREE.ShaderChunk.opaque_fragment = `#if defined(STANDARD) && !defined(MONDO)
 #if NUM_DIR_LIGHTS > 0
 luna=smoothstep(-.10,.65,dot(nonPerturbedNormal,directionalLights[0].direction));
 #endif
-outgoingLight+=nt*(vec3(.24,.38,.64)*(mix(.18,.40,vic)+.42*sqrt(al))*orl*luna*mix(.5,1.,gin)+gin*(diffuseColor.rgb*vec3(.30,.36,.49)*mix(.85,1.6,luna)+vic*sqrt(fr)*(.40+.75*luna)*(diffuseColor.rgb*vec3(.52,.62,.82)/(1.+3.*al)+vec3(.0125,.0180,.0285)))); float lu=dot(outgoingLight,vec3(.2126,.7152,.0722)); outgoingLight=mix(outgoingLight,lu*vec3(.74,1.,1.36),.50*min(1.,nt*2.2)*(1.-smoothstep(.12,.50,lu))); /* la luna raffredda anche pelle e stoffa: a colori pieni gli eroi parevano illuminati di giorno. Chi sta accanto a un fuoco resta caldo */ } }
+outgoingLight+=nt*(vec3(.24,.38,.64)*(mix(.20,.50,vic)+.46*sqrt(al))*orl*luna*mix(.5,1.,gin)+gin*(diffuseColor.rgb*vec3(.30,.36,.49)*mix(.85,1.6,luna)+vic*sqrt(fr)*(.54+.90*luna)*(diffuseColor.rgb*vec3(.52,.62,.82)/(1.+3.*al)+vec3(.0125,.0180,.0285)))); float lu=dot(outgoingLight,vec3(.2126,.7152,.0722)); outgoingLight=mix(outgoingLight,lu*vec3(.74,1.,1.36),.50*min(1.,nt*2.2)*(1.-smoothstep(.12,.50,lu))); /* la luna raffredda anche pelle e stoffa: a colori pieni gli eroi parevano illuminati di giorno. Chi sta accanto a un fuoco resta caldo */ } }
 #endif
 ` + THREE.ShaderChunk.opaque_fragment;
 

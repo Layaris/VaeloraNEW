@@ -89,8 +89,9 @@ void roccia(vec3 P, vec3 nw, out vec3 col, out vec4 ril, out vec3 nf){
   nf+=(vec3(cas(vec2(floor(lun),id+31.)),cas(vec2(id,floor(lun)+47.)),cas(vec2(floor(lun)+7.,id)))-.5)*.62*vb; nf.y+=(smoothstep(.0,.07,fa)*smoothstep(.26,.07,fa)-smoothstep(.62,.88,fa)*smoothstep(1.,.88,fa)*1.3)*vb*smoothstep(.30,.62,rum(P.xz*.17+iv*5.))*.55; // ogni blocco è girato un poco a modo suo
   ${q === 'alta' || q === 'ultra' ? `float lf0=smoothstep(26.,60.,dl)*dom*(1.-smoothstep(.46,.64,a.y))*mas*(1.-.8*braci(P.xz)); if(lf0>.01){ // di lontano una parete si legge dalle fessure: colonne larghe sette metri, spezzate a quote diverse, ognuna girata a modo suo
    float lf=(A==0?P.z:P.x)*.14+(rum(vec2(P.y*.06,P.x*.02+P.z*.02+3.))-.5)*.7, kf=floor(lf), ff=fract(lf), rf=P.y*.10+cas(vec2(kf,5.))*7.+.35*(ff-.5), jf=floor(rf), fe=min(ff,1.-ff)*7.+(rum(P.xy*.8+P.z*.6)-.5)*.9, la=.04+.17*rum(vec2(P.y*.16,kf*3.+(ff>.5?1.:0.))), cr=(1.-smoothstep(la*.4,la*1.5+.12,fe))*smoothstep(.22,.50,rum(vec2(P.y*.07,kf*5.+(ff>.5?5.:0.)+3.)));
-   float sj=smoothstep(.55,1.,fract(rf)), sk=smoothstep(.0,.16,min(ff,1.-ff)); vec2 g2=(mix(vec2(cas(vec2(kf,jf+11.)),cas(vec2(kf+9.,jf))),vec2(cas(vec2(kf,jf+12.)),cas(vec2(kf+9.,jf+1.))),sj)-.5)*sk; /* da un blocco all'altro si passa piano: di colpo era una riga dritta che attraversava masso e parete */ nf+=(A==0?vec3(.25*g2.x,g2.y*.8,g2.x*1.5):A==2?vec3(g2.x*1.5,g2.y*.8,.25*g2.x):vec3(0.))*lf0*.24; col*=mix(1.,(1.+.24*sk*(mix(cas(vec2(kf*3.+1.,jf)),cas(vec2(kf*3.+1.,jf+1.)),sj)-.5))*(1.-.20*cr),lf0);
+   float sj=smoothstep(.55,1.,fract(rf)), sk=smoothstep(.0,.16,min(ff,1.-ff)); vec2 g2=(mix(vec2(cas(vec2(kf,jf+11.)),cas(vec2(kf+9.,jf))),vec2(cas(vec2(kf,jf+12.)),cas(vec2(kf+9.,jf+1.))),sj)-.5)*sk; /* da un blocco all'altro si passa piano: di colpo era una riga dritta che attraversava masso e parete */ nf+=(A==0?vec3(.25*g2.x,g2.y*.8,g2.x*1.5):A==2?vec3(g2.x*1.5,g2.y*.8,.25*g2.x):vec3(0.))*lf0*.24; col*=mix(1.,(1.+.24*sk*(mix(cas(vec2(kf*3.+1.,jf)),cas(vec2(kf*3.+1.,jf+1.)),sj)-.5))*(1.-.46*cr),lf0);
    float mf=lf0*smoothstep(.30,.75,cr*.45+smoothstep(.70,.86,fract(rf))*smoothstep(1.,.90,fract(rf))*.7)*smoothstep(.42,.60,rum(P.xz*.12+P.y*.10+31.)); col=mix(col,vec3(.060,.078,.028)*(.7+.6*rum(P.xy*1.7+P.z)),mf*.75); ril.a*=1.-.45*cr*lf0; }` : ''}
+  ${q === 'bassa' ? '' : `{ float lv=smoothstep(55.,120.,dl)*(1.-smoothstep(.50,.72,a.y))*mas*(1.-.8*braci(P.xz)); if(lv>.01){ float la0=(A==0?P.z:P.x), sv=rum(vec2(la0*.30+1.6*rum(P.xz*.05+P.y*.03),P.y*.030+3.)), s2v=rum(vec2(la0*.85+9.,P.y*.060)); col*=mix(1.,(1.-.42*smoothstep(.40,.22,sv))*(.80+.40*s2v)*(1.+.22*smoothstep(.60,.80,sv)),lv); } }`} // da lontano la parete è rigata dall'alto in basso: fenditure scure e costoni chiari, come nel disegno di Daniele
   float ma=rum(P.xz*.030+P.y*.022+11.); col=mix(col,col*mix(vec3(.70,.73,.78),vec3(1.04,.95,.83),smoothstep(.30,.70,ma)),.85); } // macchie larghe: mai la stessa parete due volte
 }`;
 
@@ -157,7 +158,7 @@ if(vD.b>.002&&vD.b<.006) cc=mix(cc,vec3(.235,.165,.095)*(.55+3.*dot(cc,vec3(.333
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*occ+diffuseColor.rgb*uLuce*vec3(.17,.23,.33)*(1.-vD.r)*smoothstep(.03,.30,vD.r)*ril.a; reflectedLight.indirectSpecular*=occ*occ; reflectedLight.directDiffuse*=mix(1.,occ,.35); if(vS==8) reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(.333)))*vec3(.98,1.,.98),.6)*.80; reflectedLight.directSpecular*=(vS==2||vS==12)?occ*.07:occ; if(vS==2||vS==12){ reflectedLight.indirectSpecular*=.15; reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*vec3(.98,.98,.94)+diffuseColor.rgb*uLuce*vec3(.62,.62,.66)*(.35+.65*occ); }')
       .replace('#include <opaque_fragment>', 'outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'mondo7-' + q + sfuma; return m;
+  m.customProgramCacheKey = () => 'mondo8-' + q + sfuma; return m;
 }
 
 /** Foglie (addosso alla camera spariscono una per una, i cespugli si ritirano interi; alfa del vertice 1 = cespuglio, verde oliva): ritaglio netto, luce morbida dalle normali a guscio, sole che attraversa. */
@@ -288,5 +289,5 @@ diffuseColor.rgb=c; occ=ril.a*w.b;`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=occ*mix(mix(vec3(1.04,1.24,1.40),vec3(.96,1.03,.98),selv),vec3(.96,1.,1.06),nTer.w*smoothstep(190.,250.,max(abs(vP.x),abs(vP.z)))); reflectedLight.indirectSpecular*=occ*mix(.4,.24,pozza); reflectedLight.directSpecular*=.4; reflectedLight.directDiffuse*=mix(1.,occ,.58)*smoothstep(.02,.16,w.b);')
       .replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*occ*vec3(.060,.074,.080)*uNotte; outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>'); // di notte il suolo tiene un filo di luce di cielo: mai un buco nero sotto i piedi
   };
-  m.customProgramCacheKey = () => 'terreno8-' + q + (campo ? '-campo' : ''); return m;
+  m.customProgramCacheKey = () => 'terreno9-' + q + (campo ? '-campo' : ''); return m;
 }
