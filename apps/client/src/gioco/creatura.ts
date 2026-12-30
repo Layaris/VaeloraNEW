@@ -6,6 +6,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { Azione, SchedaEntita } from '@vaelora/protocol';
 import { caricaModello } from '../grafica/carica.ts';
 import { AL_CHIUSO, fondi, nomePezzo, restituisci, svanito, type Fusa, type Svanito, type Tinta } from './fusa.ts';
+import { morde } from './morso.ts';
 import { Reazione } from './reazione.ts';
 import { Vivo } from './vivo.ts';
 import { Crollo } from './crollo.ts';
@@ -70,7 +71,7 @@ function misura(specie: string, maglie: THREE.Mesh[]) {
 const fuse = new Map<string, Promise<Fusa & { clip: THREE.AnimationClip[]; tinta?: Tinta; passi: Passi }>>();
 /** Le mosse allo specchio di un modello (nome + ALTRO), una volta per tutte le sue specie: cade, incassa e morde da una parte o dall'altra. Un respiro tra l'una e l'altra: si fanno mentre si gioca. Chi porta un'arma non colpisce con la mano sbagliata */
 const ALTRO = '|', specchi = new WeakMap<THREE.AnimationClip[], Promise<THREE.AnimationClip[]>>();
-function conSpecchio(clip: THREE.AnimationClip[], scena: THREE.Object3D) { let q = specchi.get(clip); if (!q) { const bestia = !!scena.getObjectByName('scapola_s'); specchi.set(clip, (q = (async () => { const nuove = [...clip]; for (const n of ['colpito', 'caduto', ...(bestia ? ['attacca1', 'attacca3'] : [])]) { const c = clip.find((x) => x.name === n); if (!c) continue; await new Promise((f) => setTimeout(f, 0)); nuove.push(rifletti(c, scena, n + ALTRO)); } const [p, v] = ['cammina', 'corre'].map((n) => clip.find((x) => x.name === n)); if (!bestia && p && v && !clip.some((x) => x.name === 'trotta')) { await new Promise((f) => setTimeout(f, 0)); const m = mescola(p, v, clone(scena), 0.45); if (m) { nuove.push(m.clip); svelti.set(nuove, m.dati); } } return nuove; })())); } return q; }
+function conSpecchio(clip: THREE.AnimationClip[], scena: THREE.Object3D) { let q = specchi.get(clip); if (!q) { const bestia = !!scena.getObjectByName('scapola_s'); specchi.set(clip, (q = (async () => { const nuove = [...clip]; if (bestia) for (const n of ['attacca1', 'attacca3']) { const i = nuove.findIndex((x) => x.name === n); if (i < 0) continue; await new Promise((f) => setTimeout(f, 0)); nuove[i] = morde(nuove[i]!, clone(scena)); } for (const n of ['colpito', 'caduto', ...(bestia ? ['attacca1', 'attacca3'] : [])]) { const c = nuove.find((x) => x.name === n); if (!c) continue; await new Promise((f) => setTimeout(f, 0)); nuove.push(rifletti(c, scena, n + ALTRO)); } const [p, v] = ['cammina', 'corre'].map((n) => clip.find((x) => x.name === n)); if (!bestia && p && v && !clip.some((x) => x.name === 'trotta')) { await new Promise((f) => setTimeout(f, 0)); const m = mescola(p, v, clone(scena), 0.45); if (m) { nuove.push(m.clip); svelti.set(nuove, m.dati); } } return nuove; })())); } return q; }
 /** il passo svelto di chi va su due gambe, nato dal passo e dalla corsa (trotto.ts) */ const svelti = new WeakMap<THREE.AnimationClip[], Andatura>();
 async function fusa(specie: string, base: string) {
   // il corpo lo dice `modello` delle tinte (predone, predona, bruto): `base` viene dai dati, che per tutte le persone dicono "umano"
