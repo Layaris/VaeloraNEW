@@ -26,10 +26,10 @@ function siepi(): { cespugli: Pianta[]; alti: Pianta[] } {
   for (const t of A.alberi) if (t.s < 0.5) fermi.push({ x: t.x, z: t.z, s: 1.25, giro: t.giro });
   for (const c of sciolti) { if (caso(c.x, c.z, 1) < 0.5) continue; const [b] = vicino(c); if (b >= 0) appoggi[b].n.push({ ...c, s: -c.s }); }
   const cespugli = fermi, alti: Pianta[] = [];
-  for (const a of appoggi) { const nuovi = a.n.filter((c) => c.s < 0); if (!nuovi.length) { if (a.n.length) for (let k = 0; k < 3; k++) { const c = a.n[k % a.n.length], g = caso(c.x, c.z, 20 + k) * 6.283, r = 0.55 + 0.4 * caso(c.x, c.z, 30 + k); if (buono(c.x + Math.cos(g) * r, c.z + Math.sin(g) * r)) alti.push({ x: c.x + Math.cos(g) * r, z: c.z + Math.sin(g) * r, s: 1.25, giro: g * 57 }); } continue; }
+  for (const a of appoggi) { const nuovi = a.n.filter((c) => c.s < 0); if (!nuovi.length) { if (a.n.length) for (let k = 0; k < 2; k++) { const c = a.n[k % a.n.length], g = caso(c.x, c.z, 20 + k) * 6.283, r = 0.55 + 0.4 * caso(c.x, c.z, 30 + k); if (buono(c.x + Math.cos(g) * r, c.z + Math.sin(g) * r)) alti.push({ x: c.x + Math.cos(g) * r, z: c.z + Math.sin(g) * r, s: 1.25, giro: g * 57 }); } continue; }
     const verso = caso(a.x, a.z, 2) * 6.283, tot = Math.max(3, a.n.length); let k = a.n.length - nuovi.length; const modello = nuovi[0];
     for (let i = 0; k < tot && i < tot + 5; i++) { const o = nuovi[i % nuovi.length], s = Math.min(1.35, -(o ?? modello).s) * (i < 1 ? 1 : 0.62 + 0.36 * caso(a.x + i, a.z, 4)), g = verso + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.75 * s) / Math.max(0.6, a.r + 0.35), r = a.r + 0.42 * s + 0.35 * caso(a.x, a.z + i, 5) + (i > 3 ? 0.7 : 0), x = a.x + Math.cos(g) * r, z = a.z + Math.sin(g) * r; if (!buono(x, z)) continue; k++; cespugli.push({ x, z, s, giro: caso(x, z, 6) * 360 });
-      for (let h = 0; h < 2; h++) { const w = g + (h - 0.5) * 1.1, e = 0.62 * s + 0.25; alti.push({ x: x + Math.cos(w) * e, z: z + Math.sin(w) * e, s: 1.15 + 0.35 * caso(x, z, 7 + h), giro: caso(x, z, 9 + h) * 360 }); } } }
+      for (let h = i % 2; h < 2; h++) { const w = g + (h - 0.5) * 1.1, e = 0.62 * s + 0.25; alti.push({ x: x + Math.cos(w) * e, z: z + Math.sin(w) * e, s: 1.15 + 0.35 * caso(x, z, 7 + h), giro: caso(x, z, 9 + h) * 360 }); } } }
   return { cespugli, alti };
 }
 /** Che cosa cade in ogni quadrato: si prepara una volta sola. */

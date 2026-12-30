@@ -15,7 +15,7 @@ export interface Erba { rete: THREE.Mesh; rileggi(qi: number, qj: number): void;
 const VICINO: Partial<Record<Qualita, [number, number, number, number]>> = { alta: [26000, 12, 9, 0.72], ultra: [52000, 16, 11, 0.62] };
 
 /** Il tappeto di mezzo: dove finiscono i fili comincia questo, ciuffi larghi e radi fino a settanta metri. Senza, il prato finiva di colpo e più in là restava un tappeto da biliardo. */
-const MEDIO: Partial<Record<Qualita, [number, number, number, number]>> = { alta: [38000, 64, 6, 4.0], ultra: [52000, 84, 7, 3.6] };
+const MEDIO: Partial<Record<Qualita, [number, number, number, number]>> = { alta: [32000, 64, 5, 4.6], ultra: [52000, 84, 7, 3.6] };
 
 export function creaErba(q: Qualita, pesi: THREE.DataTexture, altezze: THREE.Texture, lato: number): Erba[] {
   return [QUANTI[q], VICINO[q], MEDIO[q]].flatMap((m, i) => (m && m[0] ? [tappeto(q, m, i === 1, i === 2, pesi, altezze, lato)] : []));
