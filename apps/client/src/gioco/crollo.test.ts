@@ -38,6 +38,16 @@ it.each(TUTTI.filter(([, b]) => BESTIE.test(b)))('%s: battuta a terra si assesta
   casuale.mockRestore(); const lontane = (a: Record<string, number[]>, b: Record<string, number[]>) => { const v = (p: Record<string, number[]>) => { const g = Math.atan2(p.torace![0]! - p.bacino![0]!, p.torace![2]! - p.bacino![2]!), c = Math.cos(g), s = Math.sin(g); return ['testa', 'mano_s', 'mano_d', 'piede_s', 'piede_d'].map((o) => { const x = p[o]![0]! - p.bacino![0]!, z = p[o]![2]! - p.bacino![2]!; return [Math.abs(x * c - z * s), x * s + z * c]; }); }, A = v(a), B = v(b); return Math.max(...A.map((x, i) => Math.hypot(x[0]! - B[i]![0]!, x[1]! - B[i]![1]!))); }, k = fini[0]!.torace && (await Creatura.crea(specie, base)).altezza; for (const [i, j] of [[0, 1], [0, 2], [1, 2]] as const) expect(lontane(fini[i]!, fini[j]!) / k!, `ogni direzione una posa sua, ${i} e ${j}`).toBeGreaterThan(0.12);
 });
 
+it('il Re in ginocchio si appoggia alla spada: punta a terra, gomito piegato, il pugno non si arrotola', async () => {
+  let q = 777; const casuale = vi.spyOn(Math, 'random').mockImplementation(() => ((q = (q * 16807) % 2147483647) / 2147483647)), g = (c: { radice: THREE.Object3D }, n: string) => new THREE.Vector3().setFromMatrixPosition(c.radice.getObjectByName(n)!.matrixWorld);
+  for (const da of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const c = await Creatura.crea('re_sepolto', 're_scheletro'), mano = c.radice.getObjectByName('mano_d')!, passo = () => { c.aggiorna(1 / 60, 6); c.radice.updateMatrixWorld(true); }; c.stato('fermo', 0); for (let i = 0; i < 40; i++) passo(); c.frusta(da, 0.2, 0.75); c.colpito(false); passo(); passo(); c.stato('morto', 0);
+    const K = (c as unknown as { crollo: { arti: { punta: number }[]; fine(o: THREE.Object3D, a: unknown, j: number): THREE.Vector3 } }).crollo; let prima: THREE.Quaternion | undefined; const giri: number[] = [];
+    for (let i = 1; i <= 100; i++) { passo(); const t = i / 60, A = K.arti[3]!, p = K.fine(mano, A, A.punta), h = g(c, 'mano_d'), e = g(c, 'avambraccio_d'), l = p.clone().sub(h).normalize(), Q = mano.getWorldQuaternion(new THREE.Quaternion()), dove = `a ${t.toFixed(2)} s, ${da}`; if (prima) { const d = Q.clone().multiply(prima.clone().invert()); giri.push(Math.abs(2 * (d.x * l.x + d.y * l.y + d.z * l.z)) * 57.3); } prima = Q;
+      if (t >= 0.6 && t <= 1.4) { expect(p.y, `la punta sta a terra ${dove}`).toBeLessThan(0.08); const gomito = 180 - 57.3 * g(c, 'omero_d').sub(e).angleTo(h.sub(e)); expect(gomito, `gomito ${dove}`).toBeGreaterThan(30); expect(gomito, `gomito ${dove}`).toBeLessThan(75); } }
+    expect(giri.slice(12, 80).reduce((a, b) => a + b, 0), `la spada si gira da sola, ${da}`).toBeLessThan(20); c.libera(); }
+  casuale.mockRestore();
+});
+
 it('chi torna vivo si rimette in piedi come prima', async () => {
   const c = await Creatura.crea('predone_bosco', 'predone'), y = () => { c.radice.updateMatrixWorld(true); return c.radice.getObjectByName('testa')!.matrixWorld.elements[13]!; }, passi = (n: number) => { for (let i = 0; i < n; i++) c.aggiorna(1 / 60, 6); }; c.stato('fermo', 0); passi(40); const su = y(); c.stato('morto', 0); passi(150); expect(y()).toBeLessThan(su * 0.35); c.stato('fermo', 0); passi(60); expect(Math.abs(y() - su)).toBeLessThan(0.12); c.libera();
 });
