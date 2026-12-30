@@ -43,7 +43,7 @@ function geometriaLago(q: Qualita): THREE.BufferGeometry {
 }
 
 export function creaAcqua(q: Qualita): THREE.Mesh {
-  const m = new THREE.MeshStandardMaterial({ fog: false, roughness: 0.12, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0 });
+  const m = new THREE.MeshStandardMaterial({ fog: false, roughness: 0.12, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0, forceSinglePass: true /* trasparente e a due facce three la disegna due volte: è piatta, una basta */ });
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniformi);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fondo; attribute float sasso; varying vec3 vP; varying vec2 vR; varying vec2 vF; varying float vS;').replace('#include <begin_vertex>', 'vec3 transformed=position; vP=position; vR=uv; vF=fondo; vS=sasso;');
     // vR = metri (traverso, lungo la corrente); vF.x = profondità vera, vF.y = pendenza (-1: pozza ferma); vS = distanza dal sasso più vicino
