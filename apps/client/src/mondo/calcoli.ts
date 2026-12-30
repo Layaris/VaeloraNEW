@@ -11,7 +11,7 @@ export interface Forma { p: Float32Array; n: Float32Array; w: Uint8Array | null;
 export interface Suolo { pesi: Uint8Array; altezze: Uint16Array; pesi2: Uint8Array }
 
 type Segno = [x: number, z: number, r: number, buio: number, terra: number]; type Macchia = [x: number, z: number, r0: number, r1: number, canale: number, forza: number];
-interface Quadrato { segni: Segno[]; macchie: Macchia[]; natura: { x: number; z: number; s: number; giro: number; y?: number; sy?: number; px?: number; pz?: number }[][] }
+interface Quadrato { segni: Segno[]; macchie: Macchia[]; natura: { x: number; z: number; s: number; giro: number; y?: number; sy?: number; px?: number; pz?: number; /** quanto è affondato, in metri */ giu?: number }[][] }
 let quadrati: Map<number, Quadrato> | null = null; const chiave = (tx: number, tz: number) => (tx + 64) * 128 + tz + 64;
 type Pianta = { x: number; z: number; s: number; giro: number };
 /** I cespugli non stanno soli in mezzo al prato: metà di quelli isolati sparisce, gli altri si raccolgono in macchie da tre a sette contro il masso, il tronco o lo steccato più vicino, con l'erba alta al piede. Solo figura: non fermano nessuno e il server non li conosce. */
@@ -42,11 +42,14 @@ function prepara() {
   for (const m of A.massi) if (m.s > 0.3) segna(m.x, m.z, m.s, 0.46, 0.55); for (const c of cespugli) segna(c.x, c.z, 0.62 * c.s, 0.6, 0.25); for (const t of A.alberi) if (t.s >= 0.5) segna(t.x, t.z, 0.8 * t.s, 0.45, 0.8); for (const p of [...POSE, ...POSE_TERRE]) { const b = baseOggetto(p); if (b && !/staccionata|bancarella/.test(p.m)) segna(p.x, p.z, Math.min(b[0], 1.6) * 0.9, 0.5, 0.3); else if (b && /staccionata/.test(p.m)) for (const u of [-1, -0.33, 0.33, 1]) { const a = p.giro * Math.PI / 180, k = u * (p.s ?? 1); segna(p.x + Math.cos(a) * k, p.z - Math.sin(a) * k, 0.2, 0.34, 0); } } // sotto le staccionate un filo d'ombra, e l'erba che nessuno calpesta
   // seconda carta del suolo: r = ghiaia ai piedi delle rocce, g = ombra di chioma e foglie secche sotto gli alberi
   for (const [x, z, r] of PIEDI_GUGLIE) macchia(x, z, r - 0.5, r + 3.2, 0, 0.75); for (const m of A.massi) if (m.s > 0.8) macchia(m.x, m.z, m.s * 0.8, m.s * 1.7 + 0.4, 0, 0.42); for (const t of TANE) macchia(t.x, t.z, 6, 11, 0, 0.35); for (const t of [...A.alberi, ...A.fondo]) macchia(t.x, t.z, 0.9 * t.s, 3.7 * t.s, 1, 0.75);
-  const metti = (n: number, o: { x: number; z: number; s: number; giro: number } | Balza) => di(Math.floor(o.x / PEZZO), Math.floor(o.z / PEZZO)).natura[n].push(o);
+  const metti = (n: number, o: { x: number; z: number; s: number; giro: number; giu?: number } | Balza) => di(Math.floor(o.x / PEZZO), Math.floor(o.z / PEZZO)).natura[n].push(o);
   for (const t of [...A.alberi, ...A.fondo]) if (Math.max(Math.abs(t.x), Math.abs(t.z)) > 240 && zonaDi(t.x, t.z).id === 'cedrombra') { const h = Math.abs(Math.sin(t.x * 7.31 + t.z * 3.17)) * 97 % 1; metti(CEDRI + t.v, { ...t, s: t.s * 0.74 * (0.86 + 0.30 * h), sy: t.s * 0.74 * (1.42 - 0.66 * h) }); } else if (t.s >= 0.5) metti(t.v, t); for (const b of balze()) metti(BALZE + b.v, b);
   // due forme di cespuglio (la terza costava tre disegni e di lontano non si distingueva), scelte dal posto: il basso e largo sta di preferenza nel prato, l'arbusto sul bordo del bosco
   for (const c of cespugli) metti(Math.floor((Math.abs(Math.sin(c.x * 12.9898 + c.z * 78.233)) * 437.5) % 2) ? 4 : 2, c);
-  for (const m of A.massi) metti(m.s <= 0.2 ? 8 : m.m === 'roccia_a' ? 5 : m.m === 'roccia_b' ? 6 : 7, m); for (const c of A.canne) metti(9, c); for (const c of A.felci) metti(10, c);
+  for (const m of A.massi) metti(m.s <= 0.2 ? 8 : m.m === 'roccia_a' ? 5 : m.m === 'roccia_b' ? 6 : 7, m.s > 0.5 ? { ...m, giu: 0.09 * m.s } : m);
+  // un masso non sta mai solo: due o tre compagni più piccoli, quasi tutti sotto terra, contro il suo piede. Solo figura, bassi: ci si cammina sopra
+  for (const m of A.massi) if (m.s > 0.75 && dalRuscello(m.x, m.z) > 3) { const c = (k: number) => Math.abs(Math.sin(m.x * 17.13 + m.z * 53.7 + k * 9.17) * 7919.3) % 1, g0 = c(0) * 6.283, quanti = c(1) < 0.45 ? 2 : 3; for (let k = 0; k < quanti; k++) { const s = Math.min(0.62, m.s * (0.24 + 0.22 * c(k + 2))), g = g0 + (k ? (k === 1 ? 1 : -1) * (0.55 + 0.5 * c(k + 5)) : 0), r = m.s * (0.86 + 0.14 * c(k + 8)) + s * 0.55; metti(5 + Math.floor(c(k + 11) * 3), { x: m.x + Math.cos(g) * r, z: m.z + Math.sin(g) * r, s, giro: c(k + 14) * 360, giu: 0.42 * s }); } }
+  for (const c of A.canne) metti(9, c); for (const c of A.felci) metti(10, c);
   for (const c of A.ciuffi) if (dalRuscello(c.x, c.z) < 4.6 || pesiSuolo(c.x, c.z)[0] > (Math.hypot(c.x, c.z) < 30 ? 0.30 : 0.55)) metti(11, c); for (const c of alti) metti(11, c);
   return q;
 }
@@ -92,7 +95,7 @@ export function natura(tx: number, tz: number): Float32Array[] {
     if (a.y !== undefined) { scrivi(o, i * 16, { x: a.x, y: a.y, z: a.z, nx: a.px!, ny: Math.sqrt(1 - a.px! * a.px! - a.pz! * a.pz!), nz: a.pz! }, a.giro, a.s, a.sy!); return; }
     const base = nome.startsWith('albero') || nome.startsWith('cedro') ? BASE.a : nome.startsWith('cesp') ? BASE.c : nome === 'canna' ? BASE.n : nome === 'felce' || nome === 'ciuffo' ? BASE.f : BASE.r, [r, segue, giu] = base(a.s), p = appoggio(a.x, a.z, r, segue, giu);
     const s = a.s * (t === 2 ? 0.95 : t === 3 ? 0.9 : t === 4 ? 0.8 : t === 8 ? 1.15 : 1) * (t >= 2 && t <= 4 ? 0.88 + 0.34 * vario(a.x, a.z) : 1), sy = a.sy ?? (t >= 2 && t <= 4 ? s * (0.62 + 0.46 * vario(a.z, a.x)) : null) ?? (t >= 5 && t <= 7 ? a.s * (a.s < 0.6 && dalRuscello(a.x, a.z) < 2.4 ? 1.3 : 0.9) : s);
-    scrivi(o, i * 16, p, a.giro, s, sy); }); return o; });
+    scrivi(o, i * 16, p, a.giro, s, sy); if (a.giu) o[i * 16 + 13] -= a.giu; }); return o; });
 }
 /** Matrice: giro attorno all'asse, poi inclinata col pendio. */
 function scrivi(o: Float32Array, k: number, p: { x: number; y: number; z: number; nx: number; ny: number; nz: number }, giro: number, s: number, sy: number) {
