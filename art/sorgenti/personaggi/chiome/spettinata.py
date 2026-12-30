@@ -41,7 +41,7 @@ class Mazzi:
         """un ciuffo come nella tavola (volto.png): una foglia bombata che si chiude a punta, piena; accanto una o due foglie più strette e più corte che le si staccano verso la fine; sopra un capello solo. I fili ci sono, ma chi fa il ciuffo è la forma"""
         t, P, B, N, R = s.linea(via, w, k, verso); P = P + norm(norm(P[-1] - P[-5]) + .5 * R[-1]) * (min(12., w * .42) * t ** 2.5)[:, None] if k.get('cono') else P
         tp = P[-1]; osso = 'capelli_alto' if tp[2] > 1876 else 'capelli_ciuffo' if k.get('arco') else 'capelli_nuca' if tp[2] < 1745 and tp[1] < 10 else None
-        pr = np.interp(t, [0, .12, .32, .55, .76, .90, 1], [.50, .88, 1, .74, .36, .14, .01] if stretta else [.40, .80, 1, .86, .48, .18, .01]); lume = s.j(.10); gira = s.j(.30); lato = -1 if s.rs.rand() < .5 else 1
+        pr = np.interp(t, [0, .12, .32, .55, .76, .90, 1], [.50, .88, 1, .74, .36, .14, .01] if stretta else [.45, .86, 1, .95, .70, .38, .02] if k.get('tozza') else [.40, .80, 1, .86, .48, .18, .01]); lume = s.j(.10); gira = s.j(.30); lato = -1 if s.rs.rand() < .5 else 1
         def una(fuori, largo, fino, alto, liv, col, colonne, arco, v=(.03, .57)):
             q = t * fino; I = lambda A: np.stack([np.interp(q, t, A[:, c]) for c in range(3)], 1); m = .16 + .30 * t ** 1.6; X = I(P) + I(B) * (fuori * w * m)[:, None] + I(N) * (alto * np.clip(t * 5, 0, 1) - abs(fuori) * w * .05)[:, None]; Bi = norm(I(B)); Ni = norm(I(N))
             s.striscia(X, Bi, Ni, norm(I(R)), w * largo * (pr if fuori == 0 or stretta else pr ** .8), col, liv, osso, v, colonne, arco, fuori * .55 + gira, lume); s.S[-1]['foglia'] = largo * .62
@@ -105,7 +105,7 @@ def cima(m, L):
             if fronte: lu, w_ = m.u(.74, 1.04), w / q * m.u(1.0, 1.75)      # le prime file salgono lunghe dal nodo, come nella tavola
             if alto: lu, w_ = m.u(.72, 1.02), min(34., w / q * m.u(1.10, 1.60))      # in cima punte corte e larghe alla base: strette e tutte dritte sembravano aghi
             P = [p + B * (x * w * f) + m.rs.uniform(-1, 1, 3) * g for p, f, g in zip(V_, np.linspace(.36, .62, len(V_)), np.linspace(3, 15 if i < 15 else 9, len(V_)))]; P[-1] = P[-2] + (P[-1] - P[-2]) * lu
-            k_ = dict(k, sola=w_ < 22, posa=.60 if fronte else max(k.get('posa', 0), .64 if alto else .70), gancio=k.get('gancio', .2) * m.u(.8, 2.), alza=k.get('alza', 0) + m.u(-1.5, 3.5), ap=.4)
+            k_ = dict(k, tozza=alto or i in (15, 16, 17, 38, 39, 40), sola=w_ < 22, posa=.60 if fronte else max(k.get('posa', 0), .64 if alto else .70), gancio=k.get('gancio', .2) * m.u(.8, 2.), alza=k.get('alza', 0) + m.u(-1.5, 3.5), ap=.4)
             if alto or m.rs.rand() < .4: k_.pop('cono', None)
             P[-1] = P[-1] + V(9 * math.sin(i * 1.7) + m.j(14 if alto else 5), -5, 0) * (i < 15); m.foglia(P, w_, 1, k_, 1 if m.rs.rand() < .5 else -1)
     for a in range(17):      # la nuca: tre lunghezze mescolate, le ciocche di mezzo più basse

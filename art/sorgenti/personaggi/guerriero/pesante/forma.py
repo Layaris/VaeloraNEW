@@ -92,7 +92,9 @@ def spallacci(c, pz):
         aa, vv, ff, _d = b.telaio(T); g = np.array([raggio(ta, aa, vv * math.cos(q) + ff * math.sin(q), maxd=.13) or .055 for q in np.linspace(-math.pi, math.pi, 33)[:-1]])
         for _ in range(2): g = (np.roll(g, 1) + 2 * g + np.roll(g, -1)) / 4
         g = np.r_[g, g[:1]] + (-.002 if j in (0, 5) else .0078 if j in (1, 4) else .0092); G[j] = [aa + (vv * math.cos(q) + ff * math.sin(q)) * r_ for q, r_ in zip(np.linspace(-math.pi, math.pi, 33), g)]
-    p = griglia('pes_fascia_l', G, 'pes_cuoio', dens=1.1, angolo=50); orienta(p, (G - G.mean(1, keepdims=True)).reshape(-1, 3)); k = np.array([np.argmin(((br.v - x) ** 2).sum(1)) for x in p.v]); p.pesi = {n: w[k] for n, w in br.pesi.items()}; L.append(p)
+    # i due capi si accavallano di due dita, come una cinghia vera: chiusi giusti, in qualità bassa la semplificazione apriva una fessura di pelle (sedicesimo giro)
+    ce = G.mean(1, keepdims=True); G = np.concatenate([G, (ce + (G - ce) * 1.018)[:, 1:3]], 1)
+    p = griglia('pes_fascia_l', G, 'pes_cuoio', dens=1.1, angolo=50); orienta(p, (G - ce).reshape(-1, 3)); k = np.array([np.argmin(((br.v - x) ** 2).sum(1)) for x in p.v]); p.pesi = {n: w[k] for n, w in br.pesi.items()}; L.append(p)
     pz += L; pz += [p.specchia(p.nome[:-2] + '_r') for p in L]
 
 # ------------------------------------------------------------------ busto
