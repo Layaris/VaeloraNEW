@@ -90,7 +90,7 @@
  "costoPerLivelloOggetto": "aurei x max(1, (livelloOggetto / 15) ^ 2)",
  "materiali": "materiali della zona da cui viene l'oggetto (es. Zanna di Lupo fino al livello 15)",
  "schegge": "Scheggia Mistica: solo dalle Pietre Mistiche",
- "cuori": "Cuore di Pietra: boss di dungeon e Pietre Mistiche di livello pari o superiore all'oggetto",
+ "cuori": "Cuore di Pietra: boss di dungeon e Pietre Mistiche di livello pari o superiore all'oggetto, o del più alto che si trova finora",
  "ardoreDellaForgia": {
   "descrizione": "ogni fallimento consecutivo su quell'oggetto da +6 in su aggiunge riuscita al tentativo dopo; si azzera quando riesce",
   "perFallimento": 0.03,

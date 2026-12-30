@@ -220,4 +220,4 @@ export async function creaFigure(pubblica, uscita) {
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE }); // stesse forme, un terzo del peso
   const b = await io.writeBinary(doc); writeFileSync(`${uscita}.${process.pid}`, b); renameSync(`${uscita}.${process.pid}`, uscita); return { snelli: testa.map((q) => q.k + ' ' + q.n), KB: Math.round(b.length / 1024), voci: voci.map((v) => `${v.nome} ${v.triangoli}`), carta: [w, h] };
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) { const p = fileURLToPath(new URL('../apps/client/public', import.meta.url)), t = Date.now(); console.log(await creaFigure(p, process.argv[2] ?? join(p, 'modelli/leggeri/personaggi/folla.glb')), (Date.now() - t) / 1000 + ' s'); }
+if (process.argv[1] === fileURLToPath(import.meta.url)) { const p = fileURLToPath(new URL('../apps/client/public', import.meta.url)), t = Date.now(); console.log(await creaFigure(p, process.argv[2] ?? join(p, 'modelli/leggeri/personaggi/folla.glb')), (Date.now() - t) / 1000 + ' s'); if (process.argv[3]) writeFileSync(process.argv[2] + '.sha1', process.argv[3]); }

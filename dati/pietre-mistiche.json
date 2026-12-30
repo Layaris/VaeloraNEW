@@ -35,6 +35,7 @@
   ],
   "distanzaMinimaDalVillaggio": 90,
   "distanzaTraPietre": 70,
+  "livelloDalBrancoEntro": 40,
   "annuncio": "scia visibile da tutta la mappa, boato, icona sulla minimappa entro 250 m"
  },
  "ricompense": {

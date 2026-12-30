@@ -15,6 +15,8 @@ Sono il simbolo del gioco. Dati in `dati/pietre-mistiche.json`, vita calcolata i
 - **Ondate** a 88, 75, 62, 50, 37, 25 e 12% di vita: 1, 1, 2, 2, 2, 3, 3 gruppi da 2-4 mostri del suo livello, più un gruppo all'arrivo. In gruppo arriva un mostro in più per gruppo ogni 2 giocatori.
 - **Vita**: un giocatore del suo livello la rompe in 75-120 secondi. Per ogni giocatore in più che la colpisce la vita cresce del 35%, così lo spettacolo delle ondate non finisce in dieci secondi: in 4 ci vuole circa metà del tempo, in 8 poco più di 40 secondi. Conviene comunque stare insieme.
 - **Quante**: 14 per mappa e per canale, ricompaiono in 4-8 minuti in un punto diverso, mai a meno di 90 m da un villaggio né di 70 m tra loro. I posti sono 60 per mappa, scelti a caso: nessuno può "possedere" un punto.
+- **Di che livello è**: una Pietra che cade da sola prende il livello dal branco **più debole** entro 40 metri, al massimo 3 livelli sopra; se lì attorno non c'è nessuno, dal più vicino (Daniele, 30/12/2026: chi caccia le volpi non deve trovarsi una Pietra dei lupi).
+- **La prima Pietra della storia comincia piano**: per chi fa quella missione, e finché attorno c'è solo chi la fa, la Pietra del Branco (livello 5) manda 1 mostro all'arrivo e 1 alla prima ondata invece di 2-4 (Daniele, 30/12/2026). Il resto non cambia.
 - **Di chi è**: del gruppo che ha fatto più danno. Chi ha fatto almeno il 15% prende esperienza e Aurei in proporzione, così nessuno perde tempo.
 - **Differenza di livello**: bottino pieno entro 10 livelli, metà entro 15, niente oltre, in alto e in basso.
 

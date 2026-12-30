@@ -140,6 +140,7 @@ export function creaMissioni(m: Mondo): SistemaMissioni {
     fatto,
     passo(dt) { if (m.passo % OGNI === 0 && accesa()) for (const e of m.giocatori.values()) conta(e); luoghi.passo(dt); alleati.passo(dt); if (m.passo % 10 === 0) for (const e of m.giocatori.values()) if (e.sella) rompe(e); },
     aperta: (e, fai) => (e.g!.stato.missioni ?? []).some((s) => MISSIONI.get(s.id)?.passi.some((p, k) => p.fai === fai && (s.passi[k]?.fatti ?? 0) < p.quanti)),
+    primaOndata: (e, pietra) => aperti(e).find((o) => o.p.primaOndata?.pietra === pietra)?.p.primaOndata!.mostri,
     fabbroSicuro: (e, grado, posto) => (e.g!.stato.missioni ?? []).some((s) => MISSIONI.get(s.id)?.passi.some((p, k) => (p.fai === 'potenzia' || p.fai === 'grado') && (p.cosa === '*' || posto === undefined || p.cosa === posto) && (p.sicuroFino ?? 0) >= grado && s.passi[k]!.fatti < s.passi[k]!.quanti)),
     comando(e, c) {
       if (c.t === 'interagisci') return luoghi.interagisci(e, c.id); if (c.t === 'titolo') { unaVolta(m, e, c.op, () => titolo(e, c.id)); return true; }

@@ -893,7 +893,7 @@
 "blocca una Incisione durante il Rinnovo (massimo 2, la seconda costa 3 cere)": "locks an Engraving during a Renewal (2 at most, the second costs 3 waxes)",
 "materiali della zona da cui viene l'oggetto (es. Zanna di Lupo fino al livello 15)": "materials from the area the item comes from (e.g. Wolf Fang up to level 15)",
 "Scheggia Mistica: solo dalle Pietre Mistiche": "Mystic Shard: only from Mystic Stones",
-"Cuore di Pietra: boss di dungeon e Pietre Mistiche di livello pari o superiore all'oggetto": "Heart of Stone: dungeon bosses and Mystic Stones of the item's level or higher",
+"Cuore di Pietra: boss di dungeon e Pietre Mistiche di livello pari o superiore all'oggetto, o del più alto che si trova finora": "Heart of Stone: dungeon bosses and Mystic Stones of the item's level or higher, or of the highest level found so far",
 "se fallisce il grado non scende": "if it fails the grade does not drop",
 "+10% di riuscita (additivo) a un tentativo": "+10% success (additive) on one attempt",
 "10 Pietre del Ricordo": "10 Stones of Memory",
