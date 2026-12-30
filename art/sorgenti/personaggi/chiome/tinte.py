@@ -40,15 +40,15 @@ def capelli(t, contrasto=1., tinta=None, massa=.72, luce=1.04):
 def tratto(a, z, ax, az, bx, bz, w):
     """una pennellata morbida da un punto a un altro"""
     s = np.clip(((a - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); return np.exp(-((a - ax - (bx - ax) * s) ** 2 + (z - az - (bz - az) * s) ** 2) / w ** 2)
-def volto(t, tono=(1.83, .83, .50), labbra=(.300, .098, .080), sotto=1., orbite=1., largo=23., su=6.2, giu=8.6, guance=0., solco=.10, incavo=.10):
-    """La pittura del volto, in misure vere. tono: i colori della pelle rispetto alla sua luce; labbra: colore; sotto, orbite, solco, incavo, guance: quanta ombra o quanto rosa; largo, su, giu: metà bocca, labbro di sopra e di sotto (millimetri)"""
+def volto(t, tono=(1.83, .83, .50), labbra=(.300, .098, .080), sotto=1., orbite=1., largo=23., su=6.2, giu=8.6, guance=0., solco=.10, incavo=.10, zb=None):
+    """La pittura del volto, in misure vere. tono: i colori della pelle rispetto alla sua luce; labbra: colore; sotto, orbite, solco, incavo, guance: quanta ombra o quanto rosa; largo, su, giu: metà bocca, labbro di sopra e di sotto (millimetri); zb: la quota della fessura della bocca, misurata sulla rete"""
     donna = t.corpo.endswith('_f'); viso = t.isola(lambda p: p['n'] > 5000 and p['capo'] > .9 and p['min'][2] > 1600); ry, rx = np.where(viso.any(1))[0], np.where(viso.any(0))[0]; R = (slice(ry[0], ry[-1] + 1), slice(rx[0], rx[-1] + 1)); viso = viso[R]; testa = viso | t.isola(lambda p: p['opaco'] and p['capo'] > .2 and p['min'][2] > 1380 and p['n'] > 20)[R] & (t.S[R][..., 0] - t.S[R][..., 2] > 20); a, z, D, S = np.abs(t.x[R]), t.z[R], t.D[R], t.S[R]; C = t.c[R].astype(np.float32); davanti = viso & (D > 20); mescola = lambda C, col, w: C * (1 - w[..., None]) + col * w[..., None]
     # l'attaccatura dipinta era una pelliccia dal bordo duro: diventa una sfumatura
     rosa = S[..., 0] - S[..., 2]; zona = viso & ((z > 1768) | (D < 62) | (a > 56) & (z > 1712)); capo = zona & ~((rosa > 26) & (S[..., 0] > 100)); ft = testa.astype(np.float32); m = sfuma(capo.astype(np.float32), 10) / np.maximum(sfuma(ft, 10), .05); fondo = np.stack([media(C[..., j], viso & ~capo, 22) for j in range(3)], -1); scuro = np.median(C[capo], axis=0); C = np.where(zona[..., None], mescola(np.where(capo[..., None], fondo, C), scuro, liscio(.30, .92, m)), C); C = np.where((zona & (m > .02) & (m < .98))[..., None], np.stack([media(C[..., j], viso, 3.5) for j in range(3)], -1), C); L = C @ LUCE
     # una pelle sola: il chiaro e scuro resta, le chiazze rosa e gialle no
     w = sfuma((testa & (m < .3) & (rosa > 20) & (S[..., 0] > 70)).astype(np.float32), 1.5) * testa; C = mescola(C, L[..., None] * np.array(tono), w)
     # ombre
-    zb = 1683.8 if donna else 1680.; naso = 1699. if donna else 1696.; mento = .34 * sotto * bolla(a, z - zb + giu + 7, 12.5, 3.4)
+    zb = zb or (1683.8 if donna else 1680.); naso = 1699. if donna else 1696.; mento = .34 * sotto * bolla(a, z - zb + giu + 7, 12.5, 3.4)
     o = .24 * orbite * bolla(a - 19, z - 1752, 9, 8) + .16 * orbite * bolla(a - 37, z - 1754, 22, 4.5) + .10 * orbite * bolla(a - 30, z - 1734, 17, 4) + .22 * bolla(a, z - naso + 1, 11, 3.2) + .10 * bolla(a - 12, z - 1722, 4, 14) + solco * tratto(a, z, 18, naso + 4, 31, zb + 4, 3.2) + incavo * tratto(a, z, 60, 1712, 40, 1682, 11) + .16 * bolla(a - largo - 1.5, z - zb, 3.2, 3)
     C = np.where(davanti[..., None], C * (1 - np.clip(o, 0, .7)[..., None] * np.array([.80, 1., 1.05])) * (1 + guance * (liscio(60, 85, D) * bolla(a - 47, z - 1704, 17, 13))[..., None] * np.array([.35, -.55, -.45])), C)
     # il sottomento e il collo sotto la mandibola stanno in ombra: di fronte il mento si stacca dal collo (la stessa linea di visi.mjs)
@@ -61,11 +61,15 @@ def volto(t, tono=(1.83, .83, .50), labbra=(.300, .098, .080), sotto=1., orbite=
     C = mescola(C, cl * (.80 + .08 * ts)[..., None], sop); C = mescola(C, cl * (.80 + .30 * np.sin(np.pi * np.clip(tg * .95 + .06, 0, 1)) * (1 + .22 * np.exp(-(a / 6.) ** 2)))[..., None], sot); C = np.where(b[..., None], C * (1 - .74 * np.exp(-(d / .85) ** 2) * liscio(largo + 1.5, largo - 2, a))[..., None], C); t.c[R] = np.where(dentro[..., None], cl * .16, C)
     # denti e gola: a bocca chiusa non si vedono mai, ma nelle reti semplificate le labbra lasciano una fessura e lì spuntava una riga chiara
     t.c[t.isola(lambda p: p['capo'] > .8 and p['min'][2] > 1635 and p['max'][2] < 1735 and p['max'][0] < 40 and p['min'][0] < -20 and p['n'] > 300)] = cl * .13
+def collo(t, tono):
+    """il davanti del collo dell'Eclissario sta in un altro angolo dell'immagine e volto() non ci arriva: era più grigio e senza ombra, di profilo una toppa chiara con lo stacco dritto"""
+    q = t.isola(lambda p: p['opaco'] and .4 < p['capo'] < .8 and p['min'][2] > 1500 and 1660 < p['max'][2] < 1690 and p['n'] > 400); w = q * liscio(4, 14, t.S[..., 0] - t.S[..., 2]) * liscio(55, 90, t.S[..., 0])
+    om = .47 * liscio(1.5, -7, t.z - np.interp(t.D, [-40, 0, 40, 130], [1706, 1690, 1667, 1637])) * liscio(1575, 1650, t.z) * liscio(-12, 22, t.D); L = (t.c @ LUCE * 1.04 * (1 - om))[..., None]; t.c = t.c * (1 - w[..., None]) + L * np.array(tono) * w[..., None]; print('collo', int((w > .5).sum()))
 def bianco(t):
     """l'alone rosa sopra il bordo rosso delle maniche: la stoffa resta crema fino alla cucitura"""
     q = t.isola(lambda p: p['braccio'] > .2 and p['n'] > 900 and p['min'][2] < 1140 and p['max'][2] > 1400); S = t.S; rg = S[..., 0] / np.maximum(S[..., 1], 1); L = t.c @ LUCE; buona = q & (rg < 1.13); crema = np.median(t.c[buona] / L[buona][:, None], axis=0); rosso = q & (rg > 1.75); r = np.where(rosso.sum(1) > .5 * np.maximum(q.sum(1), 1))[0]; r = r[r > np.where(q.any(1))[0].mean()].min(); w = q * liscio(1.06, 1.16, rg) * (np.arange(q.shape[0])[:, None] < r - 1); print('orlo rosso della manica alla riga', r)
     t.c = t.c * (1 - w[..., None]) + np.maximum(t.c[..., 1:2] / crema[1], .80 * np.median(L[buona])) * crema * w[..., None]
-def eclissario(t): neri(t); occhi(t); volto(t, (1.64, .870, .575), (.275, .108, .086), 1.15, 1.25, 23., 5.4, 7.6, incavo=.18, solco=.12)
+def eclissario(t): neri(t); occhi(t); volto(t, (1.64, .870, .575), (.275, .108, .086), 1.15, 1.25, 23., 5.4, 7.6, incavo=.18, solco=.12); collo(t, (1.64, .870, .575))
 def neri(t):
     x, D, z = t.x, t.D, t.z; onda = lambda f, g=0.: np.sin(2 * math.pi * (f + g)); cresta = lambda a: 1 - 2 * np.abs(np.sin(math.pi * a)) ** .8      # valli strette e creste larghe, come la stoffa che pende
     # il mantello: pieghe che nascono alla spalla e si allargano fino all'orlo
@@ -81,7 +85,7 @@ def neri(t):
     t.rilievo(1.); capelli(t, .62, (.970, .990, 1.07), .85, 1.45)
 def eclissario_f(t): neri(t); occhi(t); volto(t, (1.64, .870, .575), (.238, .080, .084), 1., 1.1, 21.5, 6.6, 8.4, incavo=.14, solco=.02)
 def sciamana(t): bianco(t); occhi(t); capelli(t); volto(t, (1.73, .848, .500), (.232, .082, .072), 1., .9, 23.5, 5.6, 8.0, guance=.08, incavo=.05, solco=.08)
-def sciamana_f(t): bianco(t); occhi(t); capelli(t); volto(t, (1.73, .848, .505), (.272, .094, .078), .9, .75, 21., 6.8, 9.0, guance=.20, incavo=.03, solco=0)
+def sciamana_f(t): bianco(t); occhi(t); capelli(t); volto(t, (1.73, .848, .505), (.272, .094, .078), .9, .75, 21., 6.8, 9.0, guance=.20, incavo=.03, solco=0, zb=1686.7)
 def ninja(t): capelli(t); occhi(t); volto(t, (1.76, .840, .480), orbite=1.3)
 def occhi(t, grigio=0.):
     """Il bianco dell'occhio era una striscia dritta fra due bande brune: ora è tondo, in ombra sotto la palpebra e verso gli angoli. grigio: quanto si spegne il colore dell'iride"""
