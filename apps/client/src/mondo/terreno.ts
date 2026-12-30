@@ -29,7 +29,7 @@ export function creaTerreno(q: Qualita, cantiere: Cantiere, renderer: THREE.WebG
   };
   // dopo un salto la carta di un quadrato può tardare: finché non arriva ci sta una versione grossa (un punto ogni 8 m), sfumata. Senza, quel quadrato resta terra nuda con i bordi dritti
   const GR = 8, abbozza = (tx: number, tz: number) => {
-    const s = svolgi({ t: 'suolo', tx, tz, N: GR, M: GR }), i = posto(tx), j = posto(tz);
+    const s = svolgi({ t: 'suolo', tx, tz, N: GR, M: GR }), i = posto(tx), j = posto(tz); chi[j * LATI + i] = -1; /* sotto non c'è più la carta di prima: tornando subito indietro si credeva ancora buona e restava la versione grossa */
     const spalma = (da: ArrayLike<number>, in_: Uint8Array | Uint16Array, l: number, lato: number, canali: number) => { for (let r = 0; r < l; r++) { const v = Math.min(GR - 1, Math.max(0, ((r + 0.5) / l) * GR - 0.5)), v0 = Math.floor(v), v1 = Math.min(GR - 1, v0 + 1), fv = v - v0; for (let c = 0; c < l; c++) { const u = Math.min(GR - 1, Math.max(0, ((c + 0.5) / l) * GR - 0.5)), u0 = Math.floor(u), u1 = Math.min(GR - 1, u0 + 1), fu = u - u0, o = ((j * l + r) * lato + i * l + c) * canali; for (let k = 0; k < canali; k++) in_[o + k] = (da[(v0 * GR + u0) * canali + k] * (1 - fu) + da[(v0 * GR + u1) * canali + k] * fu) * (1 - fv) + (da[(v1 * GR + u0) * canali + k] * (1 - fu) + da[(v1 * GR + u1) * canali + k] * fu) * fv; } } };
     spalma(s.pesi, d, n1, N, 4); spalma(s.pesi2, d2, m1, M, 4); for (let r = 0; r < m1; r++) for (let c = 0; c < m1; c++) h[(j * m1 + r) * M + i * m1 + c] = s.altezze[Math.floor((r / m1) * GR) * GR + Math.floor((c / m1) * GR)]; // le altezze sono mezze virgole: non si possono mescolare
   };

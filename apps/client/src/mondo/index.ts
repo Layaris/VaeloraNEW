@@ -149,7 +149,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   const chiarore = new THREE.AmbientLight(new THREE.Color(0.79, 0.81, 0.78), 0); radice.add(chiarore);
 
   // --- terreno ed erba
-  const erba = creaErba(q, terreno.pesi, terreno.altezze, FINESTRA); if (erba) { radice.add(erba.rete); terreno.ascolta(erba.rileggi); }
+  const erba = creaErba(q, terreno.pesi, terreno.altezze, FINESTRA); for (const e of erba) { radice.add(e.rete); terreno.ascolta(e.rileggi); }
   const lanterne = creaLanterne(q, altezzaTerreno), acquaAria = creaPioggia(q, terreno.altezze, FINESTRA, terreno.pesi); radice.add(lanterne.gruppo, acquaAria.gruppo);
 
   // --- edifici: un disegno per gruppo, due dettagli
@@ -241,7 +241,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
       const c = sole.shadow.camera, texel = (c.right - c.left) / sole.shadow.mapSize.x || 0.04, avanti = (c.right - c.left) * 0.26; camera.getWorldDirection(cen); cen.y = 0; cen.normalize().multiplyScalar(avanti); cen.x += g.x; cen.y = g.y; cen.z += g.z;
       const a = Math.round(cen.dot(dx) / texel) * texel - cen.dot(dx), b = Math.round(cen.dot(dy) / texel) * texel - cen.dot(dy); cen.addScaledVector(dx, a).addScaledVector(dy, b); sole.target.position.copy(cen); sole.position.copy(cen).addScaledVector(DIR_SOLE, 95); sole.updateMatrixWorld(); sole.target.updateMatrixWorld();
       pv.multiplyMatrices((camera as THREE.PerspectiveCamera).projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pv);
-      terreno.aggiorna(g.x, g.z, fr); erba?.aggiorna(fr, g); for (const s of boschi.values()) s.aggiorna(fr, cam, proietta);
+      terreno.aggiorna(g.x, g.z, fr); for (const e of erba) e.aggiorna(fr, g); for (const s of boschi.values()) s.aggiorna(fr, cam, proietta);
       for (const s of statici) { const d = s.c.center.distanceTo(cam) - s.c.radius * 0.6; s.m.userData.ora = d > (q === 'bassa' && s.piccolo ? 0 : soglia2) ? s.lieve : d > soglia ? s.rado : s.pieno; s.m.geometry.setDrawRange(...(s.m.userData.ora as [number, number])); s.m.castShadow = s.ombra && proietta(s.c.center, s.c.radius); }
       for (const m of sfondo) { const s = m.geometry.boundingSphere!; m.visible = s.center.distanceTo(cam) - s.radius < orizzonte; }
       acqua.visible = Math.hypot(cam.x, cam.z + 72) - 90 < orizzonte * 0.62; lago.visible = Math.hypot(cam.x - LAGO.x, cam.z - LAGO.z) - 80 < orizzonte * 0.62;
