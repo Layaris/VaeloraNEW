@@ -39,7 +39,7 @@ export const carro: Costruttore = (cx) => {
       return el('div', 'fermata' + (chiusa ? ' chiusa' : ''), foto.get(f.id)!, el('div', 'chi', el('b', '', t('borgo.fermata.' + f.id)), el('small', chiusa ? 'no' : '', chiusa ? t('borgo.carro_dal', { n: presto }) : t('borgo.carro_strada', { n: num(Math.round(Math.hypot(f.x - (io?.x ?? 0), f.z - (io?.z ?? 0)) / 10) * 10) }))), el('div', 'paga', el('div', 'prezzo' + (povero ? ' no' : ''), copia(iconaOggetto('aurei', 1, 0, 32)), num(costo)), b));
     }));
   }
-  nodo.append(dice('carrettiere', t('borgo.carro_spiega')), fermate, tasca); disegna(); return { titolo: t('png.carrettiere'), larga: 620, nodo, aggiorna(c) { if (c.has('aurei') || c.has('livello')) disegna(); } };
+  nodo.append(dice('carrettiere', t('borgo.carro_spiega')), tasca, fermate); disegna(); return { titolo: t('png.carrettiere'), larga: 620, nodo, aggiorna(c) { if (c.has('aurei') || c.has('livello')) disegna(); } };
 };
 
 /** un fuoco che costa almeno così si conferma: gli altri partono col primo tocco */ const DA_CONFERMARE = 5000;
