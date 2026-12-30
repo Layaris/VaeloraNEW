@@ -89,7 +89,7 @@ it("cambiando Via passano anche i tentativi falliti con la Pietra del Ricordo: l
 });
 
 describe('Incisioni', () => {
-  const SPENTE = ['forte contro una famiglia %', 'resistenza a un elemento %', 'tasche in più'], base = (t: string) => t.split(':')[0];
+  /* le famiglie sono accese dal 30/12 */ const SPENTE = ['resistenza a un elemento %', 'tasche in più'], base = (t: string) => t.split(':')[0];
   it('quelle che non funzionano ancora non escono da nessuna parte', () => {
     const caso = creaCaso(9); for (const v of CATALOGO.values()) if (v.posto) for (let i = 0; i < 40; i++) for (const x of tiraIncisioni(v.id, 'leggendario', v.livello, caso, 5)) expect(SPENTE).not.toContain(base(x.tipo));
   });

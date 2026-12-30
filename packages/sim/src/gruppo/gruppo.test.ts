@@ -51,7 +51,7 @@ describe('gruppo', () => {
     const b = banco(), [a, z] = gruppo(b, [30, 8]) as [Entita, Entita];
     colpisci(b, z, b.m.s.mostri.crea('orso_bruno', 0, 10), 99999);
     expect(avute(b).get(z.id)).toBe(espGruppo({ mostroLv: 8, livelli: [8], moltTipo: 1.6, expPerSalire })[0]); expect(avute(b).has(a.id)).toBe(false);
-    expect(b.tipo('annuncio')[0]!.chiave).toBe('gruppo.livelli_distanti');
+    expect(b.tipo('annuncio').map((a) => a.chiave)).toContain('gruppo.livelli_distanti'); /* prima può arrivare la pagina del Libro delle Creature */
   });
 
   it('tetto per uccisione e antitraino', () => {
