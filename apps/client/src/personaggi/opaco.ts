@@ -175,9 +175,9 @@ float buioFili = 1., spostaFili = 0.;
   // ---- capelli: neri con i fili sottili, non a righe
 #ifdef FILI
   if (sFili > .5) { // radici e strati di sotto al buio; la luce è quella della testa intera, non della singola striscia
-    float ciuffo = nube(vMt * vec3(46., 9., 46.)), radice = smoothstep(.0, qFili.x > .929 ? .6 : .05, qFili.y); buioFili = mix(.56, 1., filo.b) * mix(qFili.x > .929 ? .40 : .62, 1., radice) * (gl_FrontFacing ? 1. : .75); { vec3 tinta = textureLod(map, (uFili.xy + uFili.zw) * .5, 5.).rgb, base = tinta; // un colore solo: l'immagine compressa metteva fili viola e verdi
+    float ciuffo = nube(vMt * vec3(46., 9., 46.)), radice = qFili.x > .929 ? .16 + .74 * smoothstep(.0, .90, qFili.y) : smoothstep(-.02, .10, qFili.y + (filo.r - .5) * .05); buioFili = mix(.56, 1., filo.b) * mix(.60, 1., radice) * (gl_FrontFacing ? 1. : .75); { vec3 tinta = textureLod(map, (uFili.xy + uFili.zw) * .5, 5.).rgb, base = tinta; // un colore solo: l'immagine compressa metteva fili viola e verdi
 #ifdef COLORI_SCELTI
-      if (fCapelli.a > .5) { tinta = fCapelli.rgb; base = tinta * 1.3; }
+      if (fCapelli.a > .5) { tinta = fCapelli.rgb; base = tinta * mix(1.3, .78, smoothstep(.35, .80, tinta.r)); }
 #endif
       c = dot(c, vec3(.2126, .7152, .0722)) * tinta / max(dot(tinta, vec3(.2126, .7152, .0722)), 1e-3);
 #ifndef SENZA_GRANA
@@ -335,7 +335,8 @@ const SOLE = `#include <lights_fragment_end>
 #ifdef FILI
   if (sFili > .5) { // due riflessi lungo il filo: il primo, una fascia sola e quasi bianca, spinto verso la radice, il secondo largo e del colore del capello, spinto verso la punta; ogni filo e ogni ciuffo li sposta un poco
     vec3 H = normalize(directLight.direction + geometryViewDir), T1 = normalize(filoCapo + geometryNormal * (-.10 + spostaFili)), T2 = normalize(filoCapo + geometryNormal * (.16 + spostaFili)); float a = dot(T1, H), b = dot(T2, H), luce = smoothstep(-.10, .60, nl) * buioFili, s1 = pow(sqrt(max(0., 1. - a * a)), 64.), s2 = pow(sqrt(max(0., 1. - b * b)), 22.);
-    reflectedLight.directSpecular += directLight.color * luce * (s1 * mix(diffuseColor.rgb, vec3(1., .99, .97), .55) * .22 * (.45 + .9 * filo.r) + s2 * diffuseColor.rgb * .34);
+    float chiara = smoothstep(.02, .26, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), piena = 1. - .80 * smoothstep(.40, .80, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))); // sul nero e sul bruno lo stesso lampo era gesso, sul biondo bruciava
+    reflectedLight.directSpecular += directLight.color * luce * piena * (s1 * mix(diffuseColor.rgb, vec3(1., .99, .97), mix(.16, .55, chiara)) * mix(.13, .22, chiara) * (.45 + .9 * filo.r) + s2 * diffuseColor.rgb * mix(.50, .34, chiara));
     reflectedLight.directDiffuse += .5 * diffuseColor.rgb * RECIPROCAL_PI * directLight.color * (saturate((nl + .35) / 1.35) - saturate(nl)); // la luce gira morbida attorno alla massa
     { vec3 d = reflectedLight.indirectDiffuse, w = vec3(.2126, .7152, .0722); reflectedLight.indirectDiffuse = mix(d, diffuseColor.rgb * dot(d, w) / max(dot(diffuseColor.rgb, w), 1e-4), .75); } // l'argento in ombra è grigio, non lilla
     float c1 = dot(T2, normalize(geometryViewDir + viewMatrix[1].xyz * 1.2)); reflectedLight.indirectSpecular += irradiance * diffuseColor.rgb * pow(max(0., 1. - c1 * c1), 8.) * .05 * buioFili;
