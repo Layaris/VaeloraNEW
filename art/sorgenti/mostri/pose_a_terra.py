@@ -4,7 +4,7 @@ Movimento fatto da noi, nessuna libreria. Le bestie hanno tre pose (colpite in f
 2. CORPI=cartella python pose_a_terra.py lupo,orso,predone      calcola e fotografa in creta, da quattro lati e dall'alto: creta_<corpo>.jpg. Si guarda, si corregge POSE o UMANI, si rifa'.
 3. CORPI=cartella python pose_a_terra.py scrivi                  scrive apps/client/src/gioco/pose-a-terra.ts
 Serve bpy (Blender 5) e scipy. In gioco ci pensa apps/client/src/gioco/adagia.ts."""
-import os, sys, time, json, numpy as np
+import os, sys, time, json, math, numpy as np
 from scipy.spatial.transform import Rotation as R
 from scipy.optimize import least_squares
 D=os.path.join(os.environ.get('CORPI','.'),'')
@@ -252,10 +252,15 @@ def risolvi_u(c,prof,mostra=False,affonda=.02):
             else: r.append((b-t)*(16 if g in('bacino','torace','testa') else 10)/k)
         A=np.array([M[id[a],:3,3] for a,_,_ in seg]); B=np.array([M[id[b],:3,3] for _,b,_ in seg]); Q=A[:,None]+(B-A)[:,None]*f5[None,:,None]; 
         for i,j in cop: r.append(min(0,np.sqrt(((Q[i][:,None]-Q[j][None])**2).sum(-1)).min()-(seg[i][2]+seg[j][2])*(.62 if grosso and i in(0,4) and j in(0,4) else .9))*40/k)
-        # (30/12, quattordicesimo giro) in OGNI posa, non in media: un ginocchio piegato di 54-66 gradi, l'altro di 13-22, le cosce aperte di 19-31. Mai due binari dritti, mai un mucchio
+        # (30/12, quattordicesimo giro) in OGNI posa, non in media: un ginocchio piegato di 56-67 gradi, l'altro di 12-21, le cosce aperte di 22-33. Mai due binari dritti, mai un mucchio
         gi={l:180-ang(M[id['femore_'+l],:3,3]-M[id['tibia_'+l],:3,3],M[id['piede_'+l],:3,3]-M[id['tibia_'+l],:3,3]) for l in 'sd'}; co=ang(M[id['tibia_s'],:3,3]-M[id['femore_s'],:3,3],M[id['tibia_d'],:3,3]-M[id['femore_d'],:3,3]); info['ginocchia']=(gi[su]+gi['s' if su=='d' else 'd']/1000)/100; info['cosce']=co/100
         r+=[max(0,M[id['piede_'+l],1,3]-.085*k)*30/k for l in 'sd']      # il piede si corica anche lui: in punta di dita la caviglia restava un palmo per aria
-        r+=[fuori(gi[su],54,66)*.25,fuori(gi['s' if su=='d' else 'd'],13,22)*.25,fuori(co,19,31)*.25]
+        r+=[fuori(gi[su],56,67)*.25,fuori(gi['s' if su=='d' else 'd'],12,21)*.25,fuori(co,22,32.5)*.5]
+        # e si deve VEDERE dalla camera, che guarda da bassa: gambe piegate solo in piano, di lato sull'erba, parevano ancora due binari. Dai due fianchi: ginocchio di almeno 30 gradi e piedi lontani 24 cm
+        ax=M[id['collo'],:3,3]-M[id['bacino'],:3,3]; az=math.atan2(ax[0],ax[2]); vg=[]; vp=[]
+        for s in(1,-1):
+            a=az+s*math.pi/2; g=-np.array([math.sin(a)*.927,.375,math.cos(a)*.927]); q=np.cross(g,[0,1,0]); q/=np.linalg.norm(q); q=np.array([q,np.cross(q,g)]); p=lambda n:q@M[id[n],:3,3]; vg.append(max(ang(p('tibia_'+l)-p('femore_'+l),p('piede_'+l)-p('tibia_'+l)) for l in 'sd')); vp.append(np.linalg.norm(p('piede_s')-p('piede_d'))/k)
+        info['si_vede']=min(vg)/100; info['piedi']=min(vp); r+=[min(0,v-30)*.09 for v in vg]+[min(0,v-.24)*16 for v in vp]
         r+=[(v-v0)/s*.13 for v,(n,v0,s) in zip(x,var)]
         return (np.array(r),info) if dett else np.array(r)
     f=least_squares(costo,np.zeros(len(var)),method='trf',max_nfev=50,x_scale=[s for _,_,s in var],diff_step=1e-3); r,info=costo(f.x,True)
