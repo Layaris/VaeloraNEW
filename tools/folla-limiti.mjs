@@ -11,7 +11,7 @@ const server = await createServer({ root: RADICE + 'apps/client', server: { port
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), scatti = arg('scatti', ''); let male = 0;
 try {
   for (const s of lista('scene', 'piazza,caccia')) for (const q of lista('qualita', 'bassa,media,alta')) {
-    const p = await b.newPage({ viewport: { width: +arg('largo', 640), height: +arg('alto', 360) } }), errori = []; p.setDefaultTimeout(600000); p.on('pageerror', (e) => errori.push(e.message));
+    const p = await b.newPage({ viewport: { width: +arg('largo', 640), height: +arg('alto', 360) } }), errori = []; p.setDefaultTimeout(600000); p.on('pageerror', (e) => errori.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && /Shader Error/.test(m.text())) errori.push(m.text().replace(/\s+/g, ' ').slice(0, 400)); }); // un programma rifiutato dalla scheda video fa sparire chi lo usa
     await p.goto(`http://localhost:${server.config.server.port}/?${SCENE[s]}&manuale=1&seme=9&interfaccia=0&qualita=${q}`); await p.waitForFunction('window.PRONTO');
     const passi = (n) => p.evaluate((n) => { const M = VAELORA.motore, d = M.disegna.bind(M); M.disegna = () => {}; for (let i = 0; i < n; i++) PASSO(1 / 30); M.disegna = d; }, n);
     let pronta = false; for (let k = 0; k < 240 && !pronta; k++) { await passi(5); await p.waitForTimeout(500); pronta = await p.evaluate(() => { const f = VAELORA.comparse.folla; return f.pronta && [...f.tutte].every((x) => f.mosse.ha(x.corredo, 'saluto')); }); }

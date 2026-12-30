@@ -9,6 +9,16 @@ import { DIR_SOLE, uniformi } from './materiali.ts';
 // Bordo di luna su personaggi e mostri (docs/07 §7.6): la luce riempitiva di notte è molto più azzurra che rossa, e da questo il materiale capisce che è notte. Di giorno il conto dà zero.
 // Segue la forma e non la trama, e su ciò che è scuro quasi non c'è: bianco e uguale dappertutto era un contorno da fumetto.
 // Vale per tutti i materiali veri tranne quelli del mondo, che dichiarano MONDO.
+// Un fuoco acceso addosso all'eroe sta a mezzo metro dal suo petto: la luce, che cresce avvicinandosi, lo faceva diventare bianco come una lampada (turbine del Guerriero, 30/12). Oltre una certa forza non cresce più: sui corpi arriva al massimo quanto il sole, sul terreno un po' di più.
+{ const riga = 'light.visible = ( light.color != vec3( 0.0 ) );', pezzo = THREE.ShaderChunk.lights_pars_begin, da = pezzo.indexOf('void getPointLightInfo'), i = pezzo.indexOf(riga, da); if (da < 0 || i < 0) throw new Error('Luci di three.js cambiate: non trovo getPointLightInfo');
+  THREE.ShaderChunk.lights_pars_begin = pezzo.slice(0, i) + `{ float forte = max( light.color.r, max( light.color.g, light.color.b ) );
+#ifdef MONDO
+		light.color *= 14.0 / ( 14.0 + forte );
+#else
+		light.color *= 4.5 / ( 4.5 + forte );
+#endif
+		}
+		` + pezzo.slice(i); }
 THREE.ShaderChunk.opaque_fragment = `#if defined(STANDARD) && !defined(MONDO)
 { float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r), orl=pow(1.-saturate(dot(nonPerturbedNormal,normalize(vViewPosition))),3.6); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; outgoingLight+=nt*(vec3(.30,.40,.58)*(.16+.55*sqrt(dot(diffuseColor.rgb,vec3(.3,.5,.2))))*orl*(.25+.75*saturate(dot(nonPerturbedNormal,su)*.7+.5))+diffuseColor.rgb*vec3(.23,.25,.30)); }
 #endif
