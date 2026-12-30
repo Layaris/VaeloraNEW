@@ -572,3 +572,4 @@ Formato da usare:
 - **Una bestia morta ha le zampe da una parte sola (29/12, revisore: "come un tappeto").** Il tronco era già ruotato di 80 gradi, ma le zampe tirate avanti e indietro lo facevano sembrare prono → le quattro zampe si allungano dalla parte della pancia, e quella di sopra si appoggia.
 - **Un corpo si stende dal basso (29/12, revisore).** Bacino, poi spalle, poi testa: il busto non può ribaltarsi più svelto di così. E chi è in ginocchio perde le forze a strattoni, non resta una statua.
 - **Una caduta calcolata si prova con molti casi (29/12).** Con un solo seme era tutto verde e con altri un piede scattava in aria un secondo dopo → prima di consegnare, almeno sei semi (`SEME=…`).
+- **Folla e mantelli spariti (30/12)**: aggiungere un nome a un conto della luce condiviso rompe in silenzio chi usa la versione corta. Ogni errore rosso della scheda video nelle prove di carico si legge, anche se in fondo c'è scritto "bene".
