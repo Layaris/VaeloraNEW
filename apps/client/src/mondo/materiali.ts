@@ -203,9 +203,9 @@ export function ombraFoglie(tex: THREE.Texture): THREE.MeshDepthMaterial {
 #ifdef USE_INSTANCING
 pm=instanceMatrix*pm;
 #endif
-transformed+=vento((modelMatrix*pm).xyz,color.b*.42); vO=(modelMatrix*pm).xyz; vK=color.a;`).replace('attribute vec4 color;','attribute vec4 color; varying vec3 vO; varying float vK;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; varying float vK; uniform vec3 uSole; ${GLSL_RUMORE}`).replace('#include <map_fragment>', '#include <map_fragment>\nif(vK<.5){ vec2 su=vO.xz-uSole.xz/max(uSole.y,.22)*vO.y; if(rum(su*.62)*.55+rum(su*1.7+7.)*.45>.545) diffuseColor.a=0.; } /* il sole passa fra le foglie: i buchi sono allineati lungo il raggio, così a terra restano macchie di luce vere e non una coperta scura */'); };
-  m.customProgramCacheKey = () => 'ombra-foglie3'; return m;
+transformed+=vento((modelMatrix*pm).xyz,color.b*.42); vO=(modelMatrix*pm).xyz; vK=color.r<.002&&color.a>.5?2.:color.a;`).replace('attribute vec4 color;','attribute vec4 color; varying vec3 vO; varying float vK;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; varying float vK; uniform vec3 uSole; ${GLSL_RUMORE}`).replace('#include <map_fragment>', '#include <map_fragment>\nif(vK>1.5&&gl_FrontFacing) discard; /* il legno fuso con le foglie: come sempre fa ombra la faccia nascosta */ if(vK<.5){ vec2 su=vO.xz-uSole.xz/max(uSole.y,.22)*vO.y; if(rum(su*.62)*.55+rum(su*1.7+7.)*.45>.545) diffuseColor.a=0.; } /* il sole passa fra le foglie: i buchi sono allineati lungo il raggio, così a terra restano macchie di luce vere e non una coperta scura */'); };
+  m.customProgramCacheKey = () => 'ombra-foglie4'; return m;
 }
 
 /** Il suolo sotto i venti metri, solo in alta: la materia si scrive come un'altezza sola (metri) e la luce la legge da lì. */
