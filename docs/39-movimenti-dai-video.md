@@ -446,3 +446,29 @@ Restano: l'Eclissario torna in guardia dopo il primo colpo con la mano a diciass
 La caduta: i primi decimi li fa il crollo di prima, col peso e la spinta del colpo; poi il corpo si adagia, prima il tronco, dopo le zampe o le braccia, la testa per ultima, con un piccolo assestamento. A 0,2 s le tre cadute delle persone sono diverse nel busto: inarcato indietro, piegato in due, girato. Se il lato è libero la bestia cade con le zampe verso chi guarda e la persona con la testa.
 
 Le pose vengono dall'anatomia e da descrizioni scritte: le raccolte di foto vere non si aprivano da qui. Restano: l'orso preso in faccia nasconde il muso dietro la zampa; il cinghiale, tozzo, da vicino ricorda un po' una bestia accucciata; una lama vista esattamente di taglio resta una riga; le gambe dei pugnali fra 0,74 e 0,95 s si somigliano ancora.
+
+### Ventesimo giro (30/12/2026): bestie morte in sagoma, passo di lato dei pugnali, piatto della lama, camminata con la spada
+
+| Misura | diciannovesimo giro | adesso |
+|---|---|---|
+| Cinghiale a terra | groppa in alto, zampe sull'erba: pareva in piedi | 20-26 gradi oltre il fianco, zampe di sopra per aria, grugno sull'erba |
+| Orso, iena, lupo a terra | di fianco a 90 gradi esatti | 12-22 gradi oltre il fianco; il muso dell'orso è libero |
+| Colpo di sbieco: fin dove il lato libero lo decide chi guarda | 14 gradi | 37 gradi |
+| Pugnali, secondo colpo: piede destro di lato | 19 cm | 49 cm |
+| Pugnali, terzo colpo: piede sinistro di lato | 17 cm | 41 cm |
+| Spadone, terzo colpo: ferro nascosto dal corpo | da 1,40 a 1,60 s | mai |
+| Spada, terzo colpo: ferro ridotto a un capello | da 1,40 a 1,50 s | da 1,40 a 1,44 s, quando passa davanti al petto |
+| Piatto della lama che si vede dalla camera del gioco (0 di taglio, 1 pieno), media dei cinque colpi | spada 0,46, spadone 0,36 | spada 0,59, spadone 0,56 |
+| Filo contro il verso del taglio (limite 35 gradi) | 1-7 gradi | 3-23 gradi (29 nella seconda chiusura) |
+| Camminata con la spada: quanto dondola la mano che la porta | 9 cm (Eclissario 9) | 30 cm (Eclissario 31) |
+| Camminata: angolo fra lama e avambraccio, quanto cambia in un passo | 7 gradi (Eclissario 5) | 16 gradi (Eclissario 14) |
+| Corsa: quanto gira la lama attorno alla sua direzione di mezzo | 38 gradi (Eclissario 38) | 27 (Eclissario 23) |
+| Corsa: angolo fra lama e avambraccio, quanto cambia in un passo | 4 gradi (Eclissario 5) | 29 gradi (Eclissario 24) |
+
+**Le andature di tutte le classi** sono state guardate a dodici quadri dalla camera del gioco. Spalle contro bacino da 37 a 78 gradi, testa ferma entro 5 gradi: a posto in tutte. Le due peggiori erano la spada del Guerriero e quella dell'Eclissario: pugno fermo all'anca, lama dritta davanti come una canna da pesca, e in corsa una frusta dall'orizzontale al cielo. Ora correndo la lama resta di traverso in fuori e gira nel pugno per mostrare il piatto (`piatto` nel corredo). Spadone, pugnali, arco e ventaglio non toccati. Le correzioni sono scritte a mano (`al_fianco` in `vero.py`), gambe e busto restano dell'animatore.
+
+**Piatto della lama** (`mostra` in `filo_lama.py`): il ferro gira nel pugno quel poco che serve perché dalla camera del gioco si veda il piatto; mentre taglia mai più di 26 gradi, fuori dal taglio fino a 46.
+
+**Fermarsi in discesa**: le braccia si aprono a metà e tornano giù in mezzo secondo. Prima il sinistro restava dritto all'altezza della spalla. Vale per tutti, tranne spadone e arco che hanno le mani occupate.
+
+Restano: l'orso visto da dietro è disteso così largo che ricorda una pelle; nei pugnali 0,74 e 0,84 s sono ancora lo stesso affondo; la spada, stretta, di taglio resta sottile; spadone, pugnali e ventaglio in corsa hanno ancora la lama quasi solidale col braccio.

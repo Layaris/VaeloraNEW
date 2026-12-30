@@ -80,18 +80,18 @@ def gruppi(c,rng):
     return {g:rng.permutation(v)[:80] for g,v in G.items()}
 ZA=[('femore','tibia','piede','ditaP'),('omero','avambraccio','mano','ditaA')]
 def risolvi(c,prof,raggi,affonda=.018,mostra=False):
-    if c.nome=='orso': affonda=.03 # pesa: l'erba e il pelo si schiacciano
+    if c.nome in('orso','cinghiale'): affonda=.034 # pesa: l'erba e il pelo si schiacciano
     """prof: osso -> giro di profilo (x) e prefer. y,z. Incognite: altezza, rollio, beccheggio del corpo; y di collo, testa, coda; z (e un po' y) delle zampe"""
     k=c.k/.64; G=gruppi(c,np.random.default_rng(3)); nomi=list(G); sel=np.concatenate([G[g] for g in nomi]); tagli=np.cumsum([0]+[len(G[g]) for g in nomi]); schiena=prof.get('_schiena',0); base=R.from_euler('z',-90-schiena,degrees=True)
-    var=[('_h',0,.05*k),('_r',0,.35),('_b',0,.25)]
+    var=[('_h',0,.05*k),('_r',0,.012 if schiena else .35),('_b',0,.03 if schiena else .25)]      # chi e' rovesciato sulla schiena ci resta
     for o in ('lombi','dorso','torace'): 
         if o in c.id: var.append((o+'.y',0,.12))
-    for o in ('collo1','collo2','testa'): var.append((o+'.y',0,.35))
+    for o in ('collo1','collo2','testa'): var.append((o+'.y',np.radians(prof.get('_muso',0)),.35))      # _muso: di quanto il grugno scende sull'erba
     for o in ('coda1','coda2','coda3','coda4','coda5'):
         if o in c.id: var.append((o+'.y',0,.35))
     for l in 'sd':
         for z in ZA:
-            var+= [(z[0]+'_'+l+'.z',0,.6),(z[0]+'_'+l+'.y',0,.35),(z[1]+'_'+l+'.z',0,.16),(z[2]+'_'+l+'.z',0,.2)]
+            var+= [(z[0]+'_'+l+'.z',np.radians(prof.get('_apre',{}).get(z[0]+'_'+l,0)),.15 if schiena else .6),(z[0]+'_'+l+'.y',0,.35),(z[1]+'_'+l+'.z',0,.16),(z[2]+'_'+l+'.z',0,.2)]
             if z[0]=='omero': var.append(('scapola_'+l+'.z',0,.2))
     larg=np.ptp(np.percentile(c.V[G['torace']] if 'torace' in G else c.V,[5,95],axis=0)[:,0])/2; h0=larg
     def posa(x):
@@ -118,13 +118,13 @@ def risolvi(c,prof,raggi,affonda=.018,mostra=False):
             y=P[tagli[i]:tagli[i+1],1]; b=np.percentile(y,6); info[g]=b; t=-affonda*k; su=g.endswith('_d'); dentro=min(0,b-t)
             r.append(dentro*60/k)
             if g.startswith('coda') : r.append((b-t)*8/k)
-            elif su: r.append((y.mean())*(3 if g[:4] in('dita','pied','mano') else 1.6)/k*(.25 if schiena else 1))      # rovesciata un poco sulla schiena le zampe di sopra restano a mezz'aria, rigide
+            elif su: r.append((y.mean())*(3 if g[:4] in('dita','pied','mano') else 1.6)/k*(.06 if schiena else 1))      # rovesciata un poco sulla schiena le zampe di sopra restano a mezz'aria, rigide
             elif g in('lombi','dorso','collo1'): r.append((b-t)*3/k)
-            else: r.append((b-t)*(16 if g in('bacino','torace','testa') else 9)/k)
+            else: r.append((b-t)*(16 if g in('bacino','torace','testa') else (.3 if g[:3] in('fem','tib','pie','dit','ome','ava','man') else 1.2) if schiena else 9)*(1.6 if g=='testa' and c.nome=='cinghiale' else 1)/k)
         for a,b,m in coppie: r.append(min(0,dist(M,a,b)-m*k)*45/k)
         r+= [(v-v0)/s*.12 for v,(n,v0,s) in zip(x,var)]
         return (np.array(r),info) if dett else np.array(r)
-    x=np.zeros(len(var)); f=least_squares(costo,x,method='trf',max_nfev=60,x_scale=[s for _,_,s in var],diff_step=1e-3); r,info=costo(f.x,True); d,Cb=posa(f.x)
+    x=np.array([v0 for _,v0,_ in var],float); f=least_squares(costo,x,method='trf',max_nfev=60,x_scale=[s for _,_,s in var],diff_step=1e-3); r,info=costo(f.x,True); d,Cb=posa(f.x)
     if mostra: print({g:round(v*100,1) for g,v in info.items()}); print({n:(round(np.degrees(v)) if n!='_h' else round(v,3)) for (n,_,_),v in zip(var,f.x)},'costo',round(float((r**2).sum()),3))
     return d,Cb
 RAG={'lupo':(.045,.03,.025),'volpe':(.045,.03,.025),'cinghiale':(.07,.04,.03),'orso':(.1,.08,.065)}
@@ -140,19 +140,19 @@ def P(sch,col,testa,coda,ds,dd,as_,ad,boc=-9):
     return d
 POSE={
  'lupo':[P((3,3,2),(14,6),-12,(20,-6,-5),(-26,12,-18,28),(2,-6,-12,34),(-22,-34,34,30),(8,-38,58,24)),
-         P((-2,-3,-3),(6,4),-22,(34,4,6),(4,-14,-6,30),(-30,22,-22,34),(4,-26,46,30),(-30,-20,30,34)),
+         P((-2,-3,-3),(6,4),-22,(34,4,6),(4,-14,-6,30),(-30,22,-22,34),(4,-34,60,34),(-18,-40,70,40)),
          P((5,5,4),(18,8),-4,(14,8,6),(-34,24,-20,30),(-14,2,-14,36),(6,-30,60,26),(-24,-44,46,30))],
  'volpe':[P((6,7,5),(16,8),-4,(6,-4,-6,-6),(-34,20,-22,30),(-8,4,-16,36),(-24,-40,50,30),(4,-44,70,24)),
-         P((-4,-4,-3),(8,2),-24,(26,6,6),(14,-20,-8,32),(-6,-4,-18,34),(-12,-26,46,30),(-42,-14,30,34)),
+         P((-4,-4,-3),(8,2),-24,(26,6,6),(14,-20,-8,32),(-6,-4,-18,34),(-12,-34,60,34),(-24,-36,68,42)),
          P((2,2,1),(12,4),-14,(-8,-10,-8,-6),(-12,-2,-12,34),(10,-10,-8,30),(-34,-20,24,34),(-6,-44,70,24))],
- 'cinghiale':[P((2,3,2),(4,0),-6,(4,),(-20,6,-14,20),(4,-10,-6,26),(-24,-18,24,20),(4,-22,40,20),-12),
-         P((-2,-2,-1),(0,-4),-12,(14,),(26,-26,-4,22),(-4,-6,-16,26),(-30,2,26,20),(-50,-4,22,24),-12),
-         P((5,5,4),(10,4),0,(-10,),(-40,22,-16,22),(-20,14,-12,26),(20,-26,30,20),(-2,-34,40,24),-12)],
+ 'cinghiale':[P((-2,-3,-3),(-10,-8),-14,(4,),(34,-20,-14,40),(6,30,-46,50),(-44,-18,34,34),(-4,-52,84,46),-20),
+         P((-3,-3,-2),(-8,-8),-16,(14,),(8,26,-44,50),(40,-14,-26,44),(-20,-50,74,40),(-34,-34,66,44),-20),
+         P((3,3,2),(-6,-6),-12,(-10,),(4,24,-44,48),(28,0,-34,48),(-38,-30,56,40),(-2,-58,88,46),-20)],
  'orso':[P((4,5,4),(10,6),2,(),(-34,22,-12,20),(-6,6,-6,26),(-34,-40,30,20),(6,-46,50,20)),
          P((-1,-1,0),(6,2),-14,(),(2,-6,-2,24),(-34,26,-16,26),(-6,-34,40,20),(-40,-30,28,24)),
          P((2,3,2),(8,4),-6,(),(-10,4,-6,22),(8,-8,-2,26),(-46,-24,24,20),(-16,-50,56,22))],
 }
-POSE['iena']=[P((4,4,3),(12,4),-10,(16,-4,-4),(-30,16,-18,28),(-4,-2,-12,34),(-26,-30,30,30),(4,-36,54,24)),P((-3,-3,-3),(4,0),-20,(30,4,6),(10,-16,-6,30),(-14,8,-22,34),(-14,-22,40,30),(-42,-10,26,34)),P((6,6,5),(18,8),-2,(10,8,6),(-42,28,-20,30),(-24,12,-14,36),(16,-40,56,26),(-6,-50,46,30))]; RAG['iena']=RAG['lupo']
+POSE['iena']=[P((4,4,3),(12,4),-10,(16,-4,-4),(-30,16,-18,28),(-4,-2,-12,34),(-26,-30,30,30),(4,-36,54,24)),P((-3,-3,-3),(4,0),-20,(30,4,6),(10,-16,-6,30),(-14,8,-22,34),(-14,-30,56,34),(-26,-34,66,42)),P((6,6,5),(18,8),-2,(10,8,6),(-42,28,-20,30),(-24,12,-14,36),(16,-40,56,26),(-6,-50,46,30))]; RAG['iena']=RAG['lupo']
 def salva(c,d,Cb):
     """le ossa in assi locali, per il fianco sinistro e (allo specchio) per il destro"""
     M,_=c.fk(d,Cb); S=np.diag([-1.,1,1]); W=M[:,:3,:3]/np.linalg.norm(M[:,:3,:3],axis=1,keepdims=True); G=[W[i]@c.Nm[i].T for i in range(c.n)]
@@ -167,7 +167,11 @@ def salva(c,d,Cb):
             i=c.id[n]; r=w[i] if n=='bacino' else w[c.p[i]].T@w[i]; v=R.from_matrix(r).as_quat(); v=-v if v[3]<0 else v; q[n]=[round(float(x),4) for x in v]
         out.append(dict(alto=round(float(b[1]),4),dir=round(float(dr),4),q=q))
     return out
-for i in(0,2): POSE['cinghiale'][i]['_schiena']=20      # zampe corte: vista da dietro la groppa sembrava un tronco, ora spuntano
+for i,g in enumerate((20,26,22)): POSE['cinghiale'][i].update(_schiena=g,_muso=14,_apre=[dict(femore_d=-12,omero_d=-10,femore_s=8,omero_s=14),dict(femore_d=-8,omero_d=-16,femore_s=14,omero_s=8),dict(femore_d=-14,omero_d=-8,femore_s=6,omero_s=16)][i])      # zampe corte e corpo alto: coricato giusto sul fianco, dalla parte della pancia pareva in piedi. Cosi' mostra il ventre e le zampe restano per aria, molli
+# in sagoma nera un canide coricato giusto a 90 gradi pareva in corsa: un poco rovesciato mostra il ventre, le zampe di sotto stanno sull'erba e quelle di sopra ricadono molli per aria
+for n,G in (('iena',(16,22,18)),('lupo',(14,17,12)),('volpe',(4,9,6))):
+    for i,g in enumerate(G): POSE[n][i].update(_schiena=g,_apre=[dict(femore_d=-22,omero_d=-14,femore_s=10,omero_s=12),dict(femore_d=-12,omero_d=-22,femore_s=12,omero_s=8),dict(femore_d=-24,omero_d=-10,femore_s=8,omero_s=12)][i])
+for i,g in enumerate((12,17,14)): POSE['orso'][i].update(_schiena=g,_apre=[dict(femore_d=-14,omero_d=-16,femore_s=4,omero_s=10),dict(femore_d=-20,omero_d=-8,femore_s=6,omero_s=8),dict(femore_d=-10,omero_d=-20,femore_s=2,omero_s=10)][i])      # il muso libero: la zampa di sotto si allunga sotto la gola, quella di sopra ricade sul petto
 FUORI=('arco','corda','freccia','rete','fiamma','cat','brace','manto','sca','scb','lembo','asta','telo','palo','campana','stoffa','falda','lanterna','acc_arco','arco_freccia')
 PEZZI=('bacino','lombi','dorso','torace','collo','testa')
 def gruppi_u(c,rng):
