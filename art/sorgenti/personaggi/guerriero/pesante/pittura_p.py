@@ -4,7 +4,7 @@ import numpy as np
 import comune
 import trama, scultura, disegni, pittura, rilievi_p
 from trama import hx, mix, tela, cuoio, oro_su, cucitura, voluta, sfoca, fila, borchie
-from pittura import metallo, su, finitura, tavoletta, consumo
+from pittura import incava, metallo, su, finitura, tavoletta, consumo
 from disegni import tralcio
 from scultura import curva2
 from geo import liscio, interp
@@ -66,8 +66,11 @@ def brunito(f, q=.25):
     return g
 def rilievo(tav, alto, base=.56): return lambda r: oro(r, tavoletta(tav(), r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1])[0], alto, base, .34, .85, 1.0)
 def d_drago(r):
-    """Oro pieno; in fondo alle fauci e nelle orbite rosso scuro, occhi di brace spenta."""
-    U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; d = rilievo(rilievi_p.testa, .024)(r); x, y = np.abs(U * 2 - 1), W * 2 - 1; bo = liscio(1.0, .8, np.hypot(x / .42, (y - .47) / .24)) * liscio(.30, .16, tavoletta(rilievi_p.testa(), U, W)[0]); d['c'] = mix(d['c'], hx('#3A0D08'), bo * .85); d['m'] = d['m'] * (1 - .7 * bo); oc = liscio(1.0, .7, np.hypot((x - .255) / .075, (y + .085) / .042)); d['c'] = mix(d['c'], hx('#8E2412'), oc * .8); return d
+    """Oro pieno con gli incavi neri; in fondo alle fauci e nelle orbite rosso scuro, occhi di brace spenta."""
+    U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; H = tavoletta(rilievi_p.testa(), U, W)[0]; d = incava(rilievo(rilievi_p.testa, .034, .60)(r), H, r, .88, .0026, .0085); x, y = np.abs(U * 2 - 1), W * 2 - 1; bo = liscio(1.0, .8, np.hypot(x / .42, (y - .47) / .24)) * liscio(.30, .16, tavoletta(rilievi_p.testa(), U, W)[0]); d['c'] = mix(d['c'], hx('#3A0D08'), bo * .85); d['m'] = d['m'] * (1 - .7 * bo); oc = liscio(1.0, .7, np.hypot((x - .255) / .075, (y + .085) / .042)); d['c'] = mix(d['c'], hx('#8E2412'), oc * .8); return d
+def d_emblema_p(r):
+    """Il drago della schiena: oro vecchio più chiaro di prima sulle squame, nero negli incavi."""
+    H = tavoletta(scultura.emblema(), r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1])[0]; return incava(brunito(rilievo(scultura.emblema, .028, .58), .12)(r), H, r, .85)
 def d_corno(r): v = r.V / r.H; H = .6 + .25 * np.sin(r.V * 2 * math.pi / .0110) * liscio(.55, .15, v) + .2 * np.sin(r.U / r.W * 2 * math.pi * 3); return oro(r, H, .0010, .50 + .28 * v, .32, .5, .8)
 def d_guardia(r):
     """Ala dell'avambraccio: il muso e le costole d'oro, il fondo di smalto blu."""
@@ -140,6 +143,6 @@ def rosso_pieno(f):
     return g
 S = trama.strappo; V_ = [([(.18, .92), (.24, .78), (.16, .64), (.24, .50)], 1), ([(.82, .92), (.76, .78), (.84, .64), (.76, .50)], -1)]
 LATO = [([(.14, .84), (.34, .76), (.55, .84), (.78, .74), (.88, .60)], 1), ([(.18, .66), (.30, .52), (.20, .38)], -1), ([(.84, .50), (.74, .36), (.84, .22)], 1)]
-pittura.MAT.update(pes_corazza=d_corazza, piastra_petto=d_petto, piastra_spalla=brunito(d_spalla), piastra_dorso=d_dorso, pes_drago=brunito(d_drago), pes_corno=brunito(d_corno), piastra_guardia=d_guardia, piastra_rombo=d_rombo, piastra_gamba=lambda r: (d_tibia if 'tibia' in r.p.nome else d_gamba)(r), pes_bavero=d_bavero, pes_cinghia=d_cinghia, pes_cuoio=d_cuoio, pes_borchia=d_borchia, piastra_scudetto=d_scudetto, pes_oro=rilievo(rilievi_p.fermaglio, .010, .58), pes_emblema=brunito(rilievo(scultura.emblema, .024, .47), .28), pes_fibbietta=rilievo(rilievi_p.fibbietta, .006, .60), pes_tracolla=d_tracolla, pes_giogo=d_tracolla, pes_belva=lambda r: (brunito(rilievo(scultura.belva, .022, .52), .22) if r.p.nome.endswith('d') else rilievo(scultura.belva, .022, .56))(r),
+pittura.MAT.update(pes_corazza=d_corazza, piastra_petto=d_petto, piastra_spalla=brunito(d_spalla), piastra_dorso=d_dorso, pes_drago=brunito(d_drago), pes_corno=brunito(d_corno), piastra_guardia=d_guardia, piastra_rombo=d_rombo, piastra_gamba=lambda r: (d_tibia if 'tibia' in r.p.nome else d_gamba)(r), pes_bavero=d_bavero, pes_cinghia=d_cinghia, pes_cuoio=d_cuoio, pes_borchia=d_borchia, piastra_scudetto=d_scudetto, pes_oro=rilievo(rilievi_p.fermaglio, .010, .58), pes_emblema=d_emblema_p, pes_fibbietta=rilievo(rilievi_p.fibbietta, .006, .60), pes_tracolla=d_tracolla, pes_giogo=d_tracolla, pes_belva=lambda r: (brunito(rilievo(scultura.belva, .022, .52), .22) if r.p.nome.endswith('d') else rilievo(scultura.belva, .022, .56))(r),
     falda_pesa=falda(4, [([(.10, .56), (.28, .70), (.48, .64), (.68, .78), (.88, .62)], 1), ([(.86, .44), (.78, .30), (.86, .18)], -1)]), falda_pesb=falda(6, [([(.14, .74), (.32, .80), (.50, .74), (.68, .82), (.88, .70)], 1)]),
     pes_tabarro=telo(.0240, .150, V_, lambda r: S(r, .0095, 2, .002), centro=stemma), pes_dietroc=telo(.0250, .175, V_, lambda r: S(r, .0095, 6, .002), centro=stemma), pes_lato=telo(.0330, .195, LATO, lambda r: S(r, .0095, 9, .002)), pes_gonna=telo(.0260, .180, LATO, lambda r: S(r, .0095, 21, .002)), pes_striscia=rosso_pieno(telo(.0045, .016, [([(.5, .85), (.4, .6), (.6, .35)], 1)], lambda r: S(r, .05, 12, .003), ROSSO, '#431813', .010)))

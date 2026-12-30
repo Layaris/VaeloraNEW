@@ -9,7 +9,7 @@ import disegni, braccia, vestiti, busto, gambe, rilievi_p
 from vestiti import telo, arco, pesi_catena, mescola, bordo_giu, anello
 
 # pezzi del Guerriero che questa armatura sostituisce: tutto il resto (corpo, testa, capelli, calzoni, stivali, corda, cinture) resta il suo
-VIA = ('gilet', 'bavero', 'fascia_petto', 'giromanica', 'raggi', 'borchia_l', 'borchia_r', 'borchia_c', 'croce', 'lombare', 'cintura_alta', 'fibbia', 'punta', 'scudo', 'scudetto', 'ala', 'aletta', 'placca', 'falda', 'tabarro', 'dietro', 'straccio', 'striscia', 'emblema', 'schiniero', 'perno_l', 'perno_r', 'pernoi_l', 'pernoi_r', 'cavigliera')
+VIA = ('gilet', 'giogo', 'broccato', 'spallaccio', 'bavero', 'fascia_petto', 'giromanica', 'raggi', 'borchia_l', 'borchia_r', 'borchia_c', 'croce', 'lombare', 'cintura_alta', 'fibbia', 'punta', 'scudo', 'scudetto', 'ala', 'aletta', 'placca', 'falda', 'tabarro', 'dietro', 'straccio', 'striscia', 'emblema', 'schiniero', 'perno_l', 'perno_r', 'pernoi_l', 'pernoi_r', 'cavigliera')
 def resta(n): return not any(n == k or n.startswith(k + '_') for k in VIA)
 
 def su_griglia(v, nu): return np.repeat(v[:, None], nu, 1)
@@ -67,7 +67,7 @@ def spallacci(c, pz):
     for j in range(nv):
         for i in range(nu):
             u, v = U[j, i], W[j, i]; q = q0 + u * larg / (R0 + .012); T = T0 + v * alt / .283; T = min(T, .42); base = b.punto(T, q, cupola_f(T, q) + .004)
-            muso = .042 * math.exp(-(u / .30) ** 2 - ((v - .10) / .22) ** 2) + .024 * math.exp(-(u / .42) ** 2 - ((v - .76) / .16) ** 2) + .012 * math.exp(-(u / .5) ** 2 - (v / .5) ** 2); G[j, i] = base + ne * (.036 * H[j, i] + muso * float(M[j, i]) - .006 * (1 - M[j, i])) + dd * (.016 * math.exp(-(u / .30) ** 2 - ((v - .10) / .22) ** 2) * H[j, i])
+            muso = .042 * math.exp(-(u / .30) ** 2 - ((v - .10) / .22) ** 2) + .024 * math.exp(-(u / .42) ** 2 - ((v - .76) / .16) ** 2) + .012 * math.exp(-(u / .5) ** 2 - (v / .5) ** 2); G[j, i] = base + ne * (.007 * (1 - H[j, i]) + .038 * H[j, i] + muso * float(M[j, i]) - .006 * (1 - M[j, i])) + dd * (.016 * math.exp(-(u / .30) ** 2 - ((v - .10) / .22) ** 2) * H[j, i])
     p = griglia('pes_drago_l', G, 'pes_drago', uv=np.stack([(U + 1) * larg, (W + 1) * alt], -1), dens=1.9, angolo=70); p.att['tav'] = np.stack([U.ravel() * .5 + .5, W.ravel() * .5 + .5], 1); orienta(p, np.tile(ne, (len(p.v), 1))); ritaglia(p, M.ravel() - .5); bordo_giu(p, -ne * .012); L.append(mescola(p, SPALLA))
     # ---- corna e spuntoni: due grandi che partono dalla fronte e girano in su, tre piccoli
     dome = lambda u, v, h: b.punto(T0 + v * alt / .283, q0 + u * larg / (R0 + .012), cupola_f(T0 + v * alt / .283, q0) + h)
@@ -104,7 +104,7 @@ def piastre_busto(c, pz):
     # tre lame sulla pancia, una sotto l'altra, che girano fino al fianco
     for k, (z0, z1, a, f0) in enumerate(((1.352, 1.284, 1.50, .0045), (1.300, 1.216, 1.54, .0060))): pz.append(patch('pes_ventre%s' % 'ab'[k], -a, a, z0, z1, 41, 5, lambda u, w, f0=f0: f0 + .005 * w + .003 * math.exp(-(u / .08) ** 2), lambda u, w: np.minimum(interp(np.abs(u), [0, .10, .5, 1], [1.02, .82, .80, .84]) - w, w - interp(np.abs(u), [0, .1, 1], [.10, .0, .0]) + .02), dens=1.2))
     # schiena: scapole e due lame, l'emblema del drago sta al centro
-    coppia(patch('pes_scapola_l', math.pi - .16, math.pi - 1.30, 1.555, 1.350, 19, 13, lambda u, w: .007 + .007 * max(0, 1 - u * u) * math.sin(math.pi * w), lambda u, w: np.minimum.reduce([interp(w, [0, .2, .6, 1], [.70, .92, 1.0, .55]) - u, u - interp(w, [0, .4, .8, 1], [-1.0, -.98, -.80, -.40]), 1.02 - w - .12 * np.abs(u) ** 2, w + .02])))
+    coppia(patch('pes_scapola_l', math.pi - .16, math.pi - 1.30, 1.555, 1.350, 19, 13, lambda u, w: .0070 + .0030 * liscio(.25, .65, u) + .007 * max(0, 1 - u * u) * math.sin(math.pi * w), lambda u, w: np.minimum.reduce([interp(w, [0, .2, .6, 1], [.70, .92, 1.0, .55]) - u, u - interp(w, [0, .4, .8, 1], [-1.0, -.98, -.80, -.40]), 1.02 - w - .12 * np.abs(u) ** 2, w + .02])))
     # sotto le scapole due lamiere alte per parte: tagliate in diagonale, una sull'altra, scendono fin dentro la cintura
     coppia(patch('pes_dorsob_l', math.pi - .86, math.pi - 1.62, 1.395, 1.196, 13, 11, lambda u, w: -.0005 + .006 * w, lambda u, w: np.minimum.reduce([u + 1.02, 1.02 - u, w - .10 - .10 * u, 1.02 - w]), 'piastra_dorso', 1.2))
     coppia(patch('pes_dorsoa_l', math.pi + .03, math.pi - 1.06, 1.400, 1.196, 17, 12, lambda u, w: .0005 + .010 * liscio(.0, .5, w) + .003 * max(0, 1 - u * u) * w, lambda u, w: np.minimum.reduce([u + 1.02, interp(w, [0, .45, 1], [1.0, .84, .42]) - u, 1.02 - w, w + .02]), 'piastra_dorso', 1.3))
