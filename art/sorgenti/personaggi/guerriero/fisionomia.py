@@ -61,9 +61,12 @@ def solco(Q):
     """sotto il filo della mandibola il collo rientra, sopra la carne sporge appena: il viso si stacca dal collo"""
     x,D,z=np.abs(Q[:,0])*1e3,-Q[:,1]*1e3,Q[:,2]*1e3; s=np.interp(D,*zip(*BORDO))-z; f=liscio(38,56,D)*liscio(128,108,D)*liscio(12,24,x)
     dx=f*(0.6*np.exp(-((s+6)/6)**2)-6.5*np.exp(-((s-11)/8)**2)); o=np.zeros_like(Q); o[:,0]=np.sign(Q[:,0])*dx/1e3; o[:,2]=f*2.5*np.exp(-((s-9)/8)**2)/1e3; return o
+def stringi(Q):
+    """Mandibola e mento erano più larghi della tavola: misurati di fronte alle stesse quote (270 punti contro 235 sotto il labbro, 223 contro 199, 182 contro 165, 144 contro 120 sul mento) e stretti di altrettanto. Solo davanti: il ramo sotto l'orecchio e la gola restano dove sono."""
+    x,D,z=Q[:,0]*1e3,-Q[:,1]*1e3,Q[:,2]*1e3; s=np.interp(D,*zip(*BORDO))-z; k=np.interp(z,[1612,1630,1637,1644,1651,1657,1663,1669,1676],[0,.13,.155,.105,.112,.125,.075,.022,0])*liscio(52,80,D)*liscio(24,5,s); o=np.zeros_like(Q); o[:,0]=-x*k/1e3; o[:,2]=1.8*liscio(1650,1637,z)*liscio(90,120,D)*liscio(24,5,s)/1e3; return o
 def deforma(P,w=None,nome=''):
     if nome.startswith('occhio'): return P
-    P=np.asarray(P,float); Q=P+sposta(P); Q=Q+solco(Q)
+    P=np.asarray(P,float); Q=P+sposta(P); Q=Q+solco(Q); Q=Q+stringi(Q)
     if nome=='testa':
         # le pieghe secche che la rete aveva ai lati del mento e sulle guance
         x,D,z=np.abs(P[:,0])*1e3,-P[:,1]*1e3,P[:,2]*1e3; fa=[list(q) for q in _rete['t'][1]]

@@ -79,11 +79,11 @@ def pelle(r, col=PELLE, vene=1.0):
 # ---------------------------------------------------------------- busto
 BLU, ROSSO, CUOIO, NERO, ORO = '#414A60', '#572A24', '#46281B', '#1E1A19', '#A38A62'
 def d_bavero(r):
-    """Bavero di cuoio nero con filo rosso sottile sull'orlo, un'impuntura e una costa in rilievo; in piedi diventa stoffa blu notte."""
-    d = cuoio(r, '#20150F', .22, .56); u = r.U; t = np.minimum(u, r.W - u); z = r.P[..., 2]; bl = tela(r, '#333847', usura=.6, col2='#20222D'); g = 0 * t; ro = tela(r, '#652C27', usura=.4); f = liscio(.0050, .0040, t)
+    """Bavero di cuoio nero con filo rosso sottile sull'orlo, un'impuntura e una costa in rilievo; in piedi, intorno al collo, è stoffa blu notte orlata di rosso come nella tavola."""
+    d = cuoio(r, '#20150F', .22, .56); u = r.U; t = np.minimum(u, r.W - u); z = r.P[..., 2]; bl = tela(r, '#2F3850', usura=.75, col2='#1B1F2C'); g = liscio(1.540, 1.566, z); ro = tela(r, '#5F2720', usura=.5); f = liscio(.0050, .0040, t)
     for m, e in ((bl, g), (ro, f)):
         for k in 'chrm': d[k] = mix(d[k], m[k], e) if k == 'c' else d[k] * (1 - e) + m[k] * e
-    q = np.clip(1.3 - np.abs(t - .0135) / .0016, 0, 1) * (1 - g); d['h'] = d['h'] + f * .0012 + q * .0010; d['c'] = d['c'] * (1 + .25 * q)[..., None]; return cucitura(d, r, t, .0088, .0065, '#6E5236')
+    q = np.clip(1.3 - np.abs(t - .0135) / .0016, 0, 1) * (1 - g); d['h'] = d['h'] + f * .0012 + q * .0010; d['c'] = d['c'] * (1 + .25 * q)[..., None]; k = cucitura({a: b.copy() for a, b in d.items()}, r, t, .0088, .0065, '#6E5236'); return {a: mix(k[a], d[a], g) if a == 'c' else k[a] * (1 - g) + d[a] * g if a in k and np.ndim(k[a]) == 2 else k[a] for a in k}
 def fascia(r, col, passo=.055, br=.0050, cuc=True, orlo_col=None):
     """Cinghia: V o U è il lato corto. Bordo consumato, doppia impuntura, borchie."""
     corto_u = r.W < r.H; s = r.U if corto_u else r.V; l = r.V if corto_u else r.U; S, L = (r.W, r.H) if corto_u else (r.H, r.W); d = cuoio(r, col, .45, .50, .6); t = np.minimum(s, S - s) - .004; d['h'] = d['h'] + liscio(0, .003, t) * .0010
