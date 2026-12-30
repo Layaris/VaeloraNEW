@@ -88,7 +88,7 @@ def teschio_su(nome, placca, appoggio, _, Lg, pesi=None):
 def colletto(v):
     """Il bavero in piedi della tavola: una fascia sola, pari dietro e sui lati, che scende verso la gola senza corna e sta vicina al collo. v: 42 file da 6 punti, dritto e rovescio."""
     n = len(v) // 2; G = np.array(v[:n]).reshape(-1, 6, 3); sp = v[n:] - v[:n]; B = G[:, 0]; y = B[:, 1]; w = liscio(-.112, -.088, y); T = G[:, 5].copy()
-    T[:, 2] = np.interp(y, [-.114, -.096, -.081, -.068, -.051, -.02, .02, .05], [1.548, 1.568, 1.594, 1.617, 1.639, 1.656, 1.662, 1.662]); T[:, 0] *= np.interp(y, [-.10, -.068, -.03, .02, .045], [1, .93, .86, .90, 1]); T[:, 1] -= .004 * liscio(.02, .05, y)
+    T[:, 2] = np.interp(y, [-.114, -.096, -.081, -.068, -.051, -.02, .02, .05], [1.548, 1.572, 1.603, 1.631, 1.656, 1.673, 1.679, 1.679]); T[:, 0] *= np.interp(y, [-.10, -.068, -.03, .02, .045], [1, .94, .89, .91, 1]); T[:, 1] -= .004 * liscio(.02, .05, y)
     for j in range(6): t = j / 5; Q = B + (T - B) * t; Q = Q + norm(B * V(1, 1, 0)) * (.0035 * (1 - t) * liscio(-.02, .03, B[:, 1:2])); Q = Q + np.sign(B[:, :1]) * V(1, 0, 0) * (.004 * math.sin(math.pi * t)) * liscio(.012, .040, np.abs(B[:, :1])); G[:, j] = G[:, j] + (Q - G[:, j]) * w[:, None]
     g = G.reshape(-1, 3); return np.vstack([g, g + sp])
 def applica(pz, c):

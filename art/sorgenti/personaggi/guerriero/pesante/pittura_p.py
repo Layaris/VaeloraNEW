@@ -4,7 +4,7 @@ import numpy as np
 import comune
 import trama, scultura, disegni, pittura, rilievi_p
 from trama import hx, mix, tela, cuoio, oro_su, cucitura, voluta, sfoca, fila, borchie
-from pittura import metallo, su, finitura, tavoletta, consumo
+from pittura import incava, metallo, su, finitura, tavoletta, consumo
 from disegni import tralcio
 from scultura import curva2
 from geo import liscio, interp
@@ -66,8 +66,8 @@ def brunito(f, q=.25):
     return g
 def rilievo(tav, alto, base=.56): return lambda r: oro(r, tavoletta(tav(), r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1])[0], alto, base, .34, .85, 1.0)
 def d_drago(r):
-    """Oro pieno; in fondo alle fauci e nelle orbite rosso scuro, occhi di brace spenta."""
-    U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; d = rilievo(rilievi_p.testa, .024)(r); x, y = np.abs(U * 2 - 1), W * 2 - 1; bo = liscio(1.0, .8, np.hypot(x / .42, (y - .47) / .24)) * liscio(.30, .16, tavoletta(rilievi_p.testa(), U, W)[0]); d['c'] = mix(d['c'], hx('#3A0D08'), bo * .85); d['m'] = d['m'] * (1 - .7 * bo); oc = liscio(1.0, .7, np.hypot((x - .255) / .075, (y + .085) / .042)); d['c'] = mix(d['c'], hx('#8E2412'), oc * .8); return d
+    """Oro pieno con gli incavi neri; in fondo alle fauci e nelle orbite rosso scuro, occhi di brace spenta."""
+    U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; H = tavoletta(rilievi_p.testa(), U, W)[0]; d = incava(rilievo(rilievi_p.testa, .034, .60)(r), H, r, .88, .0026, .0085); x, y = np.abs(U * 2 - 1), W * 2 - 1; bo = liscio(1.0, .8, np.hypot(x / .42, (y - .47) / .24)) * liscio(.30, .16, tavoletta(rilievi_p.testa(), U, W)[0]); d['c'] = mix(d['c'], hx('#3A0D08'), bo * .85); d['m'] = d['m'] * (1 - .7 * bo); oc = liscio(1.0, .7, np.hypot((x - .255) / .075, (y + .085) / .042)); d['c'] = mix(d['c'], hx('#8E2412'), oc * .8); return d
 def d_corno(r): v = r.V / r.H; H = .6 + .25 * np.sin(r.V * 2 * math.pi / .0110) * liscio(.55, .15, v) + .2 * np.sin(r.U / r.W * 2 * math.pi * 3); return oro(r, H, .0010, .50 + .28 * v, .32, .5, .8)
 def d_guardia(r):
     """Ala dell'avambraccio: il muso e le costole d'oro, il fondo di smalto blu."""

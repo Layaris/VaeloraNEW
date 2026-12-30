@@ -30,6 +30,7 @@ function semplifica(d, rapporto, errore, volto, lontano) {
     p.setIndices(d.createAccessor().setType('SCALAR').setArray(r).setBuffer(d.getRoot().listBuffers()[0])); compactPrimitive(p);
   }
 }
+const VELOCE = process.env.VELOCE ? { n: { uastcLDRQualityLevel: 0 }, c: { compressionLevel: 0 } } : { n: {}, c: {} };      // VELOCE=1: solo per guardare in fretta, non si consegna
 async function modello(da, a, lato, rapporto, taglio, errore = .01) {
   const d = await io.read(da); for (const n of d.getRoot().listNodes()) if (/^taglio_/.test(n.getName())) { n.getMesh()?.dispose(); n.dispose(); }      // i tagli di capelli in più hanno un file loro
   for (const m of d.getRoot().listMaterials()) { m.setOcclusionTexture(m.getMetallicRoughnessTexture()); m.setName(m.getName().split('.')[0]); if (m.getAlphaMode() !== 'OPAQUE') m.setAlphaMode('MASK').setAlphaCutoff(taglio).setDoubleSided(true); else m.setDoubleSided(false); }
@@ -45,7 +46,7 @@ async function modello(da, a, lato, rapporto, taglio, errore = .01) {
   await d.transform(prune({ keepLeaves: true, keepExtras: true })); const t = tri(d);
   // rilievo e ruvidità sono numeri, non colori: senza queste due voci il gioco li legge come sRGB e storce ogni normale
   const numeri = { isSetKTX2SRGBTransferFunc: false, isPerceptual: false };
-  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, enableRDO: chi !== 'guerriero', rdoQualityLevel: 1.5, slots: /normal/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 230, compressionLevel: 2, slots: /metallic|occlusion/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 255, compressionLevel: 3, slots: /baseColor/i, generateMipmap: true, imageDecoder: im(lato) }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14, quantizationVolume: 'scene' }));
+  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, enableRDO: chi !== 'guerriero', rdoQualityLevel: 1.5, ...VELOCE.n, slots: /normal/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 230, compressionLevel: 2, ...VELOCE.c, slots: /metallic|occlusion/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 255, compressionLevel: 3, ...VELOCE.c, slots: /baseColor/i, generateMipmap: true, imageDecoder: im(lato) }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14, quantizationVolume: 'scene' }));
   if (!maghi.includes(chi) && !chi.startsWith('ninja')) console.log('ginocchiere:', ginocchi(d));
   await io.write(a, d); console.log('FATTO', a.split('/').pop(), t, 'triangoli', (statSync(a).size / 1e6).toFixed(2), 'MB');
 }

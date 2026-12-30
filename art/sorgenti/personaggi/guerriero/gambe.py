@@ -87,8 +87,8 @@ def gambe(c, pz):
         if nome != 'perno_l': g0 = [k for k in L if k.nome == 'perno_l'][0]; p.gemello = g0; p.uv = g0.uv.copy()
         L.append(p)
     # fibbie di bronzo sulle cinghie, dietro e di fuori
-    for nome, q0, t, w, h in (('fibb_a_l', .452, 2.35, .040, .038), ('fibb_b_l', .322, 2.05, .022, .022), ('fibb_c_l', .212, 2.25, .034, .036)):
-        n = V(math.sin(t), -math.cos(t), 0); p = fissa(fibbietta(nome, centro(q0) * V(1, 1, 0) + V(0, 0, q0) + n * (rad(q0, t) + .0085), n, V(0, 0, 1), w, h), 'calf_l')
+    for nome, q0, t, w, h in (('fibb_a_l', .452, 2.35, .044, .042), ('fibb_b_l', .322, 2.05, .030, .030), ('fibb_c_l', .212, 2.25, .044, .046)):
+        n = V(math.sin(t), -math.cos(t), 0); p = fissa(fibbietta(nome, centro(q0) * V(1, 1, 0) + V(0, 0, q0) + n * (rad(q0, t) + .0085), n, V(0, 0, 1), w, h, .0038), 'calf_l')
         if nome != 'fibb_a_l': g0 = [k for k in L if k.nome == 'fibb_a_l'][0]; p.gemello = g0; p.uv = g0.uv.copy()
         L.append(p)
     # cavigliera svasata con la punta sul davanti e l'orlo dorato
@@ -121,7 +121,7 @@ def scarpa(c):
     L.append(guscio('linguetta_l', .092, .146, .40, math.pi - .40, .016, .020, 15, 5, 1.5, .006)); L.append(guscio('lamina_l', .142, .186, .30, math.pi - .30, .0115, .018, 15, 4, 1.5, .006)); L.append(guscio('laminb_l', .206, .222, .10, math.pi - .10, .0085, .006, 17, 4, 1.4, .005)); L.append(guscio('tallone_l', .0025, .062, .02, math.pi - .02, .0055, -.026, 15, 6, 1.2, .004))
     L.append(guscio('puntale_l', .240, .3015, .0, math.pi, .0060, .020, 17, 8, 1.8, .005, .020))
     for nome, s, al in (('fibb_d_l', .164, .62), ('fibb_e_l', .214, .60)):      # fibbie tonde sulle lamine, di fuori
-        al = math.pi - al; w, h, x0, z0 = np.interp(s, s_, hw), np.interp(s, s_, ht), cxf(YT - s), np.interp(s, s_, zs); o = V(x0 + abs(math.cos(al)) ** e * (w + .016), YT - s - .006, z0 + (h - z0 + .016) * math.sin(al) ** .86); L.append(peso(fibbietta(nome, o, norm(V(.75, -.10, .65)), V(0, .2, 1), .030, .030)))
+        al = math.pi - al; w, h, x0, z0 = np.interp(s, s_, hw), np.interp(s, s_, ht), cxf(YT - s), np.interp(s, s_, zs); o = V(x0 + abs(math.cos(al)) ** e * (w + .016), YT - s - .006, z0 + (h - z0 + .016) * math.sin(al) ** .86); L.append(peso(fibbietta(nome, o, norm(V(.75, -.10, .65)), V(0, .2, 1), .038, .038, .0036)))
     # suola: tacco, arco, pianta con la punta alzata
     ys = np.concatenate([[0, .006], np.linspace(.03, .29, 12), [.302, .309]]); w = np.interp(ys, s_, hw) + .0045; w[0] *= .75; w[-1] = .007; cx = cxf(YT - ys); g = np.concatenate([np.stack([cx - w, YT + .004 - ys], 1), np.stack([cx + w, YT + .004 - ys], 1)[::-1]]); sg = np.r_[ys, ys[::-1]]; alza = .016 * liscio(.235, .31, sg); arco = .013 * liscio(.064, .068, sg) * liscio(.125, .110, sg)
     zt = .034 - .010 * liscio(.05, .13, sg) + .010 * liscio(.25, .31, sg); m = g.mean(0); S = np.array([np.c_[m + (g - m) * k, z] for z, k in ((arco + alza, .985), (arco + alza + .003, 1), (zt - .003, 1), (zt, .985), (zt + .002, .92))]); S = np.concatenate([S, S[:, :1]], 1)
