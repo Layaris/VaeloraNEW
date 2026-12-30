@@ -30,7 +30,7 @@ class Capo:
         bvh = lambda L: BVHTree.FromPolygons(np.vstack([v for v, _ in L]).tolist(), [tuple(int(x) + o for x in q) for (v, f), o in zip(L, np.cumsum([0] + [len(v) for v, _ in L[:-1]])) for q in f])
         s.pelle_, s.panni_ = bvh(pelle), bvh(panni); s.V, s.F = pelle[0]; q = s.V[np.unique(np.vstack([f for _, f in pelle[:1]]))]; q = q[q[:, 2] > 1700]; s.cima = q[:, 2].max(); s.C = V(0, (q[:, 1].max() + q[:, 1].min()) / 2 - 12, s.cima - 88)
         T = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'attaccature.json')))[corpo]; s.AT = (np.linspace(-math.pi, math.pi, 73), np.array(T[:0:-1] + T))      # l'attaccatura che la pittura della pelle conosce già
-        s.spesso, s.alza = (11., 4.), None; s.SC = []; s.nodo, s.fino, s.fondo, s.pezzi = None, .93, 1.2, {}
+        s.spesso, s.alza = (11., 4.), None; s.SC = []; s.nodo, s.fino, s.fondo, s.pezzi = None, .93, 1.2, {}; s.padiglione = None
     def verso(s, phi, th): return np.stack(np.broadcast_arrays(np.sin(th) * np.sin(phi), np.sin(th) * np.cos(phi), np.cos(th)), -1)
     def raggio(s, d, bvh=None, da=230.):
         """quanto dista la pelle dal centro in quella direzione. L'orecchio non conta: i capelli gli passano dietro, dritti dalla tempia alla nuca; prima lo scavalcavano e la fascia sopra faceva due gomiti"""
@@ -72,7 +72,14 @@ class Capo:
         O = dict(v=[], n=[], uv=[], p=[], f=[])
         for c in s.SC:
             if c['livello'] >= livello: s._scheda(c, livello, O)
+        if s.corpo != 'eclissario_f': O['v'] = [s.dietro(np.asarray(p, float)) for p in O['v']]
         return O
+    def dietro(s, p):
+        """i capelli tirati indietro passano dietro l'orecchio: dove lo attraversavano spuntavano pezzi di striscia dentro la conca. Dentro la sagoma dell'orecchio, vista di lato, il punto rientra nella testa"""
+        if s.padiglione is None:
+            from scipy.spatial import Delaunay
+            Q = s.V[np.unique(s.F)]; Q = Q[(np.abs(Q[:, 0]) > 55) & (Q[:, 1] > 34) & (Q[:, 1] < 74) & (Q[:, 2] > 1695) & (Q[:, 2] < 1790)]; d = Q - s.C; r = np.linalg.norm(d, axis=1); o = Q[[a - s.raggio(e) > 2.5 for a, e in zip(r, d / r[:, None])]]; m = o[:, 1:].mean(0); s.padiglione = Delaunay(m + (o[:, 1:] - m) * 1.14), np.abs(o[:, 0]).max() + 2.
+        T, largo = s.padiglione; return V(math.copysign(min(abs(p[0]), 56.), p[0]), p[1], p[2]) if 50 < abs(p[0]) < largo and T.find_simplex(p[1:]) >= 0 else p
     def _posa(s, X, N, U, W, O, chiudi):
         o = len(O['v']); r, k = X.shape[:2]
         for i in range(r):
