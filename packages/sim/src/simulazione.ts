@@ -10,6 +10,7 @@ import { creaCanti } from './giocatore/canto.ts';
 import { creaRialza } from './giocatore/rialza.ts';
 import { creaSegnalibri } from './giocatore/segnalibri.ts';
 import { creaVillaggio } from './villaggio/index.ts';
+import { creaLibro } from './creature/index.ts';
 import { creaCompagnia, segnoSalvato } from './sociale/compagnia.ts';
 import { creaGesti } from './sociale/gesti.ts';
 import { creaMondoVivo } from './mondo/index.ts';
@@ -100,7 +101,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
   s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo); s.missioni = creaMissioni(mondo); s.mestieri = creaMestieri(mondo); s.cavalcatura = creaCavalcatura(mondo); s.ricerche = creaRicerche(mondo); s.sociale = creaSociale(mondo); s.bancarelle = creaBancarelle(mondo, opz.canale); s.famigli = creaFamigli(mondo); s.cripta = creaCripta(mondo, opz.canale); s.guerra = creaGuerra(mondo, opz.canale); s.allenamento = creaAllenamento(mondo);
   // Le persone del villaggio: ferme, il nome è una chiave dei testi (png.fabbro...).
   for (const p of opz.mappa.png) mondo.aggiungi({ tipo: 'png', modello: p.id, nome: 'png.' + p.id, livello: 0, x: p.x, z: p.z, dir: p.dir });
-  const fila = [s.allenamento, s.cripta, s.guerra, s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni, s.mestieri, s.cavalcatura, s.ricerche, s.sociale, s.bancarelle, s.famigli, s.canti, creaRialza(mondo), creaGesti(mondo), creaCompagnia(mondo), creaSegnalibri(mondo), creaVillaggio(mondo)];
+  const fila = [s.allenamento, s.cripta, s.guerra, s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni, s.mestieri, s.cavalcatura, s.ricerche, s.sociale, s.bancarelle, s.famigli, s.canti, creaRialza(mondo), creaGesti(mondo), creaCompagnia(mondo), creaSegnalibri(mondo), creaVillaggio(mondo), creaLibro(mondo)];
 
   /** la chiave per rientrare nel gruppo dopo una caduta di linea viaggia nel salvataggio */
   const salva = (e: Entita) => { const r = s.allenamento!.comePrima(e, () => s.giocatore.salva(e)), k = e.g!.gruppo.rientro; if (k) { r.extra.rientro = k; const q = s.gruppo.ricordo(e); if (q) { const { da, ...compagni } = q; r.extra.compagni = compagni; r.extra.compagniDa = da; } } if (e.compagnia) r.extra.compagnia = e.compagnia; return r; };

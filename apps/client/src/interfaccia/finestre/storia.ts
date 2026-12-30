@@ -1,7 +1,7 @@
 // La Storia nella finestra Missioni (docs/10.2, 17): i passaggi dell'atto accanto agli incarichi (incarichi.ts) e alle Cacce del Capitano, che cosa fare adesso e un tocco per andarci. Con la storia spenta (dati/missioni-storia.json) restano solo le cacce.
 // Qui stanno anche le parole e la strada di ogni passo: le usano il riquadro a destra (hud.ts) e il dialogo (dialogo.ts).
 import type { MappaSim, StatoGiocatore, StatoMissione } from '@vaelora/protocol';
-import { apparizioniDi, dovCacciare, incarichiNuovi, missioneScritta, MOSTRI, mostriDi, oraItaliana, preventivo, puntiDi, servizioAcceso, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce, voceCatalogo } from '@vaelora/shared';
+import { apparizioniDi, dovCacciare, incarichiNuovi, libroAcceso, missioneScritta, MOSTRI, mostriDi, oraItaliana, preventivo, puntiDi, servizioAcceso, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce, voceCatalogo } from '@vaelora/shared';
 import type { Archivio } from '../archivio.ts';
 import { carta } from '../carta.ts';
 import type { Contesto } from '../contesto.ts';
@@ -134,6 +134,7 @@ export const conStoria = (cacce: Costruttore): Costruttore => (cx: Contesto, f: 
   if (!storiaAccesa()) return cacce(cx, f, dati);
   stile(); const s = cx.arch.stato, nodo = el('div', 'dal-capitano'), FOGLI: Record<string, Costruttore> = { storia, incarichi, cacce }; let quale = dati && FOGLI[dati] ? dati : dati === 'capitano' || !s || !storiaDi(s, qui(cx.arch)) ? 'cacce' : 'storia', dentro: Corpo = null!;
   const voce = (k: string, chiave: string) => { const b = el('button', k === quale ? 'si' : '', t(chiave)); b.addEventListener('click', () => { if (k !== quale) { dentro.chiusa?.(); quale = k; apri(); } }); return b; };
-  const apri = () => { f.nascondiScheda(); dentro = FOGLI[quale]!(cx, f); nodo.replaceChildren(el('div', 'linguette', voce('storia', 'storia.linguetta'), voce('incarichi', 'incarichi.linguetta'), voce('cacce', 'storia.cacce')), dentro.nodo); };
+  const libro = () => { const b = el('button', '', t('creature.linguetta')); b.addEventListener('click', () => cx.apri('creature')); return b; };
+  const apri = () => { f.nascondiScheda(); dentro = FOGLI[quale]!(cx, f); nodo.replaceChildren(el('div', 'linguette', voce('storia', 'storia.linguetta'), voce('incarichi', 'incarichi.linguetta'), voce('cacce', 'storia.cacce'), ...(libroAcceso() ? [libro()] : [])), dentro.nodo); };
   apri(); return { larga: 470, nodo, aggiorna(c) { dentro.aggiorna?.(c); }, ogni() { dentro.ogni?.(); }, chiusa() { dentro.chiusa?.(); } };
 };

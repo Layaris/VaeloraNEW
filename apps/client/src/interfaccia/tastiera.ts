@@ -2,6 +2,7 @@
 import { DATI } from '@vaelora/shared';
 import type { Contesto } from './contesto.ts';
 import { t } from './dom.ts';
+import { libroAcceso } from '@vaelora/shared';
 import { TASTI_PRESTO, type AzioneTasto } from './impostazioni.ts';
 import { creaPremi } from './premi.ts';
 
@@ -19,7 +20,7 @@ export function creaTastiera(cx: Contesto, fai: { interagisci(): void; chatta():
   const lascia = () => { tasti.lascia(); giu.clear(); muovi(); if (attacco) { attacco = false; cx.azione({ a: 'attacca', premuto: false }); } camera = cx.nomiTutti = false; };
   window.addEventListener('keydown', (e) => {
     if (scrive()) return; if (e.code === 'Escape') { if (!fai.indietro()) cx.apri('impostazioni'); return; }
-    const k = tastoDi(e.code); if (e.ctrlKey || e.metaKey || e.altKey) return; if (!k) { if (TASTI_PRESTO[e.code] && !e.repeat) cx.avviso(t('presto.' + TASTI_PRESTO[e.code])); return; } e.preventDefault(); if (e.repeat) return;
+    const k = tastoDi(e.code); if (e.ctrlKey || e.metaKey || e.altKey) return; if (!k) { if (e.code === 'KeyL' && libroAcceso()) { if (!e.repeat) { if (cx.aperta('creature')) cx.chiudi('creature'); else cx.apri('creature'); } return; } if (TASTI_PRESTO[e.code] && !e.repeat) cx.avviso(t('presto.' + TASTI_PRESTO[e.code])); return; } e.preventDefault(); if (e.repeat) return;
     if (k === 'avanti' || k === 'indietro' || k === 'sinistra' || k === 'destra') { giu.add(k); return muovi(); }
     const f = FINESTRE[k]; if (f) return cx.aperta(f) ? cx.chiudi(f) : cx.apri(f);
     if (k === 'nomi') cx.nomiTutti = true; else if (k === 'chat') fai.chatta(); else if (k === 'interagisci') fai.interagisci(); else if (k === 'pagina') fai.veloce.gira(); else if (k.startsWith('vel')) fai.veloce.premi(+k[3]! - 1); else if (k === 'silenzio') { cx.imp.muto = !cx.imp.muto; cx.applica(); cx.avviso(t(cx.imp.muto ? 'imp.zitto' : 'imp.suona')); } else if (k === 'sella') cx.invia({ t: 'sella' }); else if (k === 'passo') { piano = !piano; cx.avviso(t(piano ? 'passo.piano' : 'passo.corsa')); muovi(); } else if (k === 'salta') cx.azione({ a: 'salta' }); else if (k === 'schiva') cx.azione({ a: 'schiva' }); else if (k === 'bersaglio') cx.azione({ a: 'bersaglio' }); else if (k === 'vita' || k === 'mana') cx.azione({ a: 'pozione', tipo: k }); else if (k.startsWith('ab')) tasti.premi(+k[2] - 1);

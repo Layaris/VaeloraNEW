@@ -37,6 +37,7 @@ import { creaDuelli } from './finestre/duello.ts';
 import { creaScambi } from './finestre/scambio.ts';
 import { compagnia } from './finestre/compagnia.ts';
 import { carro, stelle } from './finestre/servizi.ts';
+import { creature } from './finestre/creature.ts';
 import { posta } from './finestre/posta.ts';
 import { cerca, creaCompagni } from './finestre/cerca.ts';
 import { amici, conLinguette, creaPersone, osservato } from './finestre/persone.ts';
@@ -124,7 +125,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.(volumiVeri(imp)); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, carro, stelle, posta, famigli, mestieri, gruppo: conLinguette(gruppo), cerca, compagnia, amici, osservato, bancarella, banco, cripta, cripta_premio, guerra, guerra_fine, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato: conPiazza(mercato) }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), voceF = creaVoceFamiglio(cx), vociB = creaVociBorgo(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, carro, stelle, posta, creature, famigli, mestieri, gruppo: conLinguette(gruppo), cerca, compagnia, amici, osservato, bancarella, banco, cripta, cripta_premio, guerra, guerra_fine, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato: conPiazza(mercato) }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), voceF = creaVoceFamiglio(cx), vociB = creaVociBorgo(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
   const tomba = creaCripta(cx, finestre), torri = creaGuerra(cx, finestre), sala = creaSala(cx); cx.punto = (x, z) => torri.punto(x, z) ?? tomba.punto(x, z) ?? sala.punto(x, z);
   const pulsanteF = creaFamigli(cx), compagni = creaCompagni(cx), segnoM = creaSegnoMissione(cx), segniC = creaSegniCose(cx), gesti = creaGesti(cx); creaMostra(finestre); const palestra = creaAllenamento(cx);
   const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, fuoco = creaFuoco(cx), /* prima della tastiera di gioco: con una finestra aperta Tab, frecce e Invio sono suoi */ tasti = creaTastiera(cx, { interagisci: () => hud.interagisci(), chatta: hud.chatta, indietro, veloce });

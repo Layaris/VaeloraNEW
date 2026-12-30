@@ -384,6 +384,7 @@ export interface StatoGiocatore {
   /** ultima Caccia del Capitano consegnata: la prossima è questa più uno */ cacciaFatta?: number;
   /** ultimo passaggio della storia consegnato, contati da 1 di fila tra gli atti: il prossimo è questo più uno */ storia?: number;
   /** incarichi del Borgo consegnati (INCARICHI di @vaelora/shared): non si rifanno */ incarichi?: string[];
+  /** Libro delle Creature (docs/41): quanti ne ha abbattuti di ogni specie, fino al segno pieno. Manca finché il Libro è spento o vuoto */ creature?: Record<string, number>;
   /** titoli guadagnati con le missioni (testi: titolo.<id>) e quello che si è scelto di portare */ titoli?: string[]; titolo?: string;
   /** attrezzi e ricordi dei mestieri: grado di canna e piccone (0 = non ce l'ha), quanti presi, il pesce più lungo per specie in cm, ricette scoperte */ mestieri?: StatoMestieri;
   /** cavalcatura propria o in prestito (docs/14.1); manca finché non se ne ha mai avuta una */ cavalcatura?: StatoCavalcatura;

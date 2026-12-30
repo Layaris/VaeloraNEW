@@ -18,3 +18,4 @@ export * from './tinture.ts';
 export * from './villaggio.ts';
 export * from './voci.ts';
 export * from './famiglie.ts';
+export * from './creature.ts';
