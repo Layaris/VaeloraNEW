@@ -44,8 +44,8 @@ function prepara() {
   for (const [x, z, r] of PIEDI_GUGLIE) macchia(x, z, r - 0.5, r + 3.2, 0, 0.75); for (const m of A.massi) if (m.s > 0.8) macchia(m.x, m.z, m.s * 0.8, m.s * 1.7 + 0.4, 0, 0.42); for (const t of TANE) macchia(t.x, t.z, 6, 11, 0, 0.35); for (const t of [...A.alberi, ...A.fondo]) macchia(t.x, t.z, 0.9 * t.s, 3.7 * t.s, 1, 0.75);
   const metti = (n: number, o: { x: number; z: number; s: number; giro: number } | Balza) => di(Math.floor(o.x / PEZZO), Math.floor(o.z / PEZZO)).natura[n].push(o);
   for (const t of [...A.alberi, ...A.fondo]) if (Math.max(Math.abs(t.x), Math.abs(t.z)) > 240 && zonaDi(t.x, t.z).id === 'cedrombra') { const h = Math.abs(Math.sin(t.x * 7.31 + t.z * 3.17)) * 97 % 1; metti(CEDRI + t.v, { ...t, s: t.s * 0.74 * (0.86 + 0.30 * h), sy: t.s * 0.74 * (1.42 - 0.66 * h) }); } else if (t.s >= 0.5) metti(t.v, t); for (const b of balze()) metti(BALZE + b.v, b);
-  // tre forme di cespuglio, scelte dal posto: il basso e largo sta di preferenza nel prato, l'arbusto sul bordo del bosco
-  for (const c of cespugli) metti(2 + Math.floor((Math.abs(Math.sin(c.x * 12.9898 + c.z * 78.233)) * 437.5) % 3), c);
+  // due forme di cespuglio (la terza costava tre disegni e di lontano non si distingueva), scelte dal posto: il basso e largo sta di preferenza nel prato, l'arbusto sul bordo del bosco
+  for (const c of cespugli) metti(Math.floor((Math.abs(Math.sin(c.x * 12.9898 + c.z * 78.233)) * 437.5) % 2) ? 4 : 2, c);
   for (const m of A.massi) metti(m.s <= 0.2 ? 8 : m.m === 'roccia_a' ? 5 : m.m === 'roccia_b' ? 6 : 7, m); for (const c of A.canne) metti(9, c); for (const c of A.felci) metti(10, c);
   for (const c of A.ciuffi) if (dalRuscello(c.x, c.z) < 4.6 || pesiSuolo(c.x, c.z)[0] > (Math.hypot(c.x, c.z) < 30 ? 0.30 : 0.55)) metti(11, c); for (const c of alti) metti(11, c);
   return q;
