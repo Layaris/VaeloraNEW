@@ -6,10 +6,10 @@ import { type Banco, banco } from '../mondo/banco.ts';
 import { mente } from '../mostri/index.ts';
 
 const uccidi = (b: Banco, e: Entita, id: string, volte = 1) => { for (let i = 0; i < volte; i++) { const x = b.m.s.mostri.crea(id, e.x + 1, e.z); mente(x).rialzato = true; b.m.s.combattimento.infliggi(e, x, { coeff: 0, tipo: 'normale', fisso: 1e9 }); } };
-beforeEach(() => accendiLibro()); afterEach(() => accendiLibro(false));
+beforeEach(() => accendiLibro());
 
-test('spento: non conta niente, e i dati oggi lo tengono spento', () => {
-  accendiLibro(false); expect(JSON.parse(readFileSync('dati/creature.json', 'utf8')).acceso).toBe(false); expect(libroAcceso()).toBe(false);
+test('acceso nel gioco (Daniele, 30/12/2026); da spento non conta niente', () => {
+  accendiLibro(false); expect(JSON.parse(readFileSync('dati/creature.json', 'utf8')).acceso).toBe(true); expect(libroAcceso()).toBe(false);
   const b = banco(), e = b.giocatore(0, 0, 10); uccidi(b, e, 'volpe_rossa', 3); expect(e.g!.stato.creature).toBeUndefined();
 });
 test('ogni pagina ha la sua figura e la sua storia, in italiano e in inglese', () => {

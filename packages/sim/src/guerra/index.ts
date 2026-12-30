@@ -2,8 +2,9 @@
 // nel campo (una simulazione a parte) fa la battaglia. Tutto quello che deve sopravvivere sta nel biglietto (biglietto.ts). Nessuno perde oggetti né Fama, e il regno non conta: conta la squadra.
 import { istanza, MAPPA_SALA, MAPPA_TORRI, torri as L } from '@vaelora/mappe';
 import type { ClassificaGuerra, FattoGuerra, InvitoGuerra, RigaGuerra, Squadra, StatoGuerra } from '@vaelora/protocol';
-import { curvaDi, DATI, EVENTO_GUERRA, GUERRA, oraItaliana } from '@vaelora/shared';
+import { aureiDiCaccia, curvaDi, DATI, EVENTO_GUERRA, GUERRA, oraItaliana } from '@vaelora/shared';
 import type { Entita, GuerraPartita, Mondo, Salvataggio, SistemaGuerra } from '../nucleo.ts';
+import { mostraFama } from '../oggetti/protezioni.ts';
 import { dist } from '../mostri/comune.ts';
 import { mente } from '../mostri/index.ts';
 import { type Esito, no, privato, unaVolta } from '../oggetti/privato.ts';
@@ -96,7 +97,8 @@ function creaIscrizione(m: Mondo, canale?: number): SistemaGuerra {
 
 // ------------------------------------------------------------------ nel campo
 const VUOTI = (): ContiGuerra => ({ battuti: 0, cadute: 0, torri: 0, cerchio: 0, fiaccole: 0, pietre: 0, cure: 0 }), V = P.contributo;
-export const contributo = (c: ContiGuerra) => Math.round(c.battuti * V.battuto + c.torri * V.torre + c.cerchio * V.nelCerchio + c.fiaccole * V.fiaccola + c.pietre * V.pietra + c.cure * V.cura);
+/** con i premi accesi il tempo nel cerchio ha un massimo: stare fermi non deve valere più che combattere (docs/29, 79) */ const dalCerchio = (n: number) => (GUERRA.premi.approvato ? Math.min(GUERRA.premi.cerchioMassimo, n * V.nelCerchio) : n * V.nelCerchio);
+export const contributo = (c: ContiGuerra) => Math.round(c.battuti * V.battuto + c.torri * V.torre + dalCerchio(c.cerchio) + c.fiaccole * V.fiaccola + c.pietre * V.pietra + c.cure * V.cura);
 /** quanto è più forte la squadra con meno gente: cresce fino al massimo, che si raggiunge con il 30% in meno */
 export function aiutoPer(presenti: readonly [number, number]): { squadra: Squadra; quanto: number } | null {
   const [a, b] = presenti; if (a === b || !a || !b) return null; const meno = 1 - Math.min(a, b) / Math.max(a, b), quanto = Math.round(R.aiuto.massimo * Math.min(1, meno / R.aiuto.menoPresenti) * 100) / 100; return quanto ? { squadra: a < b ? 0 : 1, quanto } : null;
@@ -105,7 +107,7 @@ export function aiutoPer(presenti: readonly [number, number]): { squadra: Squadr
 
 function creaCampo(m: Mondo): SistemaGuerra {
   let pronta = false, fase: StatoGuerra['fase'] = 'attesa', inizio = 0, fino = 0, chiudono = 0, dettoStato = '', prossimoPunto = 0;
-  const punti: [number, number] = [0, 0], torri: Torre[] = L.TORRI.map(() => ({ di: null, v: 0 })), quanti: [number, number][] = L.TORRI.map(() => [0, 0]), rientro: [number, number] = [0, 0], aTerra = new Map<number, number>();
+  const punti: [number, number] = [0, 0], torri: Torre[] = L.TORRI.map(() => ({ di: null, v: 0 })), quanti: [number, number][] = L.TORRI.map(() => [0, 0]), /** Razziatori in ogni cerchio */ briganti = L.TORRI.map(() => 0), rientro: [number, number] = [0, 0], aTerra = new Map<number, number>();
   const fiaccole: { da: number; chi: number | null }[] = [{ da: 0, chi: null }, { da: 0, chi: null }];
   let pietra: { e: Entita; torre: number; danni: Map<number, number> } | null = null, prossimaPietra = P.pietra.primaSecondi, prossimiRazziatori = P.razziatori.primaSecondi, razziatori: { e: Entita; torre: number; finoA: number }[] = [], /** orologio vero di quando questo campo si è acceso */ acceso = 0, /** la foto da cui si è ripartiti */ base: FotoGuerra | null = null; const /** sta uscendo da a terra */ esconoATerra = new WeakSet<Entita>();
   const tutti = () => [...m.giocatori.values()], di = (s: Squadra) => tutti().filter((e) => e.squadra === s), biglietto = (e: Entita) => privato(e).guerra!, conti = (e: Entita) => (biglietto(e).conti ??= VUOTI());
@@ -147,11 +149,13 @@ function creaCampo(m: Mondo): SistemaGuerra {
     for (const q of quanti) q[0] = q[1] = 0; const su = L.TORRI.map(() => [] as Entita[]);
     for (const e of m.giocatori.values()) { if (e.morto || e.sella) continue; for (let i = 0; i < torri.length; i++) if (nelCerchio(e, i)) { quanti[i]![e.squadra!]++; su[i]!.push(e); } }
     for (const [i, t] of torri.entries()) {
-      const loro = razziatori.filter((r) => r.torre === i && !r.e.morto && nelCerchio(r.e, i)).length, prima = t.di, f = avanza(t, quanti[i]![0], quanti[i]![1], loro, MEZZO * 0.05); if (!f) continue;
+      const loro = razziatori.filter((r) => r.torre === i && !r.e.morto && nelCerchio(r.e, i)).length, prima = t.di; briganti[i] = loro; const f = avanza(t, quanti[i]![0], quanti[i]![1], loro, MEZZO * 0.05); if (!f) continue;
       if (f === 'presa') for (const e of su[i]!) if (e.squadra === t.di) conti(e).torri++; fatto({ cosa: f, torre: i, squadra: (f === 'presa' ? t.di : prima)! });
     }
   }
-  function segna() { for (const t of torri) if (t.di !== null) punti[t.di] += R.puntiTorre; for (const e of m.giocatori.values()) if (!e.morto && !e.sella && torri.some((_, i) => nelCerchio(e, i))) conti(e).cerchio++; }
+  /** nel cerchio si conquista, o si difende da qualcuno: una torre già tutta nostra e tranquilla non chiede niente a nessuno */
+  const serve = (s: Squadra, i: number) => { const t = torri[i]!; return t.di !== s || Math.abs(t.v) < 1 || quanti[i]![altra(s)] > 0 || briganti[i]! > 0; };
+  function segna() { for (const t of torri) if (t.di !== null) punti[t.di] += R.puntiTorre; for (const e of m.giocatori.values()) if (!e.morto && !e.sella && torri.some((_, i) => nelCerchio(e, i) && (!GUERRA.premi.approvato || serve(e.squadra!, i)))) conti(e).cerchio++; }
   function posa(s: Squadra) { const f = fiaccole[s]!, e = f.chi === null ? undefined : m.giocatori.get(f.chi); f.chi = null; if (e) m.s.combattimento.togliEffetto(e, 'fiaccola'); }
   function prendi(e: Entita): Esito {
     const s = e.squadra!, f = fiaccole[s]!; if (fase !== 'battaglia' || f.chi !== null || f.da > m.ora) return no('guerra.spenta'); if (e.morto) return no('morto'); if (e.sella) return no('guerra.a_piedi'); if (dist(e, L.BASI[s].fiaccola) > P.fiaccola.raggio) return no('lontano');
@@ -177,11 +181,16 @@ function creaCampo(m: Mondo): SistemaGuerra {
   // ---------------------------------------------------------------- inizio e fine
   function comincia() { fase = 'battaglia'; porte(false); for (const s of DUE) { rientro[s] = m.ora + R.rientroSecondi; fiaccole[s]!.da = m.ora; } prossimoPunto = Math.floor(dal() / R.ogniSecondi) + 1; fatto({ cosa: 'comincia' }); }
   const riga = (e: Entita): RigaGuerra => { const c = conti(e); return { nome: e.nome, livello: e.livello, classe: e.g!.stato.classe, squadra: e.squadra!, battuti: c.battuti, cadute: c.cadute, torri: c.torri, fiaccole: c.fiaccole, pietre: Math.round(c.pietre * 10) / 10, punti: contributo(c) }; };
+  /** docs/11.4: premio per chi ha vinto, per chi ha perso e per il pari. Niente a chi non ha fatto quasi niente. Una volta sola: la linea caduta non lo ridà */
+  function premia(e: Entita, vince: Squadra | null): { fama: number; aurei: number } | undefined {
+    const Q = GUERRA.premi; if (!Q.approvato || contributo(conti(e)) < Q.contributoMinimo) return undefined; const q = vince === null ? Q.pari : vince === e.squadra ? Q.vince : Q.perde, st = e.g!.stato, prima = st.fama ?? 0, ora = Math.min(DATI.regole.fama.limite, prima + q.fama), aurei = aureiDiCaccia(q.aureiMinutiDiCaccia, e.livello);
+    if (ora !== prima) { st.fama = ora; mostraFama(e); m.sporca(e, 'fama'); } m.s.giocatore.aurei(e, aurei); return { fama: ora - prima, aurei };
+  }
   function finita() {
     fase = 'fine'; sistema.ferma = true; sfoltisci(true); if (pietra) { m.togli(pietra.e.id, 'uscito'); pietra = null; } for (const s of DUE) { posa(s); rialza(s, true); } rinforza();
     const righe = tutti().map(riga).sort((a, b) => b.punti - a.punti || b.battuti - a.battuti || (a.nome < b.nome ? -1 : 1)), prime = DUE.flatMap((s) => righe.filter((r) => r.squadra === s).slice(0, P.inClassifica)).sort((a, b) => b.punti - a.punti);
     const base: Omit<ClassificaGuerra, 'mia' | 'posto'> = { punti: [...punti], torri: DUE.map((s) => torri.filter((t) => t.di === s).length) as [number, number], vince: avanti(), righe: prime, su: righe.length }; fatto({ cosa: 'finita' });
-    for (const e of tutti()) { biglietto(e).finita = true; const i = righe.findIndex((r) => r.nome === e.nome); m.manda({ t: 'guerra', classifica: { ...base, mia: righe[i]!, posto: i + 1 } }, { solo: e.id }); }
+    for (const e of tutti()) { const gia = biglietto(e).finita, premio = gia ? undefined : premia(e, base.vince); biglietto(e).finita = true; const i = righe.findIndex((r) => r.nome === e.nome); m.manda({ t: 'guerra', classifica: { ...base, mia: righe[i]!, posto: i + 1, ...(premio && { premio }) } }, { solo: e.id }); }
   }
   function fuori(e: Entita) { if (e.morto) { if (fase === 'battaglia') esconoATerra.add(e); m.s.giocatore.inPiedi(e); } m.s.combattimento.togliEffetto(e, 'fiaccola'); m.s.combattimento.togliEffetto(e, 'aiuto_squadra'); vaiA(m, e, fuoriDalCampo(biglietto(e))); }
   /** Se il campo si era spento, si riparte dalla foto più recente fatta PRIMA che si riaccendesse. Una foto fatta da questo campo non serve a niente: qui i punti si sanno già.

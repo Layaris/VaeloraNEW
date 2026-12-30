@@ -1,13 +1,13 @@
-// LE FAMIGLIE DEI MOSTRI (docs/41.4), spente nei dati: la tabella è intera, da spente non cambia niente, da accese l'Incisione vale solo contro la sua.
-import { afterEach, describe, expect, it } from 'vitest';
+// LE FAMIGLIE DEI MOSTRI (docs/41.4), accese da Daniele il 30/12/2026: la tabella è intera, da spente non cambia niente, da accese l'Incisione vale solo contro la sua.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { accendiFamiglie, CATALOGO, CONTRO_FAMIGLIA, creaCaso, DATI, famigliaDi, famiglieAccese, incisioniDi, MOSTRI } from '@vaelora/shared';
 import { banco, eroe } from '../combattimento/banco.ts';
 import { tiraIncisioni } from './bottino.ts';
 
-afterEach(() => accendiFamiglie(false));
+const NEL_GIOCO = famiglieAccese(); beforeEach(() => accendiFamiglie(false)); afterEach(() => accendiFamiglie(NEL_GIOCO));
 
-it('sono spente, e ogni mostro ha una famiglia fra quelle delle Incisioni', () => {
-  expect(famiglieAccese()).toBe(false);
+it('sono accese nel gioco, e ogni mostro ha una famiglia fra quelle delle Incisioni', () => {
+  expect(NEL_GIOCO).toBe(true);
   for (const id of MOSTRI.keys()) expect(DATI.incisioni.famiglie, id).toContain(famigliaDi(id));
   expect(new Set([...MOSTRI.keys()].map(famigliaDi)).size).toBe(DATI.incisioni.famiglie.length); expect(famigliaDi('colosso_imperiale')).toBe('macchine antiche'); expect(famigliaDi(undefined)).toBeUndefined();
 });
