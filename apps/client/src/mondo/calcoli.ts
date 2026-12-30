@@ -13,21 +13,41 @@ export interface Suolo { pesi: Uint8Array; altezze: Uint16Array; pesi2: Uint8Arr
 type Segno = [x: number, z: number, r: number, buio: number, terra: number]; type Macchia = [x: number, z: number, r0: number, r1: number, canale: number, forza: number];
 interface Quadrato { segni: Segno[]; macchie: Macchia[]; natura: { x: number; z: number; s: number; giro: number; y?: number; sy?: number; px?: number; pz?: number }[][] }
 let quadrati: Map<number, Quadrato> | null = null; const chiave = (tx: number, tz: number) => (tx + 64) * 128 + tz + 64;
+type Pianta = { x: number; z: number; s: number; giro: number };
+/** I cespugli non stanno soli in mezzo al prato: metà di quelli isolati sparisce, gli altri si raccolgono in macchie da tre a sette contro il masso, il tronco o lo steccato più vicino, con l'erba alta al piede. Solo figura: non fermano nessuno e il server non li conosce. */
+function siepi(): { cespugli: Pianta[]; alti: Pianta[] } {
+  const caso = (x: number, z: number, k: number) => Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 3.71) * 43758.5) % 1, appoggi: { x: number; z: number; r: number; n: Pianta[] }[] = [], griglia = new Map<number, number[]>(), cella = (x: number, z: number) => Math.floor(x / 16) * 4096 + Math.floor(z / 16);
+  const metti = (x: number, z: number, r: number) => { const k = cella(x, z), v = griglia.get(k); if (v) v.push(appoggi.length); else griglia.set(k, [appoggi.length]); appoggi.push({ x, z, r, n: [] }); };
+  for (const m of A.massi) if (m.s > 0.7) metti(m.x, m.z, m.s * 0.95); for (const t of [...A.alberi, ...A.fondo]) if (t.s >= 0.5) metti(t.x, t.z, 0.45 * t.s + 0.15); for (const p of [...POSE, ...POSE_TERRE]) if (/staccionata/.test(p.m)) metti(p.x, p.z, 0.5);
+  const vicino = (c: Pianta) => { let d = 1e9, b = -1; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of griglia.get(cella(c.x + i * 16, c.z + j * 16)) ?? []) { const a = appoggi[k], e = Math.hypot(a.x - c.x, a.z - c.z) - a.r; if (e < d && a.n.length < 7) { d = e; b = k; } } return [b, d] as const; };
+  const buono = (x: number, z: number) => dalRuscello(x, z) > 2.6 && pesiSuolo(x, z)[0] > 0.45, fermi: Pianta[] = [], sciolti: Pianta[] = [];
+  for (const c of A.cespugli) { const [b, d] = vicino(c); if (b >= 0 && d < 1.3) { appoggi[b].n.push(c); fermi.push(c); } else if (dalRuscello(c.x, c.z) < 6) fermi.push(c); else sciolti.push(c); }
+  // gli alberelli più piccoli erano un pallone su un bastone: al loro posto un arbusto
+  for (const t of A.alberi) if (t.s < 0.5) fermi.push({ x: t.x, z: t.z, s: 1.25, giro: t.giro });
+  for (const c of sciolti) { if (caso(c.x, c.z, 1) < 0.5) continue; const [b] = vicino(c); if (b >= 0) appoggi[b].n.push({ ...c, s: -c.s }); }
+  const cespugli = fermi, alti: Pianta[] = [];
+  for (const a of appoggi) { const nuovi = a.n.filter((c) => c.s < 0); if (!nuovi.length) { if (a.n.length) for (let k = 0; k < 3; k++) { const c = a.n[k % a.n.length], g = caso(c.x, c.z, 20 + k) * 6.283, r = 0.55 + 0.4 * caso(c.x, c.z, 30 + k); if (buono(c.x + Math.cos(g) * r, c.z + Math.sin(g) * r)) alti.push({ x: c.x + Math.cos(g) * r, z: c.z + Math.sin(g) * r, s: 1.25, giro: g * 57 }); } continue; }
+    const verso = caso(a.x, a.z, 2) * 6.283, tot = Math.max(3, a.n.length); let k = a.n.length - nuovi.length; const modello = nuovi[0];
+    for (let i = 0; k < tot && i < tot + 5; i++) { const o = nuovi[i % nuovi.length], s = Math.min(1.35, -(o ?? modello).s) * (i < 1 ? 1 : 0.62 + 0.36 * caso(a.x + i, a.z, 4)), g = verso + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.75 * s) / Math.max(0.6, a.r + 0.35), r = a.r + 0.42 * s + 0.35 * caso(a.x, a.z + i, 5) + (i > 3 ? 0.7 : 0), x = a.x + Math.cos(g) * r, z = a.z + Math.sin(g) * r; if (!buono(x, z)) continue; k++; cespugli.push({ x, z, s, giro: caso(x, z, 6) * 360 });
+      for (let h = 0; h < 2; h++) { const w = g + (h - 0.5) * 1.1, e = 0.62 * s + 0.25; alti.push({ x: x + Math.cos(w) * e, z: z + Math.sin(w) * e, s: 1.15 + 0.35 * caso(x, z, 7 + h), giro: caso(x, z, 9 + h) * 360 }); } } }
+  return { cespugli, alti };
+}
 /** Che cosa cade in ogni quadrato: si prepara una volta sola. */
 function prepara() {
   const q = (quadrati = new Map<number, Quadrato>()), di = (tx: number, tz: number) => { const k = chiave(tx, tz); let v = q.get(k); if (!v) q.set(k, (v = { segni: [], macchie: [], natura: TIPI.map(() => []) })); return v; };
   const ovunque = (x: number, z: number, r: number, fai: (v: Quadrato) => void) => { for (let i = Math.floor((x - r) / PEZZO); i <= Math.floor((x + r) / PEZZO); i++) for (let j = Math.floor((z - r) / PEZZO); j <= Math.floor((z + r) / PEZZO); j++) fai(di(i, j)); };
+  const { cespugli, alti } = siepi();
   // ai piedi di massi, tronchi e arredi: terra smossa e ombra di contatto, così nulla sembra appoggiato sopra il prato
   const segna = (...s: Segno) => ovunque(s[0], s[1], s[2] * 1.9 + 0.5, (v) => v.segni.push(s)), macchia = (...m: Macchia) => ovunque(m[0], m[1], m[3], (v) => v.macchie.push(m));
-  for (const m of A.massi) if (m.s > 0.3) segna(m.x, m.z, m.s, 0.46, 0.55); for (const c of A.cespugli) segna(c.x, c.z, 0.62 * c.s, 0.6, 0.25); for (const t of A.alberi) segna(t.x, t.z, 0.8 * t.s, 0.45, 0.8); for (const p of [...POSE, ...POSE_TERRE]) { const b = baseOggetto(p); if (b && !/staccionata|bancarella/.test(p.m)) segna(p.x, p.z, Math.min(b[0], 1.6) * 0.9, 0.5, 0.3); else if (b && /staccionata/.test(p.m)) for (const u of [-1, -0.33, 0.33, 1]) { const a = p.giro * Math.PI / 180, k = u * (p.s ?? 1); segna(p.x + Math.cos(a) * k, p.z - Math.sin(a) * k, 0.2, 0.34, 0); } } // sotto le staccionate un filo d'ombra, e l'erba che nessuno calpesta
+  for (const m of A.massi) if (m.s > 0.3) segna(m.x, m.z, m.s, 0.46, 0.55); for (const c of cespugli) segna(c.x, c.z, 0.62 * c.s, 0.6, 0.25); for (const t of A.alberi) if (t.s >= 0.5) segna(t.x, t.z, 0.8 * t.s, 0.45, 0.8); for (const p of [...POSE, ...POSE_TERRE]) { const b = baseOggetto(p); if (b && !/staccionata|bancarella/.test(p.m)) segna(p.x, p.z, Math.min(b[0], 1.6) * 0.9, 0.5, 0.3); else if (b && /staccionata/.test(p.m)) for (const u of [-1, -0.33, 0.33, 1]) { const a = p.giro * Math.PI / 180, k = u * (p.s ?? 1); segna(p.x + Math.cos(a) * k, p.z - Math.sin(a) * k, 0.2, 0.34, 0); } } // sotto le staccionate un filo d'ombra, e l'erba che nessuno calpesta
   // seconda carta del suolo: r = ghiaia ai piedi delle rocce, g = ombra di chioma e foglie secche sotto gli alberi
   for (const [x, z, r] of PIEDI_GUGLIE) macchia(x, z, r - 0.5, r + 3.2, 0, 0.75); for (const m of A.massi) if (m.s > 0.8) macchia(m.x, m.z, m.s * 0.8, m.s * 1.7 + 0.4, 0, 0.42); for (const t of TANE) macchia(t.x, t.z, 6, 11, 0, 0.35); for (const t of [...A.alberi, ...A.fondo]) macchia(t.x, t.z, 0.9 * t.s, 3.7 * t.s, 1, 0.75);
   const metti = (n: number, o: { x: number; z: number; s: number; giro: number } | Balza) => di(Math.floor(o.x / PEZZO), Math.floor(o.z / PEZZO)).natura[n].push(o);
-  for (const t of [...A.alberi, ...A.fondo]) if (Math.max(Math.abs(t.x), Math.abs(t.z)) > 240 && zonaDi(t.x, t.z).id === 'cedrombra') { const h = Math.abs(Math.sin(t.x * 7.31 + t.z * 3.17)) * 97 % 1; metti(CEDRI + t.v, { ...t, s: t.s * 0.74 * (0.86 + 0.30 * h), sy: t.s * 0.74 * (1.42 - 0.66 * h) }); } else metti(t.v, t); for (const b of balze()) metti(BALZE + b.v, b);
+  for (const t of [...A.alberi, ...A.fondo]) if (Math.max(Math.abs(t.x), Math.abs(t.z)) > 240 && zonaDi(t.x, t.z).id === 'cedrombra') { const h = Math.abs(Math.sin(t.x * 7.31 + t.z * 3.17)) * 97 % 1; metti(CEDRI + t.v, { ...t, s: t.s * 0.74 * (0.86 + 0.30 * h), sy: t.s * 0.74 * (1.42 - 0.66 * h) }); } else if (t.s >= 0.5) metti(t.v, t); for (const b of balze()) metti(BALZE + b.v, b);
   // tre forme di cespuglio, scelte dal posto: il basso e largo sta di preferenza nel prato, l'arbusto sul bordo del bosco
-  for (const c of A.cespugli) metti(2 + Math.floor((Math.abs(Math.sin(c.x * 12.9898 + c.z * 78.233)) * 437.5) % 3), c);
+  for (const c of cespugli) metti(2 + Math.floor((Math.abs(Math.sin(c.x * 12.9898 + c.z * 78.233)) * 437.5) % 3), c);
   for (const m of A.massi) metti(m.s <= 0.2 ? 8 : m.m === 'roccia_a' ? 5 : m.m === 'roccia_b' ? 6 : 7, m); for (const c of A.canne) metti(9, c); for (const c of A.felci) metti(10, c);
-  for (const c of A.ciuffi) if (dalRuscello(c.x, c.z) < 4.6 || pesiSuolo(c.x, c.z)[0] > (Math.hypot(c.x, c.z) < 30 ? 0.30 : 0.55)) metti(11, c);
+  for (const c of A.ciuffi) if (dalRuscello(c.x, c.z) < 4.6 || pesiSuolo(c.x, c.z)[0] > (Math.hypot(c.x, c.z) < 30 ? 0.30 : 0.55)) metti(11, c); for (const c of alti) metti(11, c);
   return q;
 }
 const quadrato = (tx: number, tz: number) => (quadrati ?? prepara()).get(chiave(tx, tz));
