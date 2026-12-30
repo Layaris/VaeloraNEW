@@ -43,7 +43,7 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 1. ~~Modalità Vendetta~~ **decisa il 28/12**: accesa, 5 minuti o finché chi ha attaccato muore.
 2. ~~Durata della Cripta~~ **decisa il 29/12**: più lunga, accesa.
 3. ~~Più branchi per specie nella Valle~~ **deciso e fatto il 29/12**: tre per specie (docs/29, 110).
-4. Una nuova uscita di Aurei: serve una spesa grande, la sola tassa più alta non basta (docs/29, 95-96).
+4. ~~Aurei~~ **deciso il 30/12**: "Sì, tutto" a docs/41, acceso nel ramo `aurei`.
 5. Compagnie: accendere prima livelli e deposito, poi guerre, poi sala (120-133).
 6. Ordini e aste: accenderli così (160-163).
 7. Famigli: cibo, carattere e nido, accenderli insieme (180-182).
