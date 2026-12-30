@@ -5,9 +5,9 @@ import numpy as np
 from geo import *
 import volto
 def attaccatura(phi):   # altezza della linea dei capelli per angolo: 0 = fronte, pi = nuca (misure prima della scala della testa)
-    return np.interp(np.abs(phi), [0, .45, .8, 1.02, 1.18, 1.32, 1.5, 1.68, 1.90, 2.3, 3.15], [1.822, 1.818, 1.800, 1.772, 1.738, 1.738, 1.780, 1.768, 1.708, 1.676, 1.672])
+    return np.interp(np.abs(phi), [0, .45, .8, 1.02, 1.18, 1.32, 1.5, 1.68, 1.90, 2.3, 3.15], [1.822, 1.818, 1.800, 1.772, 1.738, 1.738, 1.780, 1.770, 1.722, 1.694, 1.690])
 def campo(x, y, z):
-    phi = np.arctan2(x, -(y + .035)); return np.clip((z - attaccatura(phi) + .003 * np.sin(phi * 23) + .0035 * np.sin(phi * 61 + z * 90) + .004 * np.sin(phi * 143 + z * 160) + .003 * np.sin(phi * 263 - z * 120)) / .011 + .5, 0, 1)
+    phi = np.arctan2(x, -(y + .035)); return np.clip((z - attaccatura(phi) + .003 * np.sin(phi * 23) + .0035 * np.sin(phi * 61 + z * 90) + .004 * np.sin(phi * 143 + z * 160) + .003 * np.sin(phi * 263 - z * 120)) / .024 + .5, 0, 1) ** 1.3      # sfuma in due dita e mezzo: con il bordo corto la nuca finiva a denti di sega (quattordicesimo giro)
 _s = lambda *a: volto.scala(np.array([a]), np.ones(1), V(0, -.0488, 1.7010))[0]
 OSSA = {'capelli_ciuffo': (_s(.0, -.150, 1.845), _s(.012, -.190, 1.775)), 'capelli_alto': (_s(0, -.05, 1.86), _s(0, -.045, 1.945)), 'capelli_nuca': (_s(0, .055, 1.72), _s(0, .075, 1.64))}
 TIPI = 6; STRETTE = .96      # quanto è larga una ciocca: più strette sembrano capelli, più larghe foglie

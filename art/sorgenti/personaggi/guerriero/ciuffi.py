@@ -4,6 +4,12 @@ import math
 import numpy as np
 from mathutils import Vector
 from geo import norm, V, liscio, normali_angoli
+FILI = (1814, 4, 2044, 468)      # il posto, vuoto, dove nell'immagine del corpo stanno i fili piccoli (di 2048): la chioma vera è a schede, chiome/spettinata.py
+def fili_piccoli(lav, tinta=(52, 46, 44)):
+    """i fili di chiome/fili.py, piccoli e già tinti, nelle tre immagini del corpo: servono ai telefoni, all'ombra e da lontano (da vicino il gioco usa l'immagine intera)"""
+    import os, sys; from PIL import Image; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'chiome')); import fili
+    f = fili.disegna(); x0, y0, x1, y1 = FILI; w, h = x1 - x0, y1 - y0; giu = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((w, h), Image.BOX)); a = giu(f[..., 3]); c = giu(f[..., 0] * f[..., 3]) / np.maximum(a, .02); c = np.where(a > .02, c, giu(f[..., 0])); c = .25 * c.mean() + .75 * c
+    for n, q in (('bc', np.dstack([c[..., None] * np.array(tinta) * 1.7, a * 255 * 1.15])), ('n', np.full((h, w, 3), (128, 128, 255))), ('orm', np.full((h, w, 3), (255, 190, 0)))): im = np.array(Image.open(f'{lav}/guerriero_{n}.png')); im[y0:y1, x0:x1, :q.shape[2]] = np.clip(q, 0, 255) + .5; Image.fromarray(im).save(f'{lav}/guerriero_{n}.png')
 C0 = np.array([0, 66., 1790.])      # centro della testa
 #        quota, mezza larghezza, davanti, dietro: il pieno dei capelli senza le punte
 PIENO = [(1684, 50, 60, -14), (1700, 57, 64, -20), (1720, 66, 74, -25), (1750, 76, 100, -31), (1780, 83, 150, -34), (1810, 86, 164, -35), (1838, 84, 166, -32), (1858, 74, 158, -20), (1874, 56, 134, 4), (1883, 34, 108, 28), (1887, 4, 72, 60)]

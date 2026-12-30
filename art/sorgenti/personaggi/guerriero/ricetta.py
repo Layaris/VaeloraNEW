@@ -148,4 +148,4 @@ if __name__ == '__main__':
         Image.fromarray((np.clip(ORM, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(lav, 'guerriero_orm.png')); orm.reload(); print('occlusione', round(time.time() - t0, 1), 's')
     me = ob.data; bpy.data.objects.remove(ob); bpy.data.meshes.remove(me); volumi.applica(pz, c); json.dump([round(float(q) / lato, 5) for q in volumi.CORNA['corna']], open(lav + '/corna.json', 'w')); ob = mesh('guerriero', pz, lato, ao, mats)      # dopo la cottura: se no il drago fa nera la pittura che ha sotto, che è anche la sua
     ob.data.uv_layers.remove(ob.data.uv_layers['cottura']); tagli.aggiungi(sys.modules['__main__'], acconciature, pz, lato, ao, mats, 'corda')
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.abspath(lav), 'guerriero.blend'))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.abspath(lav), 'guerriero.blend')); ciuffi.fili_piccoli(lav)

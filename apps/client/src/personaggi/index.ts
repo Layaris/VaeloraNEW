@@ -46,7 +46,7 @@ export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vic
   let p = pronti.get(id);
   if (!p) {
     const n = NASCE[id];
-    const nato: NomeCorredo = n?.corredo ?? 'sciabola'; let sua: Promise<Corredo> | null = null; const nascita = () => { if (!sua) { sua = Promise.all([arrivaFerro(DOVE, n?.mosse ?? 'guerriero_mosse', n?.ferro ?? 'sciabola', rifinisci), n?.dati()]).then(([f, mosse]): Corredo => (mosse ? monta(f.arma, f.mosse, mosse, n!.corredo) : { nome: 'sciabola', arma: f.arma, clip: dividi(f.mosse), mosse: MOSSE, piatto: [0, 0, 0, 0], tocca: TOCCA_TERRA })); sua.catch(() => { sua = null; }); } return sua; };
+    const nato: NomeCorredo = n?.corredo ?? 'sciabola'; let sua: Promise<Corredo> | null = null; const nascita = () => { if (!sua) { sua = Promise.all([arrivaFerro(DOVE, n?.mosse ?? 'guerriero_mosse', n?.ferro ?? 'sciabola', rifinisci), n?.dati()]).then(([f, mosse]): Corredo => (mosse ? monta(f.arma, f.mosse, mosse, n!.corredo) : { nome: 'sciabola', arma: f.arma, clip: dividi(f.mosse), mosse: MOSSE, piatto: [0, 0, -0.65, 0], tocca: TOCCA_TERRA })); sua.catch(() => { sua = null; }); } return sua; };
     const nome = arma && arma !== MANO ? corredoPer(nato, arma) : nato, altra = nome !== nato && nome !== 'sciabola', prima = altra ? caricaCorredo(nome, arma).catch(() => nascita()) : nascita();
     p = Promise.all([arrivaCorpo(DOVE, id, vicino, rifinisci), prima, caricaTagli(id, DOVE)]).then(([a, base]) => { if (altra) dopo(nascita); return { id, livelli: a.livelli, base, nato, nascita, attende: a.attende, subito: a.subito }; });
     pronti.set(id, p); p.catch(() => pronti.delete(id));
@@ -693,7 +693,7 @@ export class Personaggio {
 
   /** Piedi a terra: quando il disegno dice che un piede è fermo, resta fermo nel mondo anche se il personaggio fa più o meno strada, gira sul posto o sta su un pendio. */
   /** mezzo giro in corsa: 0..1, e la sua velocità */ private fondo = 0; private fondoV = 0;
-  private quota = 0; private giuOra = 0; private giuV = 0; /** arresto in discesa: quanto il corpo è seduto indietro */ private siede = 0;
+  private quota = 0; private giuOra = 0; private giuV = 0; /** arresto in discesa: quanto il corpo è seduto indietro */ private siede = 0; /** e quanto sono aperte le braccia: un attimo per reggersi, poi tornano giù */ private apre = 0;
   /** in aria il corpo non è una statua: salendo si distende, cadendo le gambe cercano terra e le braccia si aprono; atterrando le ginocchia cedono e il busto va avanti, tanto quanto la caduta */
   private aria = { k: 0, y: 0, vy: 0, t: 0, tonfo: 0 };
   private inAria(dt: number) {
@@ -705,10 +705,10 @@ export class Personaggio {
   }
   /** in discesa chi frena apre le braccia per l'equilibrio, il sinistro di più */
   private apriBraccia() {
-    if (this.siede < 0.02 || this.corredo.elsa || this.tiro) return; const a = this.radice.rotation.y, k = this.siede * this.siede * (3 - 2 * this.siede), /* parte piano: seguendo il peso che si siede la mano scattava di dodici centimetri */ g = Math.PI / 180, fx = Math.sin(a), fz = Math.cos(a), braccio = this.ossa.get('upperarm_l')!, avambraccio = this.ossa.get('lowerarm_l')!, mano = this.ossa.get('hand_l')!;
-    const A = v0.setFromMatrixPosition(braccio.matrixWorld), B = v1.setFromMatrixPosition(avambraccio.matrixWorld), C = v3.setFromMatrixPosition(mano.matrixWorld); C.sub(B).normalize(); B.sub(A).normalize(); const vuole = v4.set(fz * 0.86 + fx * 0.36, -0.08, -fx * 0.86 + fz * 0.36).normalize();
+    if (this.apre < 0.02 || this.corredo.elsa || this.tiro) return; const a = this.radice.rotation.y, k = this.apre * this.apre * (3 - 2 * this.apre), /* parte piano: seguendo il peso che si siede la mano scattava di dodici centimetri */ g = Math.PI / 180, fx = Math.sin(a), fz = Math.cos(a), braccio = this.ossa.get('upperarm_l')!, avambraccio = this.ossa.get('lowerarm_l')!, mano = this.ossa.get('hand_l')!;
+    const A = v0.setFromMatrixPosition(braccio.matrixWorld), B = v1.setFromMatrixPosition(avambraccio.matrixWorld), C = v3.setFromMatrixPosition(mano.matrixWorld); C.sub(B).normalize(); B.sub(A).normalize(); const vuole = v4.set(fz * 0.86 + fx * 0.36, -0.72, -fx * 0.86 + fz * 0.36).normalize(); /* il braccio si stacca dal fianco di mezzo angolo retto e il gomito resta piegato: dritto all'altezza della spalla, e fermo lì, sembrava un cartello stradale (30/12) */
     const verso = (o: THREE.Bone, da: THREE.Vector3, verso: THREE.Vector3, q: number) => { const n = v2.crossVectors(da, verso), l = n.length(); if (l > 1e-4) this.ruota(o, n.divideScalar(l), Math.atan2(l, da.dot(verso)) * q); };
-    verso(braccio, B, vuole, 0.85 * k); v3.setFromMatrixPosition(mano.matrixWorld).sub(v1.setFromMatrixPosition(avambraccio.matrixWorld)).normalize(); v4.y = 0.22; v4.normalize(); verso(avambraccio, v3, v4, 0.65 * k);
+    verso(braccio, B, vuole, 0.8 * k); v3.setFromMatrixPosition(mano.matrixWorld).sub(v1.setFromMatrixPosition(avambraccio.matrixWorld)).normalize(); v4.x += fx * 0.7; v4.z += fz * 0.7; v4.y = -0.25; v4.normalize(); verso(avambraccio, v3, v4, 0.6 * k);
     this.ruota(this.ossa.get('upperarm_r'), v2.set(fx, 0, fz), -13 * g * k);
   }
   /** pendenza lungo la strada: 1 salita piena, -1 discesa piena, 0 piano */
@@ -752,7 +752,7 @@ export class Personaggio {
         giu = Math.min(giu, Math.max(p.alto + p.dritto - 0.12, m.y + p.alto + p.dritto + Math.sqrt(Math.max(0.05, lim * lim - (m.x - a.x) ** 2 - (m.z - a.z) ** 2)) - a.y) * p.carico); if (!pieno && (this.avvio > 0 || this.svolta > 0)) giu = Math.max(giu, -0.14);
       }
     });
-    const siede = piantato && !!su /* da subito: aspettando il piede il bacino prima saliva di dodici centimetri e poi cadeva di venticinque */ ? THREE.MathUtils.smoothstep(-this.salita, 0.15, 0.65) * (tipo![1] === 'arresto' ? 1 : 0.6) * (1 - 0.5 * THREE.MathUtils.smoothstep(tempo, 0.42, 0.85)) : 0; this.siede += (siede - this.siede) * (1 - Math.exp(-(siede > this.siede ? 11 : 6) * dt)); const dx = -Math.sin(this.radice.rotation.y) * 0.07 * this.siede, dz = -Math.cos(this.radice.rotation.y) * 0.07 * this.siede;      // in discesa il peso si siede indietro e le ginocchia si piegano
+    const siede = piantato && !!su /* da subito: aspettando il piede il bacino prima saliva di dodici centimetri e poi cadeva di venticinque */ ? THREE.MathUtils.smoothstep(-this.salita, 0.15, 0.65) * (tipo![1] === 'arresto' ? 1 : 0.6) * (1 - 0.5 * THREE.MathUtils.smoothstep(tempo, 0.42, 0.85)) : 0; this.siede += (siede - this.siede) * (1 - Math.exp(-(siede > this.siede ? 11 : 6) * dt)); { const x = siede * (1 - THREE.MathUtils.smoothstep(tempo, 0.26, 0.5)); this.apre += (x - this.apre) * (1 - Math.exp(-(x > this.apre ? 11 : 8) * dt)); } const dx = -Math.sin(this.radice.rotation.y) * 0.07 * this.siede, dz = -Math.cos(this.radice.rotation.y) * 0.07 * this.siede;      // in discesa il peso si siede indietro e le ginocchia si piegano
     if (c && !c.lavoro && (c.frenato || c.soloSopra) || (!c && this.guardia > 0 && this.velMorbida > 1 && !this.primo)) {      // un colpo cominciato in corsa pianta i piedi mentre l'originale li ha ancora in aria: il corpo si abbassa per arrivarci, ma in qualche fotogramma e non di trenta centimetri in un fotogramma (misurato in partita, 28/12)
       this.molleggia(giu, giu < this.giuOra ? 20 : 11, dt);
     } else if (!c && this.velMorbida > 0.6 && !this.primo && this.avvio <= 0) {      // correndo sui pendii il bacino fa una strada sola: scende un poco prima e risale piano. Seguendo il piede che resta indietro cadeva di sedici centimetri in tre fotogrammi, a ogni passo
