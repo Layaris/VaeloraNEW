@@ -132,15 +132,15 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
     float bocca = smoothstep(1.25, .85, length(vec2(ax / .029, (vMt.y - 1.6735) / .0150))), fessura = smoothstep(.020, .008, dot(texture2D(map, vMapUv, 1.5).rgb, vec3(.2126, .7152, .0722)));
     vec3 mor = texture2D(map, vMapUv, 3.6).rgb; float ml = dot(mor, vec3(.2126, .7152, .0722)); c = mix(c, mix(mor, ml * vec3(1.83, .815, .476), .45), .20 * bocca * (1. - fessura));
     // il labbro di sotto ha volume: rosa caldo misurato sulla tavola, più chiaro nel mezzo, si scurisce verso l'orlo e fa un'ombra corta sul mento; quello di sopra è più scuro
-    float giu = 1.6716 - vMt.y, su2 = vMt.y - 1.6738, lar = ax / .0215, basso = .0092 * pow(max(0., 1. - lar * lar), .62), alto2 = .0054 * (1. - lar * lar) * (1. - .28 * exp(-ax * ax / .000012)), sotto = smoothstep(-.0006, .0006, giu) * smoothstep(basso + .0010, basso - .0012, giu) * smoothstep(1., .82, lar), sopra = smoothstep(-.0004, .0006, su2) * smoothstep(alto2 + .0007, alto2 - .0009, su2) * smoothstep(1., .85, lar), tondo = clamp(giu / max(basso, .001), 0., 1.);
-    float lp = dot(largo, vec3(.2126, .7152, .0722)); lp = clamp(lp, .10, .40); vec3 rosa = lp * vec3(1.92, .70, .53);
-    c = mix(c, rosa * mix(.66, 1.20, sin(3.1416 * min(1., tondo * .95 + .08))) * (1. + .26 * exp(-ax * ax / .00005 - pow((tondo - .40) / .22, 2.))), .88 * sotto * (1. - fessura)); c = mix(c, rosa * mix(.42, .40, smoothstep(.0, .004, su2)), .88 * sopra * (1. - fessura));
+    float giu = 1.6716 - vMt.y, su2 = vMt.y - 1.6738, lar = ax / .0215, basso = .0068 * pow(max(0., 1. - lar * lar), .62), alto2 = .0054 * (1. - lar * lar) * (1. - .28 * exp(-ax * ax / .000012)), sotto = smoothstep(-.0006, .0006, giu) * smoothstep(basso + .0010, basso - .0012, giu) * smoothstep(1., .82, lar), sopra = smoothstep(-.0004, .0006, su2) * smoothstep(alto2 + .0007, alto2 - .0009, su2) * smoothstep(1., .85, lar), tondo = clamp(giu / max(basso, .001), 0., 1.);
+    float lp = dot(largo, vec3(.2126, .7152, .0722)); lp = clamp(lp, .10, .40); vec3 rosa = lp * vec3(1.72, .73, .55);
+    c = mix(c, rosa * mix(.66, 1.06, sin(3.1416 * min(1., tondo * .95 + .08))) * (1. + .10 * exp(-ax * ax / .00005 - pow((tondo - .40) / .22, 2.))), .88 * sotto * (1. - fessura)); c = mix(c, rosa * mix(.42, .40, smoothstep(.0, .004, su2)), .88 * sopra * (1. - fessura));
 #ifdef SENZA_GRANA
     const float OMBRA_LABBRO = .62;
 #else
     const float OMBRA_LABBRO = 1.;
 #endif
-    c *= 1. - OMBRA_LABBRO * vec3(.58, .65, .67) * exp(-pow((giu - basso - .0026) / .0026, 2.)) * smoothstep(.75, .35, lar) * sPelle; roughnessFactor = mix(roughnessFactor, .42, .7 * sotto); }
+    c *= 1. - OMBRA_LABBRO * vec3(.58, .65, .67) * exp(-pow((giu - basso - .0026) / .0026, 2.)) * smoothstep(.75, .35, lar) * sPelle; c = mix(c, rosa * .74, .9 * smoothstep(.0030, .0012, abs(giu + .0002)) * smoothstep(1., .80, lar) * (1. - fessura)); roughnessFactor = mix(roughnessFactor, .82, .9 * bocca); } // il filo di pelle fra le due labbra era chiaro e lucido
   // ---- capelli: neri con i fili sottili, non a righe
   if (sCapo > .01) {
     vec3 media = texture2D(map, vMapUv, 4.5).rgb; float lm = dot(media, vec3(.2126, .7152, .0722));
@@ -163,7 +163,7 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
       buio = .85; filoLuce = .1; // la nuca dipinta sotto i ciuffi
 #endif
       if (!gl_FrontFacing) { chiaro = 0.; buio = .7; filoLuce = .1; }
-      c = mix(c, mix(vec3(.0071, .0065, .0065) * buio, vec3(.0275, .0240, .0230), chiaro), sCapo * scuri); roughnessFactor = mix(roughnessFactor, .74, scuri * sCapo); }
+      c = mix(c, mix(vec3(.0071, .0065, .0065) * buio, vec3(.0235, .0207, .0200), chiaro), sCapo * scuri); roughnessFactor = mix(roughnessFactor, .74, scuri * sCapo); }
 #ifdef USE_NORMALMAP_TANGENTSPACE
     filoCapo = normalize(tbn[1] + tbn[0] * (fili - .5) * .25);
 #endif
@@ -223,12 +223,13 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
     vec3 V = normalize(vViewPosition); float punto = smoothstep(.975, .992, dot(normal, normalize(V + vec3(.16, .30, 0.)))); c = mix(c, max(vec3(0.), mix(vec3(lume), c, 1.35)) * mix(.42, 1.05, smoothstep(.03, .20, lume)), sOcchio); totalEmissiveRadiance += sOcchio * punto * vec3(mix(.55, .22, eroe)); }
   if (bulbo > .5) { vec2 o = vec2(ax - .0333, vMt.y - 1.7474) * 1e3; float q = length(o), an = atan(o.y, o.x), fib = nube(vec3(an * 9., q * .5, 2.)), sf = max(.25, fwidth(q)); // iride bruna disegnata qui: nell'immagine erano pochi quadretti
     vec3 iri = mix(vec3(.0110, .0068, .0048), vec3(.0235, .0125, .0070), smoothstep(2.2, 4.6, q) * (.35 + .9 * fib)) * smoothstep(6.3, 5.0, q); iri = mix(vec3(.0030, .0024, .0022), iri, smoothstep(2.3 - sf, 2.3 + sf, q));
-    vec3 bia = vec3(.150, .112, .090) * (1. - .55 * smoothstep(7., 15., q)); c = mix(iri, bia, smoothstep(6. - sf, 6. + sf, q)) * mix(.26, 1., smoothstep(1.7492, 1.7450, vMt.y)); roughnessFactor = .24; vec2 l = vec2(vMt.x > 0. ? o.x + 1.5 : -o.x + 1.5, o.y + 1.35); totalEmissiveRadiance += vec3(.85, .82, .76) * smoothstep(.78 + sf * .4, .40, length(l * vec2(1., .85))); } // un punto di luce solo, netto, dalla stessa parte nei due occhi
+    vec3 bia = vec3(.108, .083, .068) * (1. - .55 * smoothstep(7., 15., q)); c = mix(iri, bia, smoothstep(6. - sf, 6. + sf, q)) * mix(.26, 1., smoothstep(1.7492, 1.7450, vMt.y)); roughnessFactor = .24; vec2 l = vec2(vMt.x > 0. ? o.x + 1.5 : -o.x + 1.5, o.y + 1.35); totalEmissiveRadiance += vec3(.85, .82, .76) * smoothstep(.78 + sf * .4, .40, length(l * vec2(1., .85))); } // un punto di luce solo, netto, dalla stessa parte nei due occhi
   if (orlo > .01) { c *= 1. - .72 * orlo; roughnessFactor = mix(roughnessFactor, .8, orlo); }
   if (viso > .01) { roughnessFactor = mix(roughnessFactor, .44, viso); c *= mix(vec3(1.), vec3(.95, .72, .70), viso * (1. - .75 * eroe) * smoothstep(1.692, 1.684, vMt.y)); }
   if (max(vicino, pieghe) > .01) { vec3 x = dFdx(-vViewPosition), y = dFdy(-vViewPosition), r1 = cross(y, normal), r2 = cross(normal, x); float d = dot(x, r1) * (gl_FrontFacing ? 1. : -1.); normal = normalize(abs(d) * normal - sign(d) * (salto.x * r1 + salto.y * r2)); }
   { float ciglio = testa * (1. - eroe) * step(uTesta, 1.5) * step(.05, vMt.z) * nudo * smoothstep(1.2, .8, length(vec2((ax - .036) / .030, (vMt.y - 1.7665) / .0125))); if (ciglio > .01) { float folto = dot(texture2D(map, vMapUv, 2.6).rgb, vec3(.2126, .7152, .0722)); c *= mix(1., mix(.30, 1., smoothstep(.10, .24, folto)), ciglio); } } // sopracciglia folte: dove la pittura è già scura si allargano
   { float sotto = sPelle * (1. - eroe) * step(uTesta, 1.5) * testa * smoothstep(1.672, 1.655, vMt.y) * smoothstep(1.585, 1.60, vMt.y) * smoothstep(.028, .036, ax); normal = normalize(mix(normal, nonPerturbedNormal, .85 * sotto)); } // lungo la mandibola il rilievo cotto faceva una riga chiara
+  { float labbro = eroe * step(uTesta, 1.5) * step(.045, vMt.z) * smoothstep(.026, .021, abs(vMt.x)) * smoothstep(1.6620, 1.6650, vMt.y) * smoothstep(1.6750, 1.6725, vMt.y); normal = normalize(mix(normal, nonPerturbedNormal, .92 * labbro)); roughnessFactor = mix(roughnessFactor, .85, labbro); metalnessFactor *= 1. - labbro; } // labbro di sotto del Guerriero: il rilievo compresso faceva una scheggia lucida
 #ifdef COLORI_SCELTI
   c *= tonoScelto;
 #endif
