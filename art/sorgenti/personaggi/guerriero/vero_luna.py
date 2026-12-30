@@ -3,7 +3,7 @@ La guardia è di fianco, la lama indietro e la mano vuota avanti verso il nemico
 import numpy as np
 import movimenti as mv
 from movimenti import V, liscio, norm, rz
-from vero import Vero, Posa, Fonte, leggi, fondi, passi as passi_, ricuci as ricuci_, finita, gira_verso, A, U1, U2
+from vero import Vero, Posa, Fonte, leggi, fondi, passi as passi_, ricuci as ricuci_, finita, gira_verso, al_fianco, A, U1, U2
 from vero_paio import Paio
 from vero_due import presa
 def tieni_spada(q, g):
@@ -37,15 +37,16 @@ def serie(sk, D):
     RA, RB, C2, C1, RO = 'Sword_Regular_A', 'Sword_Regular_B', 'SS_Main_Charge02_Heavy', 'SS_Main_Charge01_Heavy', 'SS_Main_Roll_Attack'
     # finito il taglio comincia subito il caricamento del colpo dopo, scelto perché parte dalla posa in cui finisce quello prima: niente attese (Daniele, 27/12: "a scatti")
     SA, RC = 'Sword_Attack', 'Sword_Regular_C'
-    colpo('attacco1', [(0, U2, RA, .06), (.20, U2, RA, .15), (.40, U2, RA, .243), (.58, U2, RA, .325), (.66, U2, RB, .0), (1, U2, RB, .085), (1.22, U2, RA + '_Rec', .36), (1.6, U2, RA + '_Rec', .55)], piega=(-30, 0, 4), alto=.5, sfuma_s=.05, centro=(0, -0.30), regge=[(.62, 1.05, 'r')])
-    colpo('attacco2', [(0, U2, RB, .085), (.20, U2, RB, .165), (.40, U2, RB, .243), (.58, U2, RB, .32), (.70, A, RO, .12), (1, A, RO, .27), (1.24, U2, RB + '_Rec', .55), (1.6, U2, RB + '_Rec', .80)], 'attacco1', piega=(-28, 0, 4), alto=.5, sfuma_s=.09, sfumi={1: .24}, entra=.04, centro=(0, -0.32), regge=[(0, .20, 'r'), (.62, 1.05, 'r')])
-    colpo('attacco3', [(0, A, RO, .27), (.22, A, RO, .345), (.40, A, RO, .42), (.56, A, RO, .50), (.74, U1, SA, .215), (1, U1, SA, .24), (1.22, A, RO, .64), (1.6, A, RO, .76)], 'attacco2', entra=.04, sfuma_s=.12, sfumi={1: .34}, centro=(0, -0.20), regge=[(0, .16, 'r'), (.64, 1.05, 'l')])
-    colpo('attacco4', [(0, U1, SA, .24), (.18, U1, SA, .315), (.30, U1, SA, .375), (.40, U1, SA, .425), (.56, U1, SA, .505), (.68, U2, RC, .235), (1, U2, RC, .31), (1.24, U1, SA, .90), (1.8, U1, SA, 1.1)], 'attacco3', entra=.04, sfuma_s=.09, centro=(0, -0.28), regge=[(0, .18, 'l')])
+    colpo('attacco1', [(0, U2, RA, .06), (.20, U2, RA, .15), (.40, U2, RA, .243), (.58, U2, RA, .325), (.66, U2, RB, .0), (1, U2, RB, .085), (1.22, U2, RA + '_Rec', .36), (1.6, U2, RA + '_Rec', .55)], piega=(-30, 0, 4), alto=.5, sfuma_s=.05, sfumi={2: .22}, centro=(0, -0.30), regge=[(.62, 1.05, 'r')])
+    colpo('attacco2', [(0, U2, RB, .085), (.20, U2, RB, .165), (.40, U2, RB, .243), (.58, U2, RB, .32), (.70, A, RO, .12), (1, A, RO, .27), (1.24, U2, RB + '_Rec', .55), (1.6, U2, RB + '_Rec', .80)], 'attacco1', piega=(-28, 0, 4), alto=.5, sfuma_s=.09, sfumi={1: .24, 2: .22}, entra=.04, centro=(0, -0.32), regge=[(0, .20, 'r'), (.62, 1.05, 'r')])
+    colpo('attacco3', [(0, A, RO, .27), (.22, A, RO, .345), (.40, A, RO, .42), (.56, A, RO, .50), (.74, U1, SA, .215), (1, U1, SA, .24), (1.22, A, RO, .64), (1.6, A, RO, .76)], 'attacco2', entra=.04, sfuma_s=.12, sfumi={1: .34, 2: .22}, centro=(0, -0.20), regge=[(0, .16, 'r'), (.64, 1.05, 'l')])
+    colpo('attacco4', [(0, U1, SA, .24), (.18, U1, SA, .315), (.30, U1, SA, .375), (.40, U1, SA, .425), (.56, U1, SA, .505), (.68, U2, RC, .235), (1, U2, RC, .31), (1.24, U1, SA, .90), (1.8, U1, SA, 1.1)], 'attacco3', entra=.04, sfuma_s=.09, sfumi={2: .20}, centro=(0, -0.28), regge=[(0, .18, 'l')])
     colpo('attacco5', [(0, U2, RC, .31), (.14, U2, RC, .41), (.28, U2, RC, .55), (.40, U2, RC, .665), (.54, U2, RC, .755), (.62, U2, RC, .84), (.70, U2, RC, 1.12), (1, U2, RC, 1.32), (1.52, U2, RC, 1.60)], 'attacco4', entra=.04, scia=(.28, .54), posto=1.2, centro=(0, -.12), passo=.6)      # il quarto lascia il corpo girato: il quinto continua lo stesso giro e finisce dall'alto
-    colpo('attacco3f', [(0, A, RO, .27), (.22, A, RO, .345), (.40, A, RO, .42), (.56, A, RO, .50), (.66, U2, RA, .03), (1, U2, RA, .10), (1.22, A, RO, .64), (1.6, A, RO, .76)], 'attacco2', entra=.04, sfuma_s=.12, sfumi={1: .28}, centro=(0, -0.20), regge=[(0, .16, 'r'), (.64, 1.05, 'l')])
+    colpo('attacco3f', [(0, A, RO, .27), (.22, A, RO, .345), (.40, A, RO, .42), (.56, A, RO, .50), (.66, U2, RA, .03), (1, U2, RA, .10), (1.22, A, RO, .64), (1.6, A, RO, .76)], 'attacco2', entra=.04, sfuma_s=.12, sfumi={1: .28, 2: .22}, centro=(0, -0.20), regge=[(0, .16, 'r'), (.64, 1.05, 'l')])
+    # chi si ferma dopo un colpo ritrova la guardia in due decimi abbondanti (30/12): il ritorno cambiava movimento in tre fotogrammi e la mano faceva 25 metri al secondo
     # un giro sì e uno no la chiusura cambia: la lama sale sopra la testa e apre in diagonale fino a terra
-    colpo('attacco3v', [(0, A, RO, .27), (.10, U1, SA, .27), (.20, U1, SA, .33), (.30, U1, SA, .38), (.40, U1, SA, .43), (.56, U1, SA, .51), (.68, U2, RA, .03), (1, U2, RA, .10), (1.22, U1, SA, .90), (1.6, U1, SA, 1.1)], 'attacco2', entra=.04, sfuma_s=.12, sfumi={2: .28}, centro=(0, -0.20), regge=[(0, .16, 'r'), (.66, 1.05, 'l')])
-    colpo('attacco1c', [(0, U2, RA, .10), (.20, U2, RA, .165), (.40, U2, RA, .243), (.58, U2, RA, .325), (.66, U2, RB, .0), (1, U2, RB, .085), (1.22, U2, RA + '_Rec', .36), (1.6, U2, RA + '_Rec', .55)], 'attacco3f', entra=.04, piega=(-30, 0, 4), alto=.5, sfuma_s=.05, centro=(0, -0.30), regge=[(.62, 1.05, 'r')])
+    colpo('attacco3v', [(0, A, RO, .27), (.10, U1, SA, .27), (.20, U1, SA, .33), (.30, U1, SA, .38), (.40, U1, SA, .43), (.56, U1, SA, .51), (.68, U2, RA, .03), (1, U2, RA, .10), (1.22, U1, SA, .90), (1.6, U1, SA, 1.1)], 'attacco2', entra=.04, sfuma_s=.12, sfumi={2: .28, 3: .22}, centro=(0, -0.20), regge=[(0, .16, 'r'), (.66, 1.05, 'l')])
+    colpo('attacco1c', [(0, U2, RA, .10), (.20, U2, RA, .165), (.40, U2, RA, .243), (.58, U2, RA, .325), (.66, U2, RB, .0), (1, U2, RB, .085), (1.22, U2, RA + '_Rec', .36), (1.6, U2, RA + '_Rec', .55)], 'attacco3f', entra=.04, piega=(-30, 0, 4), alto=.5, sfuma_s=.05, sfumi={2: .22}, centro=(0, -0.30), regge=[(.62, 1.05, 'r')])
     # le abilità: tempi e istanti della simulazione (gioco/azioni.ts). La magia parte dalla mano vuota, la spada resta indietro
     SP, ZS, SA, RC = 'Spell_Simple_Enter', 'Zombie_Scratch', 'Sword_Attack', 'Sword_Regular_C'; K = dict(coda=.62, tiene=.95)
     colpo('morso_ombra', [(0, A, RO, .22), (.30, A, RO, .31), (.545, A, RO, .42), (.74, A, RO, .515), (1., A, RO, .64), (2.1, A, RO, .76)], ritmo=(.55, .545), scia=(.38, .80), **K)
@@ -68,10 +69,10 @@ def serie(sk, D):
     return M
 def portamento(q, e, prima, c):
     """L'Eclissario non cammina come il Guerriero: la mano vuota sta davanti all'anca, aperta, pronta a prendere l'ombra, e il ferro va basso e in fuori; correndo il braccio vuoto resta indietro e quasi disteso, pompa poco. e: da -1 (sinistro avanti) a 1."""
-    p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); S = q.D['spine_03']; r = np.radians; corsa = c == 'Sprint'
+    q = al_fianco(q, e, prima, c, (56, 40), (9, -24), -.55); p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); S = q.D['spine_03']; r = np.radians; corsa = c == 'Sprint'      # il ferro dondola col braccio e arriva dopo, basso e largo (30/12): prima il pugno era fermo all'anca
     u, v = (norm(V(.46, .50, -.74)), norm(V(.36, .02, -.93))) if corsa else (norm(V(.34, .16, -.93)), norm(V(.10, -.86, -.50))); k, h = (-15., -20.) if corsa else (-6., -7.)
     u, v = S @ mv.rx(r(k * e)) @ u, S @ mv.rx(r(k * e * .5 + h * prima)) @ v; a, b, w = q.braccio_l; A1, B1 = gira_verso(a, u, 1), gira_verso(b, v, 1); d = norm(u + v * .9); x = u - d * (u @ d)
     p.D['upperarm_l'] = A1 @ q.D['upperarm_l']; p.D['hand_l'] = B1 @ q.D['hand_l']; p.lama_l = tuple(B1 @ z for z in q.lama_l); p.braccio_l = (u, v, x * .3)
-    G = S @ (rz(r(-16)) @ mv.rx(r(3)) if corsa else rz(r(-24)) @ mv.rx(r(15))) @ S.T; p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = tuple(G @ z for z in q.lama_r); return p
+    return p
 def passi(sk, D, mosse): return passi_(sk, D, mosse, portamento)
 def ricuci(sk, G, mosse): return ricuci_(sk, G, mosse, vola=(.03, .30, .20), avvita=(.03, .31, -360, .5))      # la schivata è un balzo radente con una piroetta: il ferro e il mantello restano indietro e disegnano il giro. Prima in aria era una posa ferma
