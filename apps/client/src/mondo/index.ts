@@ -149,7 +149,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   const chiarore = new THREE.AmbientLight(new THREE.Color(0.79, 0.81, 0.78), 0); radice.add(chiarore);
 
   // --- terreno ed erba
-  const erba = creaErba(q, terreno.pesi, terreno.altezze, FINESTRA, (x, z) => THREE.MathUtils.smoothstep(Math.hypot(x, z + 6), 24, 31)); for (const e of erba) { radice.add(e.rete); terreno.ascolta(e.rileggi); }
+  const erba = creaErba(q, terreno.pesi, terreno.altezze, FINESTRA); for (const e of erba) { radice.add(e.rete); terreno.ascolta(e.rileggi); }
   const lanterne = creaLanterne(q, altezzaTerreno), acquaAria = creaPioggia(q, terreno.altezze, FINESTRA, terreno.pesi); radice.add(lanterne.gruppo, acquaAria.gruppo);
 
   // --- edifici: un disegno per gruppo, due dettagli
@@ -178,7 +178,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   for (const [k, f] of ['a', 'b', 'c'].entries()) { const ces = (l = ''): Vesti => [[N.prendi(`cespuglio_${f}_foglie${l}`), verdeC, ombraVC]]; boschi.set(2 + k, new Bosco(radice as THREE.Group, ces(), ces('_l1'), null, vicino * 0.9, 0, per({ bassa: 50, media: 90, alta: 170, ultra: 260 }), per({ bassa: 0, media: 0, alta: 32, ultra: 50 }), 24, 'cespuglio', 500)); }
   for (const [k, t] of ['roccia_a', 'roccia_b', 'roccia_c'].entries()) boschi.set(5 + k, new Bosco(radice as THREE.Group, [[N.prendi(t), solidoC, ombraC]], [[N.prendi(t + '_l1'), solidoC, ombraC]], null, vicino * 0.8, 0, per({ bassa: 70, media: 130, alta: 210, ultra: 300 }), per({ bassa: 9, media: 24, alta: 34, ultra: 50 }), 30, t, 700));
   const minuti = (t: number, g: THREE.BufferGeometry, m: THREE.Material, fino: number, quanti: number) => { if (fino) boschi.set(t, new Bosco(radice as THREE.Group, [[g, m]], [[g, m]], null, 0, 0, fino, 0, 1, TIPI[t], quanti)); };
-  minuti(8, N.prendi('sassolino'), solidoC, per({ bassa: 12, media: 30, alta: 48, ultra: 80 }), 900); minuti(9, N.prendi('canna'), fronda, per({ bassa: 0, media: 45, alta: 90, ultra: 140 }), 400); minuti(10, N.prendi('felce'), verdeC, per({ bassa: 0, media: 34, alta: 70, ultra: 110 }), 1200); minuti(11, q === 'media' ? mezza(N.prendi('ciuffo')) : N.prendi('ciuffo'), fronda, per({ bassa: 0, media: 38, alta: 62, ultra: 100 }), 4000);
+  minuti(8, N.prendi('sassolino'), solidoC, per({ bassa: 12, media: 30, alta: 48, ultra: 80 }), 900); minuti(9, N.prendi('canna'), fronda, per({ bassa: 0, media: 45, alta: 64, ultra: 140 }), 400); /* da 90 a 64: dalla piazza si pagava un disegno per venti canne che nessuno vede */ minuti(10, N.prendi('felce'), verdeC, per({ bassa: 0, media: 34, alta: 70, ultra: 110 }), 1200); minuti(11, q === 'media' ? mezza(N.prendi('ciuffo')) : N.prendi('ciuffo'), fronda, per({ bassa: 0, media: 38, alta: 62, ultra: 100 }), 4000);
   // piante e sassi arrivano a quadrati di 64 m, un po' prima di vedersi, e se ne vanno quando restano indietro
   const qui = new Map<number, 'arriva' | 'c\'è'>(), arrivati = new Map<number, [number, number, Float32Array[]]>(), quanto = Math.max(...[...boschi.values()].map((b) => b.lontano)) + 60, meta = 8; let seminato = '';
   const semina = (x: number, z: number, subito = false) => {
