@@ -20,8 +20,20 @@ import { DIR_SOLE, uniformi } from './materiali.ts';
 #endif
 		}
 		` + pezzo.slice(i); }
+/** l'altezza della terra sotto l'eroe: un elenco e non un numero, così ogni materiale tiene lo stesso e basta scriverlo qui */ const PIEDE = new Float32Array(1);
+for (const k of ['standard', 'physical'] as const) (THREE.ShaderLib[k].uniforms as Record<string, THREE.IUniform>).uPiede = { value: PIEDE };
+THREE.ShaderChunk.lights_pars_begin += `
+#if defined(STANDARD) && !defined(MONDO)
+uniform float uPiede[1];
+#endif
+`;
+// La luna sta da una parte sola: il bordo si accende solo da quel lato. Sotto il ginocchio niente: stivali e mani illuminati dappertutto sembravano di gesso (30/12).
 THREE.ShaderChunk.opaque_fragment = `#if defined(STANDARD) && !defined(MONDO)
-{ float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r), fr=saturate(dot(nonPerturbedNormal,normalize(vViewPosition))), orl=pow(1.-fr,2.7), vic=1.-smoothstep(16.,36.,length(vViewPosition)); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; outgoingLight+=nt*(vec3(.24,.38,.64)*(mix(.16,.48,vic)+.50*sqrt(dot(diffuseColor.rgb,vec3(.3,.5,.2))))*orl*(.25+.75*saturate(dot(nonPerturbedNormal,su)*.7+.5))+diffuseColor.rgb*vec3(.23,.25,.30)+vic*sqrt(fr)*(diffuseColor.rgb*vec3(.54,.60,.71)+vec3(.0062,.0083,.0124))); }
+{ float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r); if(nt>.001){ float fr=saturate(dot(nonPerturbedNormal,normalize(vViewPosition))), orl=pow(1.-fr,2.7), vic=1.-smoothstep(16.,36.,length(vViewPosition)), al=dot(diffuseColor.rgb,vec3(.3,.5,.2)); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float hp=cameraPosition.y-dot(su,vViewPosition)-uPiede[0], gin=mix(1.,smoothstep(.30,.72,hp),vic), luna=.5;
+#if NUM_DIR_LIGHTS > 0
+luna=smoothstep(-.10,.65,dot(nonPerturbedNormal,directionalLights[0].direction));
+#endif
+outgoingLight+=nt*(vec3(.24,.38,.64)*(mix(.16,.30,vic)+.34*sqrt(al))*orl*luna*mix(.35,1.,gin)+gin*(diffuseColor.rgb*vec3(.12,.135,.17)*mix(1.,1.3,luna)+vic*sqrt(fr)*(.35+.65*luna)*(diffuseColor.rgb*vec3(.30,.34,.42)/(1.+3.*al)+vec3(.0038,.0052,.0080)))); } }
 #endif
 ` + THREE.ShaderChunk.opaque_fragment;
 
@@ -53,7 +65,7 @@ export function creaAtmosfera(cielo: THREE.Mesh, scena: THREE.Scene, domanda = n
   const BIANCO = C(1, 1, 1), grigio = C(0, 0, 0), m: Atmosfera = {
     ora: 12, tempo: 'sereno', cielo: { ...CIELI.sereno }, notte: 0, lampo: 0, tuono: -1, luci: { sole: 1, coloreSole: C(1, 1, 1), quantoSole: 0, ambiente: 1, chiarore: 1, coloreChiarore: C(1, 1, 1), quantoChiarore: 0 },
     aggiorna(dt, aria) {
-      corre += dt; const ms = Date.now(); if (fissa) { const p = window as unknown as { ORA?: number; TEMPO?: Tempo }; if (p.ORA !== undefined) oraV = String(p.ORA); if (p.TEMPO) tempoV = p.TEMPO; } // le foto cambiano ora senza ricaricare
+      corre += dt; PIEDE[0] = uniformi.uGiocatore.value.y; const ms = Date.now(); if (fissa) { const p = window as unknown as { ORA?: number; TEMPO?: Tempo }; if (p.ORA !== undefined) oraV = String(p.ORA); if (p.TEMPO) tempoV = p.TEMPO; } // le foto cambiano ora senza ricaricare
       m.ora = giorno > 0 ? ((Number(oraV ?? 12) + corre * 24 / giorno) % 24) : oraV !== null ? Number(oraV) % 24 : fissa ? 12.5 : oraDi(ms);
       if (tempoV && TEMPI.includes(tempoV)) { m.tempo = tempoV; Object.assign(m.cielo, CIELI[tempoV]); } else if (!fissa) { const t = tempoDi(ms); m.tempo = t.tempo; Object.assign(m.cielo, t.cielo); }
       const N = m.notte = notteDi(m.ora), K = crepuscoloDi(m.ora), { coperto: G, pioggia: P, nebbia: B, temporale: T } = m.cielo, L = m.luci;

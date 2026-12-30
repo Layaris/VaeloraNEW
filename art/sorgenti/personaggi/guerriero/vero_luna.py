@@ -3,7 +3,7 @@ La guardia è di fianco, la lama indietro e la mano vuota avanti verso il nemico
 import numpy as np
 import movimenti as mv
 from movimenti import V, liscio, norm, rz
-from vero import Vero, Posa, Fonte, leggi, fondi, passi as passi_, ricuci as ricuci_, finita, gira_verso, A, U1, U2
+from vero import Vero, Posa, Fonte, leggi, fondi, passi as passi_, ricuci as ricuci_, finita, gira_verso, al_fianco, A, U1, U2
 from vero_paio import Paio
 from vero_due import presa
 def tieni_spada(q, g):
@@ -69,10 +69,10 @@ def serie(sk, D):
     return M
 def portamento(q, e, prima, c):
     """L'Eclissario non cammina come il Guerriero: la mano vuota sta davanti all'anca, aperta, pronta a prendere l'ombra, e il ferro va basso e in fuori; correndo il braccio vuoto resta indietro e quasi disteso, pompa poco. e: da -1 (sinistro avanti) a 1."""
-    p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); S = q.D['spine_03']; r = np.radians; corsa = c == 'Sprint'
+    q = al_fianco(q, e, prima, c, (56, 40), (9, -24), -.55); p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); S = q.D['spine_03']; r = np.radians; corsa = c == 'Sprint'      # il ferro dondola col braccio e arriva dopo, basso e largo (30/12): prima il pugno era fermo all'anca
     u, v = (norm(V(.46, .50, -.74)), norm(V(.36, .02, -.93))) if corsa else (norm(V(.34, .16, -.93)), norm(V(.10, -.86, -.50))); k, h = (-15., -20.) if corsa else (-6., -7.)
     u, v = S @ mv.rx(r(k * e)) @ u, S @ mv.rx(r(k * e * .5 + h * prima)) @ v; a, b, w = q.braccio_l; A1, B1 = gira_verso(a, u, 1), gira_verso(b, v, 1); d = norm(u + v * .9); x = u - d * (u @ d)
     p.D['upperarm_l'] = A1 @ q.D['upperarm_l']; p.D['hand_l'] = B1 @ q.D['hand_l']; p.lama_l = tuple(B1 @ z for z in q.lama_l); p.braccio_l = (u, v, x * .3)
-    G = S @ (rz(r(-16)) @ mv.rx(r(3)) if corsa else rz(r(-24)) @ mv.rx(r(15))) @ S.T; p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = tuple(G @ z for z in q.lama_r); return p
+    return p
 def passi(sk, D, mosse): return passi_(sk, D, mosse, portamento)
 def ricuci(sk, G, mosse): return ricuci_(sk, G, mosse, vola=(.03, .30, .20), avvita=(.03, .31, -360, .5))      # la schivata è un balzo radente con una piroetta: il ferro e il mantello restano indietro e disegnano il giro. Prima in aria era una posa ferma
