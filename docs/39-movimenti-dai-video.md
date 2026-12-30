@@ -456,8 +456,8 @@ Le pose vengono dall'anatomia e da descrizioni scritte: le raccolte di foto vere
 | Colpo di sbieco: fin dove il lato libero lo decide chi guarda | 14 gradi | 37 gradi |
 | Pugnali, secondo colpo: piede destro di lato | 19 cm | 49 cm |
 | Pugnali, terzo colpo: piede sinistro di lato | 17 cm | 41 cm |
-| Spadone, terzo colpo: ferro nascosto dal corpo | da 1,40 a 1,60 s | mai (sottile a 1,60 s) |
-| Spada, terzo colpo: ferro ridotto a un capello | da 1,40 a 1,50 s | solo a 1,40 s, quando passa davanti al petto |
+| Spadone, terzo colpo: ferro nascosto dal corpo | da 1,40 a 1,60 s | mai |
+| Spada, terzo colpo: ferro ridotto a un capello | da 1,40 a 1,50 s | da 1,40 a 1,44 s, quando passa davanti al petto |
 | Piatto della lama che si vede dalla camera del gioco (0 di taglio, 1 pieno), media dei cinque colpi | spada 0,46, spadone 0,36 | spada 0,59, spadone 0,56 |
 | Filo contro il verso del taglio (limite 35 gradi) | 1-7 gradi | 3-23 gradi (29 nella seconda chiusura) |
 | Camminata con la spada: quanto dondola la mano che la porta | 9 cm (Eclissario 9) | 30 cm (Eclissario 31) |
