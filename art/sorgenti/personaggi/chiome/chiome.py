@@ -41,36 +41,40 @@ def eclissario():
     c.pezzi = {1: 'via', 0: 'posa'}; basette(c)
     for s in (-1, 1): c.ciocca([c.su(s * 68, .82, .5), c.su(s * 84, .86, 2.4), c.su(s * 101, .93, 2.4), c.su(s * 119, .985, .8)], [8, 19, 20, 7], 1, ossa='testa', piatto=.16, v=(.06, .28), righe=8, agio=1., livello=1, radice=.3)      # sopra l'orecchio la pelle restava scoperta
     return c
-def sciolti(c, x0, K, quante, eroi, gonfio=7.):
-    """Capelli sciolti con la riga: ogni ciocca nasce dalla riga, gira morbida sulla testa e cade. K: chiavi per lato, (gradi dove scende, angolo sulla riga, punti sulla testa, punti nell'aria)"""
+def strade(c, x0, K, gonfio=7.):
+    """Capelli sciolti con la riga: ogni scheda nasce dalla riga, gira morbida sulla testa e cade. K: chiavi per lato, (gradi dove scende, angolo sulla riga, punti sulla testa, punti nell'aria)"""
     A = np.array([k[0] for k in K], float); T = np.array([[k[1], *sum(k[2], ()), *sum(k[3], ())] for k in K], float); nt = len(K[0][2])
     def via(s, a, h, sv=0., z=None):
         # dalla riga partono in diagonale, in avanti davanti e indietro dietro: dritte di lato facevano bande orizzontali
-        q = [np.interp(a, A, T[:, i]) for i in range(T.shape[1])]; av = float(liscio(112, 62, a)) - .5 * float(liscio(112, 160, a)); P = [c.riga(x0 + s * .2, q[0], min(h, 0) - 1.2), c.riga(x0 + s * 7, q[0] + .035 * av, h * .6 + gonfio * .42), c.riga(x0 + s * 21, q[0] + .13 * av, h + gonfio * .85)] + [c.su(s * q[1 + 2 * i], q[2 + 2 * i], h + gonfio * (1. if i == 0 else .8)) for i in range(nt)]; R = q[1 + 2 * nt:]
+        q = [np.interp(a, A, T[:, i]) for i in range(T.shape[1])]; av = float(liscio(112, 62, a)) - .5 * float(liscio(112, 160, a)); P = [c.riga(x0 + s * .2, q[0], min(h, 0) * .4 - 1.2), c.riga(x0 + s * 7, q[0] + .035 * av, h * .55 + gonfio * .42), c.riga(x0 + s * 21, q[0] + .13 * av, h * .85 + gonfio * .85)] + [c.su(s * q[1 + 2 * i], q[2 + 2 * i], h + gonfio * (1. if i == 0 else .8)) for i in range(nt)]; R = q[1 + 2 * nt:]
         for i in range(0, len(R), 3): f = (i // 3 + 1) / (len(R) // 3); x, D, zz = R[i:i + 3]; n = norm(V(x, D - 20, 0)); P.append(V(s * (x + n[0] * h) + sv * f, D + n[1] * h, z if f == 1 and z else zz))
         return P
-    for s in (-1, 1):
-        for i, a in enumerate(np.linspace(A[0] + 20, 178, quante)): c.ciocca(via(s, a, -4., c.j(5), via(s, a, 0)[-1][2] + 60 + c.j(25)), [24, 25, 26, 28, 30, 32, 34, 34, 24], 2, div=.80, piatto=.12, v=(.03, .16), colonne=5, righe=15, livello=2 if i % 2 else 1, radice=1., piano=.3, agio=-6., aria=2., ossa='davanti' if a < 88 else 'lungo')
-    for s in (-1, 1): c.tenda(lambda a, s=s: via(s, a, .8 + 3.5 * float(liscio(48, 64, a) * liscio(112, 96, a))), eroi[s], bomba=6., nasce=(.03, .34), ossa=lambda a: (lambda t, p: c.lungo(p[2], a < 80)))
     return via
 def eclissario_f():
     c = Capo(LAV, 'eclissario_f', 9); c.spesso = (10., 10.); c.fondo = 5.5; R = -13
-    F0 = c.orlo(0) * .985; K = [(17, F0 * .96, ((21, 1.045), (43, 1.06)), ((75, 107, 1712), (82, 97, 1620), (77, 97, 1530), (62, 105, 1462))), (24, F0 * .80, ((25, .97), (47, 1.035)), ((77, 103, 1712), (84, 93, 1620), (78, 95, 1530), (62, 104, 1462))), (38, F0 * .50, ((31, .82), (53, .98)), ((80, 97, 1712), (86, 86, 1620), (80, 90, 1530), (66, 98, 1452))), (62, F0 * .20, ((47, .66), (70, .92)), ((89, 74, 1705), (95, 64, 1612), (90, 70, 1520), (80, 84, 1410))), (92, -.08, ((76, .55), (93, .90)), ((93, 44, 1700), (99, 14, 1606), (94, -30, 1510), (82, -76, 1380))),
-        (122, -.30, ((114, .52), (125, .84)), ((74, -14, 1692), (82, -56, 1596), (80, -92, 1490), (68, -108, 1330))), (152, -.48, ((150, .54), (155, .80)), ((42, -54, 1690), (50, -88, 1590), (48, -110, 1480), (42, -122, 1300))), (180, -.66, ((180, .56), (180, .80)), ((0, -68, 1690), (0, -98, 1590), (0, -118, 1480), (0, -128, 1278)))]
-    # cinque masse per lato, larghe e diverse: (da, a, lingue, dove si divide, quanto si gonfia, colonna)
-    DUE = lambda a, b, k=0.: [(-1, k, a), (k, 1, b)]; TRE = lambda a, b, d: [(-1, -.5, a), (-.5, .5, b), (.5, 1, d)]
-    v = sciolti(c, R, K, 13, {1: [(17, 60, DUE(.90, .98), .76, .8, 1), (60, 92, TRE(.88, 1., .92), .72, 1.1, 4), (92, 120, DUE(.99, .90, -.25), .74, .9, 0), (120, 154, TRE(.90, .98, .88), .70, 1.2, 3), (154, 180, DUE(.96, 1.), .74, 1., 5)],
-        -1: [(17, 66, TRE(.92, .99, .88), .74, 1., 2), (66, 90, DUE(1., .90), .75, .8, 5), (90, 126, TRE(.90, 1., .94), .70, 1.2, 1), (126, 150, DUE(.90, .98, .25), .74, .9, 4), (150, 180, DUE(1., .92), .72, 1.1, 0)]})
-    for s, z in ((1, 1652), (-1, 1668)):      # un filo morbido per lato, più corto, che incornicia il viso
-        k = lambda p, f, h=0.: c.su(s * p, f, h); c.ciocca([c.riga(R + s * 2, F0 * 1.035, 1), k(19, 1.02, 7), k(41, 1.09, 11), V(s * 71, 112, 1744), V(s * 75, 109, 1700), V(s * 66, 108, z)], [2.5, 11, 18, 18, 13, 6], 2, ossa='ciuffo', div=.62, gancio=.2 * s, v=(.08, .30), piatto=.24, agio=2.5, radice=.3)
-    # sopra le masse, ciocche strette che nascono dalla riga e scendono con loro: da sole le masse sembravano un cappuccio
+    F0 = c.orlo(0) * .985; K = [(17, F0 * .96, ((21, 1.045), (43, 1.06)), ((75, 107, 1712), (82, 97, 1620), (77, 97, 1530), (62, 105, 1462))), (24, F0 * .80, ((25, .97), (47, 1.035)), ((77, 103, 1712), (84, 93, 1620), (78, 95, 1530), (62, 104, 1462))), (38, F0 * .50, ((31, .82), (53, .98)), ((80, 97, 1712), (86, 86, 1620), (80, 90, 1530), (66, 98, 1452))), (62, F0 * .20, ((47, .66), (70, .92)), ((89, 74, 1705), (95, 64, 1612), (90, 70, 1520), (80, 84, 1410))), (92, -.08, ((76, .55), (93, .90)), ((93, 38, 1700), (99, 14, 1606), (94, -30, 1510), (82, -76, 1380))),
+        (122, -.30, ((114, .52), (125, .84)), ((76, -34, 1692), (82, -64, 1596), (80, -92, 1490), (68, -108, 1330))), (152, -.48, ((150, .54), (155, .80)), ((44, -77, 1690), (49, -97, 1590), (48, -110, 1480), (42, -122, 1300))), (180, -.66, ((180, .56), (180, .80)), ((0, -93, 1690), (0, -109, 1590), (0, -118, 1480), (0, -128, 1278)))]
+    v = strade(c, R, K); c.fili = [1512 / 2048, 8 / 2048, 1950 / 2048, 544 / 2048]; quale = lambda *n: n[c.rs.randint(len(n))]; forma = lambda w: np.array([1.05, 1.02, 1, 1.04, 1.06, 1.06, 1.05, 1.02, .98]) * w
+    def strato(quante, h, w, colonne, livello, sbando=5., zeta=(-20, 40), da=17., fino=176., aria=5., **k):
+        """un giro di schede per lato, dalla fronte alla nuca: stesse strade, altezze e lunghezze un poco diverse"""
+        for s in (-1, 1):
+            for i in range(quante): a = da + (fino - da) * (i + .5 + c.j(.30)) / quante; hh = h + c.j(.15); q = v(s, a, hh, c.j(sbando), v(s, a, 0)[-1][2] + c.u(*zeta)); q[0] = np.r_[q[0][:3] + V(c.j(2.), 0, 0), q[0][3:]]; c.scheda(q, forma(w * c.u(.88, 1.12)), quale(*colonne), livello(i) if callable(livello) else livello, ossa='davanti' if a < 88 else 'lungo', piega=.06 * s, aria=aria + c.j(.15), **k)
+    # dal basso in alto: larghe e scure, poi sempre più strette e rade
+    strato(12, -5., 40, ('fitta0',), lambda i: 2 if i % 2 else 1, 4., (30, 70), agio=-5., aria=1., arco=.02)
+    strato(17, -1.2, 33, ('fitta1', 'fitta2'), lambda i: 2 if i % 3 == 1 else 1, 5., (-10, 50), agio=-1., aria=4.5, arco=.03)
+    strato(20, 1.8, 27, ('fitta1', 'fitta2', 'fitta2', 'media1'), lambda i: 1 if i % 4 == 1 else 0, 7., (-15, 110), agio=2., aria=8.5, arco=.05)
+    strato(22, 4.4, 19, ('media0', 'media1', 'media2'), lambda i: 1 if i % 4 == 0 else 0, 9., (-20, 170), agio=4.6, aria=12.5)
+    strato(10, 6.6, 17, ('rada0', 'rada1'), 0, 14., (-10, 200), agio=7., aria=15.)
+    # qualche filo attraversa la riga: non è un taglio netto
+    for i in range(4): s = quale(-1, 1); a = -.30 + i * .32 + c.j(.08); x = R - s * c.u(3, 8); c.scheda([c.riga(x, a, -1.), c.riga(R + s * 6, a + .02, 3.6), c.riga(R + s * 22, a + .05 + c.j(.04), 5.6), c.riga(R + s * 40, a + .03, 5.)], [9, 13, 14, 12], quale('rada0', 'rada1'), 0, 6, 'testa', v=(.10, .62))
+    for s, z in ((1, 1652), (-1, 1668)):      # davanti, un ciuffo morbido per lato che incornicia il viso
+        k = lambda p, f, h=0.: c.su(s * p, f, h)
+        for d, w, col, h in ((0, 22, 'media1', 0), (3, 17, 'media0', 1.8), (-3, 15, 'rada0', 3.2)): c.scheda([c.riga(R + s * 4, F0 * .97, -1), k(19 + d, 1.00, 4 + h), k(41 + d, 1.08, 9 + h), V(s * (71 + h), 112, 1744), V(s * (75 + h), 109, 1700), V(s * (66 + d), 108, z + d * 6)], [w * .45, w * .85, w, w, w * .9, w * .8], col, 1 if d == 0 else 0, 15, 'ciuffo', agio=2.)
+    # l'attaccatura non è un orlo: capelli corti che nascono dalla fronte, si diradano e si perdono nella massa
     for s in (-1, 1):
-        for i, a in enumerate((22, 27, 34, 42, 52, 63, 75, 88, 101, 115, 130, 146, 162)): a = a + c.j(2.5); lu = c.u(-20, 150) if i % 3 else c.u(120, 260); c.ciocca(v(s, a, 3.6 + 1.6 * (i % 2) + c.u(0, .8), c.j(7), v(s, a, 0)[-1][2] + lu), np.array([4, 8, 11, 14, 15, 15, 14, 12, 7]) * c.u(.8, 1.15), 2 if i % 2 else 1, div=.66, piatto=.24, v=(.05, c.u(.24, .34)), colonne=5, righe=18, livello=1 if i % 2 else 0, radice=.9, piano=.2, agio=.6, aria=5., gancio=.12 * s * (1 if i % 3 else -1), ossa='davanti' if a < 88 else 'lungo')
-    # l'attaccatura non è un orlo: capelli corti e sottili che dalla massa si perdono sulla fronte
-    for s in (-1, 1):
-        for p in np.arange(1., 58, 5.): q = R / 2 + s * (p + c.j(1.2)); f = 1.0 + c.u(.015, .06); c.ciocca([c.su(q, f - .12, 1.), c.su(q + s * 4, f - .05, 2.6), c.su(q + s * (10 + c.j(2)), f, .5)], [4., 5., 1.6], 1, ossa='testa', piatto=.14, v=(.06, .28), righe=4, agio=.4, livello=0, radice=.4, colonne=3)
+        for p in np.arange(9., 66, 4.6): q = R / 2 + s * (p + c.j(1.2)); f = 1.01 + c.u(-.01, .03); c.scheda([c.su(q, f, .15), c.su(q + s * 5, f - .06, 1.8), c.su(q + s * (13 + c.j(3)), f - .13, 3.2)], [9, 10, 8], 'corta', 0, 5, 'testa', agio=.2, v=(.0, .95))
     # la massa di mezzo copre il punto dove finisce la riga
-    c.ciocca([c.riga(-13, -.16, -1.), c.riga(-9, -.46, 7), c.su(180, .60, 9.5), c.su(180, .80, 9), V(2, -74, 1690), V(6, -106, 1590), V(-4, -126, 1480), V(-12, -134, 1262)], [22, 34, 40, 44, 46, 46, 48, 36], 3, div=.76, piatto=.17, v=(.06, .32), righe=18, radice=.5, piano=.25, gancio=.12, agio=1.5)
+    for i, (x, w, col, h) in enumerate(((-13, 40, 'fitta1', 0), (9, 34, 'fitta2', .8), (-24, 30, 'fitta2', 1.), (-3, 26, 'media1', 2.4), (16, 20, 'media2', 2.8), (-16, 20, 'media0', 3.2))): c.scheda([c.riga(-13 + x * .1, -.14 - .03 * i, -1.), c.riga(-9 + x * .4, -.46, 5 + h), c.su(180 - x * .6, .60, 8 + h), c.su(180 - x * .5, .80, 8 + h), V(x, -94 - h, 1690), V(x * 1.1, -112 - h, 1590), V(x * 1.1, -126 - h, 1480), V(x, -134 - h, 1262 + 14 * i)], [w * .5, w * .8, w, w, w, w, w, w], col, 2 if i == 0 else 1 if i < 3 else 0, 16, agio=1.5 + i, aria=5. + 2.4 * i, arco=.04)
     c.pezzi = {0: 'posa', 1: 'posa'}; return c
 def tirati(c, N, sotto, eroi, alza=.10, stretto=9., piatto=.20, su=1., telo=None):
     """Tirati indietro fino al nodo N: ogni ciocca nasce sull'attaccatura, corre sulla testa e si infila nel cordone. sotto: quante nello strato basso; eroi: (gradi, larghezza, quota, storta)"""
