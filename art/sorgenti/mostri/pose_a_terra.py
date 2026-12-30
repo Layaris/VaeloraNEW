@@ -186,7 +186,9 @@ MOLLI={
          (11,8,(-68,76,-44,36),(14,-62,72,40),(6,24,10,28),.5,(12,12,11,30,22,8),((-46,46,-30,32),(-4,-50,54,36)))],
 }
 # il cinghiale ha il corpo alto e le zampe corte: resta piu' rovesciato degli altri (coricato giusto pareva in piedi), ma ginocchio e gomito cedono anche a lui
-MOLLI['cinghiale']=[(20,14,(12,38,-44,44),(18,-78,84,46),(8,6,14,10),.22),(26,14,(22,30,-40,46),(-26,-66,86,46),(14,8,8,4),.22),(22,14,(18,26,-44,44),(4,-74,88,46),(6,4,16,12),.22,None,((-34,64,-46,50),(34,-104,70,46)))]
+MOLLI['cinghiale']=[(14,14,(-2,86,-76,46),(18,-92,92,46),(6,34,8,22),.9,None,((-34,62,-60,48),(-30,-50,62,40))),
+                    (17,14,(-8,82,-72,46),(-34,-78,94,46),(6,34,8,22),.9,None,((36,24,-44,46),(4,-72,72,46))),
+                    (15,14,(-28,88,-78,44),(8,-98,92,46),(6,34,8,24),.9,None,((-38,72,-56,50),(34,-104,72,46)))]
 MOLLI['iena']=[(a+2,b,tuple(x-(4 if j==0 else 0) for j,x in enumerate(c)),tuple(x+(5 if j==0 else 0) for j,x in enumerate(d)),*e) for a,b,c,d,*e in MOLLI['lupo']]      # stesse ossa, stesso abbandono
 MOLLI['volpe']=[(a-5,*r) for a,*r in MOLLI['lupo']]
 for n in MOLLI:
@@ -231,6 +233,8 @@ def risolvi_u(c,prof,mostra=False,affonda=.02):
     cop=[(i,j) for i in range(8) for j in range(4 if i<4 else 8,8) if 0]
     cop=[(i,j) for i in range(10) for j in range(i+1,10) if not (i//4==j//4 and i//2==j//2 and i<8) and not (j==8 and i in(0,2,4,6)) and not(i==8)]
     f5=np.linspace(0,1,6)
+    grosso=c.nome.startswith('bruto') # cosce grosse: la carne si schiaccia, non le allarga a V
+    if grosso and roll==180: st=18 if c.nome=='bruto' else 6; prof=dict(prof); prof.update({'femore_s':(prof['femore_s'][0],prof['femore_s'][1],prof['femore_s'][2]-st),'femore_d':(prof['femore_d'][0],prof['femore_d'][1],prof['femore_d'][2]+st)}) # a faccia in giu' le sue gambe partono gia' larghe
     def posa(x):
         d={o:list(a) for o,a in prof.items() if o[0]!='_'}; g={}
         for (n,_,_),v in zip(var,x):
@@ -247,7 +251,7 @@ def risolvi_u(c,prof,mostra=False,affonda=.02):
             elif g in('lombi','dorso','collo'): r.append((b-t)*3/k)
             else: r.append((b-t)*(16 if g in('bacino','torace','testa') else 10)/k)
         A=np.array([M[id[a],:3,3] for a,_,_ in seg]); B=np.array([M[id[b],:3,3] for _,b,_ in seg]); Q=A[:,None]+(B-A)[:,None]*f5[None,:,None]; 
-        for i,j in cop: r.append(min(0,np.sqrt(((Q[i][:,None]-Q[j][None])**2).sum(-1)).min()-(seg[i][2]+seg[j][2])*.9)*40/k)
+        for i,j in cop: r.append(min(0,np.sqrt(((Q[i][:,None]-Q[j][None])**2).sum(-1)).min()-(seg[i][2]+seg[j][2])*(.62 if grosso and i in(0,4) and j in(0,4) else .9))*40/k)
         r+=[(v-v0)/s*.13 for v,(n,v0,s) in zip(x,var)]
         return (np.array(r),info) if dett else np.array(r)
     f=least_squares(costo,np.zeros(len(var)),method='trf',max_nfev=50,x_scale=[s for _,_,s in var],diff_step=1e-3); r,info=costo(f.x,True)
@@ -264,16 +268,17 @@ def U(roll,sch,testa,bs,bd,gs,gd,aria={}):
     return d
 # braccio: apre 0 = lungo il fianco, 90 = in fuori; torce +90 = avambraccio verso la testa, -90 = verso i piedi
 UMANI=[
- # supino: un braccio in fuori piegato verso la testa, l'altro molle lungo il fianco, una gamba piegata in fuori, testa girata
- U(-8,(0,6),(-4,48,8),((0,85,62),58,10),((0,-70,24),30,-10),((26,58,16),62,25),((4,24,8),8,35)),
+ # 30/12, tredicesimo giro: gambe mai dritte a V e braccia mai a croce. Un corpo molle ha i gomiti e le ginocchia piegati e le cosce vicine
+ # supino: un braccio piegato con la mano accanto alla testa, l'altro molle lungo il fianco, una gamba piegata in fuori, testa girata
+ U(-8,(0,6),(-4,48,8),((0,85,40),78,10),((0,-70,20),42,-10),((28,56,12),66,25),((8,24,6),24,35)),
  # tre quarti di schiena: spalle a terra, bacino ruotato, gambe cadute tutt'e due dalla stessa parte
- U(66,(6,-58),(2,-30,4),((-6,80,96),44,10),((-6,-70,46),46,0),((36,0,2),70,25),((58,-6,-6),86,25),{'femore_d':.10,'tibia_d':.04,'piede_d':.02,'torace':-.02}),
+ U(66,(6,-58),(2,-30,4),((-6,80,66),74,10),((-6,-70,38),58,0),((40,0,2),76,25),((56,-6,-6),88,25),{'femore_d':.10,'tibia_d':.04,'piede_d':.02,'torace':-.02}),
  # di fianco: braccio sotto disteso davanti, quello sopra che ricade sull'erba, ginocchia a meta'
- U(92,(14,-6),(8,10,-20),((-96,0,16),16,0),((-74,-10,-14),34,10),((14,0,0),36,25),((44,0,-6),62,25),{'omero_d':.16,'avambraccio_d':.02,'mano_d':-.02,'femore_d':.13,'tibia_d':.04,'piede_d':.02}),
- # tre quarti di pancia: un ginocchio in avanti che lo tiene, un braccio su, uno molle lungo il fianco
- U(150,(4,-14),(-4,34,0),((-24,70,122),52,0),((22,-30,30),22,0),((2,6,8),12,30),((62,34,26),78,20)),
- # a faccia in giu', testa girata, un braccio sotto il petto
- U(180,(0,4),(-8,-62,0),((-8,86,104),76,0),((22,-50,26),26,0),((2,16,12),10,40),((8,34,18),34,35)),
+ U(92,(16,-6),(10,10,-20),((-78,0,16),42,0),((-62,-10,-14),52,10),((24,0,0),50,25),((46,0,-6),68,25),{'omero_d':.16,'avambraccio_d':.02,'mano_d':-.02,'femore_d':.13,'tibia_d':.04,'piede_d':.02}),
+ # tre quarti di pancia: un ginocchio in avanti che lo tiene, un braccio su piegato, uno molle lungo il fianco
+ U(150,(4,-14),(-4,34,0),((-24,70,92),84,0),((18,-30,24),36,0),((4,6,0),28,30),((38,26,-2),72,20)),
+ # a faccia in giu', testa girata: il braccio di qua molle lungo il fianco, quello di la' piegato accanto alla testa, le gambe vicine
+ U(180,(0,4),(-8,-62,0),((14,-50,20),34,0),((-8,84,76),92,0),((4,20,-4),30,40),((12,26,0),44,35)),
 ]
 def scrivi():
     import glob; o={}
