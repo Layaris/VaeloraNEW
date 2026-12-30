@@ -1,6 +1,6 @@
 // I conti pesanti del mondo, un quadrato di 64 m alla volta: forma del terreno, carta del suolo, posizione di piante e sassi.
 // Funzioni pure e senza grafica: le usa l'operaio in disparte (lavorante.ts) mentre si cammina, e il gioco stesso quando serve subito.
-import { altezzaMaglia, altezzaTerreno, appoggio, balze, type Balza, baseOggetto, BASI, dalRuscello, NATURA_LUMERIA as A, pesiSuolo, PIEDI_GUGLIE, POSE, POSE_TERRE, TANE, zonaDi } from '@vaelora/mappe';
+import { altezzaMaglia, altezzaTerreno, appoggio, balze, type Balza, baseOggetto, BASI, dalRuscello, NATURA_LUMERIA as A, pesiSuolo, PIEDI_GUGLIE, POSE, POSE_TERRE, QUIETO, TANE, zonaDi } from '@vaelora/mappe';
 
 export const PEZZO = 64, FINESTRA = 512;
 /** Le piante e i sassi, tipo per tipo, nell'ordine in cui il quadrato li manda. */
@@ -37,7 +37,7 @@ export function forma(tx: number, tz: number, n: number, lontano: boolean): Form
   const cx = tx * PEZZO, cz = tz * PEZZO, m = n + 3, p = new Float32Array(m * m * 3), no = new Float32Array(m * m * 3), ix = new Uint16Array((m - 1) * (m - 1) * 6), passo = PEZZO / n, w = lontano ? new Uint8Array(m * m * 4) : null, l = lontano ? quadrato(tx, tz) : undefined; let c = 0;
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
     const gi = Math.min(n, Math.max(0, i - 1)), gj = Math.min(n, Math.max(0, j - 1)), x = cx + gi * passo, z = cz + gj * passo, k = (j * m + i) * 3, gonna = i === 0 || j === 0 || i === m - 1 || j === m - 1, e = 0.8;
-    p[k] = x + (i === 0 ? 0.6 : i === m - 1 ? -0.6 : 0); p[k + 1] = altezzaMaglia(x, z) - (gonna ? 2.5 : 0); p[k + 2] = z + (j === 0 ? 0.6 : j === m - 1 ? -0.6 : 0); /* la gonna rientra sotto la sua terra: dritta, vista di taglio da x = 0, disegnava una riga chiara davanti all'eroe */ const a = altezzaTerreno(x + e, z) - altezzaTerreno(x - e, z), b = altezzaTerreno(x, z + e) - altezzaTerreno(x, z - e), q = Math.sqrt(a * a + 4 * e * e + b * b); no[k] = -a / q; no[k + 1] = (2 * e) / q; no[k + 2] = -b / q;
+    p[k] = x + (i === 0 ? 0.6 : i === m - 1 ? -0.6 : 0); p[k + 1] = altezzaMaglia(x, z) - (gonna ? 2.5 : 0) - (lontano && x > QUIETO.da - 1 && x < QUIETO.a + 1 ? 1.3 * Math.min(1, Math.max(0, 3.3 - dalRuscello(x, z))) : 0); /* da lontano il letto è quello di letto.ts, e questa maglia ci sta sotto */ p[k + 2] = z + (j === 0 ? 0.6 : j === m - 1 ? -0.6 : 0); /* la gonna rientra sotto la sua terra: dritta, vista di taglio da x = 0, disegnava una riga chiara davanti all'eroe */ const a = altezzaTerreno(x + e, z) - altezzaTerreno(x - e, z), b = altezzaTerreno(x, z + e) - altezzaTerreno(x, z - e), q = Math.sqrt(a * a + 4 * e * e + b * b); no[k] = -a / q; no[k + 1] = (2 * e) / q; no[k + 2] = -b / q;
     if (w) { const s = pesiSuolo(x, z), o = (j * m + i) * 4; let ch = 0; if (l) for (const t of l.macchie) if (t[4] === 1 && (t[0] - x) ** 2 + (t[1] - z) ** 2 < t[3] ** 2) ch = Math.min(1, ch + 0.5); w[o] = s[0] * 255; w[o + 1] = s[1] * 255; w[o + 2] = ch * 200; w[o + 3] = s[3] * 255; }
     if (i < m - 1 && j < m - 1) { const q0 = j * m + i; ix[c++] = q0; ix[c++] = q0 + m; ix[c++] = q0 + 1; ix[c++] = q0 + 1; ix[c++] = q0 + m; ix[c++] = q0 + m + 1; }
   }
@@ -65,12 +65,13 @@ export function suolo(tx: number, tz: number, N: number, M: number): Suolo {
 }
 
 const BASE: Record<string, (s: number) => readonly [number, number, number]> = { a: BASI.albero, c: BASI.cespuglio, r: BASI.masso, s: BASI.masso, n: BASI.canna, f: BASI.ciuffo };
+/** Un caso fisso per ogni posto. */ const vario = (x: number, z: number) => Math.abs(Math.sin(x * 27.17 + z * 61.7) * 918.3) % 1; // i cespugli lontani erano palline tutte uguali: chi è largo e basso, chi stretto e alto
 /** Le matrici di piante e sassi di un quadrato, un elenco per tipo: posate sul pendio vero. */
 export function natura(tx: number, tz: number): Float32Array[] {
   const l = quadrato(tx, tz); return TIPI.map((nome, t) => { const v = l?.natura[t] ?? [], o = new Float32Array(v.length * 16); v.forEach((a, i) => {
     if (a.y !== undefined) { scrivi(o, i * 16, { x: a.x, y: a.y, z: a.z, nx: a.px!, ny: Math.sqrt(1 - a.px! * a.px! - a.pz! * a.pz!), nz: a.pz! }, a.giro, a.s, a.sy!); return; }
     const base = nome.startsWith('albero') || nome.startsWith('cedro') ? BASE.a : nome.startsWith('cesp') ? BASE.c : nome === 'canna' ? BASE.n : nome === 'felce' || nome === 'ciuffo' ? BASE.f : BASE.r, [r, segue, giu] = base(a.s), p = appoggio(a.x, a.z, r, segue, giu);
-    const s = a.s * (t === 2 ? 0.95 : t === 3 ? 0.9 : t === 4 ? 0.8 : t === 8 ? 1.15 : 1), sy = a.sy ?? (t >= 5 && t <= 7 ? a.s * (a.s < 0.6 && dalRuscello(a.x, a.z) < 2.4 ? 1.3 : 0.9) : s);
+    const s = a.s * (t === 2 ? 0.95 : t === 3 ? 0.9 : t === 4 ? 0.8 : t === 8 ? 1.15 : 1) * (t >= 2 && t <= 4 ? 0.88 + 0.34 * vario(a.x, a.z) : 1), sy = a.sy ?? (t >= 2 && t <= 4 ? s * (0.62 + 0.46 * vario(a.z, a.x)) : null) ?? (t >= 5 && t <= 7 ? a.s * (a.s < 0.6 && dalRuscello(a.x, a.z) < 2.4 ? 1.3 : 0.9) : s);
     scrivi(o, i * 16, p, a.giro, s, sy); }); return o; });
 }
 /** Matrice: giro attorno all'asse, poi inclinata col pendio. */
