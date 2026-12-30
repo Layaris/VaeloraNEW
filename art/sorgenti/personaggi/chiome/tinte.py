@@ -95,6 +95,6 @@ def occhi(t, grigio=0.):
         if not (p['opaco'] and p['n'] == 416 and p['capo'] > .9 and p['min'][2] > 1725 and p['max'][2] < 1772): continue
         q = t.m.I == k; a = np.abs(t.x); ca, cz = p['max'][0] - 16., (p['min'][2] + p['max'][2]) / 2; r = np.hypot(a - ca, t.z - cz); w = (liscio(6.1, 7., r) * q)[..., None]; om = (1 - .58 * liscio(1.5, 7.5, t.z - cz)) * (1 - .50 * liscio(7, 15.5, np.abs(a - ca)))
         L = (t.c @ LUCE)[..., None]; g = (q * liscio(6.6, 6., r) * grigio)[..., None]; t.c = t.c * (1 - g) + L * np.array([1.02, 1.0, .92]) * g; t.c = t.c * (1 - w) + om[..., None] * np.array([.335, .300, .268]) * w; print('occhi', int(q.sum()))
-def ninja_f(t): capelli(t, 1.45, forza=1.45);      # la coda nera era una macchia: più luce, e più stacco fra un filo e l'altro occhi(t, .55); volto(t, (1.76, .840, .480), orbite=1.1)
+def ninja_f(t): capelli(t, 1.45, forza=1.45); occhi(t, .55); volto(t, (1.76, .840, .480), orbite=1.1)      # la coda nera era una macchia: più luce, e più stacco fra un filo e l'altro
 if __name__ == '__main__':
     corpo, lav = sys.argv[1:3]; t = Tela(corpo, lav); globals()[corpo](t); t.salva(); print(corpo, 'tinte fatte')
