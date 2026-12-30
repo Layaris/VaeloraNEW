@@ -5,7 +5,7 @@ import math
 import numpy as np
 import movimenti as mv
 from movimenti import V, liscio, eul, rx, rz
-from vero import Fonte, Posa, leggi, fondi, misto, porta, passi as passi_, A, U1, U2, SOLO
+from vero import Fonte, Posa, leggi, fondi, misto, porta, passi as passi_, sciolto, A, U1, U2, SOLO
 from vero_luna import Luna
 from vero_due import presa
 from vero_paio import Ritocchi
@@ -76,7 +76,7 @@ def serie(sk, D):
     colpo('scudo_giada', [(0, A, D3, .12), (.24, A, D3, .24), (.50, A, D3, .34), (.70, A, T2, .32), (.94, A, T2, .38), (1.16, A, T2, .45), (1.44, A, T2, .55), (1.9, A, T2, .74), (2.6, A, T2, .90)], piega=(-10, 0, 0), **B)
     return M
 def passi(sk, D, mosse):
-    mosse = passi_(sk, D, mosse); F = Fonte(D + A); riposo = misto(leggi(sk, F, 'Walk_F', .47), leggi(sk, F, 'Walk_F', .27))
+    mosse = passi_(sk, D, mosse, lambda q, e, pr, c: sciolto(q, e, pr, 'r', 62, 14, (8, 6, 13)) if c == 'Sprint' else q); F = Fonte(D + A); riposo = misto(leggi(sk, F, 'Walk_F', .47), leggi(sk, F, 'Walk_F', .27))
     for m in mosse:
         if m.nome == 'fermo': porta(m, lambda m, t: vive(riposo, t / m.durata, 0., .8))      # le braccia pendevano come attaccate al petto
     return mosse

@@ -489,6 +489,11 @@ def al_fianco(q, e, prima, c, in_fuori=(50, 27), alzo_=(16, -27), taglio=-.25):
     p.D['upperarm_r'] = gira_verso(a, u, 1) @ q.D['upperarm_r']; p.braccio_r = (u, v, x * .3)
     t = verso(in_fuori[1] + 4 * tardi, alzo_[1] - 3 * e - 8 * tardi); g = norm(perp(V(taglio, -.30, -1), t)); G = terna(t, g) @ terna(norm(b), norm(perp(f, b))).T; p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = (t, g); return p
 def mv_rx(g): return rx(math.radians(g))
+def sciolto(q, e, prima, l='r', fuori=50, alzo=10, segue=(7, 5, 12), tiene=54):
+    """Il polso di chi porta un ferro leggero (30/12, dodicesimo giro): la mano pompa, ma la lama resta quasi dov'è nel mondo e arriva un quarto di passo dopo, invece di girare incollata all'avambraccio. l: quale mano;
+    fuori, alzo: gradi della lama verso il suo lato e sopra l'orizzonte; segue: gradi di ritardo di lato, di oscillazione e di ritardo in altezza; tiene: quanto il polso può piegarsi per tenerla lì"""
+    k = 1 if l == 'r' else -1; e, prima = k * e, k * prima; tardi = float(np.clip((prima - .848 * e) / .53, -1, 1)); r = np.radians; a_, z = r(fuori + segue[0] * tardi), r(alzo - segue[1] * e - segue[2] * tardi); t = V(-k * math.sin(a_) * math.cos(z), -math.cos(a_) * math.cos(z), math.sin(z))
+    p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); b, f = getattr(q, 'lama_' + l); a = math.degrees(math.acos(float(np.clip(norm(b) @ t, -1, 1)))); G = gira_verso(b, t, tiene * math.tanh(a / tiene) / max(a, 1e-3)); p.D['hand_' + l] = G @ q.D['hand_' + l]; setattr(p, 'lama_' + l, (G @ b, G @ f)); return p
 def passi(sk, D, mosse, vezzo=None):
     """vezzo(posa, e, prima, clip): come questa classe cambia braccia e ferro al passo e in corsa; senza, è il portamento del Guerriero.
     La spada si porta come la porta chi l'ha in mano davvero: bassa e avanti al passo, il braccio che pompa nella corsa, la punta verso terra da fermi (Daniele, 27/12: \"come mantengono le spade\")."""
