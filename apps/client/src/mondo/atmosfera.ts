@@ -7,6 +7,7 @@ import { COL_CIELO } from './cielo.ts';
 import { DIR_SOLE, uniformi } from './materiali.ts';
 
 // Bordo di luna su personaggi e mostri (docs/07 §7.6): la luce riempitiva di notte è molto più azzurra che rossa, e da questo il materiale capisce che è notte. Di giorno il conto dà zero.
+// Da vicino (meno di trentasei metri) c'è anche un filo di luce dalla parte di chi guarda, senza ombra e solo sui corpi: un eroe vestito di scuro e un lupo nero sotto gli alberi si perdevano (30/12). Costa un conto, non un disegno.
 // Segue la forma e non la trama, e su ciò che è scuro quasi non c'è: bianco e uguale dappertutto era un contorno da fumetto.
 // Vale per tutti i materiali veri tranne quelli del mondo, che dichiarano MONDO.
 // Un fuoco acceso addosso all'eroe sta a mezzo metro dal suo petto: la luce, che cresce avvicinandosi, lo faceva diventare bianco come una lampada (turbine del Guerriero, 30/12). Oltre una certa forza non cresce più: sui corpi arriva al massimo quanto il sole, sul terreno un po' di più.
@@ -20,12 +21,12 @@ import { DIR_SOLE, uniformi } from './materiali.ts';
 		}
 		` + pezzo.slice(i); }
 THREE.ShaderChunk.opaque_fragment = `#if defined(STANDARD) && !defined(MONDO)
-{ float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r), orl=pow(1.-saturate(dot(nonPerturbedNormal,normalize(vViewPosition))),3.6); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; outgoingLight+=nt*(vec3(.30,.40,.58)*(.16+.55*sqrt(dot(diffuseColor.rgb,vec3(.3,.5,.2))))*orl*(.25+.75*saturate(dot(nonPerturbedNormal,su)*.7+.5))+diffuseColor.rgb*vec3(.23,.25,.30)); }
+{ float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r), fr=saturate(dot(nonPerturbedNormal,normalize(vViewPosition))), orl=pow(1.-fr,2.7), vic=1.-smoothstep(16.,36.,length(vViewPosition)); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; outgoingLight+=nt*(vec3(.24,.38,.64)*(mix(.16,.48,vic)+.50*sqrt(dot(diffuseColor.rgb,vec3(.3,.5,.2))))*orl*(.25+.75*saturate(dot(nonPerturbedNormal,su)*.7+.5))+diffuseColor.rgb*vec3(.23,.25,.30)+vic*sqrt(fr)*(diffuseColor.rgb*vec3(.54,.60,.71)+vec3(.0062,.0083,.0124))); }
 #endif
 ` + THREE.ShaderChunk.opaque_fragment;
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b), lis = THREE.MathUtils.smoothstep, mix = THREE.MathUtils.lerp;
-const NOTTE = { alto: C(0.0045, 0.0105, 0.036), mezzo: C(0.010, 0.024, 0.070), basso: C(0.034, 0.066, 0.135), luce: C(0.135, 0.205, 0.37), foschia: C(0.0065, 0.018, 0.052), verso: C(0.020, 0.040, 0.085), sole: C(0.30, 0.53, 1), ambiente: C(0.16, 0.34, 1) };
+const NOTTE = { alto: C(0.0045, 0.0105, 0.036), mezzo: C(0.010, 0.024, 0.070), basso: C(0.034, 0.066, 0.135), luce: C(0.135, 0.205, 0.37), foschia: C(0.0065, 0.018, 0.052), verso: C(0.020, 0.040, 0.085), sole: C(0.26, 0.50, 1), ambiente: C(0.16, 0.34, 1) };
 const SERA = { alto: C(0.060, 0.095, 0.28), mezzo: C(0.255, 0.215, 0.37), basso: C(0.92, 0.47, 0.27), luce: C(0.86, 0.66, 0.60), foschia: C(0.215, 0.15, 0.20), verso: C(0.62, 0.29, 0.15), sole: C(1, 0.44, 0.17), ambiente: C(1, 0.66, 0.62) };
 /** dove sta la luna: fissa, a nord-ovest sopra il portale, così si vede uscendo dal Borgo */ const LUNA = new THREE.Vector3(-0.42, 0.66, -0.68).normalize(), GIRO0 = Math.atan2(DIR_SOLE.x, DIR_SOLE.z), ALTO0 = Math.asin(DIR_SOLE.y);
 
