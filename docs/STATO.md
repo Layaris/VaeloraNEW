@@ -167,7 +167,7 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 28/12/2026 | Finestra dei Famigli | 86 | |
 | 28/12/2026 | Mercato | 85 | |
 | 28/12/2026 | Famigli nel mondo (ottavo voto; prima 62) | 85 | da vicinissimo il pelo mostra lamine piatte |
-| 30/12/2026 | Suolo, erba, chiome e contatto (ramo `mondo`) | non ancora votato dal revisore | niente file in più (+3 KB di codice). Alta: due tappeti d'erba, suolo con zolle, paglia, foglie e sassi, ombra al piede, fronde una diversa dall'altra. Triangoli senza folla al campo di caccia: 1,15 e 1,42 milioni nelle due direzioni (prima 1,06 e 1,36). Resta: terra battuta ancora un po' piatta a mezzogiorno, schede di foglie riconoscibili sotto i 5 metri, pendii oltre i 40 metri lisci, mai misurato su una scheda video vera |
+| 30/12/2026 | Suolo, erba, chiome e contatto (ramo `mondo`) | non ancora votato dal revisore | niente file in più (+3 KB di codice). Alta: due tappeti d'erba, suolo con zolle, paglia, foglie e sassi, ombra al piede, fronde una diversa dall'altra. Triangoli senza folla al campo di caccia: 1,15 e 1,42 milioni nelle due direzioni (prima 1,06 e 1,36). Resta: terra battuta ancora un po' piatta a mezzogiorno, schede di foglie riconoscibili sotto i 5 metri, pendii oltre i 40 metri lisci, mai misurato su una scheda video vera. **Da chiudere prima di unire**: piazza piena in alta 1.488.474 triangoli (bene) ma 233 disegni contro 230; non misurate caccia con la folla, media e bassa |
 
 ## Diario
 Data, che cosa è stato fatto, che cosa ha detto Daniele, che cosa viene dopo. La voce più recente in alto.
