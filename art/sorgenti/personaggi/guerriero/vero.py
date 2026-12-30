@@ -530,11 +530,11 @@ def serie(sk, D):
     BG, HG = [(.13, -9, 4, 4, -14), (.25, -6, 4, 4, -16), (.40, 9, -3, -5, 0), (.58, 10, -6, -6, 10), (.76, 6, -3, -4, 8)], [(0, 0), (.12, -3), (.25, 15), (.33, 14), (.44, 3), (.60, 0), (1.84, 0)]
     # le gambe (29/12, quarto giro), vedi passi_veri.py. Il corpo non avanza, ma i piedi sì: a ogni colpo cambia la gamba avanti. Finito il taglio chi era davanti torna indietro, e mentre la lama si ricarica l'altro si stacca, passa e
     # tocca un attimo prima del colpo dopo. Prima affondava sempre il destro e le gambe sembravano ferme da un colpo all'altro. Uno destro, due sinistro, tre destro, quattro sinistro, cinque destro. Il piede davanti guarda avanti, quello dietro si apre
-    LX, RX, AV, IN = .22, -.21, .62, -.06; GL, GR = -24, -38      # posto davanti e dietro; quanto gira il sinistro quando va davanti e il destro quando resta dietro
-    via = lambda l, d, m=.55: {l: (m, m + .32, LX if l == 'l' else RX, IN, GR if l == 'r' else 0)}[l]      # chi era davanti torna dietro
+    LX, RX, AV, IN = .22, -.21, .62, -.10; LG = .13; GL, GR = -24, -38      # posto davanti e dietro; quanto gira il sinistro quando va davanti e il destro quando resta dietro
+    via = lambda l, d, m=.55: {l: (m, m + .32, LX + LG if l == 'l' else RX - LG, IN, GR if l == 'r' else 0)}[l]      # chi era davanti torna dietro
     P1 = dict(stringe=.05, r=[(.08, .36, RX, AV, 0), via('r', .5)], l=[(.87, 1.36, LX, AV, GL)], bacino=[(.14, .08, -.04, -.115), (.27, .05, .10, -.145), (.40, -.05, .31, -.155), (.50, -.08, .35, -.175), (.62, -.04, .29, -.160), (.78, .0, .15, -.150), (1., -.05, .08, -.150)])
     P1C = P1
-    P2 = dict(stringe=.05, l=[(-.13, .36, LX, AV, GL), via('l', .5)], r=[(.87, 1.408, RX, AV, 0)], bacino=[(.12, -.06, .12, -.125), (.24, -.01, .20, -.095), (.34, .04, .31, -.150), (.44, .08, .41, -.235), (.54, .09, .43, -.260), (.66, .06, .36, -.225), (.82, .01, .19, -.165), (1., .06, .08, -.150)])
+    P2 = dict(stringe=.05, l=[(-.13, .36, LX, AV, GL), via('l', .56)], r=[(.87, 1.408, RX, AV, 0)], bacino=[(.12, -.06, .12, -.125), (.24, -.01, .20, -.095), (.34, .04, .31, -.150), (.44, .08, .41, -.235), (.54, .09, .43, -.260), (.66, .06, .36, -.215), (.82, .01, .20, -.150), (1., .04, .06, -.125)])
     A3 = dict(stringe=.05, r=[(-.108, .34, RX, AV + .04, 0), via('r', .6)], l=[(.87, 1.331, LX, AV, GL)])
     P3 = dict(**A3, bacino=[(.12, .07, .12, -.170), (.23, .04, .22, -.195), (.32, -.01, .28, -.200), (.41, -.06, .34, -.155), (.51, -.08, .37, -.115), (.63, -.05, .32, -.120), (.80, .0, .16, -.150), (1., -.05, .08, -.160)])
     TR = dict(stringe=.05, r=[(-.108, .34, RX, AV + .06, 0), (.62, .94, RX, .26, 0)])      # chi ha tre colpi ricomincia dal primo, che affonda ancora col destro: il destro si raccoglie a mezza strada e riparte
