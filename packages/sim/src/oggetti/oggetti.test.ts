@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Classe, Comando, Evento, MappaSim, Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, incisioniDi, listino, MOSTRI, nellaSacca, PEZZI, PILE_SACCA, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
+import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, incisioniDi, listino, livelloCuore, MOSTRI, nellaSacca, PEZZI, PILE_SACCA, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
 import type { Entita, Mondo } from '../nucleo.ts';
 import { creaOggetti } from './index.ts';
 import { borsaVuota, origine } from './borsa.ts';
@@ -193,6 +193,11 @@ describe('Fabbro', () => {
     const e = eroe(), s = dai(e, 'spada_10', { piu: 8 }); e.g!.stato.aurei = 1e6; dai(e, 'zanna_di_lupo', { quanti: 50 }); dai(e, 'scheggia_mistica', { quanti: 50 }); dai(e, 'cuore_di_pietra', { livello: 5 });
     const r = potenzia(e, 'c1', s.uid); expect(r.motivo).toBe('materiali'); expect(r.dati).toEqual({ id: 'cuore_di_pietra' }); expect(e.g!.stato.aurei).toBe(1e6);
     dai(e, 'cuore_di_pietra', { livello: 10 }); expect(potenzia(e, 'c2', s.uid).t).toBeTruthy(); expect(ultimoEsito().ok).toBe(true); expect(e.g!.stato.borsa.filter((x) => x?.id === 'cuore_di_pietra').map((x) => x!.livello)).toEqual([5]);
+  });
+  it('Braci a +9 (Daniele, 30/12/2026): basta il Cuore di 25, il più alto che si trova oggi; sotto no, e i pezzi delle terre chiuse vogliono sempre il loro livello', () => {
+    expect([1, 20, 25, 26, 27, 32, 60].map(livelloCuore)).toEqual([1, 20, 25, 25, 27, 32, 60]); const cuore = (id: string) => preventivo({ uid: '', id, quanti: 1, piu: 8, rarita: 'comune', livello: voceCatalogo(id).livello }).materiali.find((x) => x.id === 'cuore_di_pietra')!.livelloMinimo; expect([cuore('spada_20'), cuore('spada_26'), cuore('spada_32')]).toEqual([20, 25, 32]);
+    const e = eroe('guerriero', 26), s = dai(e, 'spada_26', { piu: 8 }), st = e.g!.stato; st.aurei = 1e7; for (const m of preventivo(s).materiali) if (!m.livelloMinimo) dai(e, m.id, { quanti: 50 }); dai(e, 'cuore_di_pietra', { livello: 20 }); const prima = st.aurei; expect(potenzia(e, 'b1', s.uid)).toMatchObject({ motivo: 'materiali', dati: { id: 'cuore_di_pietra' } }); expect(st.aurei).toBe(prima);
+    dai(e, 'cuore_di_pietra', { livello: 25 }); potenzia(e, 'b2', s.uid); expect(ultimoEsito().ok).toBe(true); expect(st.borsa.filter((x) => x?.id === 'cuore_di_pietra').map((x) => x!.livello)).toEqual([20]);
   });
   it('la mappa lo viene a sapere solo a +8 e +9 (docs/06.4)', () => {
     const e = eroe(), st = e.g!.stato, o = dai(e, 'spada_1', { piu: 7 }); let detto = 0;

@@ -213,7 +213,7 @@ export interface Preventivo {
   da: number; a: number;
   /** 0..1, tutto compreso */ riuscita: number; riuscitaBase: number; bonusAiuti: number; bonusArdore: number; /** la forgia della sala di una Compagnia (docs/12.4) */ bonusForgia?: number;
   aurei: number;
-  /** livelloMinimo: solo per il Cuore di Pietra, che deve venire da un livello pari o superiore all'oggetto */
+  /** livelloMinimo: solo per il Cuore di Pietra, che deve venire da un livello pari o superiore all'oggetto (o dal più alto che si trova oggi: livelloCuore) */
   materiali: { id: string; quanti: number; livelloMinimo?: number }[];
   /** grado se va male: mai sotto -1, mai distruzione */ seFallisce: number;
   /** moltiplicatore delle statistiche prima e dopo */ statistiche: [number, number];
@@ -235,7 +235,7 @@ export function preventivo(o: Oggetto, aiuti: readonly string[] = [], ardore = o
   const fattore = fattoreDiLivello(o.livello);
   const materiali: Preventivo['materiali'] = [{ id: slug(D.serie.find((s) => s.livello === v.serie)!.materialePotenziamento), quanti: passo.materiali }];
   if (passo.schegge) materiali.push({ id: 'scheggia_mistica', quanti: passo.schegge });
-  if (passo.cuori) materiali.push({ id: 'cuore_di_pietra', quanti: passo.cuori, livelloMinimo: o.livello });
+  if (passo.cuori) materiali.push({ id: 'cuore_di_pietra', quanti: passo.cuori, livelloMinimo: livelloCuore(o.livello) });
   for (const a of aiuti) materiali.push({ id: a, quanti: 1 });
   return {
     si: true, da, a: da + 1, riuscitaBase: passo.riuscita, bonusAiuti, bonusArdore,
@@ -244,6 +244,9 @@ export function preventivo(o: Oggetto, aiuti: readonly string[] = [], ardore = o
     seFallisce: aiuti.includes('sigillo_fabbro') ? da : Math.max(0, da - 1), statistiche: [molt[da], molt[da + 1]],
   };
 }
+const APERTE = DATI.mappe.mappe.filter((m) => m.giocabile), /** ultimo livello delle mappe aperte; il Cuore di Pietra più alto che ci si trova, dalle Pietre o dai boss */ FIN_QUI = Math.max(...APERTE.map((m) => m.livelli[1]!)), CUORE_PIU_ALTO = Math.max(...APERTE.flatMap((m) => [...m.pietre, ...DATI.dungeon.dungeon.filter((d) => m.dungeon.includes(d.id)).flatMap((d) => d.boss.map((b) => +b.livello || 0))]));
+/** da che livello deve venire il Cuore di Pietra per l'ultimo grado di un pezzo: dal suo in su. Un pezzo delle mappe aperte non aspetta un Cuore che non esiste ancora: basta il più alto che si trova, finché una mappa nuova non ne dà di più (Daniele, 30/12/2026: le Braci, livello 26, con il Cuore di 25) */
+export const livelloCuore = (livello: number): number => (livello > FIN_QUI ? livello : Math.min(livello, CUORE_PIU_ALTO));
 const quota = (testo: string) => { const n = /(\d+)%/.exec(testo); return n ? +n[1] / 100 : 0; };
 /** il tetto è scritto a parole in potenziamento.json: "...oltre il 90%..." */
 const TETTO = quota(P.tettoRiuscita);
