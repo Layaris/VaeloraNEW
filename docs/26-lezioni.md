@@ -568,3 +568,7 @@ Formato da usare:
 - **Contorno azzurro sui mostri (30/12)**: per farli leggere al buio avevano un orlo celeste forte e gli scheletri sembravano plastica. L'osso si stacca dal fondo perché è chiaro, non perché è bordato: orlo sottile e quasi grigio, luce propria color osso.
 - **Ombra nella Cripta (30/12)**: dove la luce viene da tanti fuochi, chi cammina deve comunque togliere luce alla pietra sotto i piedi, se no sembra sospeso.
 - **Notte (30/12)**: il bordo di luna segue la forma del corpo, non la trama, e quasi sparisce sulle stoffe scure. Bianco e uguale dappertutto era un contorno da fumetto.
+- **Un colpo si riconosce anche da fermo, alla fine (29/12, revisore).** Il primo e il quinto dello spadone si chiudevano nella stessa posa → le cinque pose finali si mettono in fila in sagoma nera, di lato e di fronte: se due si somigliano, una si rifà.
+- **Una bestia morta ha le zampe da una parte sola (29/12, revisore: "come un tappeto").** Il tronco era già ruotato di 80 gradi, ma le zampe tirate avanti e indietro lo facevano sembrare prono → le quattro zampe si allungano dalla parte della pancia, e quella di sopra si appoggia.
+- **Un corpo si stende dal basso (29/12, revisore).** Bacino, poi spalle, poi testa: il busto non può ribaltarsi più svelto di così. E chi è in ginocchio perde le forze a strattoni, non resta una statua.
+- **Una caduta calcolata si prova con molti casi (29/12).** Con un solo seme era tutto verde e con altri un piede scattava in aria un secondo dopo → prima di consegnare, almeno sei semi (`SEME=…`).
