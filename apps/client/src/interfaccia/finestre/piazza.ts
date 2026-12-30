@@ -4,7 +4,7 @@ import { leggibili, misure } from '../misure.ts';
 import type { CassaPiazza, Comando, Evento, MiaPiazza, NovitaPiazza, Oggetto, PaginaAste, PaginaOrdini, RigaAsta, RigaOrdine, ValorePiazza } from '@vaelora/protocol';
 import { asteAccese, CATALOGO, type Categoria, conLivello, DATI, ordinabile, ordiniAccesi, PREZZO_MASSIMO, ritiroAperto, voceCatalogo } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
-import { bottone, classe, copia, decimali, el, num, scrivi, t, tr } from '../dom.ts';
+import { bottone, classe, copia, decimali, el, num, scrivi, t, tr, tieniPremuto } from '../dom.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeIncisione, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { conQuanti } from './bancarella.ts';
@@ -158,9 +158,8 @@ function elenco(cx: Contesto, f: Finestre, che: 'aste' | 'ordini', ha: (k: Cassa
   const indietro = () => { scelta = null; monta(); disegna(); cerca(pagina, true); }, capo = (k: string) => el('div', 'capo-p', el('h4', '', t(k)), bottone(t('aste.indietro'), indietro)), fatto = () => { scelta = null; monta(); vai('mie'); };
   function sceltaBorsa() {
     f.nascondiScheda(true); const pezzi = cx.arch.stato!.borsa.flatMap((o) => {
-      if (!o) return []; const k = pezzo(o), scheda = () => schedaOggetto(o, cx.arch.stato); k.title = nomeOggetto(o); f.suggerisci(k, scheda); let tenuto = false, orologio = 0; if (o.bloccato) k.classList.add('spento');
-      if (cx.tocco) { k.addEventListener('pointerdown', () => { tenuto = false; orologio = window.setTimeout(() => { tenuto = true; f.mostraScheda(scheda(), k.getBoundingClientRect(), true); }, TIENI); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) k.addEventListener(e, () => clearTimeout(orologio)); }
-      k.addEventListener('click', () => { if (tenuto) return; f.nascondiScheda(); if (o.bloccato) return cx.avviso(t('motivo.bloccato'), 'cattivo'); mettiAsta(cx, f, o, fatto); }); return [k];
+      if (!o) return []; const k = pezzo(o), scheda = () => schedaOggetto(o, cx.arch.stato); k.title = nomeOggetto(o); f.suggerisci(k, scheda); const tenuto = cx.tocco ? tieniPremuto(k, TIENI, () => f.mostraScheda(scheda(), k.getBoundingClientRect(), true)) : () => false; if (o.bloccato) k.classList.add('spento');
+      k.addEventListener('click', () => { if (tenuto()) return; f.nascondiScheda(); if (o.bloccato) return cx.avviso(t('motivo.bloccato'), 'cattivo'); mettiAsta(cx, f, o, fatto); }); return [k];
     }); const griglia = el('div', 'mie-p scorre', ...(pezzi.length ? pezzi : [el('p', 'spiega', t('aste.borsa_vuota'))])), alto = nodo.querySelector('.mie-p')?.scrollTop ?? 0; nodo.replaceChildren(capo('aste.scegli_pezzo'), el('p', 'spiega', t('aste.spiega_metti', { n: A.aTesta, h: A.ore, p: decimali(T.quota * 100) })), griglia); griglia.scrollTop = alto;
   }
   function sceltaCosa() {
