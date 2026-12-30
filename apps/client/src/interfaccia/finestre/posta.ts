@@ -28,7 +28,7 @@ const conQuanti = (o: Oggetto) => nomeOggetto(o) + (o.quanti > 1 ? ` x${o.quanti
 export const posta: Costruttore = (cx, f) => {
   stile(); let parte: 'arrivate' | 'scrivi' = 'arrivate', lettere: LetteraArrivata[] | null = null, sola = false, chiuso = false; const ling = el('div', 'linguette'), corpo = el('div', 'corpo-l'), nodo = el('div', 'lettere', ling, corpo);
   const tasti = (['arrivate', 'scrivi'] as const).map((p) => { const b = el('button', '', t('posta.' + p)); b.addEventListener('click', () => vai(p)); ling.append(b); return [p, b] as const; });
-  const chiedi = () => manda(cx, { azione: 'leggi' }, (e) => { if (chiuso) return; if (e.ok) lettere = e.dati as LetteraArrivata[]; else { lettere = []; sola = e.motivo === 'niente_qui'; } if (parte === 'arrivate') disegna(); });
+  const chiedi = () => manda(cx, { azione: 'leggi' }, (e) => { if (chiuso) return; if (Array.isArray(e.dati)) lettere = e.dati as LetteraArrivata[]; else { lettere = []; sola = e.ok || e.motivo === 'niente_qui'; } if (parte === 'arrivate') disegna(); });
   function vai(p: typeof parte) { parte = p; for (const [k, b] of tasti) { classe(b, 'si', k === p); b.ariaPressed = String(k === p); } f.nascondiScheda(); if (p === 'scrivi') scrivi(); else { disegna(); chiedi(); } }
   const portafogli = () => el('span', 'hai', copia(iconaOggetto('aurei', 1, 0, 40)), num(cx.arch.stato?.aurei ?? 0));
 

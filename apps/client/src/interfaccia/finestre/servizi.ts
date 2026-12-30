@@ -13,7 +13,7 @@ import type { Costruttore, Finestre } from './telaio.ts';
 const FOGLIO = `
 .servizio{display:grid;gap:10u}.servizio .dice{display:grid;grid-template-columns:78u minmax(0,1fr);gap:14u;align-items:center}.servizio .dice canvas{width:78u;height:78u;display:block;border-radius:50%}.servizio .dice p{margin:0;font-size:18u;line-height:1.3;color:#f6ecd4}
 .servizio .tasca{display:flex;align-items:center;justify-content:space-between;gap:12u;min-height:30u}.servizio .tasca .no{color:var(--giu);font-size:16u}
-.servizio.corsa{grid-template-columns:minmax(0,1fr) auto}.corsa .fermate{grid-column:1/3}.corsa .tasca{flex-direction:column;align-items:flex-end;justify-content:center;gap:2u}.verticale .servizio.corsa{grid-template-columns:minmax(0,1fr)}.verticale .corsa .fermate{grid-column:auto}.verticale .corsa .tasca{flex-direction:row;justify-content:space-between}
+.servizio.carretto{grid-template-columns:minmax(0,1fr) auto}.carretto .fermate{grid-column:1/3}.carretto .tasca{flex-direction:column;align-items:flex-end;justify-content:center;gap:2u}.verticale .servizio.carretto{grid-template-columns:minmax(0,1fr)}.verticale .carretto .fermate{grid-column:auto}.verticale .carretto .tasca{flex-direction:row;justify-content:space-between}
 .fermate{display:grid;gap:7u;grid-template-columns:repeat(2,minmax(0,1fr))}.fermata{display:grid;grid-template-columns:92u minmax(0,1fr);gap:4u 11u;padding:7u;border:1.5u solid #57482f;background:linear-gradient(#2c231a,#15100c);align-items:center}.fermata>canvas{grid-row:1/3;width:92u;height:92u;border:1.5u solid #8a6a34;display:block}
 .fermata .chi{display:grid;gap:1u;align-self:end}.fermata .chi b{font:600 17u Cinzel,serif;color:#f2d79a;line-height:1.1}.fermata .chi small{color:#bfb08f;font-size:14.5u}.fermata .chi small.no{color:var(--giu)}.fermata .paga{display:flex;align-items:center;gap:8u;align-self:start}.fermata .prezzo{display:flex;align-items:center;gap:5u;color:#ffdf8a;font-weight:700;font-variant-numeric:lining-nums}.fermata .prezzo canvas{width:20u;height:20u}.fermata .prezzo.no{color:var(--giu)}.fermata .bt{margin-left:auto}
 .tocco:not(.verticale) .cielo{height:84u}.tocco:not(.verticale) .servizio{gap:7u}.fermata.chiusa>canvas{filter:grayscale(.9) brightness(.55)}.verticale .fermate{grid-template-columns:minmax(0,1fr)}
@@ -32,7 +32,7 @@ function veduta(mappa: string, f: Fermata) {
 }
 
 export const carro: Costruttore = (cx) => {
-  stile(); const nodo = el('div', 'servizio corsa'), fermate = el('div', 'fermate'), tasca = el('div', 'tasca'), mappa = cx.arch.mappa || 'valle_lumeria', foto = new Map(FERMATE.map((f) => [f.id, veduta(mappa, f)]));
+  stile(); const nodo = el('div', 'servizio carretto'), fermate = el('div', 'fermate'), tasca = el('div', 'tasca'), mappa = cx.arch.mappa || 'valle_lumeria', foto = new Map(FERMATE.map((f) => [f.id, veduta(mappa, f)]));
   function disegna() {
     const s = cx.arch.stato; if (!s) return; const costo = prezzoServizio('carro', s.livello), io = cx.arch.enti.get(cx.arch.io); tasca.replaceChildren(el('span', 'no', s.aurei < costo ? t('borgo.non_bastano', { n: num(costo - s.aurei) }) : ''), portafogli(s.aurei));
     fermate.replaceChildren(...FERMATE.map((f) => {

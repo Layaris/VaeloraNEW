@@ -65,3 +65,8 @@ test('le fermate: si arriva in un posto libero e piano, nella zona giusta, lonta
     for (const b of mappa.branchi) if (Math.hypot(b.x - f.x, b.z - f.z) < b.raggio + 12) male.push(`${f.id}: vicino a ${b.mostro}`); if (!strade.viaggio(f, { x: 0, z: -30 })) male.push(f.id + ': senza strada'); 
   } expect(male).toEqual([]);
 }, 60000);
+
+test('posta da soli: aprire la finestra non è un errore, spedire dice perché non si può e non costa niente', () => {
+  const { b, e, st } = mondo(), prima = st.aurei; const l = fai(b, e, { t: 'posta', azione: 'leggi' } as never); expect(l).toMatchObject({ ok: true, dati: { sola: true } }); expect(l.motivo).toBeUndefined();
+  expect(fai(b, e, { t: 'posta', azione: 'scrivi', a: 'Boro', testo: 'ciao', aurei: 10 } as never)).toMatchObject({ ok: false, motivo: 'posta.da_soli' }); expect(st.aurei).toBe(prima);
+});
