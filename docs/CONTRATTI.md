@@ -697,12 +697,16 @@ Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hann
 
 **Trotto dei mostri (29/12/2026)**: fra il passo e la corsa i quattro zampe usano l'animazione facoltativa `trotta`; la sua velocità sta in `velocitaTrotto` nella descrizione del modello, accanto a quelle di `cammina` e `corre`. Chi non ce l'ha passa dal passo alla corsa come prima.
 
-## Servizi del Borgo a pagamento (29/12/2026, docs/41, SPENTI)
+## Servizi del Borgo a pagamento (29/12/2026, docs/41, ACCESI il 30/12/2026)
 - Dati e interruttori: `dati/villaggio.json` (`carro`, `stelle`, `pagine`, ognuno con `acceso`). Formule: `packages/shared/src/villaggio.ts`. Regole: `packages/sim/src/villaggio/`. Finestre: `interfaccia/finestre/servizi.ts` (`carro`, `stelle`) e il pulsante nel magazzino.
 - Comando `villaggio { op, fai: 'carro' | 'stelle' | 'pagina', luogo? }`. Stato: `stelle { segno, fino, poi }`; le pagine comprate sono la lunghezza di `magazzino` (45 caselle l'una) e valgono per tutto il conto.
 - `fuochi`: comando `villaggio` con `fai: 'fuochi'` e `luogo` = fiore, salice, festa; chi è vicino riceve `effetto { id: 'fuochi_<tipo>', durata: 0 }`. Si guardano con `?copione=canti&canto=fuochi_festa`.
 - `posta` (il Messo): comando `posta { op, azione: 'leggi' | 'scrivi' | 'prendi' | 'butta' }`, solo in rete. L'archivio è `apps/server/src/posta.ts`, dentro il Mercato, con le stesse pratiche delle aste (`Scheda.pratica`): niente si perde e niente si doppia (`posta.test.ts`). Le parole passano dal filtro, chi è in silenzio non scrive, di una persona bloccata non si legge il testo. La finestra si guarda con `prove-b/interfaccia.html?refinta=1&posta`.
-- Persone nuove nella mappa: `carrettiere`, `veggente`, `araldo`, `messo`. Una persona può usare il corpo di un'altra con `modello` e `tinta` in `valle_lumeria.json`. L'Araldo apre la finestra delle Compagnie ed è già attivo.
+- Persone nuove nella mappa: `carrettiere`, `veggente`, `araldo`, `messo`. Una persona può usare il corpo di un'altra con `modello` e `tinta` in `valle_lumeria.json`. L'Araldo apre la sua finestra (`araldo`): da lì si va alle Compagnie e si comprano i titoli.
+- `titoli`: comando `villaggio` con `fai: 'titolo'` e `luogo` = id in `titoli.elenco` (`dati/villaggio.json`). Va in `StatoGiocatore.titoli` e si porta subito; metterlo e toglierlo resta il comando `titolo`. Il testo è `titolo.<id>`, in tutte e due le lingue.
+- Tinture (`dati/tinture.json`, accese): linguetta «Tinture» della Mercante di Stoffe (`interfaccia/finestre/belle.ts`). `Contesto.figura()` restituisce anche `tinge(id?)`: prova un colore sulla figura senza comprarlo (`gioco/ritratto.ts`).
+- Le prove usano i dati veri: `accendiVillaggio(false)` e `accendiTinture(false)` servono solo a provare la strada chiusa, e dopo si riaccende.
+- Tutto questo si prova nel browser con `node tools/b/prova-villaggio.mjs <cartella> pc|tocco|dritto it|en`. La posta in rete, con due browser sullo stesso server in locale che poi si spegne e si riaccende: `node tools/b/prova-posta.mjs <cartella>`. Da soli `posta leggi` risponde `{ ok, dati: { sola: true } }` e spedire `posta.da_soli`.
 
 ### Famiglie dei mostri (29/12, SPENTE)
 `dati/famiglie.json` dice la famiglia di ogni corpo e le eccezioni; `packages/shared/src/famiglie.ts`: `famigliaDi(id)`, `famiglieAccese()`, `accendiFamiglie()` (solo prove). Un mostro nuovo con un `modelloBase` nuovo va messo lì: lo dice `famiglie.test.ts`. Il bonus è `Bonus.controFamiglia`.

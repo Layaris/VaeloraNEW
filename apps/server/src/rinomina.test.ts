@@ -1,13 +1,13 @@
 // Cambiare nome e cancellare un personaggio visti dagli altri: Compagnia, amici, ignorati, nomi riservati, e la macchina che cade a metà (docs/29, 183 e 184). Spenti nei dati: qui si accendono solo per provarli.
 import { afterEach, describe, expect, test } from 'vitest';
 import type { Comando, Evento, StatoCompagnia } from '@vaelora/protocol';
-import { accendiPiazza, DATI } from '@vaelora/shared';
+import { accendiPiazza, accendiVillaggio, DATI } from '@vaelora/shared';
 import { CHIUSURA } from '@vaelora/sim/src/codifica/index.ts';
 import { accese, cosa, dai, dentro, linea, regno, respira, tra } from './banco-prova.ts';
 import { impronta } from './impronte.ts';
 
 const R = DATI.regole.cambioNome, CANCELLA = DATI.regole.cancellazione, GIORNO = 86_400_000, V1 = 'valle_lumeria/1', V2 = 'valle_lumeria/2';
-afterEach(() => { R.approvato = false; CANCELLA.approvato = false; });
+afterEach(() => { accendiVillaggio(); R.approvato = false; CANCELLA.approvato = false; });
 /** in qualunque zona giochi */ const eroe = (nome: string) => accese.flatMap((s) => [...s.mondo.giocatori.values()]).find((g) => g.nome === nome)!;
 type Linea = Awaited<ReturnType<typeof dentro>>; type Sql = { sql(t: string, ...v: unknown[]): Record<string, any>[] };
 const esce = async (l: Linea) => { l.cade(CHIUSURA.esco); await respira(300); }, amici = (l: Linea) => l.eventi.flatMap((e) => (e.t === 'amici' ? [e] : [])).at(-1) as Extract<Evento, { t: 'amici' }> | undefined;
@@ -111,6 +111,7 @@ describe('ordini e aste', () => {
     CANCELLA.approvato = true; accendiPiazza(); const d = await conAria(), m = mercato(d.r); await m.impegni('Aria'); m.sql("INSERT INTO novita (chi, quando, che, di, id, piu, quanti, aurei) VALUES ('aria', 1, 'venduta', 1, 'spada_10', 0, 1, 5)"); const f = (await d.r.conto(d.g).cancella(await impronta(d.g.slice(22)), 'Aria')) as { scade: number }; tra(f.scade - Date.now()); await d.sveglia(); expect(m.sql('SELECT chi FROM novita')).toEqual([]);
   }, 30_000);
   test('con il mercato spento cambiare nome non gli crea niente', async () => {
+    accendiVillaggio(false, ['posta']);   // la posta usa lo stesso archivio ed è accesa dal 30/12/2026: qui il mercato da solo
     R.approvato = CANCELLA.approvato = true; const d = await conAria(); expect((await d.cambia('Alba')).ok).toBe(true); expect(await d.r.conto(d.g).ostacolo(await impronta(d.g.slice(22)), 'Alba')).toBeNull(); expect(mercato(d.r).sql("SELECT name FROM sqlite_master WHERE type = 'table'").map((x) => x.name).sort()).toEqual(['banco', 'merce', 'vendita']);
   }, 30_000);
   test('con ordini, aste o cassa non ci si cancella: prima si ritira tutto', async () => {

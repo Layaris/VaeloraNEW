@@ -1,6 +1,6 @@
 {
- "_nota": "PROPOSTA SPENTA (docs/29, righe 95-96, scheda del 29/12). Tinture dei panni: cambiano solo il colore della stoffa dell'armatura che si porta, mai la forza. Con accese = false la bottega non le mostra, il server rifiuta e il gioco è identico a prima. La tintura sta sul pezzo: cambiando armatura se ne fa un'altra, se il pezzo si vende la porta con sé. Si paga in Aurei e con quello che avanza: materiali di una zona, Schegge Mistiche, Pergamene. Il ferro, gli ori e i segni del regno non cambiano: di che regno è chi arriva si deve sempre capire. Prezzi della prova dei 30 giorni (tools/b/mercato-30-giorni.mjs, LUSSO); nessuna si vende per soldi veri.",
- "accese": false,
+ "_nota": "DECISO DA DANIELE il 30/12/2026 alle 02:19 UTC (\"Sì, tutto\", docs/41; docs/29, righe 95-96): accese dal 30/12/2026. Tinture dei panni: cambiano solo il colore della stoffa dell'armatura che si porta, mai la forza. Con accese = false la bottega non le mostra, il server rifiuta e chi ha già un pezzo tinto lo tiene. La tintura sta sul pezzo: cambiando armatura se ne fa un'altra, se il pezzo si vende la porta con sé. Si paga in Aurei e con quello che avanza: materiali di una zona, Schegge Mistiche, Pergamene. Il ferro, gli ori e i segni del regno non cambiano: di che regno è chi arriva si deve sempre capire. Prezzi della prova dei 30 giorni (tools/b/mercato-30-giorni.mjs, LUSSO); nessuna si vende per soldi veri.",
+ "accese": true,
  "bottega": "mercante_stoffe",
  "tinture": [
   { "id": "grano", "nome": "Grano maturo", "colore": "#8f6d35", "aurei": 40000, "materiali": 40, "schegge": 5, "pergamene": 1 },
