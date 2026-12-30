@@ -5,7 +5,7 @@ import * as THREE from 'three';
 /** alto: quanto sta sollevato il bacino (metri del modello); dir: da che parte guarda il petto visto dal bacino; q: com'è girato ogni osso rispetto a chi lo porta. Il bacino è l'unico girato rispetto al mondo */
 export interface Adagiata { alto: number; dir: number; q: Record<string, readonly number[]> }
 /** quando il tronco comincia ad adagiarsi e quando è giù: secondi dalla morte */
-export interface Tempi { da: number; giu: number }
+export interface Tempi { da: number; giu: number; /** quanta parte della posa resta da fare quando il corpo è già giù: zampe, testa e petto cedono piano ancora per sette decimi (0 = niente) */ assesta?: number }
 const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion(), a1 = v(), a2 = v(), a3 = v(), k1 = q(), k2 = q(), k3 = q(), SU = new THREE.Vector3(0, 1, 0);
 const lim = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x), dolce = (x: number) => { const u = lim(x, 0, 1); return u * u * (3 - 2 * u); };
 /** un colpetto e un sussulto: 0..1 */ const colpetto = (t: number, dura: number) => (t <= 0 ? 0 : t < dura ? Math.sin((Math.PI * t) / dura) ** 1.2 : t < dura * 1.7 ? 0.22 * Math.sin((Math.PI * (t - dura)) / (dura * 0.7)) : 0);
@@ -22,7 +22,7 @@ export class Adagia {
     const prof = (o: THREE.Object3D) => { let n = 0; for (let p: THREE.Object3D | null = o; p; p = p.parent) n++; return n; }; this.ossa.sort((x, y) => prof(x.o) - prof(y.o));
   }
   /** 0..1: quanto è già nella posa finale una parte */
-  private peso(t: number, p: readonly [RegExp, number, number, number]) { const { da, giu } = this.T, u = lim((t - da - p[1]) / (giu + p[2] - da - p[1]), 0, 1); return (0.55 * dolce(u) + 0.45 * u * u) * (1 - p[3] * colpetto(t - giu - p[2], 0.22)); }
+  private peso(t: number, p: readonly [RegExp, number, number, number]) { const { da, giu } = this.T, u = lim((t - da - p[1]) / (giu + p[2] - da - p[1]), 0, 1); const resta = p[1] ? (this.T.assesta ?? 0) * (1 - dolce((t - giu - p[2] + 0.08) / (0.78 - p[2]))) : 0; return (0.55 * dolce(u) + 0.45 * u * u) * (1 - p[3] * colpetto(t - giu - p[2], 0.22)) * (1 - resta); }
   /** quando il tronco è giù */ get arriva() { return this.T.giu; }
   /** quando è tutto finito */ get fine() { return this.T.giu + 0.8; } get tronco() { return this.w; } private w = 0;
   /** ora: secondi dalla morte. mondo: dove sta la radice */
@@ -31,7 +31,7 @@ export class Adagia {
     b.updateWorldMatrix(true, false); a1.setFromMatrixPosition(b.matrixWorld); b.getWorldQuaternion(k1); a2.setFromMatrixPosition(this.torace.matrixWorld).sub(a1);
     /* il verso è quello che ha preso cadendo */ this.yaw = this.verso ? this.verso() : Math.atan2(a2.x, a2.z);
     /* su un pendio il corpo segue il terreno */ const x = a1.x - e[12]!, z = a1.z - e[14]!, m = 0.42 * k, s = (i: number, j: number) => this.suolo(x + i * m, z + j * m); a3.set(-(s(1, 0) - s(-1, 0)) / (2 * m), 1, -(s(0, 1) - s(0, -1)) / (2 * m)).normalize(); this.pende.setFromUnitVectors(SU, a3);
-    const giu = this.T.giu, su = this.suolo(x, z) + e[13]! + this.alto * this.scala + 0.022 * k * colpetto(ora - giu, 0.2); k2.copy(this.pende).multiply(k3.setFromAxisAngle(SU, this.yaw - this.dir)).multiply(this.vuole); k1.slerp(k2, w); a1.y += (su - a1.y) * w;
+    const giu = this.T.giu, su = this.suolo(x, z) + e[13]! + this.alto * this.scala + 0.022 * k * colpetto(ora - giu, 0.2) + 0.14 * k * (this.T.assesta ?? 0) * (1 - dolce((ora - giu - 0.1) / 0.6)); k2.copy(this.pende).multiply(k3.setFromAxisAngle(SU, this.yaw - this.dir)).multiply(this.vuole); k1.slerp(k2, w); a1.y += (su - a1.y) * w;
     b.parent!.getWorldQuaternion(k3); b.quaternion.copy(k3.invert().multiply(k1)); b.position.copy(b.parent!.worldToLocal(a1)); b.updateMatrixWorld(true);
     for (const o of this.ossa) { const p = this.peso(ora, o.parte); if (o.da) o.o.quaternion.copy(o.da).slerp(o.a, p); else o.o.quaternion.slerp(o.a, p); } b.updateMatrixWorld(true);
   }

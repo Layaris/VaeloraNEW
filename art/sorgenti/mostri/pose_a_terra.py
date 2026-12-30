@@ -186,7 +186,9 @@ MOLLI={
          (11,8,(-68,76,-44,36),(14,-62,72,40),(6,24,10,28),.5,(12,12,11,30,22,8),((-46,46,-30,32),(-4,-50,54,36)))],
 }
 # il cinghiale ha il corpo alto e le zampe corte: resta piu' rovesciato degli altri (coricato giusto pareva in piedi), ma ginocchio e gomito cedono anche a lui
-MOLLI['cinghiale']=[(20,14,(12,38,-44,44),(18,-78,84,46),(8,6,14,10),.22),(26,14,(22,30,-40,46),(-26,-66,86,46),(14,8,8,4),.22),(22,14,(18,26,-44,44),(4,-74,88,46),(6,4,16,12),.22,None,((-34,64,-46,50),(34,-104,70,46)))]
+MOLLI['cinghiale']=[(14,14,(-2,86,-76,46),(18,-92,92,46),(6,34,8,22),.9,None,((-34,62,-60,48),(-30,-50,62,40))),
+                    (17,14,(-8,82,-72,46),(-34,-78,94,46),(6,34,8,22),.9,None,((36,24,-44,46),(4,-72,72,46))),
+                    (15,14,(-28,88,-78,44),(8,-98,92,46),(6,34,8,24),.9,None,((-38,72,-56,50),(34,-104,72,46)))]
 MOLLI['iena']=[(a+2,b,tuple(x-(4 if j==0 else 0) for j,x in enumerate(c)),tuple(x+(5 if j==0 else 0) for j,x in enumerate(d)),*e) for a,b,c,d,*e in MOLLI['lupo']]      # stesse ossa, stesso abbandono
 MOLLI['volpe']=[(a-5,*r) for a,*r in MOLLI['lupo']]
 for n in MOLLI:

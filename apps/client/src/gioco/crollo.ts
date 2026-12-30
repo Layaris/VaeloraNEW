@@ -3,7 +3,7 @@
 // Parte sempre dalla posa in cui era e va dove lo spinge il colpo: nessuno muore uguale a un altro e il modello non deve portarsi dietro nessuna caduta. Solo disegno: la simulazione del gioco non ne sa niente.
 import * as THREE from 'three';
 import { Pendenti } from './pendenti.ts';
-import { Adagia, type Adagiata } from './adagia.ts';
+import { Adagia, type Adagiata, type Tempi } from './adagia.ts';
 import { POSE_A_TERRA } from './pose-a-terra.ts';
 
 type V3 = readonly [number, number, number];
@@ -333,10 +333,10 @@ export class Crollo {
   private scegliPosa() {
     const F = this.film, n0 = F.findIndex((f) => f.steso > 0); if (n0 < 0) return; const giu = F.find((f) => f.giu > 0)?.giu ?? F[n0]!.steso, steso = F[n0]!.steso, f = F[Math.min(F.length - 1, n0 + 9)]!, b = this.bacino.tutti[3]! * 3, c = this.perni[2] * 3, yaw = Math.atan2(f.p[c]! - f.p[b]!, f.p[c + 2]! - f.p[b + 2]!), w = q(), p = q(); let meglio = Infinity, chi = 0, lato = 0;
     POSE_A_TERRA[this.modello]!.forEach((due, i) => due.forEach((g, l) => { const m = (n: string) => (g.q[n] ? k1.set(...(g.q[n] as unknown as [number, number, number, number])) : k1.identity()); w.setFromAxisAngle(SU, yaw - g.dir).multiply(m('bacino')); p.copy(w); for (const n of ['lombi', 'dorso', 'torace']) if (g.q[n]) p.multiply(m(n)); const d = w.angleTo(f.w[0]!) + p.angleTo(f.w[1]!) + (i === Crollo.posaPrima ? 0.6 : 0); if (d < meglio) { meglio = d; chi = i; lato = l; } }));
-    Crollo.posaPrima = chi; const posa = POSE_A_TERRA[this.modello]![chi]![lato]!; this.posaScelta(posa, posa, { da: Math.max(0.1, giu - 0.06), giu: steso + 0.14 }, () => yaw);
+    Crollo.posaPrima = chi; const posa = POSE_A_TERRA[this.modello]![chi]![lato]!; this.posaScelta(posa, posa, { da: Math.max(0.1, giu - 0.06), giu: steso + 0.14, assesta: /* corto e pesante: senza, restava una statua appena toccava terra (30/12) */ this.modello === 'cinghiale' ? 0.14 : 0 }, () => yaw);
   }
   private static posaPrima = -1;
-  private posaScelta(posa: Adagiata, altra: Adagiata, tempi: { da: number; giu: number }, verso?: () => number) { const mossi = new Set<THREE.Object3D>([this.bacino.o, this.petto.o, this.testa.o, ...this.schiena, ...this.colli]); for (const a of this.arti) { for (const [o] of a.ossa) mossi.add(o); if (a.tipo === 'davanti') mossi.add(a.ossa[0]![0].parent!); } this.adagio = new Adagia(this.nomi, posa, altra, 0.12 * Math.abs(this.caso[0]!), tempi, (o) => mossi.has(o), this.scala, this.k, (x, z) => this.suolo(x, z), verso, this.modello === 'scheletro' ? /^(testa|collo|mandibola)/ : undefined); }
+  private posaScelta(posa: Adagiata, altra: Adagiata, tempi: Tempi, verso?: () => number) { const mossi = new Set<THREE.Object3D>([this.bacino.o, this.petto.o, this.testa.o, ...this.schiena, ...this.colli]); for (const a of this.arti) { for (const [o] of a.ossa) mossi.add(o); if (a.tipo === 'davanti') mossi.add(a.ossa[0]![0].parent!); } this.adagio = new Adagia(this.nomi, posa, altra, 0.12 * Math.abs(this.caso[0]!), tempi, (o) => mossi.has(o), this.scala, this.k, (x, z) => this.suolo(x, z), verso, this.modello === 'scheletro' ? /^(testa|collo|mandibola)/ : undefined); }
   private pendono?: Pendenti; private posa = 0; private D = new Float64Array(96); private veri = [q(), q(), q()];
   /** torna vivo */ basta() { if (this.libera) { this.libera.o.position.copy(this.libera.pos); this.libera.o.quaternion.copy(this.libera.rot); this.libera = undefined; } this.attivo = this.fermo = false; this.pendono = undefined; }
   private metti(o: THREE.Object3D, w: THREE.Quaternion) { o.parent!.getWorldQuaternion(k3); o.quaternion.copy(k3.invert().multiply(w)); o.updateWorldMatrix(false, false); }
