@@ -7,7 +7,7 @@ import numpy as np
 import movimenti as mv
 from movimenti import V, norm, liscio, eul
 from scheletro import asse, mescola, quat
-from vero import Vero, Posa, Fonte, leggi, fondi, misto, osso, A, TRAVERSO, torce
+from vero import Vero, Posa, Fonte, leggi, fondi, misto, osso, A, TRAVERSO, torce, sciolto
 from vero_paio import Paio
 from vero_luna import Luna
 from vero_due import da_mossa, presa
@@ -107,24 +107,25 @@ def polso(q, k='r'):
 def fianco(g, k='r'):
     """la posa di passaggio di chi rialza la spada: la mano davanti al fianco, il gomito giù e piegato, la punta che sale. Senza, il braccio passerebbe dritto accanto alla spalla e il gomito scatterebbe"""
     seg = 1 if k == 'l' else -1; u, v = norm(V(seg * .45, .30, -.84)), norm(V(seg * .05, -.95, -.12)); x = norm(u + v); a = norm(V(seg * .10, -.72, .68)); q = Posa(); q.__dict__.update(g.__dict__); setattr(q, 'braccio_' + k, (u, v, .28 * (u - x * (u @ x)))); setattr(q, 'lama_' + k, (a, norm(v - a * (v @ a)))); return q
-def passi2(sk, D, mosse, G, passo=lambda q: q, corsa=lambda q: q, due=True, mani='lr', vuote='', mano=lambda q: q):
-    """mosse: quelle con le gambe già fatte; G: la mossa di guardia. passo, corsa: ritocchi alla posa delle braccia."""
+def passi2(sk, D, mosse, G, passo=lambda q, *_: q, corsa=lambda q, *_: q, due=True, mani='lr', vuote='', mano=lambda q: q):
+    """mosse: quelle con le gambe già fatte; G: la mossa di guardia. passo, corsa: ritocchi alla posa delle braccia; ricevono anche chi è avanti e quanto (-1 il piede sinistro, 1 il destro), adesso e un momento fa."""
     f = D + A; F = Fonte(f); cache = {}; M = {m.nome: m for m in mosse}; guardia, fermo = posa_di(sk, G), posa_di(sk, M['fermo'])
     def una(c, t): n = F[c][0] / F.fps; k = (c, round((t % n) * 240)); cache[k] = cache.get(k) or leggi(sk, F, c, t % n); return cache[k]
     def posa(c, t): n = F[c][0] / F.fps; return misto(una(c, t), una(c + '~', t + n / 2)) if due else una(c + '~', t + n / 2) if 'r' in vuote else una(c, t)      # la sinistra fa quello che fa la destra, mezzo giro dopo; a mani vuote la destra fa quello che fa la sinistra
     def fase(m, c):
         n = F[c][0] / F.fps; u = np.arange(48) / 48; d = np.array([x['pl'][1] - x['pr'][1] for x in m.pose]); d = np.interp(u, np.linspace(0, 1, len(d)), d); e = np.array([una(c, x * n).piede_l[1] - una(c, x * n).piede_r[1] for x in u]); e -= e.mean(); d = d - d.mean(); return n * int(np.argmax([(d * np.roll(e, -j)).sum() for j in range(48)])) / 48, n
     tempi = {}; armata = 'r' not in vuote
+    def onda(m, u): d = np.array([x['pl'][1] - x['pr'][1] for x in m.pose]); d = d - d.mean(); return float(np.interp(u % 1, np.linspace(0, 1, len(d)), d) / np.abs(d).max())
     def di(c, rit):
         def q(m, t):
             if m.nome not in tempi: tempi[m.nome] = fase(m, c)
-            o, n = tempi[m.nome]; y = lambda j: posa(c, o + t / m.durata * n + j / 48); return rit(fondi(fondi(y(-1), y(1), .5), y(0), .4))
+            o, n = tempi[m.nome]; y = lambda j: posa(c, o + t / m.durata * n + j / 48); return rit(fondi(fondi(y(-1), y(1), .5), y(0), .4), onda(m, t / m.durata), onda(m, t / m.durata - .09))
         return q
     for n, m in M.items():
         if n.startswith('cammina'): porta2(m, di('Walk_F', passo), 10. if armata else None, due, mani, vuote)
         elif n.startswith('corre'): porta2(m, di('Sprint', corsa), 12. if armata else None, due, mani, vuote)
         elif n.startswith(('arresto', 'ferma_')):
-            c, rit = ('Sprint', corsa) if n.startswith('arresto') else ('Walk_F', passo); da = rit(posa(c, .23 if n.split('_')[1].startswith('l') else 0.)); a = guardia if n.endswith('g') else fermo
+            c, rit = ('Sprint', corsa) if n.startswith('arresto') else ('Walk_F', passo); da = rit(posa(c, .23 if n.split('_')[1].startswith('l') else 0.), *[-.4 if n.split('_')[1].startswith('l') else .4] * 2); a = guardia if n.endswith('g') else fermo
             arriva = lambda m, t: float(liscio(0, m.durata * (.8 if due else .92), t))
             porta2(m, lambda m, t, da=da, a=a: mano(fondi(da, a, arriva(m, t))) if mano is not polso or a is fermo else mano(fondi(fondi(da, fianco(a), float(liscio(0, m.durata * .45, t))), a, float(liscio(m.durata * .18, m.durata * .95, t)))), (lambda m, t: 12 - 110 * arriva(m, t)) if armata else None, due, mani, vuote)      # arrivando, la lama va dove la vuole la posa finale
     return mosse
@@ -314,8 +315,8 @@ def finisci(sk, D, arma, mosse):
         # la seconda morte del Ninja: il colpo lo stacca da terra e lo rovescia sulla schiena (la prima cede sulle ginocchia). Il gioco le alterna
         if arma != 'arco': nuove['morte2'] = muore(sk, 'morte2', MorteLuna if arma == 'spada_ninja' else MortePaio, [(t, D + 'ual2.json', 'Hit_Knockback', o) for t, o in ((0, .0), (.06, .05), (.13, .12), (.22, .21), (.31, .29), (.42, .38), (.55, .50), (.70, .62), (.86, .75), (1, .83))], g, mia, piedi, lascia=.16, cede=(.30, .85))
         gambe = [m for m in mosse if m.nome.startswith(('cammina', 'corre', 'arresto', 'ferma_', 'fermo'))]
-        if arma == 'pugnali': passi2(sk, D, gambe, G, passo=lambda q: china(q, 13, 'lr'))
-        if arma == 'spada_ninja': passi2(sk, D, gambe, G, passo=lambda q: china(q, 13, 'r'), due=False, mano=polso)      # la destra porta la spada, la sinistra pompa libera
+        if arma == 'pugnali': passi2(sk, D, gambe, G, passo=lambda q, e, pr: sciolto(sciolto(q, e, pr, 'r', 34, -26, (5, 3, 9), 40), e, pr, 'l', 34, -26, (5, 3, 9), 40), corsa=lambda q, e, pr: sciolto(sciolto(q, e, pr, 'r', 58, 4, (8, 6, 14)), e, pr, 'l', 58, 4, (8, 6, 14)))
+        if arma == 'spada_ninja': passi2(sk, D, gambe, G, passo=lambda q, *_: china(q, 13, 'r'), due=False, mano=polso)      # la destra porta la spada, la sinistra pompa libera
         if arma == 'arco': passi2(sk, D, [m for m in gambe if not m.nome.startswith(('arresto', 'ferma_'))], G, due=False, mani='r', vuote='r')      # la destra è vuota: dondola come la mano libera dell'animatore
     for n, m in M.items():      # quello che finisce lontano dalla posa dopo, ci arriva coi piedi
         if n in ('schivata', 'salto', 'caduta'): approda(m, G, .40)

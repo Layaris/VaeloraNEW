@@ -27,20 +27,20 @@ THREE.ShaderChunk.lights_pars_begin += `
 uniform float uPiede[1];
 #endif
 `;
-// La luna sta da una parte sola: il bordo si accende solo da quel lato. Sotto il ginocchio niente: stivali e mani illuminati dappertutto sembravano di gesso (30/12).
+// La luna sta da una parte sola: il bordo si accende solo da quel lato. Sotto il ginocchio cala ma non si spegne: tutto acceso faceva gesso, tutto spento faceva sparire le gambe nell'erba, soprattutto sul telefono (30/12).
 THREE.ShaderChunk.opaque_fragment = `#if defined(STANDARD) && !defined(MONDO)
-{ float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r); if(nt>.001){ float fr=saturate(dot(nonPerturbedNormal,normalize(vViewPosition))), orl=pow(1.-fr,2.7), vic=1.-smoothstep(16.,36.,length(vViewPosition)), al=dot(diffuseColor.rgb,vec3(.3,.5,.2)); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float hp=cameraPosition.y-dot(su,vViewPosition)-uPiede[0], gin=mix(1.,smoothstep(.30,.72,hp),vic), luna=.5;
+{ float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r); if(nt>.001){ float fr=saturate(dot(nonPerturbedNormal,normalize(vViewPosition))), orl=pow(1.-fr,2.7), vic=1.-smoothstep(26.,64.,length(vViewPosition)), al=dot(diffuseColor.rgb,vec3(.3,.5,.2)); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float hp=cameraPosition.y-dot(su,vViewPosition)-uPiede[0], gin=mix(1.,mix(.85,1.,smoothstep(.15,.70,hp)),vic), luna=.5;
 #if NUM_DIR_LIGHTS > 0
 luna=smoothstep(-.10,.65,dot(nonPerturbedNormal,directionalLights[0].direction));
 #endif
-outgoingLight+=nt*(vec3(.24,.38,.64)*(mix(.16,.30,vic)+.34*sqrt(al))*orl*luna*mix(.35,1.,gin)+gin*(diffuseColor.rgb*vec3(.12,.135,.17)*mix(1.,1.3,luna)+vic*sqrt(fr)*(.35+.65*luna)*(diffuseColor.rgb*vec3(.30,.34,.42)/(1.+3.*al)+vec3(.0038,.0052,.0080)))); } }
+outgoingLight+=nt*(vec3(.24,.38,.64)*(mix(.18,.40,vic)+.42*sqrt(al))*orl*luna*mix(.5,1.,gin)+gin*(diffuseColor.rgb*vec3(.30,.36,.49)*mix(.85,1.6,luna)+vic*sqrt(fr)*(.40+.75*luna)*(diffuseColor.rgb*vec3(.52,.62,.82)/(1.+3.*al)+vec3(.0125,.0180,.0285)))); } }
 #endif
 ` + THREE.ShaderChunk.opaque_fragment;
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b), lis = THREE.MathUtils.smoothstep, mix = THREE.MathUtils.lerp;
-const NOTTE = { alto: C(0.0045, 0.0105, 0.036), mezzo: C(0.010, 0.024, 0.070), basso: C(0.034, 0.066, 0.135), luce: C(0.135, 0.205, 0.37), foschia: C(0.0065, 0.018, 0.052), verso: C(0.020, 0.040, 0.085), sole: C(0.26, 0.50, 1), ambiente: C(0.16, 0.34, 1) };
+const NOTTE = { alto: C(0.0070, 0.0165, 0.054), mezzo: C(0.016, 0.038, 0.104), basso: C(0.050, 0.096, 0.190), luce: C(0.215, 0.325, 0.56), foschia: C(0.0140, 0.0350, 0.0890), verso: C(0.032, 0.064, 0.130), sole: C(0.26, 0.50, 1), ambiente: C(0.16, 0.34, 1) };
 const SERA = { alto: C(0.060, 0.095, 0.28), mezzo: C(0.255, 0.215, 0.37), basso: C(0.92, 0.47, 0.27), luce: C(0.86, 0.66, 0.60), foschia: C(0.215, 0.15, 0.20), verso: C(0.62, 0.29, 0.15), sole: C(1, 0.44, 0.17), ambiente: C(1, 0.66, 0.62) };
-/** dove sta la luna: fissa, a nord-ovest sopra il portale, così si vede uscendo dal Borgo */ const LUNA = new THREE.Vector3(-0.42, 0.66, -0.68).normalize(), GIRO0 = Math.atan2(DIR_SOLE.x, DIR_SOLE.z), ALTO0 = Math.asin(DIR_SOLE.y);
+/** dove sta la luna: fissa, a nord-ovest sopra il portale, così si vede uscendo dal Borgo; bassa, perché la luce radente disegna le forme */ const LUNA = new THREE.Vector3(-0.42, 0.46, -0.68).normalize(), GIRO0 = Math.atan2(DIR_SOLE.x, DIR_SOLE.z), ALTO0 = Math.asin(DIR_SOLE.y);
 
 /** Da dove viene la luce a quest'ora: il sole nasce sopra la Gola delle Braci, a mezzogiorno è dov'era sempre stato, tramonta sul lago; di notte c'è la luna. */
 export function direzioneLuce(ora: number, v: THREE.Vector3): THREE.Vector3 {
@@ -82,8 +82,8 @@ export function creaAtmosfera(cielo: THREE.Mesh, scena: THREE.Scene, domanda = n
       nebbia.setRGB(0.40, 0.445, 0.49).lerp(SERA.basso, Ks * 0.4).multiply(l3).multiplyScalar(1 + 0.35 * N); const fitta = 0.0215 * Math.pow(B, 0.72) + 0.0015 * P; uniformi.uNebbia.value.set(nebbia.r, nebbia.g, nebbia.b, fitta); nebbiaScena.color.copy(nebbia); nebbiaScena.density = fitta;
       // luci vere: il sole cala e si arrossa, si spegne, e sale la luna
       const alSole = lis(m.ora, 5.4, 7.4) * (1 - lis(m.ora, 18.2, 19.7)), allaLuna = m.ora > 12 ? lis(m.ora, 19.8, 20.8) : 1 - lis(m.ora, 4.6, 5.3), luna = m.ora >= 19.75 || m.ora < 5.35;
-      L.sole = luna ? 0.47 * allaLuna * (1 - 0.62 * G) : mix(alSole, 1, 0.0) * (1 - 0.80 * G) * (1 - 0.6 * B); L.coloreSole.copy(luna ? NOTTE.sole : SERA.sole); L.quantoSole = luna ? 1 : K; if (!luna && G > 0) L.quantoSole *= 1 - 0.6 * G;
-      L.ambiente = mix(1, 0.84, K) * mix(1, 0.32 / mix(1, 0.84, K), N) * (1 + 0.10 * G * (1 - N)) * (1 - 0.14 * P - 0.22 * T) + m.lampo * 1.1; L.coloreChiarore.copy(K > N ? SERA.ambiente : NOTTE.ambiente); L.quantoChiarore = Math.max(N, K * 0.8); L.chiarore = mix(1, 0.52, N) * (1 + 0.45 * G * (1 - N)) * (1 - 0.15 * P - 0.2 * T);
+      L.sole = luna ? 0.86 * allaLuna * (1 - 0.62 * G) : mix(alSole, 1, 0.0) * (1 - 0.80 * G) * (1 - 0.6 * B); L.coloreSole.copy(luna ? NOTTE.sole : SERA.sole); L.quantoSole = luna ? 1 : K; if (!luna && G > 0) L.quantoSole *= 1 - 0.6 * G;
+      L.ambiente = mix(1, 0.84, K) * mix(1, 0.56 / mix(1, 0.84, K), N) * (1 + 0.10 * G * (1 - N)) * (1 - 0.14 * P - 0.22 * T) + m.lampo * 1.1; L.coloreChiarore.copy(K > N ? SERA.ambiente : NOTTE.ambiente); L.quantoChiarore = Math.max(N, K * 0.8); L.chiarore = mix(1, 0.74, N) * (1 + 0.45 * G * (1 - N)) * (1 - 0.15 * P - 0.2 * T);
       direzioneLuce(m.ora, voglio); if (voglio.distanceToSquared(DIR_SOLE) < 5e-6) return false; DIR_SOLE.copy(voglio); return true; // si muove a scatti di un ottavo di grado: meno di un punto dell'ombra, l'occhio non li vede
     },
   }; return m;
