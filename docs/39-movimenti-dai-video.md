@@ -357,3 +357,24 @@ Il revisore aveva dato 82 alla spada, 79 allo spadone, 82 alle cadute su due gam
 **Una prova cambiata, non allargata:** in `spadone.test.ts` la prova voleva la punta del quinto colpo dentro la terra. Il quinto adesso è orizzontale: chiede che la punta non entri mai nella terra e che la lama resti alta.
 
 **Che cosa resta:** non sono persone riprese. Le pose finali 1 e 3 della spada si somigliano ancora, viste di lato. La lama dello spadone a 1,65-1,80 s esce poco dalla sagoma, quella della spada a 3,00 s si vede appena. Il soldato d'ossa colpito davanti finisce raccolto più che steso. Chi è colpito da dietro cade in avanti ancora svelto. La spada del Re gira sul suo filo fra 0,45 e 0,80 s mentre lui ci si appoggia.
+
+### Quindicesimo giro (30/12/2026): bestie che non saltano, quinto colpo dello spadone da capo
+
+Voti di partenza del revisore: spada 83, spadone 78, cadute su due gambe 83, bestie 76, Re 82 (si passa a 85). Mosse da raccolte libere già in `CREDITS.md` o fatte a mano, cadute calcolate: non sono persone riprese.
+
+| Che cosa | Prima | Adesso |
+|---|---|---|
+| Bestia colpita: schiena, salita, ritorno | 19-29 gradi, 0,03-0,08 s, 0,07-0,13 s | al massimo 15 gradi, 0,08-0,17 s, 0,20-0,43 s |
+| Bestia colpita: zampe dietro alzate | 7-16 cm | al massimo 2,6 cm |
+| Morso del lupo: schiena, testa, salita | 27 e 49 gradi in 0,07 s | 16 e 32 gradi in 0,12 s |
+| Spadone 5, punta quando volano le zolle | più di 50 cm | 9-12 cm, tenuta 0,13 s |
+| Spadone 5, bacino e busto | 0,62 m | 0,49 m, 41-43 gradi |
+| Bestia morta: tutto fermo da | quasi congelata a 0,5 s | si assesta, ferma fra 0,75 e 1,03 s |
+| Spada 3, mano fuori a sinistra; punta | 3-10 cm; quasi a terra | 41-55 cm; 0,8-0,9 m, fuori dal corpo |
+| Spada 4, mano e bacino a fine colpo | 1,59 e 0,77 m | 1,80-1,88 e 0,87 m |
+| Re: punta a terra, gomito, giro della lama | 0,4 s, 19-118 gradi (colpito da dietro), fino a 38 gradi al decimo | 0,3 s, 41-67 gradi, 0-1 grado al decimo |
+| Soldato d'ossa davanti: spalle dopo il bacino | insieme | 0,15-0,20 s dopo |
+
+**File:** `morso.ts` (nuovo), `reazione.ts` (molle delle bestie), `crollo.ts` (`RESTI`, `assesta`, `sopraErba`, `fermaPolso`, `siede`), `vero.py`, `vero_due.py`. **Prove nuove:** `colpita.test.ts`; in `crollo.test.ts` l'assestamento delle bestie e la spada del Re. **Una prova cambiata, su richiesta:** il quinto colpo dello spadone ora deve avere la punta fra 0 e 12 cm da terra all'impatto.
+
+**Che cosa resta:** il busto del quinto colpo dello spadone è piegato qualche grado più del chiesto. Il balzo delle bestie (`attacca2`) e l'orso che si alza in piedi non sono cambiati. Dopo il morso il lupo torna giù in 0,15-0,20 s, perché la durata del morso è una regola di gioco. Una gamba del soldato d'ossa a volte resta piegata.

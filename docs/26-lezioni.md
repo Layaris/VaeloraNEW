@@ -573,3 +573,7 @@ Formato da usare:
 - **Un corpo si stende dal basso (29/12, revisore).** Bacino, poi spalle, poi testa: il busto non può ribaltarsi più svelto di così. E chi è in ginocchio perde le forze a strattoni, non resta una statua.
 - **Una caduta calcolata si prova con molti casi (29/12).** Con un solo seme era tutto verde e con altri un piede scattava in aria un secondo dopo → prima di consegnare, almeno sei semi (`SEME=…`).
 - **Folla e mantelli spariti (30/12)**: aggiungere un nome a un conto della luce condiviso rompe in silenzio chi usa la versione corta. Ogni errore rosso della scheda video nelle prove di carico si legge, anche se in fondo c'è scritto "bene".
+- **Prima di correggere un movimento si guarda chi lo fa (30/12, revisore: "i lupi saltano in piedi").** Sembrava il colpo subito, invece era soprattutto il loro morso, che alzava la schiena di 27 gradi in sette centesimi → si scrive la mossa in corso accanto a ogni fotogramma, poi si tocca quella giusta (`morso.ts`, `reazione.ts`).
+- **Effetto e gesto devono toccarsi (30/12, revisore).** Volavano le zolle e la lama era all'altezza del petto → la prova misura la punta nell'istante dell'effetto, non solo a fine colpo.
+- **Un corpo che batte a terra si assesta (30/12, revisore: "congelate").** Prima il petto, un decimo dopo la testa, due decimi dopo le zampe, poi fermo entro un secondo.
+- **Una lama non gira su sé stessa (30/12, revisore).** Quando il gomito passava da una parte all'altra la spada del Re si voltava di novanta gradi → il verso del filo si porta avanti da un fotogramma all'altro.
