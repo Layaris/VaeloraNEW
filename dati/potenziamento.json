@@ -41,7 +41,7 @@
   {
    "da": 3,
    "riuscita": 0.8,
-   "aurei": 1600,
+   "aurei": 3000,
    "materiali": 2,
    "schegge": 0,
    "cuori": 0
@@ -49,7 +49,7 @@
   {
    "da": 4,
    "riuscita": 0.7,
-   "aurei": 2500,
+   "aurei": 7000,
    "materiali": 3,
    "schegge": 0,
    "cuori": 0
@@ -57,7 +57,7 @@
   {
    "da": 5,
    "riuscita": 0.6,
-   "aurei": 4000,
+   "aurei": 15000,
    "materiali": 3,
    "schegge": 1,
    "cuori": 0
@@ -65,7 +65,7 @@
   {
    "da": 6,
    "riuscita": 0.45,
-   "aurei": 6000,
+   "aurei": 30000,
    "materiali": 4,
    "schegge": 1,
    "cuori": 0
@@ -73,7 +73,7 @@
   {
    "da": 7,
    "riuscita": 0.35,
-   "aurei": 9000,
+   "aurei": 45000,
    "materiali": 5,
    "schegge": 2,
    "cuori": 0
@@ -81,7 +81,7 @@
   {
    "da": 8,
    "riuscita": 0.25,
-   "aurei": 14000,
+   "aurei": 75000,
    "materiali": 6,
    "schegge": 3,
    "cuori": 1

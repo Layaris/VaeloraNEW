@@ -1,7 +1,7 @@
 // Negozio, gruppo, impostazioni, morte.
 import { TESTI } from '../accessibile.ts';
 import type { Comando, Oggetto } from '@vaelora/protocol';
-import { DATI, listino, voceCatalogo } from '@vaelora/shared';
+import { BOTTEGA_TINTURE, DATI, listino, tintureAccese, voceCatalogo } from '@vaelora/shared';
 import { bottone, classe, copia, el, num, perc, scrivi, t, tr, LINGUA, cambiaLingua } from '../dom.ts';
 import type { Contesto } from '../contesto.ts';
 import { iconaAbilita } from '../icone-abilita.ts';
@@ -16,6 +16,7 @@ import { sfida } from './duello.ts';
 import { richiesteAltri } from './persone.ts';
 import { soglie } from '../veloce.ts';
 import { fuochi } from './servizi.ts';
+import { tinture } from './belle.ts';
 import type { Corpo, Costruttore } from './telaio.ts';
 import { daSolo, inCripta, siRicomincia } from './cripta.ts';
 import { inGuerra, rientroTra } from './guerra.ts';
@@ -28,21 +29,21 @@ function inOrdine(merce: { voce: string; prezzo: number }[], livello: number) {
 }
 const vetrina = (id: string): Oggetto => { const v = voceCatalogo(id); return { uid: '-', id, quanti: 1, piu: 0, rarita: 'comune', livello: v.serie ?? v.livello }; };
 export const negozio: Costruttore = (cx, f, chi = 'mercante_generale') => {
-  const nodo = el('div', 'negozio'), png = [...cx.arch.enti.values()].find((n) => n.e.modello === chi), lista = el('div', 'merce scorre'); let soloMie = true, dietro = false; /** telefono: la borsa sta qui dentro, dietro la terza linguetta */ let mia: Corpo | null = null;
+  const nodo = el('div', 'negozio'), png = [...cx.arch.enti.values()].find((n) => n.e.modello === chi), lista = el('div', 'merce scorre'); let soloMie = true, dietro = false; /** telefono: la borsa sta qui dentro, dietro la terza linguetta */ let mia: Corpo | null = null; /** solo dalla Mercante di Stoffe: le tinture */ let panni: Corpo | null = null; const senzaPanni = () => { panni?.chiusa?.(); panni = null; };
   function disegna() {
-    const s = cx.arch.stato; if (!s) return; const lingua = (k: string, si: boolean, vai: () => void) => { const b = el('button', si ? 'si' : '', t(k)); b.addEventListener('click', () => { f.nascondiScheda(); vai(); lista.scrollTop = 0; disegna(); }); return b; }, linguette = () => el('div', 'linguette', lingua('negozio.merce', !mia && !dietro, () => { mia = null; dietro = false; }), lingua('negozio.riacquista', !mia && dietro, () => { mia = null; dietro = true; }), cx.tocco && lingua('negozio.mia_borsa', !!mia, () => { mia ??= borsa(cx, f); }));
-    if (mia) return nodo.replaceChildren(linguette(), el('div', 'f-borsa', mia.nodo)); const alto = lista.scrollTop, riga = (o: Oggetto, prezzo: number, nome: string, compra: (q: number) => void, dieci: boolean, scritta: string) => {
+    const s = cx.arch.stato; if (!s) return; const lingua = (k: string, si: boolean, vai: () => void) => { const b = el('button', si ? 'si' : '', t(k)); b.addEventListener('click', () => { f.nascondiScheda(); vai(); lista.scrollTop = 0; disegna(); }); return b; }, linguette = () => el('div', 'linguette', lingua('negozio.merce', !mia && !panni && !dietro, () => { mia = null; senzaPanni(); dietro = false; }), chi === BOTTEGA_TINTURE && tintureAccese() && lingua('tinte.linguetta', !!panni, () => { mia = null; panni ??= tinture(cx, f); }), lingua('negozio.riacquista', !mia && !panni && dietro, () => { mia = null; senzaPanni(); dietro = true; }), cx.tocco && lingua('negozio.mia_borsa', !!mia, () => { senzaPanni(); mia ??= borsa(cx, f); }));
+    if (mia) return nodo.replaceChildren(linguette(), el('div', 'f-borsa', mia.nodo)); if (panni) return nodo.replaceChildren(linguette(), panni.nodo); const alto = lista.scrollTop, riga = (o: Oggetto, prezzo: number, nome: string, compra: (q: number) => void, dieci: boolean, scritta: string) => {
       const v = voceCatalogo(o.id), puo = s.aurei >= prezzo, mini = el('div', 'miniatura', iconaDi(o.id, o.piu, 56)), n = el('div', 'voce' + (puo ? '' : ' cara') + (s.livello < v.livello ? ' tardi' : ''), mini, el('div', 'chi', el('span', '', nome), el('small', '', t('nome.livello', { n: v.livello })), valoreInRiga(o, s)), el('div', 'prezzo', copia(iconaOggetto('aurei', 1, 0, 32)), num(prezzo)));
       if (dieci) { const d = bottone('x10', () => compra(10), 'dieci'); d.append(el('small', '', num(prezzo * 10))); d.disabled = s.aurei < prezzo * 10; n.append(d); } const b = bottone(scritta, () => compra(1), 'forte'); b.disabled = !puo; n.append(b);
       const scheda = () => schedaOggetto(o, s, { prezzo: t('negozio.costa', { n: num(prezzo) }) }); f.suggerisci(mini, scheda); if (cx.tocco) mini.addEventListener('click', () => f.mostraScheda(scheda(), n.getBoundingClientRect(), true)); return n;
     };
     const righe = dietro ? (s.venduti ?? []).map((v) => riga(v.oggetto, v.aurei, nomeOggetto(v.oggetto), () => cx.operazione((op) => ({ t: 'riacquista', op, uid: v.oggetto.uid }) as Comando), false, t('negozio.riprendi')))
       : inOrdine(listino(chi, s.livello).filter((v) => !soloMie || voceCatalogo(v.voce).classi.includes(s.classe)), s.livello).map((k) => { if (typeof k === 'string') return el('div', 'capoverso', t(k)); const { voce, prezzo } = k; const v = voceCatalogo(voce); return riga(vetrina(voce), prezzo, tr(v.nome), (q) => cx.operazione((op) => ({ t: 'compra', op, negozio: chi, voce, quanti: q }), (e) => { if (e.ok) cx.avviso(t('negozio.comprato', { nome: (q > 1 ? q + ' ' : '') + tr(v.nome) }), 'buono'); }), !!v.pozione, t('negozio.compra')); });
-    lista.replaceChildren(...(righe.length ? righe : [el('p', 'spiega', t('negozio.vuoto'))]), ...(dietro ? [] : fuochi(cx, chi)));
+    lista.replaceChildren(...(righe.length ? righe : [el('p', 'spiega', t('negozio.vuoto'))]), ...(dietro ? [] : fuochi(cx, f, chi)));
     const sp = el('button', 'spunta' + (soloMie ? ' si' : ''), el('i'), el('span', '', t('negozio.solo_mie'))), chiaro = el('div', 'soldi', copia(iconaOggetto('aurei', 1, 0, 40)), el('b', '', num(s.aurei))); sp.addEventListener('click', () => { soloMie = !soloMie; disegna(); });
     nodo.replaceChildren(linguette(), el('div', 'piede', dietro ? el('span') : sp, chiaro), lista, cx.tocco ? '' : el('p', 'spiega', t('negozio.vendi_pc'))); lista.scrollTop = alto;
   }
-  disegna(); return { titolo: png?.e.nome ?? t('png.' + chi), larga: 480, nodo, gira() { mia?.gira?.(); }, aggiorna(c) { if (mia) mia.aggiorna?.(c); else if (c.has('aurei') || c.has('livello') || c.has('venduti')) disegna(); } };
+  disegna(); return { titolo: png?.e.nome ?? t('png.' + chi), larga: 480, nodo, gira() { mia?.gira?.(); }, chiusa: senzaPanni, aggiorna(c) { if (mia ?? panni) (mia ?? panni)!.aggiorna?.(c); else if (c.has('aurei') || c.has('livello') || c.has('venduti')) disegna(); } };
 };
 
 interface Ruolo { id: string; nome: string; effetto: string; valori: Record<string, number>; dalComando: number }

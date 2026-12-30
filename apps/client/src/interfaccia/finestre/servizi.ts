@@ -1,4 +1,4 @@
-// I servizi del Borgo che si pagano (docs/41): dove va il carro, e che cosa dicono le stelle. Prezzi e fermate vengono da dati/villaggio.json: finché sono spenti queste finestre non si aprono.
+// I servizi del Borgo che si pagano (docs/41): dove va il carro, che cosa dicono le stelle, i fuochi d'artificio. Prezzi e fermate vengono da dati/villaggio.json: se uno è spento la sua finestra non si apre.
 import type { Comando } from '@vaelora/protocol';
 import { FERMATE, FUOCHI, prezzoServizio, servizioAcceso, VILLAGGIO as V, type Fermata } from '@vaelora/shared';
 import { carta } from '../carta.ts';
@@ -8,15 +8,17 @@ import { misure } from '../misure.ts';
 import { tela } from '../pennello.ts';
 import { ritrattoPersona } from '../ritratti-persone.ts';
 import type { Contesto } from '../contesto.ts';
-import type { Costruttore } from './telaio.ts';
+import type { Costruttore, Finestre } from './telaio.ts';
 
 const FOGLIO = `
-.servizio{display:grid;gap:10u}.servizio .dice{display:grid;grid-template-columns:78u minmax(0,1fr);gap:14u;align-items:center}.servizio .dice canvas{width:78u;height:78u;display:block}.servizio .dice p{margin:0;font-size:18u;line-height:1.3;color:#f6ecd4}
+.servizio{display:grid;gap:10u}.servizio .dice{display:grid;grid-template-columns:78u minmax(0,1fr);gap:14u;align-items:center}.servizio .dice canvas{width:78u;height:78u;display:block;border-radius:50%}.servizio .dice p{margin:0;font-size:18u;line-height:1.3;color:#f6ecd4}
+.servizio .tasca{display:flex;align-items:center;justify-content:space-between;gap:12u;min-height:30u}.servizio .tasca .no{color:var(--giu);font-size:16u}
 .fermate{display:grid;gap:7u;grid-template-columns:repeat(2,minmax(0,1fr))}.fermata{display:grid;grid-template-columns:92u minmax(0,1fr);gap:4u 11u;padding:7u;border:1.5u solid #57482f;background:linear-gradient(#2c231a,#15100c);align-items:center}.fermata>canvas{grid-row:1/3;width:92u;height:92u;border:1.5u solid #8a6a34;display:block}
 .fermata .chi{display:grid;gap:1u;align-self:end}.fermata .chi b{font:600 17u Cinzel,serif;color:#f2d79a;line-height:1.1}.fermata .chi small{color:#bfb08f;font-size:14.5u}.fermata .chi small.no{color:var(--giu)}.fermata .paga{display:flex;align-items:center;gap:8u;align-self:start}.fermata .prezzo{display:flex;align-items:center;gap:5u;color:#ffdf8a;font-weight:700;font-variant-numeric:lining-nums}.fermata .prezzo canvas{width:20u;height:20u}.fermata .prezzo.no{color:var(--giu)}.fermata .bt{margin-left:auto}
 .tocco:not(.verticale) .cielo{height:84u}.tocco:not(.verticale) .servizio{gap:7u}.fermata.chiusa>canvas{filter:grayscale(.9) brightness(.55)}.verticale .fermate{grid-template-columns:minmax(0,1fr)}
 .cielo{position:relative;height:150u;border:1.5u solid #57482f;background:radial-gradient(60% 90% at 50% 110%,#3a2a78,#120c2c 60%,#070512);overflow:hidden}.cielo canvas{position:absolute;inset:0;width:100%;height:100%}.cielo b{position:absolute;left:0;right:0;bottom:10u;text-align:center;font:600 18u Cinzel,serif;color:#f6ecd4;text-shadow:0 1u 3u #000,0 0 8u #000}.cielo b.su{color:var(--su)}.cielo b.giu{color:var(--giu)}`;
 const stile = () => { if (document.getElementById('stile-servizi')) return; const s = document.createElement('style'); s.id = 'stile-servizi'; s.textContent = misure(FOGLIO); document.head.append(s); };
+const portafogli = (n: number) => el('div', 'soldi', copia(iconaOggetto('aurei', 1, 0, 40)), el('b', '', num(n)));
 const dice = (chi: string, parole: string) => el('div', 'dice', copia(ritrattoPersona(chi)), el('p', '', parole)), adesso = () => Date.now() / 1000;
 
 /** il pezzo di carta attorno alla fermata, con il segno di dove si scende */ const LARGO = 150, PUNTI = 200;
@@ -29,21 +31,22 @@ function veduta(mappa: string, f: Fermata) {
 }
 
 export const carro: Costruttore = (cx) => {
-  stile(); const nodo = el('div', 'servizio'), fermate = el('div', 'fermate'), mappa = cx.arch.mappa || 'valle_lumeria', foto = new Map(FERMATE.map((f) => [f.id, veduta(mappa, f)]));
+  stile(); const nodo = el('div', 'servizio'), fermate = el('div', 'fermate'), tasca = el('div', 'tasca'), mappa = cx.arch.mappa || 'valle_lumeria', foto = new Map(FERMATE.map((f) => [f.id, veduta(mappa, f)]));
   function disegna() {
-    const s = cx.arch.stato; if (!s) return; const costo = prezzoServizio('carro', s.livello), io = cx.arch.enti.get(cx.arch.io);
+    const s = cx.arch.stato; if (!s) return; const costo = prezzoServizio('carro', s.livello), io = cx.arch.enti.get(cx.arch.io); tasca.replaceChildren(el('span', 'no', s.aurei < costo ? t('borgo.non_bastano', { n: num(costo - s.aurei) }) : ''), portafogli(s.aurei));
     fermate.replaceChildren(...FERMATE.map((f) => {
       const presto = Math.max(f.livello, V.carro.dalLivello), chiusa = s.livello < presto, povero = s.aurei < costo, b = bottone(t('borgo.carro_vai'), () => cx.operazione((op) => ({ t: 'villaggio', op, fai: 'carro', luogo: f.id }) as Comando, (e) => { if (e.ok) cx.chiudi('carro'); }), 'forte'); b.disabled = chiusa || povero;
       return el('div', 'fermata' + (chiusa ? ' chiusa' : ''), foto.get(f.id)!, el('div', 'chi', el('b', '', t('borgo.fermata.' + f.id)), el('small', chiusa ? 'no' : '', chiusa ? t('borgo.carro_dal', { n: presto }) : t('borgo.carro_strada', { n: num(Math.round(Math.hypot(f.x - (io?.x ?? 0), f.z - (io?.z ?? 0)) / 10) * 10) }))), el('div', 'paga', el('div', 'prezzo' + (povero ? ' no' : ''), copia(iconaOggetto('aurei', 1, 0, 32)), num(costo)), b));
     }));
   }
-  nodo.append(dice('carrettiere', t('borgo.carro_spiega')), fermate); disegna(); return { titolo: t('png.carrettiere'), larga: 620, nodo, aggiorna(c) { if (c.has('aurei') || c.has('livello')) disegna(); } };
+  nodo.append(dice('carrettiere', t('borgo.carro_spiega')), fermate, tasca); disegna(); return { titolo: t('png.carrettiere'), larga: 620, nodo, aggiorna(c) { if (c.has('aurei') || c.has('livello')) disegna(); } };
 };
 
+/** un fuoco che costa almeno così si conferma: gli altri partono col primo tocco */ const DA_CONFERMARE = 5000;
 /** in fondo alla merce del Mercante Generale: i fuochi d'artificio. Spenti, non c'è niente */
-export function fuochi(cx: Contesto, chi: string): HTMLElement[] {
+export function fuochi(cx: Contesto, f: Finestre, chi: string): HTMLElement[] {
   const s = cx.arch.stato; if (!s || !servizioAcceso('fuochi') || chi !== V.fuochi.persona) return []; stile();
-  return [el('div', 'capoverso', t('borgo.fuochi.titolo')), el('p', 'spiega', t('borgo.fuochi.spiega')), ...FUOCHI.map((f) => { const caro = s.aurei < f.prezzo, b = bottone(t('borgo.fuochi.accendi'), () => cx.operazione((op) => ({ t: 'villaggio', op, fai: 'fuochi', luogo: f.id }) as Comando), 'forte'); b.disabled = caro; const mini = el('div', 'miniatura', scoppio(f.id)); mini.style.setProperty('--rar', '#8a6a34'); return el('div', 'voce' + (caro ? ' cara' : ''), mini, el('div', 'chi', el('span', '', t('borgo.fuochi.' + f.id))), el('div', 'prezzo', copia(iconaOggetto('aurei', 1, 0, 32)), num(f.prezzo)), b); })];
+  return [el('div', 'capoverso', t('borgo.fuochi.titolo')), el('p', 'spiega', t('borgo.fuochi.spiega')), ...FUOCHI.map((q) => { const caro = s.aurei < q.prezzo, accendi = () => cx.operazione((op) => ({ t: 'villaggio', op, fai: 'fuochi', luogo: q.id }) as Comando), b = bottone(t('borgo.fuochi.accendi'), () => (q.prezzo < DA_CONFERMARE ? accendi() : f.chiedi(t('borgo.fuochi.chiedi', { nome: t('borgo.fuochi.' + q.id), n: num(q.prezzo) }), t('borgo.fuochi.accendi'), accendi)), 'forte'); b.disabled = caro; const mini = el('div', 'miniatura', scoppio(q.id)); mini.style.setProperty('--rar', '#8a6a34'); return el('div', 'voce' + (caro ? ' cara' : ''), mini, el('div', 'chi', el('span', '', t('borgo.fuochi.' + q.id))), el('div', 'prezzo', copia(iconaOggetto('aurei', 1, 0, 32)), num(q.prezzo)), b); })];
 }
 /** la figura di un fuoco: fili di luce che si aprono, o che cadono come rami */
 function scoppio(id: string) {
@@ -63,8 +66,8 @@ export const stelle: Costruttore = (cx) => {
   function disegna() {
     const s = cx.arch.stato; if (!s) return; const ora = adesso(), l = s.stelle, viva = !!l && l.fino > ora, manca = (l?.poi ?? 0) - ora, costo = prezzoServizio('stelle', s.livello), presto = s.livello < V.stelle.dalLivello; minuto = Math.floor(ora / 60);
     const durata = (sec: number) => { const m = Math.ceil(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; }, scritta = viva ? el('b', l.segno > 0 ? 'su' : 'giu', t(l.segno > 0 ? 'borgo.stelle_buone' : 'borgo.stelle_cattive', { p: P })) : el('b', '', manca > 0 ? t('borgo.stelle_dopo', { n: durata(manca) }) : t('borgo.stelle_mai'));
-    const b = bottone(t('borgo.stelle_leggi', { n: num(costo) }), () => cx.operazione((op) => ({ t: 'villaggio', op, fai: 'stelle' }) as Comando), 'forte'); b.disabled = presto || manca > 0 || s.aurei < costo;
-    nodo.replaceChildren(dice('veggente', t('borgo.stelle_spiega', { p: P })), el('div', 'cielo', cielo(viva ? Math.round(l.fino) % 2147483 : [...s.nome].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483, 7), viva ? l.segno : 0), scritta), el('p', 'spiega', presto ? t('borgo.carro_dal', { n: V.stelle.dalLivello }) : viva ? t('borgo.stelle_resta', { n: Math.ceil((l.fino - ora) / 60) }) : t('borgo.stelle_bene', { n: Math.round(V.stelle.bene * 10) })), b);
+    const b = bottone(t('borgo.stelle_leggi', { n: num(costo) }), () => cx.operazione((op) => ({ t: 'villaggio', op, fai: 'stelle' }) as Comando), 'forte'); const pochi = !presto && manca <= 0 && s.aurei < costo; b.disabled = presto || manca > 0 || pochi;
+    nodo.replaceChildren(dice('veggente', t('borgo.stelle_spiega', { p: P })), el('div', 'cielo', cielo(viva ? Math.round(l.fino) % 2147483 : [...s.nome].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483, 7), viva ? l.segno : 0), scritta), el('p', 'spiega', presto ? t('borgo.carro_dal', { n: V.stelle.dalLivello }) : viva ? t('borgo.stelle_resta', { n: Math.ceil((l.fino - ora) / 60) }) : t('borgo.stelle_bene', { n: Math.round(V.stelle.bene * 10) })), el('div', 'tasca', el('span', 'no', pochi ? t('borgo.non_bastano', { n: num(costo - s.aurei) }) : ''), portafogli(s.aurei)), b);
   }
   disegna(); return { titolo: t('png.veggente'), larga: 480, nodo, aggiorna(c) { if (c.has('stelle') || c.has('aurei') || c.has('livello') || minuto !== Math.floor(adesso() / 60)) disegna(); } };
 };

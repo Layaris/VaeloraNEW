@@ -11,11 +11,11 @@ export class Ritratti {
   constructor(private renderer: THREE.WebGLRenderer, private ambiente: () => THREE.Texture | null, public crea: () => Modello) {}
 
   /** mette il modello nel quadro e restituisce come toglierlo */
-  apri(quadro: HTMLElement): () => void {
+  apri(quadro: HTMLElement): (() => void) & { tinge(id?: string): void } {
     const tela = document.createElement('canvas'); tela.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab'; quadro.replaceChildren(tela);
     const q = { tela, g: tela.getContext('2d')!, chi: this.crea(), giro: 0.35, voglio: 0.35, resto: 1, viso: 0, vaViso: 0 }; this.aperti.add(q); let x0: number | null = null;
     tela.addEventListener('pointerdown', (e) => { x0 = e.clientX; tela.setPointerCapture(e.pointerId); }); tela.addEventListener('pointermove', (e) => { if (x0 === null) return; q.voglio += (e.clientX - x0) * 0.011; x0 = e.clientX; }); for (const n of ['pointerup', 'pointercancel']) tela.addEventListener(n, () => { x0 = null; });
-    return () => { this.aperti.delete(q); this.scena?.remove(q.chi.radice); q.chi.libera?.(); tela.remove(); };
+    return Object.assign(() => { this.aperti.delete(q); this.scena?.remove(q.chi.radice); q.chi.libera?.(); tela.remove(); }, { /** una tintura provata allo specchio, prima di comprarla: vale finché non si cambia davvero qualcosa addosso */ tinge: (id?: string) => { q.chi.indossa?.(this.armatura, id); } });
   }
   /** lo specchio di chi nasce: una figura che cambia mentre si sceglie, e che si guarda da vicino */
   specchio(quadro: HTMLElement) {
@@ -44,8 +44,8 @@ export class Ritratti {
     r.toneMapping = tm; r.shadowMap.autoUpdate = ombre; r.setScissorTest(taglio); r.setViewport(this.dove);
   }
   /** si è cambiata arma o armatura con la finestra aperta */
-  veste(arma?: string, armatura?: string, coperto = false, tinta?: string) { const o = this.tondo, ora = `${armatura}|${tinta}|${coperto}`; if (o && ora !== this.vestito) { this.vestito = ora; o.chi?.libera?.(); o.chi = null; o.conto = 0; o.volte = [...RIFAI]; } for (const q of this.aperti) { q.chi.impugna?.(arma); q.chi.indossa?.(armatura, tinta); q.chi.copri?.(coperto); } }
-  private vestito = '';
+  veste(arma?: string, armatura?: string, coperto = false, tinta?: string) { this.armatura = armatura; const o = this.tondo, ora = `${armatura}|${tinta}|${coperto}`; if (o && ora !== this.vestito) { this.vestito = ora; o.chi?.libera?.(); o.chi = null; o.conto = 0; o.volte = [...RIFAI]; } for (const q of this.aperti) { q.chi.impugna?.(arma); q.chi.indossa?.(armatura, tinta); q.chi.copri?.(coperto); } }
+  private vestito = ''; private armatura: string | undefined;
   /** da chiamare prima di disegnare il mondo: la tela del gioco viene poi ridipinta */
   aggiorna(dt: number) {
     this.viso(dt); if (!this.aperti.size) return; const r = this.renderer, s = (this.scena ??= this.palco());

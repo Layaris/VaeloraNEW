@@ -156,8 +156,8 @@ function contenitore(fonte: Fonte): Costruttore {
     }
     /** le pagine in più che vende il Custode (docs/41): valgono per tutto il conto */ const inPiu = el('div', 'pagina-in-piu');
     function vendePagina(st: StatoGiocatore) {
-      const costo = fonte === 'magazzino' && servizioAcceso('pagine') && st.livello >= VILLAGGIO.pagine.dalLivello ? prezzoPagina(Math.max(CASELLE_MAGAZZINO, st.magazzino?.length ?? 0)) : null; if (costo === null) return inPiu.replaceChildren();
-      const b = bottone(t('borgo.pagina_compra', { n: num(costo) }), () => f.chiedi(t('borgo.pagina_chiedi', { n: num(costo) }), t('negozio.compra'), () => cx.operazione((op) => ({ t: 'villaggio', op, fai: 'pagina' }) as Comando, (e) => { if (e.ok) cx.avviso(t('borgo.pagina_fatta'), 'buono'); })), 'grande'); b.disabled = st.aurei < costo; inPiu.replaceChildren(b);
+      const costo = fonte === 'magazzino' && servizioAcceso('pagine') ? prezzoPagina(Math.max(CASELLE_MAGAZZINO, st.magazzino?.length ?? 0)) : null; if (costo === null) return inPiu.replaceChildren();
+      const b = bottone(t('borgo.pagina_compra', { n: num(costo) }), () => f.chiedi(t('borgo.pagina_chiedi', { n: num(costo) }), t('negozio.compra'), () => cx.operazione((op) => ({ t: 'villaggio', op, fai: 'pagina' }) as Comando, (e) => { if (e.ok) cx.avviso(t('borgo.pagina_fatta'), 'buono'); })), 'grande'); const presto = st.livello < VILLAGGIO.pagine.dalLivello, pochi = st.aurei < costo; b.disabled = presto || pochi; inPiu.replaceChildren(b, ...(presto || pochi ? [el('p', 'spiega', presto ? t('borgo.pagina_dal', { n: VILLAGGIO.pagine.dalLivello }) : t('borgo.non_bastano', { n: num(costo - st.aurei) }))] : []));
     }
     if (fonte === 'magazzino') nodo.append(inPiu);
     function disegna(tieni?: HTMLElement) {
