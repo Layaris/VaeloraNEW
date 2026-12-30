@@ -167,7 +167,7 @@ def buio(P, C, R, quanti=22, forza=1.05):
         o = (P[:, None]-C[None])/R[None]; e = d/R; A = (e*e).sum(1); B = (o*e[None]).sum(2); K = (o*o).sum(2)-1; g = np.maximum(B*B-A*K, 0)**.5; t0 = np.maximum((-B-g)/A, 0); t1 = np.maximum((-B+g)/A, 0); L += w*np.exp(-forza*(t1-t0).sum(1))
     return L
 
-def pieno(nome, gruppi, tronco, seme, r0, quante, dim, fine=.012, punti=1300, passo=.34, taglio=.030, tagli=(1, 2.4, 3.2, 7.), lontani=((350, 1.55), (185, 1.78), (52, 2.8)), rada=.27, gig=False):
+def pieno(nome, gruppi, tronco, seme, r0, quante, dim, fine=.012, punti=1300, passo=.34, taglio=.030, tagli=(1, 2.7, 3.9, 7.), lontani=((330, 1.60), (165, 1.88), (48, 2.9)), rada=.27, gig=False):
     """Albero a gruppi pieni: grumi tondi coperti di mazzi di foglie piccole. La luce segue i grumi (normali a sfera), non la scheda; l'ombra e' cotta per profondita'; tra un gruppo e l'altro restano cielo e rami."""
     r = np.random.default_rng(seme); C, R, di = grumi(gruppi, seme+3); G0 = np.array(gruppi); dentro = [(x, y-.12*b, z, a*.62, b*.62, c*.62) for x, y, z, a, b, c in gruppi]; P, G = cresci(dentro, tronco, r, punti, passo, ucci=.52); fatti = []; tutto = G0[:, :3].mean(0)
     f3 = r.uniform(0, 6.283, (3, 3)); on = np.stack([np.sin(P@A3(1.9, 1.3, 2.3)+f3[0, 0])+.5*np.sin(P@A3(-3.1, 2.7, 1.7)+f3[0, 1]), .7*np.sin(P@A3(2.3, .9, -2.1)+f3[1, 0]), np.sin(P@A3(-1.7, 1.6, 2.6)+f3[2, 0])+.5*np.sin(P@A3(2.9, -2.2, 3.3)+f3[2, 1])], 1); P = P+on*(.13 if gig else .10)*np.clip((np.hypot(P[:, 0], P[:, 2])-.35)/1.2, 0, 1)[:, None]  # i rami non sono barre: serpeggiano
