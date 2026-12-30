@@ -80,7 +80,7 @@ def pelle(r, col=PELLE, vene=1.0):
 BLU, ROSSO, CUOIO, NERO, ORO = '#414A60', '#572A24', '#46281B', '#30251E', '#A38A62'
 def d_bavero(r):
     """Bavero di cuoio nero con filo rosso sottile sull'orlo, un'impuntura e una costa in rilievo; in piedi, intorno al collo, è cuoio blu ardesia, liso, orlato di rosso (nono giro)."""
-    d = cuoio(r, '#20150F', .22, .56); u = r.U; t = np.minimum(u, r.W - u); z = r.P[..., 2]; bl = cuoio(r, '#343B4C', .22, .46); g = liscio(1.540, 1.566, z); ro = cuoio(r, '#381512', .5, .55); f = np.maximum(liscio(.0050, .0040, t), np.clip(1.6 - np.abs(z - 1.5590) / .0026, 0, 1))
+    d = cuoio(r, '#20150F', .22, .56); u = r.U; t = np.minimum(u, r.W - u); z = r.P[..., 2]; bl = cuoio(r, '#343B4C', .22, .46); g = liscio(1.540, 1.566, z); ro = cuoio(r, '#381512', .5, .55); f = np.maximum(liscio(.0050, .0040, t), np.clip(1.6 - np.abs(z - 1.5660) / .0026, 0, 1))
     for m, e in ((bl, g), (ro, f)):
         for k in 'chrm': d[k] = mix(d[k], m[k], e) if k == 'c' else d[k] * (1 - e) + m[k] * e
     q = np.clip(1.3 - np.abs(t - .0135) / .0016, 0, 1) * (1 - g); d['h'] = d['h'] + f * .0012 + q * .0010; d['c'] = d['c'] * (1 + .25 * q)[..., None]; k = cucitura({a: b.copy() for a, b in d.items()}, r, t, .0088, .0065, '#6E5236'); return {a: mix(k[a], d[a], g) if a == 'c' else k[a] * (1 - g) + d[a] * g if a in k and np.ndim(k[a]) == 2 else k[a] for a in k}

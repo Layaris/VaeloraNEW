@@ -134,6 +134,7 @@ BLU_G = '#383C49'      # il gilet: blu notte quasi spento (nono giro: "troppo ac
 def d_giogo(r):
     """Mezzaluna di cuoio scuro sotto il colletto: orlo liso, impuntura, due borchie in mezzo."""
     d = cuoio(r, '#2C221C', .65, .48); s, S, l, L = (r.U, r.W, r.V, r.H) if r.W < r.H else (r.V, r.H, r.U, r.W); t = np.minimum(s, S - s); d = trama.cucitura(d, r, t, .0065, .006, '#7A5C3C'); d = trama.spigolo(d, r, np.maximum(t - .002, 0), .0030, '#7C6448', k=.7); c_ = np.clip(1.4 - np.abs(l - L / 2) / .0012, 0, 1); d['h'] = d['h'] - c_ * .0010; d['c'] = d['c'] * (1 - .5 * c_)[..., None]
+    z = r.P[..., 2]; e = s if z[s < .2 * S].mean() > z[s > .8 * S].mean() else S - s; d = su(d, cuoio(r, '#561A15', .4, .55), liscio(.185 * S, .165 * S, e)); d['h'] = d['h'] + .0010 * liscio(.185 * S, .165 * S, e)      # filo rosso in basso al colletto, dove si posa sul giogo: sul colletto resterebbe coperto
     f = borchie(r, [((S * q, L / 2) if r.W < r.H else (L / 2, S * q)) for q in (.34, .70)] + [((S * .5, L * q) if r.W < r.H else (L * q, S * .5)) for q in (.18, .82)], .0050); return finitura(oro_su(d, r, np.clip(f * 1.6, 0, 1), .0022), r)
 def d_broccato(r):
     """Fascia di cuoio bruno coperta di lamina di bronzo scuro e lisa: un tralcio a esse con le volute sottili in rilievo, oro solo sul filo delle creste, due bordi scuri (decimo giro: prima erano macchie su oro chiaro, pareva pelo di leopardo)."""
@@ -258,7 +259,7 @@ def d_puntale(r):
     co = np.clip(1 - np.abs(a - .56) / .030, 0, 1); d['h'] = d['h'] - co * .0010; d['c'] = d['c'] * (1 - .5 * co)[..., None]; d['c'] = mix(d['c'], hx('#D8CDBD'), c * .75); l_ = d['c'] @ np.array([.3, .6, .1]); l_ = .55 * l_ + .45 * sfoca(l_, .010 * r.ppm); d['c'] = l_[..., None] * np.array([1.05, 1.0, .94]); d['m'] = 0 * d['m'] + .74; return bordo_oro(d, r, r.g_b, .0028, .0020, vario=1)
 def d_guardolo(r):
     """Fianco della suola: cuoio duro bruno sotto, sopra un bordo di metallo liso con i chiodi, come nella tavola."""
-    d = metallo(r, .5 + 0 * r.U, .0004, 'ferro', .80, met=.50, ruv=.52, contr=.3, arg=.5); d['c'] = mix(d['c'], hx('#6B5A48'), np.clip(r.n(.02, 4) * 1.6 - .5, 0, 1) * .55); z = r.p.Amap['alto'][..., 0]; e = np.abs(z - .55); d['h'] = d['h'] - np.clip(1 - e / .05, 0, 1) * .0014; d['c'] = d['c'] * (1 - .60 * np.clip(1 - e / .07, 0, 1))[..., None] * mix(.62, 1.25, liscio(.50, .62, z))[..., None]; return d
+    d = metallo(r, .5 + 0 * r.U, .0004, 'ferro', .80, met=.50, ruv=.52, contr=.3, arg=.5); d['c'] = mix(d['c'], hx('#6B5A48'), np.clip(r.n(.02, 4) * 1.6 - .5, 0, 1) * .28); z = r.p.Amap['alto'][..., 0]; e = np.abs(z - .55); d['h'] = d['h'] - np.clip(1 - e / .05, 0, 1) * .0014; d['c'] = d['c'] * (1 - .60 * np.clip(1 - e / .07, 0, 1))[..., None] * mix(.62, 1.25, liscio(.50, .62, z))[..., None]; return d
 def d_suola(r): d = metallo(r, .5 + 0 * r.U, .0, 'ferro', .88, met=.46, ruv=.54, contr=.2); d['c'] = mix(d['c'], hx('#6B5A48'), np.clip(r.n(.02, 4) * 1.6 - .55, 0, 1) * .45); return d
 
 # ---------------------------------------------------------------- falde
