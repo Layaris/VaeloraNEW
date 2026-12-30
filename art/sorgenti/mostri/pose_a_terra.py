@@ -266,16 +266,17 @@ def U(roll,sch,testa,bs,bd,gs,gd,aria={}):
     return d
 # braccio: apre 0 = lungo il fianco, 90 = in fuori; torce +90 = avambraccio verso la testa, -90 = verso i piedi
 UMANI=[
- # supino: un braccio in fuori piegato verso la testa, l'altro molle lungo il fianco, una gamba piegata in fuori, testa girata
- U(-8,(0,6),(-4,48,8),((0,85,62),58,10),((0,-70,24),30,-10),((26,58,16),62,25),((4,24,8),8,35)),
+ # 30/12, tredicesimo giro: gambe mai dritte a V e braccia mai a croce. Un corpo molle ha i gomiti e le ginocchia piegati e le cosce vicine
+ # supino: un braccio piegato con la mano accanto alla testa, l'altro molle lungo il fianco, una gamba piegata in fuori, testa girata
+ U(-8,(0,6),(-4,48,8),((0,85,40),78,10),((0,-70,20),42,-10),((28,56,12),66,25),((8,24,6),24,35)),
  # tre quarti di schiena: spalle a terra, bacino ruotato, gambe cadute tutt'e due dalla stessa parte
- U(66,(6,-58),(2,-30,4),((-6,80,96),44,10),((-6,-70,46),46,0),((36,0,2),70,25),((58,-6,-6),86,25),{'femore_d':.10,'tibia_d':.04,'piede_d':.02,'torace':-.02}),
+ U(66,(6,-58),(2,-30,4),((-6,80,66),74,10),((-6,-70,38),58,0),((40,0,2),76,25),((56,-6,-6),88,25),{'femore_d':.10,'tibia_d':.04,'piede_d':.02,'torace':-.02}),
  # di fianco: braccio sotto disteso davanti, quello sopra che ricade sull'erba, ginocchia a meta'
- U(92,(14,-6),(8,10,-20),((-96,0,16),16,0),((-74,-10,-14),34,10),((14,0,0),36,25),((44,0,-6),62,25),{'omero_d':.16,'avambraccio_d':.02,'mano_d':-.02,'femore_d':.13,'tibia_d':.04,'piede_d':.02}),
- # tre quarti di pancia: un ginocchio in avanti che lo tiene, un braccio su, uno molle lungo il fianco
- U(150,(4,-14),(-4,34,0),((-24,70,122),52,0),((22,-30,30),22,0),((2,6,8),12,30),((62,34,26),78,20)),
- # a faccia in giu', testa girata, un braccio sotto il petto
- U(180,(0,4),(-8,-62,0),((-8,86,104),76,0),((22,-50,26),26,0),((2,16,12),10,40),((8,34,18),34,35)),
+ U(92,(16,-6),(10,10,-20),((-78,0,16),42,0),((-62,-10,-14),52,10),((24,0,0),50,25),((46,0,-6),68,25),{'omero_d':.16,'avambraccio_d':.02,'mano_d':-.02,'femore_d':.13,'tibia_d':.04,'piede_d':.02}),
+ # tre quarti di pancia: un ginocchio in avanti che lo tiene, un braccio su piegato, uno molle lungo il fianco
+ U(150,(4,-14),(-4,34,0),((-24,70,92),84,0),((18,-30,24),36,0),((4,6,0),28,30),((38,26,-2),72,20)),
+ # a faccia in giu', testa girata: il braccio di qua molle lungo il fianco, quello di la' piegato accanto alla testa, le gambe vicine
+ U(180,(0,4),(-8,-62,0),((14,-50,20),34,0),((-8,84,76),92,0),((4,20,-4),30,40),((12,26,0),44,35)),
 ]
 def scrivi():
     import glob; o={}
