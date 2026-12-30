@@ -478,16 +478,16 @@ def scorre(m, tratti=None):
             for p in (m.piedi.get(l) or [None])[1:]: p.a, p.b = f(p.a), f(p.b)
         m.eventi = [(round(f(t), 4), n) for t, n in m.eventi]
     return m
-def al_fianco(q, e, prima, c):
+def al_fianco(q, e, prima, c, in_fuori=(36, 27), alzo_=(22, -27), taglio=-.25):
     """Il Guerriero con la spada (30/12). Al passo il braccio pende davvero: la mano dondola di venticinque centimetri dalla spalla, il gomito è appena piegato e la lama guarda avanti e in basso, fuori dalla gamba; prima il pugno stava fermo all'anca e il ferro dritto davanti come una canna da pesca.
-    In corsa il braccio pompa come prima ma il polso tiene il ferro: la punta resta davanti e in alto e arriva in ritardo, invece di frustare dall'orizzontale al cielo come se fosse incollata all'avambraccio. e: da -1 (sinistro avanti, braccio destro avanti) a 1; prima: lo stesso un momento fa"""
+    In corsa il braccio pompa come prima ma il polso tiene il ferro: la punta resta davanti e in alto e arriva in ritardo, invece di frustare dall'orizzontale al cielo come se fosse incollata all'avambraccio. e: da -1 (sinistro avanti, braccio destro avanti) a 1; prima: lo stesso un momento fa. in_fuori, alzo_: gradi della lama in corsa e al passo; taglio: quanto il filo guarda in fuori, invece che a terra, al passo"""
     p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); r = np.radians; verso = lambda fuori_, alzo: V(-math.sin(r(fuori_)) * math.cos(r(alzo)), -math.cos(r(fuori_)) * math.cos(r(alzo)), math.sin(r(alzo)))
     b, f = q.lama_r; tardi = float(np.clip((prima - .848 * e) / .53, -1, 1))      # il ferro arriva un quarto di passo dopo il braccio
     if c == 'Sprint':
-        t = verso(36 + 5 * tardi, 22 - 5 * e - 9 * tardi); a = math.degrees(math.acos(float(np.clip(norm(b) @ t, -1, 1)))); G = gira_verso(b, t, 34 * math.tanh(a / 34) / max(a, 1e-3)); p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = (G @ b, G @ f); return p
+        t = verso(in_fuori[0] + 5 * tardi, alzo_[0] - 5 * e - 9 * tardi); a = math.degrees(math.acos(float(np.clip(norm(b) @ t, -1, 1)))); G = gira_verso(b, t, 34 * math.tanh(a / 34) / max(a, 1e-3)); p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = (G @ b, G @ f); return p
     S3 = q.D['spine_03']; k = 7.; u, v = S3 @ mv_rx(k * e + 3) @ norm(V(-.17, .03, -.98)), S3 @ mv_rx(k * (.45 * e + .75 * prima) - 13) @ norm(V(-.13, -.16, -.98)); a, w, _ = q.braccio_r; d = norm(u + v * .9); x = u - d * (u @ d)
     p.D['upperarm_r'] = gira_verso(a, u, 1) @ q.D['upperarm_r']; p.braccio_r = (u, v, x * .3)
-    t = verso(27 + 4 * tardi, -27 - 3 * e - 8 * tardi); g = norm(perp(V(-.25, -.30, -1), t)); G = terna(t, g) @ terna(norm(b), norm(perp(f, b))).T; p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = (t, g); return p
+    t = verso(in_fuori[1] + 4 * tardi, alzo_[1] - 3 * e - 8 * tardi); g = norm(perp(V(taglio, -.30, -1), t)); G = terna(t, g) @ terna(norm(b), norm(perp(f, b))).T; p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = (t, g); return p
 def mv_rx(g): return rx(math.radians(g))
 def passi(sk, D, mosse, vezzo=None):
     """vezzo(posa, e, prima, clip): come questa classe cambia braccia e ferro al passo e in corsa; senza, è il portamento del Guerriero.
