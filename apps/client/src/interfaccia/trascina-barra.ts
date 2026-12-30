@@ -13,7 +13,7 @@ export function trascinaAbilita(cx: Contesto, e: PointerEvent, id: string | null
   };
   const fine = (k: PointerEvent) => {
     window.removeEventListener('pointermove', muovi); window.removeEventListener('pointerup', fine); window.removeEventListener('pointercancel', fine);
-    const mosso = !!ombra; ombra?.remove(); const c = mosso ? document.elementFromPoint(k.clientX, k.clientY)?.closest<HTMLElement>('[data-barra]') : null; o.fine(c ? +c.dataset.barra! : null, mosso, k.type !== 'pointerup');
+    if (k.type === 'pointerup') muovi(k); /* un gesto svelto può finire prima che arrivi un movimento */ const mosso = !!ombra; ombra?.remove(); const c = mosso ? document.elementFromPoint(k.clientX, k.clientY)?.closest<HTMLElement>('[data-barra]') : null; o.fine(c ? +c.dataset.barra! : null, mosso, k.type !== 'pointerup');
   };
   window.addEventListener('pointermove', muovi); window.addEventListener('pointerup', fine); window.addEventListener('pointercancel', fine);
 }

@@ -53,7 +53,7 @@ Limiti di scambio nei primi 3 giorni di gioco effettivo, controllo dei passaggi 
 
 - **Prezzo sempre in euro** accanto a ogni cosa, nessuna moneta intermedia che confonde, nessun conto alla rovescia finto, limite di spesa mensile impostabile, blocco per i minori. Le autorità europee per i consumatori vanno in questa direzione (fonti in docs/28).
 - **Aspetti anche giocando**: almeno metà di quelli nuovi di ogni stagione si ottiene senza pagare.
-- Il negozio arriva **solo dopo** che il gioco è bello e con l'ok di Daniele. Nessuna riga di codice di pagamento prima.
+- Il negozio arriva **solo dopo** che il gioco è bello e con l'ok di Daniele. Nessuna riga di codice di pagamento prima. Primo oggetto già deciso (Daniele, 30/12/2026): il **cambio del nome** (docs/24, tappa 8).
 
 ## 13.6 Quando è fatto
 - 1.000 personaggi simulati per 30 giorni di gioco: prezzi stabili entro il 20%, nessun oggetto duplicato, bilancio degli Aurei nel registro uguale al totale posseduto.

@@ -209,7 +209,7 @@ test('il viso scelto alla nascita resta: lo vedono gli altri, il conto e chi rie
 
 // ---- cancellare un personaggio (docs/01.1). I giorni sono da approvare: qui si accende solo per provarla
 const CANCELLA = DATI.regole.cancellazione, G = CANCELLA.giorni * GIORNO;
-const accesa = (f: () => Promise<void>) => async () => { CANCELLA.approvato = true; try { await f(); } finally { CANCELLA.approvato = false; } };
+const accesa = (f: () => Promise<void>) => async () => { CANCELLA.approvato = true; try { await f(); } finally { CANCELLA.approvato = true; } };
 /** un conto con l'e-mail e due personaggi, nessuno dei due in gioco */
 async function conDue(r = regno(), email = 'due@posta.it') {
   const z = r.zona(), g = (await r.chiama('entra', { email, codice: (await r.chiama('codice', { email })).prova, dispositivo: r.d() })).gettone as string;
@@ -218,7 +218,7 @@ async function conDue(r = regno(), email = 'due@posta.it') {
   return { r, z, g, email, codice, cancella: (nome: string, c: string, a = email, chi = g) => r.chiama('cancella', { nome, email: a, codice: c }, chi), nomi: async () => (await r.chiama('conto', {}, g)).personaggi.map((p: any) => p.nome + (p.cancellato ? '!' : '')).sort().join() as string };
 }
 test('cancellare: spenta finché i giorni non sono approvati, il server risponde come se non ci fosse', async () => {
-  expect(CANCELLA.approvato).toBe(false); const d = await conDue(); expect(await d.r.chiama('codice', { email: d.email, scopo: 'cancellare' }, d.g)).toMatchObject({ stato: 404, motivo: 'niente_qui' }); expect(await d.cancella('Aria', await d.codice(d.email, 'entrare'))).toMatchObject({ stato: 404, motivo: 'niente_qui' }); expect((await d.r.chiama('tieni', { nome: 'Aria' }, d.g)).stato).toBe(404);
+  expect(CANCELLA.approvato).toBe(true); CANCELLA.approvato = false; const d = await conDue(); expect(await d.r.chiama('codice', { email: d.email, scopo: 'cancellare' }, d.g)).toMatchObject({ stato: 404, motivo: 'niente_qui' }); expect(await d.cancella('Aria', await d.codice(d.email, 'entrare'))).toMatchObject({ stato: 404, motivo: 'niente_qui' }); expect((await d.r.chiama('tieni', { nome: 'Aria' }, d.g)).stato).toBe(404);
   const v = await d.r.chiama('conto', {}, d.g); expect(v.cancellazione).toBeUndefined(); expect(await d.nomi()).toBe('Aria,Bice'); expect(await d.r.conto(d.g).cancella('x', 'Aria')).toMatchObject({ ok: false });
 });
 test('cancellare: serve il codice arrivato all’e-mail di quel conto, vale una volta, e nessuno può farlo a un altro', accesa(async () => {

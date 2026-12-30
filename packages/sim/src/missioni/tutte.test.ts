@@ -1,6 +1,6 @@
 // TUTTE le missioni della prima mappa (docs/35.5), giocate davvero nella simulazione dal livello 1 al 26, su una mappa finta che ha tutte le persone, i luoghi e i branchi che servono.
 import { beforeEach, describe, expect, test } from 'vitest';
-import { accendiStoria, apparizioniDi, curvaDi, DATI, dovCacciare, INCARICHI, incarichiDi, missioneScritta, MOSTRI, mostriDi, puntiDi, siPuoFare, STORIA, storiaDi, voceCatalogo, voceDi, voci, type MissioneStoria, type PassoStoria } from '@vaelora/shared';
+import { accendiIncarichiNuovi, accendiStoria, apparizioniDi, curvaDi, DATI, dovCacciare, INCARICHI, incarichiDi, missioneScritta, MOSTRI, mostriDi, puntiDi, siPuoFare, STORIA, storiaDi, voceCatalogo, voceDi, voci, type MissioneStoria, type PassoStoria } from '@vaelora/shared';
 import type { Classe, MappaSim } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
 import type { Comando, Entita } from '../nucleo.ts';
@@ -8,6 +8,7 @@ import { type Banco, banco as bancoVero } from '../mondo/banco.ts';
 import { mente } from '../mostri/index.ts';
 import proposte from '../../../../dati/proposte/luoghi-missioni.json' with { type: 'json' };
 
+/* i sei incarichi nuovi vogliono i luoghi della mappa vera: si giocano tutti in nuovi.test.ts */ accendiIncarichiNuovi(false);
 beforeEach(() => accendiStoria());
 const CHI = ['capitano', 'fabbro', 'maestro_vie', 'saggio', 'stalliere', 'mercante_generale', 'mercante_stoffe', 'maestro_armi', 'custode', 'pescatore', 'guardia_lontana'];
 const TUTTE = [...STORIA, ...INCARICHI], SERVONO = [...new Set([...TUTTE.flatMap((q) => q.passi.flatMap(mostriDi)), 'disertore_arciere'])] /* lui: la prova dello Stalliere */.filter((k) => MOSTRI.has(k) && k !== 'custode_cripta');

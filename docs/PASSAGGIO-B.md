@@ -15,10 +15,10 @@ La parte B si ferma qui: Daniele fa continuare l'altro Claude. Qui c'è tutto pe
 | Livelli 1-26 con tutte le Vie | simulati; nel browser solo a tratti |
 | Server: un terzo di scritture in meno, prova lunga | finito, solo in locale |
 | Compagnie, seconda parte (`dati/compagnie.json`, `seconda.accese`) | **accesa tutta il 30/12** |
-| Ordini e aste (`dati/commercio.json`) | costruiti, **spenti** |
-| Famigli: cibo, carattere, nido (`dati/famigli.json`) | costruiti, **spenti** |
-| Cambio del nome e cancellazione (`dati/regole.json`) | solo server, **spenti** |
-| Sei incarichi e sala d'allenamento | costruiti, **spenti** |
+| Ordini e aste (`dati/commercio.json`) | **accesi il 30/12** |
+| Famigli: cibo, carattere, nido (`dati/famigli.json`) | **accesi il 30/12** |
+| Cambio del nome e cancellazione (`dati/regole.json`) | cancellazione **accesa il 30/12**; il nome sarà un oggetto del negozio (docs/24, tappa 8) |
+| Sei incarichi e sala d'allenamento | **accesi il 30/12** |
 | Telefono e accessibilità | caratteri grandi, mancini, nessun tasto che copre |
 
 Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
@@ -45,10 +45,10 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 3. ~~Più branchi per specie nella Valle~~ **deciso e fatto il 29/12**: tre per specie (docs/29, 110).
 4. ~~Aurei~~ **deciso il 30/12**: "Sì, tutto" a docs/41, acceso nel ramo `aurei`.
 5. ~~Compagnie~~ **deciso il 30/12**: accese tutte, livelli, deposito, guerre e sala (120-133).
-6. Ordini e aste: accenderli così (160-163).
-7. Famigli: cibo, carattere e nido, accenderli insieme (180-182).
-8. Nome e cancellazione: accenderli dopo la pagina dell'account (183-184).
-9. Incarichi nuovi e sala d'allenamento: accenderli (140-144).
+6. ~~Ordini e aste~~ **decisi il 30/12**: accesi (160-163).
+7. ~~Famigli~~ **deciso il 30/12**: cibo, carattere e nido accesi (180-182).
+8. ~~Nome e cancellazione~~ **deciso il 30/12**: cancellazione accesa; il nome a pagamento nel negozio, più avanti (183-184).
+9. ~~Incarichi nuovi e sala d'allenamento~~ **deciso il 30/12**: accesi (140-144).
 10. Premi e classifica delle Tre Torri (docs/29, righe 37-93).
 Una scheda alla volta, mai tutte insieme.
 

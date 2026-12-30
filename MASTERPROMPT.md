@@ -263,7 +263,7 @@ Ogni funzione ha un codice, il capitolo che la spiega e la tappa in cui si costr
 | P3 | Bancarelle | aperte 24 ore anche da scollegati | 13 | 5 |
 | P4 | Ricerca, ordini, aste | prezzo medio, filtri sulle Incisioni | 13 | 5 |
 | P5 | Difesa dai venditori d'oro | registro, limiti, quarantena | 13, 16 | 5 |
-| P6 | Negozio di soli aspetti | mai forza, mai casse, prezzo in euro | 13 | 8 |
+| P6 | Negozio di soli aspetti e comodità | mai forza, mai casse, prezzo in euro; qui si vende il cambio del nome (Daniele, 30/12/2026) | 13 | 8 |
 
 ### Q. Mestieri, cavalcature, famigli, collezioni
 | Codice | Funzione | In breve | Cap. | Tappa |

@@ -3,7 +3,7 @@ import { CATALOGO, voceCatalogo } from './catalogo.ts';
 import { DATI } from './dati.ts';
 
 const { ordini: O, aste: A } = DATI.commercio;
-/** Spenti finché Daniele non li approva. Si leggono ogni volta: le prove li accendono con accendiPiazza, che nel gioco non chiama nessuno */
+/** Accesi il 30/12/2026 (Daniele). Si leggono ogni volta: le prove li spengono e li riaccendono con accendiPiazza, che nel gioco non chiama nessuno */
 export const ordiniAccesi = (): boolean => O.accesi, asteAccese = (): boolean => A.accese, piazzaAccesa = (): boolean => O.accesi || A.accese;
 /** spente dopo essere state usate: ognuno riprende il suo, niente di nuovo si apre */ export const ritiroAperto = (): boolean => piazzaAccesa() || DATI.commercio.ritiro; export function apriRitiro(si = true): void { DATI.commercio.ritiro = si; }
 export function accendiPiazza(si = true): void { O.accesi = A.accese = si; }

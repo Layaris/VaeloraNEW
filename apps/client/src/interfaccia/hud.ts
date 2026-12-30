@@ -45,7 +45,7 @@ export function creaHud(cx: Contesto) {
   const faccia = el('div', 'faccia'), livello = el('b', 'livello'), medaglia = creaMedaglia(cx), vita = barra('vita'), mana = barra('mana'), effetti = el('div', 'effetti');
   const io = el('div', 'io', faccia, el('div', 'cornice'), vita.n, mana.n, livello, medaglia.n, effetti); faccia.addEventListener('click', () => cx.apri('personaggio')); hud.append(io, medaglia.menu);
   // --- bersaglio
-  const bNome = el('span', 'nome'), bFam = el('small', 'fam'), bLiv = el('b', 'lv'), bVita = barra('vita'), bEff = el('div', 'effetti'), bers = el('div', 'bersaglio targa', el('div', 'su', bLiv, bNome, bFam), bVita.n, bEff); hud.append(bers); let bId: IdEntita | null = null, mira: IdEntita | null = null;
+  const bNome = el('span', 'nome'), bFam = el('small', 'stirpe'), bLiv = el('b', 'lv'), bVita = barra('vita'), bEff = el('div', 'effetti'), bers = el('div', 'bersaglio targa', el('div', 'su', bLiv, bNome, bFam), bVita.n, bEff); hud.append(bers); let bId: IdEntita | null = null, mira: IdEntita | null = null;
   bers.firstElementChild!.addEventListener('click', () => { const n = bId === null ? undefined : arch.enti.get(bId); if (n && bers.classList.contains('giocatore')) { const r = bers.getBoundingClientRect(); cx.menu({ id: bId!, nome: n.e.nome }, r.left, r.bottom + 10); } });
   // --- gruppo
   const gruppo = el('div', 'gruppo'); hud.append(gruppo); let righeGruppo: { id: IdEntita; n: HTMLElement; v: ReturnType<typeof barra>; m: ReturnType<typeof barra> }[] = [];

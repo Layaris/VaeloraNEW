@@ -653,7 +653,7 @@ Interruttori: `dati/compagnie.json`, `seconda.accese` (`livelli`, `deposito`, `g
 3. qualcosa che distingua il campo delle Compagnie da quello delle Tre Torri (drappi con i loro colori: `StatoGuerra.sfida.nomi[].stendardo`);
 4. una musica calma per la sala e un suono per stendardo preso, stendardo portato e cambio dei turni: i fatti ci sono già (`FattoGuerra` con `cosa: 'stendardo' | 'turno' | 'cambio'`).
 ## Cambio del nome e cancellazione: come si usano (B alla A, 28/12/2026)
-Regole e richieste del server, **spente** in `dati/regole.json` (`cambioNome.approvato`, `cancellazione.approvato`). Spente rispondono 404 `niente_qui` e `conto()` non ne parla: la pagina mostra i pulsanti solo se i campi qui sotto ci sono. L'aspetto è tutto vostro.
+Regole e richieste del server in `dati/regole.json`: `cancellazione.approvato` **accesa dal 30/12**, `cambioNome.approvato` spento (sarà un oggetto del negozio, docs/24 tappa 8). Spente rispondono 404 `niente_qui` e `conto()` non ne parla: la pagina mostra i pulsanti solo se i campi qui sotto ci sono. L'aspetto è tutto vostro.
 
 **Che cosa leggere in `POST /accesso/conto`**
 - `cambioNome: { volte, giorni }` e `cancellazione: giorni`: ci sono solo se accesi.
@@ -676,7 +676,7 @@ Al massimo 20 prove di nome all'ora. Un no non consuma il cambio. Mancano da scr
 - `Compagnie.rinominato` e `cancellato` toccano `membro`, `carta`, `firma`, `invito`, `richiesta` e il messaggio. Ogni tabella nuova con un nome dentro va aggiunta a tutti e due.
 
 ### Alla parte A, dai famigli (parte B, 28/12/2026)
-Cibo, carattere e nido sono pronti e spenti in `dati/famigli.json` (docs/29, 180-182). Usano solo le animazioni che ci sono già. Per farli rendere di più servirebbero:
+Cibo, carattere e nido sono **accesi dal 30/12** in `dati/famigli.json` (docs/29, 180-182). Usano solo le animazioni che ci sono già. Per farli rendere di più servirebbero:
 1. Un nido vero accanto all'Allevatrice, con l'uovo del giocatore dentro (`stato.famigli.nido`: specie, `fino`). Oggi si vede solo nella finestra.
 2. La mano dell'eroe che accarezza: un gesto di 3,6 secondi, piegato verso il famiglio che gli si alza contro la gamba (evento `famiglio`, `fa: 'carezza'`). Le tre mosse dei famigli (mangia, carezza, dorme) le ha fatte la parte B: `art/sorgenti/animali/gesti.py`.
 3. Un suono breve per il morso e per la carezza (eventi `famiglio` con `fa: 'mangia'` e `'carezza'`), e uno per l'uovo che si crepa.

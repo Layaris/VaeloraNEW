@@ -1,11 +1,14 @@
 // La finestra Famigli: il primo dal Saggio, elenco, chi segue, crescita, nome, uova, fusione tenendo premuto. Uso: node apps/client/prove-b/famigli.prova.mjs [cartella per le immagini]
+import { fileURLToPath } from 'node:url';
 import { banco } from './banco.mjs';
+const SHARED = '/@fs' + fileURLToPath(new URL('../../../packages/shared/src/index.ts', import.meta.url));
 const G = [['computer', 1280, 720, false, ''], ['computer grande', 1920, 1080, false, ''], ['telefono di lato', 844, 390, true, '&tocco=1&tacca=47'], ['telefono dritto', 390, 844, true, '&tocco=1&tacca=47'], ['inglese', 390, 844, true, '&tocco=1&lingua=en'], ['inglese computer', 1280, 720, false, '&lingua=en']];
 await banco('famigli', 5262, async (a) => {
   const { p, va, clic, dita, stato, detti, apri, scatta, passo, evento } = a, en = a.nome.startsWith('inglese'), uno = p.locator('.fam .uno-f'), testo = () => p.locator('.fam').innerText(), bt = (it, e) => p.locator('.fam .bt', { hasText: en ? e : it }), griglia = p.locator('.fam .griglia-f').first().locator('.f-uno');
   const bene = async (dove) => { va(dove + ': niente esce dai lati', await a.stretto('.f-famigli')); if (dita) va(dove + ': si tocca bene', await a.grandi('.fam :is(.bt,.f-uno,.aspetti button)')); if (!dita) va(dove + ': la finestra resta sopra la barra', await p.evaluate(() => { const w = document.querySelector('.f-famigli').getBoundingClientRect(), u = parseFloat(getComputedStyle(document.querySelector('.vi')).getPropertyValue('--u')); return w.top >= 0 && w.bottom <= innerHeight - 76 * u; })); };
   const F = (uid, da, ore, x = {}) => ({ uid, specie: da[0], da, ore, ...x }), uovo = (uid, id, rarita, livello) => ({ uid, id: 'uovo_' + id, quanti: 1, piu: 0, rarita, livello }), rispondi = (op, dati, ok = true, motivo) => evento({ t: 'esito', op, ok, ...(motivo && { motivo }), ...(dati && { dati }) });
   const vuota = Array(180).fill(null);
+  /* cibo, carattere e nido hanno la loro prova (famigli-vita): qui si guarda il resto, con l'uovo che si apre subito */ await p.evaluate(async (q) => { const { DATI } = await import(q); for (const k of ['cibo', 'carattere', 'nido']) DATI.famigli[k].approvato = false; }, SHARED);
   // prima del 15
   await stato({ livello: 12, borsa: vuota, famigli: undefined, famiglio: null }); va('prima del 15 il pulsante non c’è', !(await p.locator('.p-famigli').isVisible())); await apri('famigli'); va('prima del 15 dice quando arriva', /15/.test(await testo()), await testo()); await scatta('0-presto');
   // il Saggio

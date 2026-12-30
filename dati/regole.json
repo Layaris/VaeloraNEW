@@ -170,12 +170,12 @@
   }
  },
  "cancellazione": {
-  "nota": "docs/01.1: un personaggio si cancella con un codice e per qualche giorno si può annullare. Da approvare: quanti giorni (docs/35, 19). Finché approvato è false non si può chiedere.",
-  "approvato": false,
+  "nota": "docs/01.1: un personaggio si cancella con un codice e per qualche giorno si può annullare. APPROVATO da Daniele il 30/12/2026: 7 giorni (docs/29, 184).",
+  "approvato": true,
   "giorni": 7
  },
  "cambioNome": {
-  "nota": "docs/01.1 dice: una volta gratis nei primi 7 giorni. PROPOSTA, spenta (docs/29, 183): finché approvato è false non si può chiedere. volte: quante in tutto per personaggio. entroGiorni: dalla nascita. riservatoGiorni: per quanto nessuno può prendere il nome vecchio, così nessuno si fa passare per chi l'aveva.",
+  "nota": "docs/01.1 dice: una volta gratis nei primi 7 giorni. SPENTO: Daniele, 30/12/2026: 'il cambio nome lo faremo con un item ottenibile nell itemshop che faremo piua vanti a pagamento' (docs/29, 183). La macchina che cambia il nome dappertutto è pronta e provata: servirà all'oggetto. volte: quante in tutto per personaggio. entroGiorni: dalla nascita. riservatoGiorni: per quanto nessuno può prendere il nome vecchio, così nessuno si fa passare per chi l'aveva.",
   "approvato": false,
   "volte": 1,
   "entroGiorni": 7,

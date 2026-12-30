@@ -33,8 +33,8 @@
   {"id": "cavallo", "gruppo": "speciale", "livello": 25, "da": "stalliere", "a": "stalliere", "serve": ["persona:stalliere"], "fila": true, "passi": [{"fai": "stadio", "cosa": "1", "quanti": 1}, {"fai": "nome", "cosa": "*", "quanti": 1}]}
  ],
  "nuovi": {
-  "_nota": "PROPOSTA SPENTA (docs/29, righe 25, 43, 53, 87 e dal 140): i sei incarichi per i livelli che non ne hanno. Con accesi = false nessuno li vede e il gioco è identico a prima; per accenderli basta scrivere true. esperienza: dall'8 al 10 il 5% come tutti gli altri; dal 21 al 26 è quella di circa 25 minuti di caccia, perché a quei livelli tra una missione e l'altra non c'è altro. messaggero: come carro (metri al secondo e metri), voci = a che punto della strada parla. veglia: nemici per ondata, ondate = a che punto dell'attesa arrivano, livello = quanti in meno di chi gioca, da e a = metri da cui spuntano, fuori = secondi concessi fuori dal cerchio. fermo: metri entro cui chi ascolta non si sta muovendo.",
-  "accesi": false,
+  "_nota": "ACCESI da Daniele il 30/12/2026 (docs/29, righe 25, 43, 53, 87 e dal 140): i sei incarichi per i livelli che non ne avevano. Con accesi = false nessuno li vede. esperienza: dall'8 al 10 il 5% come tutti gli altri; dal 21 al 26 è quella di circa 25 minuti di caccia, perché a quei livelli tra una missione e l'altra non c'è altro. messaggero: come carro (metri al secondo e metri), voci = a che punto della strada parla. veglia: nemici per ondata, ondate = a che punto dell'attesa arrivano, livello = quanti in meno di chi gioca, da e a = metri da cui spuntano, fuori = secondi concessi fuori dal cerchio. fermo: metri entro cui chi ascolta non si sta muovendo.",
+  "accesi": true,
   "numeri": {
    "messaggero": {"velocita": 3.3, "parte": 7, "vicino": 14, "nemici": 3, "agguati": [0.3, 0.68], "voci": [0.08, 0.45, 0.88], "perso": 60, "aspetta": 30, "resta": 6, "gruppo": 40},
    "veglia": {"nemici": 3, "ondate": [0.12, 0.55], "livello": 0, "da": 11, "a": 16, "fuori": 5},

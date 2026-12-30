@@ -32,7 +32,7 @@ async function piazza(nomi = ['Aria', 'Boro', 'Ciro'], o: Parameters<typeof regn
 
 test('spento: il gioco è quello di oggi, nessuna tabella, nessuna richiesta, il server rifiuta', async () => {
   accendiVillaggio(false, ['posta']);   // la posta è accesa dal 30/12/2026 e usa lo stesso archivio: qui si guarda ordini e aste da soli
-  accendiPiazza(false); expect(JSON.parse((await import('node:fs')).readFileSync('dati/commercio.json', 'utf8'))).toMatchObject({ ordini: { accesi: false }, aste: { accese: false } }); const { r, l } = await piazza(['Aria']); prepara('Aria', 1000, [cosa()]);
+  accendiPiazza(false); expect(JSON.parse((await import('node:fs')).readFileSync('dati/commercio.json', 'utf8'))).toMatchObject({ ordini: { accesi: true }, aste: { accese: true } }); const { r, l } = await piazza(['Aria']); prepara('Aria', 1000, [cosa()]);
   for (const azione of ['aste', 'ordini', 'mie', 'metti', 'ordina', 'ritira']) expect(await di(l[0]!, { azione, casella: 0, prezzo: 10, cosa: 'scheggia_mistica', quanti: 1 })).toMatchObject({ ok: false, motivo: 'non_valida' }); expect(aurei('Aria')).toBe(1000); expect(borsa('Aria')[0]).toBeTruthy();
   const t = (r.MERCATO.getByName('tutto') as unknown as { sql(t: string): { name: string }[] }).sql("SELECT name FROM sqlite_master WHERE type = 'table'").map((x) => x.name).sort(); expect(t).toEqual(['banco', 'merce', 'vendita']); expect(detti(l[0]!)).toEqual([]);
 });

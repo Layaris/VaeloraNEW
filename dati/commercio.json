@@ -17,7 +17,7 @@
   "quota": 0.05,
   "oraMercante": { "mappa": "porto_franco", "quota": 0.025 }
  },
- "ordini": { "accesi": false, "ore": 72, "aTesta": 10, "dalLivello": 1 },
- "aste": { "accese": false, "ore": 24, "aTesta": 3, "dalLivello": 1, "rilancio": 0.05, "ultimiSecondi": 300, "allungaSecondi": 300 },
+ "ordini": { "accesi": true, "ore": 72, "aTesta": 10, "dalLivello": 1 },
+ "aste": { "accese": true, "ore": 24, "aTesta": 3, "dalLivello": 1, "rilancio": 0.05, "ultimiSecondi": 300, "allungaSecondi": 300 },
  "ritiro": false
 }

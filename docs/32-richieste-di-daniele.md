@@ -148,3 +148,7 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 02:21: «**Metti altri due agenti a lavorare**»: 4 insieme (sostituisce il limite di 2).
 - 05:17 (scheda «Accendo la seconda parte delle Compagnie, cioè le gilde?»): «Sì, livelli e deposito»; un attimo dopo in chat: «**anche guerra e sala**». Accese tutte e quattro con i numeri di docs/29 (120-133). In più, come proposto alla 132: combatte solo chi era già membro quando la sfida è stata accettata.
 - 05:18: «hai messo anche che **le skill si possono spostare sui tasti** 1,2,3,4, f1,f2, ecc come su metin2». Si poteva solo dalla finestra Abilità; ora anche trascinando sulla barra in basso (`interfaccia/trascina-barra.ts`).
+- 05:32 (schede): «Sì, tutti e due» ad **aste e ordini**; «Sì, tutto» a **cibo, carattere e nido dei famigli**.
+- 05:33 (scheda): «Sì, tutte e due» a **sei missioni nuove e sala d'allenamento**.
+- 05:34 (scheda): «Sì, tutti e due» a cambio di nome e cancellazione; venti secondi dopo in chat: «**il cambio nome lo faremo con un item ottenibile nell itemshop che faremo piua vanti a pagamento**». Quindi accesa solo la cancellazione.
+- 05:34: «**mettilo nei file claude della roadmap verso le fasi finali**»: scritto in docs/24, tappa 8, e nel MASTERPROMPT (P6).

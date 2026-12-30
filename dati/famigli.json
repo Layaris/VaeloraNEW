@@ -64,8 +64,8 @@
   "massimo": 200
  },
  "cibo": {
-  "_nota": "PROPOSTA, spenta (docs/29, 180). Ha fame, ma non muore, non scappa e non perde niente. oreDiGioco: da pieno a vuoto, contate solo mentre segue il padrone in gioco. Sotto 'fame' lo dice; a zero smette di aiutare finché non mangia (docs/14.2), ma cresce lo stesso. riposo: da solo, a riposo o col padrone scollegato, torna fino a 'finoA' in quelle ore vere: nessuno resta bloccato e nessuno deve entrare ogni giorno. sazio: oltre non mangia, così il cibo non si spreca. vale: quanta pancia riempie, per tipo di oggetto (pesci, erbe e piatti che ci sono già). Niente cibo in vendita con soldi veri.",
-  "approvato": false,
+  "_nota": "ACCESO da Daniele il 30/12/2026 (docs/29, 180). Ha fame, ma non muore, non scappa e non perde niente. oreDiGioco: da pieno a vuoto, contate solo mentre segue il padrone in gioco. Sotto 'fame' lo dice; a zero smette di aiutare finché non mangia (docs/14.2), ma cresce lo stesso. riposo: da solo, a riposo o col padrone scollegato, torna fino a 'finoA' in quelle ore vere: nessuno resta bloccato e nessuno deve entrare ogni giorno. sazio: oltre non mangia, così il cibo non si spreca. vale: quanta pancia riempie, per tipo di oggetto (pesci, erbe e piatti che ci sono già). Niente cibo in vendita con soldi veri.",
+  "approvato": true,
   "oreDiGioco": 8,
   "fame": 0.25,
   "sazio": 0.9,
@@ -75,8 +75,8 @@
   "preferiti": { "riccio": "radice_di_giada", "gufetto": "trota_di_lumeria", "volpe": "trota_alla_brace", "lupacchiotto": "carpa_dorata", "tartaruga": "menta_di_fiume", "gazza": "persico_muschiato", "lucertola": "fior_di_brace", "lince": "anguilla_di_nebbia", "leoncino": "stufato_della_veglia", "draghetto": "muschio_lunare" }
  },
  "carattere": {
-  "_nota": "PROPOSTA, spenta (docs/29, 181). Ogni famiglio nasce con un'indole e due abitudini, sue per sempre: si vedono nei gesti e nelle frasi e non cambiano nessun numero. ritmo: quanto spesso fa le sue cose (più basso = più spesso). sonno: secondi fermo prima di addormentarsi. ogni: secondi tra due gesti di un'abitudine. frasi: secondi tra due pensieri quando non succede niente. carezza: secondi tra due carezze.",
-  "approvato": false,
+  "_nota": "ACCESO da Daniele il 30/12/2026 (docs/29, 181). Ogni famiglio nasce con un'indole e due abitudini, sue per sempre: si vedono nei gesti e nelle frasi e non cambiano nessun numero. ritmo: quanto spesso fa le sue cose (più basso = più spesso). sonno: secondi fermo prima di addormentarsi. ogni: secondi tra due gesti di un'abitudine. frasi: secondi tra due pensieri quando non succede niente. carezza: secondi tra due carezze.",
+  "approvato": true,
   "indoli": [
    { "id": "allegro", "nome": "Allegro", "ritmo": 0.7, "sonno": 60 },
    { "id": "timido", "nome": "Timido", "ritmo": 1.3, "sonno": 45 },
@@ -98,8 +98,8 @@
   "carezza": 20
  },
  "nido": {
-  "_nota": "PROPOSTA, spenta (docs/29, 182). Con il nido un uovo non si apre più subito: si mette nel nido dell'Allevatrice, cova anche mentre il padrone è scollegato e poi si schiude con lui davanti. ore: ore vere, per rarità. Uno alla volta. scalda: una carezza all'uovo toglie quella parte dell'attesa intera, ogni tanti minuti e poche volte. Finché non si schiude si può riprendere e vendere, ma la cova riparte. Nessuno paga per fare prima.",
-  "approvato": false,
+  "_nota": "ACCESO da Daniele il 30/12/2026 (docs/29, 182). Con il nido un uovo non si apre più subito: si mette nel nido dell'Allevatrice, cova anche mentre il padrone è scollegato e poi si schiude con lui davanti. ore: ore vere, per rarità. Uno alla volta. scalda: una carezza all'uovo toglie quella parte dell'attesa intera, ogni tanti minuti e poche volte. Finché non si schiude si può riprendere e vendere, ma la cova riparte. Nessuno paga per fare prima.",
+  "approvato": true,
   "ore": { "comune": 0.5, "raro": 2, "prezioso": 4, "leggendario": 8 },
   "scalda": { "quota": 0.1, "minuti": 15, "volte": 3 }
  }

@@ -221,7 +221,7 @@ describe('incroci: nome, cancellazione, cadute', () => {
   }, 30_000);
   test('l’ultimo rimasto non si cancella finché nella Compagnia ci sono Aurei o roba', async () => {
 DATI.regole.cancellazione.approvato = true; try { accendi('livelli', 'deposito'); const { r, alba, id } = await fondata(); for (const n of SOCI) await fa(alba, { azione: 'espelli', nome: n }); await fa(alba, { azione: 'stato' }); alba.cade(CHIUSURA.esco); await respira(400); const segno = await impronta(alba.gettone.slice(22)), perche = () => r.conto(alba.gettone).ostacolo(segno, 'Alba'); expect(await perche()).toBeNull();
-      sql(r, 'UPDATE seconda SET tesoro = 5 WHERE id = ?', id); expect(await perche()).toBe('compagnia_piena'); expect(testo(await T(), 'accesso.no.compagnia_piena')).toBeTypeOf('string'); sql(r, 'UPDATE seconda SET tesoro = 0 WHERE id = ?', id); sql(r, 'INSERT INTO deposito VALUES (?, 0, ?)', id, JSON.stringify([cosa()])); expect(await perche()).toBe('compagnia_piena'); } finally { DATI.regole.cancellazione.approvato = false; }
+      sql(r, 'UPDATE seconda SET tesoro = 5 WHERE id = ?', id); expect(await perche()).toBe('compagnia_piena'); expect(testo(await T(), 'accesso.no.compagnia_piena')).toBeTypeOf('string'); sql(r, 'UPDATE seconda SET tesoro = 0 WHERE id = ?', id); sql(r, 'INSERT INTO deposito VALUES (?, 0, ?)', id, JSON.stringify([cosa()])); expect(await perche()).toBe('compagnia_piena'); } finally { DATI.regole.cancellazione.approvato = true; }
   }, 30_000);
   test('un Rinnovo da scegliere se ne va con il pezzo messo nel deposito', async () => {
     accendi('livelli', 'deposito'); const { r, alba, id } = await fondata(); await fa(alba, { azione: 'stato' }); cresce(r, id, 4); alBorgo('Alba'); const c = cosa('spada_10'), i = roba('Alba', c); privato(di('Alba')).rinnovo = { uid: c.uid, nuove: [] }; expect(await fa(alba, { azione: 'metti', casella: i })).toMatchObject({ ok: true }); expect(privato(di('Alba')).rinnovo).toBeUndefined();
@@ -268,6 +268,6 @@ DATI.regole.cancellazione.approvato = true; try { accendi('livelli', 'deposito')
       const righe = (await fa(alba, { azione: 'stato' })).dati as { membri: { nome: string; visto: number }[] }; expect(Math.abs(righe.membri.find((x) => x.nome === 'Bruna')!.visto - Date.now() / 1000)).toBeLessThan(10);
       (a as unknown as { online(): unknown }).online = async () => []; sql(r, 'UPDATE membro SET visto = ? WHERE nome = ?', Date.now() - 61 * 86_400_000, 'Alba'); await a.entra(chi('Ennio'), false); expect(capo()).toBe('Alba'); await a.cancellato('Alba', 'solenne'); expect(capo()).not.toBe('Bruna');
       expect(await conto.tieni(segno, 'Bruna')).toBe(true); await respira(50); const c = capo(); expect(await a.comando(chi(c), { t: 'compagnia', op: 'x', azione: 'comando', nome: 'Bruna' })).toMatchObject({ ok: true }); expect(capo()).toBe('Bruna');
-    } finally { DATI.regole.cancellazione.approvato = false; }
+    } finally { DATI.regole.cancellazione.approvato = true; }
   }, 30_000);
 });
