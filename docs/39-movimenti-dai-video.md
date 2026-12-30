@@ -406,3 +406,28 @@ Misure sui cinque colpi di fila, al ritmo del gioco.
 Chi muore si assesta: esce il fiato, la testa rotola, una mano si apre, il ginocchio rimasto su si adagia (due gambe fino a circa due secondi; le bestie pesanti quasi solo entro 1,2 s, poi si muove la testa). La zampa davanti di chi pesa si stende con l'avambraccio, non resta a gancio.
 
 Resta: nel terzo colpo di spadone la lama punta lontano da chi guarda, e per circa un decimo di secondo da dietro se ne vede solo un pezzo.
+
+### Diciottesimo giro (30/12/2026): lame che si vedono, tre cadute vere, i momenti fra le azioni
+
+| Misura | diciassettesimo giro | adesso |
+|---|---|---|
+| Cadute e rinculi provati su semi diversi | uno rosso (Spaccaossa, seme 77) | tutti verdi su quattordici semi |
+| Spadone: velocità della punta nel passaggio dopo il primo e il terzo colpo, rispetto al taglio | 71%, 72% | 58%, 52% |
+| Spadone: prima discesa del bacino / risalita dopo il quarto | circa 0,13 s / 0,1 s | 0,33 s / 0,27 s |
+| Spada, fine del secondo colpo: distanza fra i piedi | 27-32 cm | 51-56 cm |
+| Orso preso da dietro: petto (90 gradi = coricato) | 106-110 | 92-94 |
+
+**I momenti fra le azioni**, misurati nel gioco sulle quattro classi (Guerriero anche con lo spadone), sul piano. Lo scatto è di quanto cambia in un solo fotogramma la velocità del bacino.
+
+| Momento | Prima | Adesso |
+|---|---|---|
+| Mezzo giro in corsa: velocità con cui il bacino salta su | 2,9 m/s (dieci centimetri in quattro fotogrammi) | 1,3-1,5 m/s |
+| Mezzo giro in corsa: scatto del bacino | 1,9 m/s | 0,6-0,7 m/s |
+| Da riposo a guardia: scatto del bacino | 1,0-1,6 m/s (Sciamana 0,5) | 0,2-0,3 m/s (Sciamana 0,1) |
+| Colpire appena fermi: strada fatta strisciando da un piede | 62-120 cm (Sciamana 0) | 0-18 cm, con un passo vero |
+| Partire: scatto del bacino al primo appoggio | 0,9-1,0 m/s | uguale |
+| Fermarsi: scatto del bacino | 0,9-1,2 m/s | 0,8-1,1 m/s |
+| Colpiti in corsa: scatto del bacino | 0,5-0,8 m/s | uguale |
+| Raccogliere un'erba: discesa del bacino | 1,8 m/s, 47 cm | uguale |
+
+Restano: l'Eclissario torna in guardia dopo il primo colpo con la mano a diciassette metri al secondo; chi raccoglie il bottino da terra non si china, il gioco lo prende e basta; il terzo colpo di spadone è coperto dal corpo per circa due decimi. La spada, dopo il terzo colpo, torna ancora al 91% della velocità del taglio.
