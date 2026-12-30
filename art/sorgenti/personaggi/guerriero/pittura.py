@@ -252,13 +252,13 @@ def d_tomaia(r):
     return finitura(trama.d_tomaia(r), r)
 def d_lamina(r):
     """Lamella di cuoio duro quasi nero: bronzo solo sull'orlo davanti, quello che si accavalla; niente cornice tutta intorno (undicesimo giro: "rettangoli chiari disegnati")."""
-    d = finitura(mescola_(cuoio(r, '#26201D', .7, .50), acciaio_nero(r, .44), .55), r, forza=.6); q = r.p.Amap['q'][..., 0]; L = np.abs(np.gradient(q)[0]).mean() + np.abs(np.gradient(q)[1]).mean(); b = np.clip((1 - q) / max(L, 1e-6) / r.ppm, 0, 1); d['c'] = d['c'] * (.62 + .38 * liscio(0, .5, q))[..., None]; return bordo_oro(d, r, b, .0034, .0024, base=.70, arg=.35, vario=1)
+    d = finitura(mescola_(cuoio(r, '#26201D', .7, .50), acciaio_nero(r, .44), .55), r, forza=.6); q = r.p.Amap['q'][..., 0]; L = np.abs(np.gradient(q)[0]).mean() + np.abs(np.gradient(q)[1]).mean(); b = np.clip((1 - q) / max(L, 1e-6) / r.ppm, 0, 1); d['c'] = d['c'] * (.62 + .38 * liscio(0, .5, q))[..., None]; return bordo_oro(d, r, b, .0046, .0030, base=.76, arg=.5)
 def mescola_(a, b, f): return {k: a[k] * (1 - f) + b[k] * f for k in 'chrm'}
 def d_laminb(r): return d_lamina(r)
 def d_puntale(r):
     """Punta di ferro col labbro rialzato: acciaio liso, più chiaro sul filo del labbro e sullo spigolo, scuro nell'incavo e verso la suola; dietro un orlo di bronzo. q: 0 dietro, 5 il labbro, 8 la suola."""
-    q, tr = r.p.Amap['q'][..., 0], r.p.Amap['q'][..., 1]; n, g = r.n(.012, 3), r.n(.04, 2); d = metallo(r, .5 + 0 * q, .0002, 'ferro', .90, met=.74, ruv=.46, contr=.15, arg=.5); l_ = d['c'] @ np.array([.3, .6, .1]); l_ = .5 * l_ + .5 * l_.mean(); la = np.clip(1 - np.abs(q - 5.1) / .55, 0, 1); sp = np.clip(1 - (1 - tr) / .05, 0, 1) * liscio(5.2, 4.6, q)
-    l_ = l_ * (.60 + .40 * liscio(.05, .45, tr)) * (.84 + .32 * n) * (1 - .42 * np.clip(1 - np.abs(q - 2.4) / 1.6, 0, 1)) * mix(1.0, .58, liscio(5.6, 6.4, q)) * (1 + .75 * la * np.clip(g * 2 - .3, .4, 1) + .55 * sp * n); d['c'] = np.clip(l_, 0, 1)[..., None] * np.array([1.05, 1.0, .93]); d['m'] = 0 * q + .74; d['r'] = d['r'] - .08 * la
+    q, tr = r.p.Amap['q'][..., 0], r.p.Amap['q'][..., 1]; n, g = r.n(.012, 3), r.n(.04, 2); d = metallo(r, .5 + 0 * q, .0002, 'ferro', .90, met=.74, ruv=.46, contr=.15, arg=.5); l_ = d['c'] @ np.array([.3, .6, .1]); l_ = (.5 * l_ + .5 * l_.mean()) * 1.22; la = np.clip(1 - np.abs(q - 5.1) / .55, 0, 1); sp = np.clip(1 - (1 - tr) / .05, 0, 1) * liscio(5.2, 4.6, q)
+    l_ = l_ * (.60 + .40 * liscio(.05, .45, tr)) * (.84 + .32 * n) * (1 - .42 * np.clip(1 - np.abs(q - 2.4) / 1.6, 0, 1)) * (1 - .42 * liscio(5.6, 6.4, q)) * (1 + .75 * la * np.clip(g * 2 - .3, .4, 1) + .55 * sp * n); d['c'] = np.clip(l_, 0, 1)[..., None] * np.array([1.05, 1.0, .93]); d['m'] = 0 * q + .74; d['r'] = d['r'] - .08 * la
     L = np.abs(np.gradient(q)[0]).mean() + np.abs(np.gradient(q)[1]).mean(); return bordo_oro(d, r, np.clip(q / max(L, 1e-6) / r.ppm, 0, 1), .0030, .0022, base=.70, arg=.35, vario=1)
 def d_guardolo(r):
     """Fianco della suola: cuoio duro bruno sotto, sopra un bordo di metallo liso con i chiodi, come nella tavola."""

@@ -41,8 +41,8 @@ def _fuso(T, A, P, w, h, sp=.62):
 MUSCOLI = [([(-.36, 112), (-.10, 110), (.14, 102), (.44, 88)], .082, .046, .80),                                          # spalla
     ([(.22, -14), (.46, -16), (.72, -16), (.94, -6)], .052, .038, .85),                                              # bicipite
     ([(.24, 162), (.44, 148), (.64, 140), (.80, 142)], .040, .046, .85), ([(.20, 226), (.46, 216), (.68, 206), (.86, 196)], .046, .045, .95), ([(.28, 188), (.60, 180), (.84, 177)], .032, .030, 1.0),      # tricipite: due capi e in mezzo il tendine piatto
-    ([(.85, 176), (.93, 177), (1.00, 178)], .029, .029, 1.0),                                                          # gomito
-    ([(.62, 86), (.88, 76), (1.14, 56), (1.7, 28)], .050, .018, .75), ([(.86, -66), (1.10, -76), (1.7, -66)], .060, .018, .7)]     # avambraccio
+    ([(.84, 176), (.93, 177), (1.02, 178)], .032, .034, 1.0), ([(.98, 180), (1.14, 176), (1.32, 168), (1.7, 160)], .050, .022, .8),      # gomito, e dietro l'avambraccio il muscolo che lo raccorda al polso
+    ([(.62, 88), (.88, 82), (1.14, 62), (1.7, 32)], .058, .019, .75), ([(.90, 132), (1.05, 130), (1.24, 122)], .034, .017, 1.0), ([(.90, 218), (1.05, 222), (1.24, 226)], .034, .017, 1.0), ([(.86, -66), (1.10, -76), (1.7, -66)], .060, .018, .7)]     # avambraccio
 def muscoli(T, A, netto=1.0):
     """Anatomia scolpita da noi: ogni muscolo è un fuso; dove due fusi si toccano nasce il solco, come nel corpo vero. netto: quanto è deciso il solco."""
     T = np.asarray(T, float); A = (np.asarray(A) + math.pi) % (2 * math.pi) - math.pi; k = 420.0 * netto; s = np.exp(np.zeros(T.shape))
@@ -65,13 +65,15 @@ def crea(c):
         for i, q in enumerate(ang[:-1]): B[j, i] = min(raggio(c.t, A[j], av[j] * math.cos(q) + fu[j] * math.sin(q), maxd=.14) or .10, .10)
     for _ in range(3): B = (np.roll(B, 1, 1) + 2 * B + np.roll(B, -1, 1)) / 4; B[1:-1] = (B[:-2] + 2 * B[1:-1] + B[2:]) / 4
     ca, sa = np.cos(ang[:-1]), np.sin(ang[:-1]); e1 = np.where(ca > 0, ra[0][:, None], ra[1][:, None]); e2 = np.where(sa > 0, ra[2][:, None], ra[3][:, None]); E = 1 / np.sqrt((ca / e1) ** 2 + (sa / e2) ** 2); E = E * (1 + .05 * np.sin(2 * ang[:-1]) ** 2)
-    k = liscio(-.22, .10, T)[:, None] * np.where(sa < 0, liscio(-.05, .40, T)[:, None], 1.0); R = B * (1 - k) + (E * .72 + .28 * B * (E.mean(1) / B.mean(1))[:, None]) * k * .83
+    k = liscio(-.22, .10, T)[:, None] * np.where(sa < 0, liscio(-.05, .40, T)[:, None], 1.0); cb = .28 * liscio(.80, .52, T)[:, None]      # dal gomito in giù il corpo sotto non si guarda più: lì i raggi a volte mancavano la pelle
+    R = B * (1 - k) + (E * (1 - cb) + cb * B * (E.mean(1) / B.mean(1))[:, None]) * k * .83
     R = R + muscoli(*np.meshgrid(T, ang[:-1], indexing='ij'), netto=NETTO) * .94 * (liscio(-.12, .16, T)[:, None] * (1 - np.clip(sa, 0, 1)) + liscio(-.26, -.05, T)[:, None] * np.clip(sa, 0, 1))
-    R = R * (1 - .17 * liscio(1.08, 1.20, T) - .22 * liscio(-.20, -.32, T))[:, None]      # sotto il bracciale la pelle rientra
+    R = R * (1 - .17 * liscio(1.04, 1.26, T) - .22 * liscio(-.20, -.32, T))[:, None]      # sotto il bracciale la pelle rientra
+    for _ in range(2): Q = (np.roll(R, 1, 1) + 2 * R + np.roll(R, -1, 1)) / 4; Q[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4; R = R + (Q - R) * (.10 + .60 * liscio(.98, 1.12, T))[:, None]      # sotto il gomito passaggi morbidi, i solchi della spalla restano netti
     R = np.c_[R, R[:, 0]]; G = A[:, None] + (av[:, None] * np.cos(ang)[None, :, None] + fu[:, None] * np.sin(ang)[None, :, None]) * R[..., None]
     g = griglia('braccio_l', G, 'braccio', dens=1.25, angolo=180); N = normali_vertici(g.v, g.f); C = np.repeat(A[:, None], NU + 1, 1).reshape(-1, 3)
     if ((g.v - C) * N).sum(1).mean() < 0: g.f = [q[::-1] for q in g.f]
     TT, AA = np.repeat(T[:, None], NU + 1, 1).ravel(), np.tile(ang, NT); g.pesi = c.pesi(g.v)
     # al gomito i pesi vanno per anelli: presi dal corpo saltavano da un osso all'altro e la pelle si piegava su se stessa; sotto il bracciale solo l'avambraccio, come il bracciale
-    k = liscio(.50, .75, TT); m = liscio(.82, 1.12, TT); g.pesi = {n: g.pesi.get(n, 0 * k) * (1 - k) + k * {'upperarm_l': 1 - m, 'lowerarm_l': m}.get(n, 0) for n in {*g.pesi, 'upperarm_l', 'lowerarm_l'}}
+    k = liscio(.50, .75, TT); m = liscio(.70, 1.22, TT); g.pesi = {n: g.pesi.get(n, 0 * k) * (1 - k) + k * {'upperarm_l': 1 - m, 'lowerarm_l': m}.get(n, 0) for n in {*g.pesi, 'upperarm_l', 'lowerarm_l'}}
     g.att['arto'] = np.stack([TT, AA], 1); return g
