@@ -1,13 +1,13 @@
 // Le Tre Torri: iscrizione, squadre, conquista, punti, chi si può colpire, rientro, fine, linea caduta. Tutto con la simulazione vera.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { caricaMappa, MAPPA_CRIPTA, MAPPA_TORRI, torri as L } from '@vaelora/mappe';
 import { type Evento, PASSO, type StatoGuerra } from '@vaelora/protocol';
-import { DATI, EVENTO_GUERRA, GUERRA, oraItaliana } from '@vaelora/shared';
+import { aureiDiCaccia, DATI, EVENTO_GUERRA, GUERRA, oraItaliana } from '@vaelora/shared';
 import { salvatoPer } from '../cripta/squadra.ts';
 import type { Entita, Salvataggio } from '../nucleo.ts';
 import { creaSimulazione, type Simulazione } from '../simulazione.ts';
 import { creaFinti, salvatoGuerra } from './finti.ts';
-import { aiutoPer, bigliettoGuerra, fuoriDalCampo, puoCombattere } from './index.ts';
+import { aiutoPer, bigliettoGuerra, contributo, fuoriDalCampo, puoCombattere } from './index.ts';
 import { dividi, faiSquadre } from './squadre.ts';
 import { avanza, secondiPer, type Torre } from './torre.ts';
 
@@ -140,6 +140,24 @@ describe('la battaglia', () => {
   });
   it('niente duelli, bancarelle, segnalibri o pergamene nel campo; il canale del regno lo legge solo la propria squadra', () => {
     const { p, f, o } = campo(2, 1); p.sim.comando(f[0]!.id, { t: 'duello', azione: 'proponi', chi: o[0]!.id }); expect(esito(p, 'duello').motivo).toBe('guerra.non_qui'); for (const e of [...f, ...o]) p.sim.ritira(e.id); p.sim.comando(f[0]!.id, { t: 'chat', canale: 'regno', testo: 'al Guado' }); expect(p.sim.ritira(f[1]!.id).some((e) => e.t === 'chat')).toBe(true); expect(p.sim.ritira(o[0]!.id).some((e) => e.t === 'chat')).toBe(false);
+  });
+});
+
+describe('i premi (dati/guerra.json, spenti finché non li approva Daniele)', () => {
+  const Q = GUERRA.premi, era = Q.approvato, finisci = (p: Prova) => { const m = p.sim.mondo, v = m.adesso; m.adesso = () => v() + DURATA; p.vai(1); return (p.eventi.filter((e) => e.t === 'guerra' && e.classifica) as any[]).map((e) => e.classifica); };
+  beforeEach(() => { Q.approvato = true; }); afterEach(() => { Q.approvato = era; });
+  it('chi vince prende di più, chi perde prende comunque, la Fama non passa il limite; una volta sola', () => {
+    const { p, f, o } = campo(3, 2), dai = (e: Entita, battuti: number) => { (e.g!.oggetti as any).guerra.conti = { battuti, cadute: 0, torri: 0, cerchio: 0, fiaccole: 0, pietre: 0, cure: 0 }; }, borsa = (e: Entita) => [e.g!.stato.fama ?? 0, e.g!.stato.aurei]; dai(f[0]!, 5); dai(f[1]!, 4); dai(o[0]!, 5); dai(o[1]!, 9); o[1]!.g!.stato.fama = 19990;
+    for (const e of f) metti(e, ALBA.x, ALBA.z); p.vai(60); const prima = [...f, ...o].map(borsa), k = finisci(p), dopo = [...f, ...o].map(borsa), piu = dopo.map((x, i) => [x[0]! - prima[i]![0]!, x[1]! - prima[i]![1]!]); expect(k[0].vince).toBe(0);
+    const A = aureiDiCaccia(Q.vince.aureiMinutiDiCaccia, 20), B = aureiDiCaccia(Q.perde.aureiMinutiDiCaccia, 20); expect(A).toBeGreaterThan(B); expect(piu[0]).toEqual([60, A]); expect(piu[3]).toEqual([30, B]); expect(piu[4]).toEqual([10, B]); expect(k.find((x) => x.mia.nome === 'Fa').premio).toEqual({ fama: 60, aurei: A });
+    p.vai(5); expect([...f, ...o].map(borsa)).toEqual(dopo);
+  });
+  it('chi non ha fatto niente non prende niente; in parità c’è il premio del pari', () => {
+    const { p, f, o } = campo(1, 1); (o[0]!.g!.oggetti as any).guerra.conti = { battuti: 6, cadute: 0, torri: 0, cerchio: 0, fiaccole: 0, pietre: 0, cure: 0 }; const prima = [f[0]!.g!.stato.aurei, o[0]!.g!.stato.aurei], k = finisci(p); expect(k[0].vince).toBeNull(); expect(k.find((x) => x.mia.nome === 'Fa').premio).toBeUndefined(); expect(f[0]!.g!.stato.aurei).toBe(prima[0]); expect(o[0]!.g!.stato.aurei - prima[1]!).toBe(aureiDiCaccia(Q.pari.aureiMinutiDiCaccia, 20));
+  });
+  it('stare fermi in una torre già presa e tranquilla non conta; con un nemico dentro sì, fino a un massimo', () => {
+    const { p, f, o } = campo(3, 1), conti = (e: Entita) => (e.g!.oggetti as any).guerra.conti; for (const e of f) metti(e, ALBA.x, ALBA.z); p.vai(60); const n = conti(f[0]!).cerchio; expect(n).toBeGreaterThan(1); p.vai(40); expect(conti(f[0]!).cerchio).toBe(n);
+    p.vai(20, () => metti(o[0]!, ALBA.x + 5, ALBA.z)); expect(conti(f[0]!).cerchio).toBeGreaterThan(n); conti(f[0]!).cerchio = 500; expect(contributo({ ...conti(f[0]!), torri: 0, battuti: 0 })).toBe(Q.cerchioMassimo);
   });
 });
 
