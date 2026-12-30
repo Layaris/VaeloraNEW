@@ -111,10 +111,10 @@ def applica(pz, c):
     for n in ('scudo', 'scudetto'):      # ali dello scudo meno piegate indietro: col ginocchio piegato affondavano nei calzoni e restava fuori solo il muso
         for l, s in (('l', 1), ('r', -1)): p = P[f'{n}_{l}']; p.v = p.v - V(0, 1, 0) * (.45 * .062 / .080 * np.abs(p.v[:, 0] * s - cx))[:, None]
     s = P['schiniero_l']; C = Carta(s, 'uw'); r_ = lambda p: norm((p - np.array([gambe.ax(z) for z in p[:, 2]])) * V(1, 1, 0))
-    for k, lato in enumerate((-1, 1)):
+    for k, lato in ():      # dodicesimo giro: le due coste di fianco facevano righe tutte uguali; resta la costa centrale, larga il doppio
         n = 9; w_ = np.linspace(.10, .93, n); u0 = lato * np.interp(w_, [0, .5, 1], [.50, .44, .42]); righe = [(-1, -.001), (-.8, .0036), (0, .0054), (.8, .0036), (1, -.001)]; q = np.stack([np.stack([u0 + a * .042, w_], 1) for a, _ in righe], 1); v, uv, w = C(q); v = v + r_(v) * np.tile([b for _, b in righe], n)[:, None]
         o = nuovo(f'costa{k}_l', v, [(i * 5 + h, i * 5 + h + 1, i * 5 + h + 6, i * 5 + h + 5) for i in range(n - 1) for h in range(4)], uv, w, s, 30); L.append(fuori(o, r_(v)))
-    n = 10; w_ = np.linspace(.28, .985, n); righe = [(-.155, -.001), (-.150, .0046), (-.030, .0082), (0, .0165), (.030, .0082), (.150, .0046), (.155, -.001)]; q = np.stack([np.stack([0 * w_ + a, w_], 1) for a, _ in righe], 1); v, uv, w = C(q); v = v + r_(v) * np.tile([b for _, b in righe], n)[:, None]      # la costa centrale dello stinco: due falde e uno spigolo alto
+    n = 10; w_ = np.linspace(.28, .985, n); righe = [(-.268, -.001), (-.258, .0062), (-.040, .0100), (0, .0180), (.040, .0100), (.258, .0062), (.268, -.001)]; q = np.stack([np.stack([0 * w_ + a, w_], 1) for a, _ in righe], 1); v, uv, w = C(q); v = v + r_(v) * np.tile([b for _, b in righe], n)[:, None]      # la costa centrale dello stinco: due falde e uno spigolo alto
     o = nuovo('costac_l', v, [(i * 7 + h, i * 7 + h + 1, i * 7 + h + 8, i * 7 + h + 7) for i in range(n - 1) for h in range(6)], uv, w, s, 28); L.append(fuori(o, r_(v)))
     p = P['cavigliera_l']; a = np.abs(p.att['uw'][:, 0]); w_ = p.att['uw'][:, 1]; k = np.clip(1 - a / .62, 0, 1); p.v = p.v + r_(p.v) * (.011 * k * (1 - .35 * w_))[:, None] + V(0, 0, .016) * (np.clip(1 - a / .40, 0, 1) * (1 - w_))[:, None]
     for nome, k, r in (('placca_l', 'orlo_l', .0030), ('dorso_l', 'orlod_l', .0022), ('ala_l', 'orloa_l', .0028), ('schiniero_l', 'orlos_l', .0026), ('cavigliera_l', 'orloc_l', .0030)): p = P[nome]; L.append(cordone(k, p, r, p.extra.get('filo', .0022)))

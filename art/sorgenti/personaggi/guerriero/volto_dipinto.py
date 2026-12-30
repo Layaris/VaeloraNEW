@@ -7,7 +7,7 @@ import fisionomia, pittura, scultura, volto
 from trama import hx, mix, pelle, Foglio, sfoca
 from geo import liscio, interp
 _occhio, _scollo = pittura.d_occhio, pittura.d_scollo; PX = 5200; W_, H_, ALTO_ = .16, .16, 1.800
-CIGLIO = [(6.8, 1750.0), (13.0, 1752.4), (20, 1755.0), (29, 1757.9), (38, 1761.4), (46, 1764.6), (52, 1766.0), (58, 1766.8)]; GROSSO = [.9, 2.4, 3.3, 3.4, 3.1, 2.3, 1.2, .1]      # asse e mezza grossezza
+CIGLIO = [(6.8, 1751.6), (13.0, 1753.5), (20, 1755.6), (29, 1758.3), (38, 1761.0), (46, 1763.2), (52, 1763.9), (58, 1764.3)]; GROSSO = [.7, 1.8, 2.5, 2.6, 2.3, 1.7, .9, .1]      # asse e mezza grossezza
 ORLO_SU = [(19.0, 1741.3), (22.5, 1743.4), (26, 1745.2), (30, 1746.7), (34, 1747.7), (39, 1748.6), (43.5, 1748.5), (47, 1747.6), (50.5, 1746.5), (54, 1745.4)]; ORLO_GIU = [(20, 1741.2), (25, 1741.0), (30, 1741.0), (34, 1741.1), (39, 1741.5), (44, 1742.2), (48.5, 1744.2)]
 @functools.lru_cache(None)
 def segni():

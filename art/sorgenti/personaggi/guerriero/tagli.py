@@ -146,7 +146,7 @@ class Testa:
 
 def rettangoli(pz, lato, lav):
     """Dove stanno nell'immagine i capelli del taglio di base: da lì il gioco li riconosce."""
-    json.dump({p.nome: [round(x / lato, 5) for x in (p.rett[0] - 4, p.rett[1] - 4, p.rett[0] + p.rett[2] + 4, p.rett[1] + p.rett[3] + 4)] for p in pz if p.nome in PEZZI}, open(lav + '/rett.json', 'w'))
+    json.dump({p.nome: [round(x / lato, 5) for x in (p.rett[0] - 4, p.rett[1] - 4, p.rett[0] + p.rett[2] + 4, p.rett[1] + p.rett[3] + 4)] for p in pz if p.nome in PEZZI}, open(lav + '/rett.json', 'w')); e = next(p for p in pz if p.nome == 'emblema').rett; json.dump([round(x / lato, 5) for x in (e[0] - 1, e[1] - 1, e[0] + e[2] + 1, e[1] + e[3] + 1)], open(lav + '/emblema.json', 'w'))      # il drago della schiena ha i suoi triangoli nei livelli leggeri (finisci.mjs)
 def aggiungi(rg, tagli, pz, lato, ao, mats, cordone='legaccio'):
     """Le maglie taglio_1 e taglio_2 nel file di lavoro: ogni pezzo prende il posto nell'immagine del suo omonimo di base. cordone: chi presta il rosso, se la base non ha un legaccio."""
     base = {p.nome: p for p in pz}

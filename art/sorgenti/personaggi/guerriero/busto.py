@@ -50,9 +50,9 @@ def busto(c, pz):
     k_ = su(curva([(.118, .02, 1.60), (.134, .06, 1.575), (.140, .10, 1.52), (.137, .11, 1.44), (.136, .10, 1.36), (.146, .08, 1.30), (.152, .06, 1.262), (.156, .055, 1.226)], 26))
     pz.append(W(nastro('broccato', k_, .027, c.t_gilet, 'broccato', alto=.0082, nu=4, dens=1.35))); pz.append(W(nastro('spallaccio', k_ * V(-1, 1, 1), .024, c.t_gilet, 'spallaccio', alto=.0098, nu=4, dens=1.0)))
     # emblema della schiena, in bronzo scuro
-    nx, nz = 62, 58; D = scultura.emblema(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .264, 1.590 - T * .246; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
+    nx, nz = 80, 75; D = scultura.emblema(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .264, 1.590 - T * .246; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
     for _ in range(6): Y[1:-1, 1:-1] = (Y[:-2, 1:-1] + Y[2:, 1:-1] + Y[1:-1, :-2] + Y[1:-1, 2:]) / 4
-    e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .006 + H * .036, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); bordo_giu(e, V(0, -.012, 0)); pz.append(W(e))
+    e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .006 + H * .046, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); bordo_giu(e, V(0, -.012, 0)); pz.append(W(e))
     # borchia della spallina, letta dal ritaglio del petto
     for lato, s in (('l', 1), ('r', -1)):
         cc = su([(s * .142, -.12, 1.488)]); nn = vicino(c.t_gilet, cc)[1][0]; cc = cc[0]; ux = norm(np.cross(V(0, 0, 1), nn)); uz = np.cross(nn, ux); rr, aa = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 2 * np.pi, 21), indexing='ij'); hh = .013 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .004 - .02 * (rr > .99)
