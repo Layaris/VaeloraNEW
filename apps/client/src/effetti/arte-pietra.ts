@@ -12,6 +12,7 @@ const fuoco = (c: THREE.Color) => { const m = Math.max(c.r, c.g, c.b, 0.001); co
 interface P { x: number; y: number; z: number }
 
 export class ArtePietra extends Arte {
+  protected override readonly fumoBasso = false;
   /** la scia: fuoco vicino alla Pietra, fumo nero che resta nel cielo. da, a = dov'era e dov'è: gli sbuffi riempiono il tratto */
   scia_(da: P, a: P, v: P, scia: THREE.Color, k: number) {
     const f = fuoco(scia), d = Math.hypot(a.x - da.x, a.y - da.y, a.z - da.z), n = Math.max(1, Math.min(5, Math.round(d / 2.2)));
