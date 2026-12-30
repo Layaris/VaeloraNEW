@@ -48,6 +48,8 @@ def volto(t, tono=(1.83, .83, .50), labbra=(.300, .098, .080), sotto=1., orbite=
     # una pelle sola: il chiaro e scuro resta, le chiazze rosa e gialle no
     w = sfuma((testa & (m < .3) & (rosa > 20) & (S[..., 0] > 70)).astype(np.float32), 1.5) * testa; C = mescola(C, L[..., None] * np.array(tono), w)
     # ombre
+    # il sopracciglio finiva in una riga sottile che scendeva fino alla tempia: si toglie, la coda muore poco dopo l'angolo dell'occhio
+    zt = davanti & (z > 1742) & (z < 1792) & (a > 46) & (a < 88) & (m < .05); lt = media(L, zt | davanti & (z > 1735) & (z < 1800) & (a > 40), 9); riga = zt & (L < .95 * lt); riga = sfuma(riga.astype(np.float32), 1.6) > .12; puro = np.stack([media(C[..., j], davanti & ~riga & (m < .05) & (a > 47), 6) for j in range(3)], -1); C = mescola(C, puro, sfuma(riga.astype(np.float32), .8) * liscio(49, 54, a) * zt); L = C @ LUCE
     zb = zb or (1683.8 if donna else 1680.); naso = 1699. if donna else 1696.; mento = .34 * sotto * bolla(a, z - zb + giu + 7, 12.5, 3.4)
     o = .24 * orbite * bolla(a - 19, z - 1752, 9, 8) + .16 * orbite * bolla(a - 37, z - 1754, 22, 4.5) + .10 * orbite * bolla(a - 30, z - 1734, 17, 4) + .22 * bolla(a, z - naso + 1, 11, 3.2) + .10 * bolla(a - 12, z - 1722, 4, 14) + solco * tratto(a, z, 18, naso + 4, 31, zb + 4, 3.2) + incavo * tratto(a, z, 60, 1712, 40, 1682, 11) + .16 * bolla(a - largo - 1.5, z - zb, 3.2, 3)
     C = np.where(davanti[..., None], C * (1 - np.clip(o, 0, .7)[..., None] * np.array([.80, 1., 1.05])) * (1 + guance * (liscio(60, 85, D) * bolla(a - 47, z - 1704, 17, 13))[..., None] * np.array([.35, -.55, -.45])), C)
