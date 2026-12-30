@@ -20,7 +20,7 @@ def fila(P, q):
     R = np.vstack(R); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R[:, :3], axis=0), axis=1))]; s /= s[-1]; return np.stack([np.interp(q, s, R[:, i]) for i in range(R.shape[1])], 1)
 class Capo:
     def __init__(s, lav, corpo, seme=7):
-        d = json.load(open(f'{lav}/corpo.json')); s.corpo = corpo; k = max(range(1, len(d['via'])), key=lambda i: d['via'][i][2] - d['via'][i][0]); d['via'].append(d['via'].pop(k)); s.via = d['via']; pelle, panni = [], []; s.rs = np.random.RandomState(seme); s.u = s.rs.uniform; s.j = lambda a: s.rs.uniform(-a, a)
+        d = json.load(open(f'{lav}/corpo.json')); s.corpo, s.lav = corpo, lav; k = max(range(1, len(d['via'])), key=lambda i: d['via'][i][2] - d['via'][i][0]); d['via'].append(d['via'].pop(k)); s.via = d['via']; pelle, panni = [], []; s.rs = np.random.RandomState(seme); s.u = s.rs.uniform; s.j = lambda a: s.rs.uniform(-a, a)
         sta = lambda U, q: (U[:, 0] >= q[0]) & (U[:, 0] <= q[2]) & (U[:, 1] >= q[1]) & (U[:, 1] <= q[3])
         for p in d['pezzi']:
             v = np.array(p['v']).reshape(-1, 3)[:, [0, 2, 1]] * 1e3; U = np.array(p['uv']).reshape(-1, 2); f = np.array(p['f']).reshape(-1, 3); T, B = np.array(p['capo']), np.array(p['braccio']); chi = [sta(U, q) for q in s.via]; capelli = chi[0] | chi[-1]; lega = np.any(chi[1:-1], 0) if len(chi) > 2 else np.zeros(len(U), bool)
@@ -157,8 +157,26 @@ def unisci(*L):
 def dritte(O):
     """ogni faccia guarda dove guarda la sua luce"""
     v, n = np.array(O['v']), np.array(O['n']); F = np.array(O['f']); g = np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]]); k = (g * n[F].sum(1)).sum(1) < 0; F[k] = F[k][:, ::-1]; ok = np.linalg.norm(g, axis=1) > 1e-3; O['f'] = F[ok].tolist(); return O
-def scrivi(capo, lav, stile):
+def posa(capo, r):
+    """fermagli e anelli: devono toccare i capelli, visti di profilo. Per ogni punto dietro la testa (x di lato, z quota) dice quanto il fermaglio va avanti o indietro: griglia di millimetri, chiome.mjs la applica"""
+    d = json.load(open(f'{capo.lav}/corpo.json')); B = BVHTree.FromPolygons(np.array(r['v']).tolist(), [tuple(int(i) for i in f) for f in r['f']]); O = {}
+    for k, come in capo.pezzi.items():
+        if come != 'posa': O[k] = come; continue
+        q = capo.via[1:-1][k]; P = []
+        for p in d['pezzi']:
+            U = np.array(p['uv']).reshape(-1, 2); m = (U[:, 0] >= q[0]) & (U[:, 0] <= q[2]) & (U[:, 1] >= q[1]) & (U[:, 1] <= q[3])
+            if p['nome'].startswith('guerriero') and p['opaco'] and m.any(): P.append(np.array(p['v']).reshape(-1, 3)[m][:, [0, 2, 1]] * 1e3)
+        P = np.vstack(P); xs = np.arange(-60, 61, 6.); zs = np.arange(math.floor(P[:, 2].min() / 6) * 6 - 6, P[:, 2].max() + 7, 6.); H = np.full((len(zs), len(xs)), np.nan)
+        for i, z in enumerate(zs):
+            for j, x in enumerate(xs):
+                h = B.ray_cast(Vector((x, -400, z)), Vector((0, 1, 0)), 420.); H[i, j] = h[0][1] if h[0] is not None else np.nan
+        H = np.where(np.isfinite(H), H, np.nanmax(H)); T = np.pad(H, 1, mode='edge'); T = np.min([T[a:a + len(zs), b:b + len(xs)] for a in range(3) for b in range(3)], 0); T = np.pad(T, 1, mode='edge'); T = np.mean([T[a:a + len(zs), b:b + len(xs)] for a in range(3) for b in range(3)], 0)      # la cima delle ciocche, senza i solchi
+        dentro = np.array([P[np.abs(P[:, 2] - z) < 9][:, 1].max() if (np.abs(P[:, 2] - z) < 9).any() else np.nan for z in zs]); ok = np.isfinite(dentro); dentro = np.interp(zs, zs[ok], dentro[ok]); dentro = np.convolve(np.pad(dentro, 1, mode='edge'), [.25, .5, .25], 'valid')
+        O[k] = dict(x=xs.tolist(), z=zs.tolist(), d=np.round(T - dentro[:, None] + 2., 2).tolist()); print(capo.corpo, 'fermaglio', k, 'si sposta da', (T - dentro[:, None])[:, 8:13].min().round(1), 'a', (T - dentro[:, None])[:, 8:13].max().round(1))
+    return O
+def scrivi(capo, lav, stile, nome='chioma'):
+    pezzi = None
     for l in (0, 1, 2):
-        c = capo.cuffia(*((40, 12), (26, 8), (16, 6))[l]); r = capo.rete(l); n0, n1 = len(c['v']), len(r['v']); c['uv'] = list(rettangolo(c['uv'], capo.via[0])); r['uv'] = list(rettangolo(r['uv'], capo.via[-1])); O = dritte(unisci(c, r)); v = np.array(O['v']) * 1e-3; n = np.array(O['n']); pesi = []
+        c = capo.cuffia(*((40, 12), (26, 8), (16, 6))[l]); r = capo.rete(l); pezzi = pezzi if l else posa(capo, r); n0, n1 = len(c['v']), len(r['v']); c['uv'] = list(rettangolo(c['uv'], capo.via[0])); r['uv'] = list(rettangolo(r['uv'], capo.via[-1])); O = dritte(unisci(c, r)); v = np.array(O['v']) * 1e-3; n = np.array(O['n']); pesi = []
         for p in O['p']: q = sorted(((k, float(x)) for k, x in p.items() if x > .004), key=lambda x: -x[1])[:4]; t = sum(x for _, x in q); pesi.append([[k, round(x / t, 4)] for k, x in q])
-        json.dump({'capelli': {'v': np.round(v[:, [0, 2, 1]], 6).ravel().tolist(), 'n': np.round(n[:, [0, 2, 1]], 4).ravel().tolist(), 'uv': np.round(np.array(O['uv']), 5).ravel().tolist(), 'p': pesi, 'f': np.array(O['f'])[:, ::-1].ravel().tolist()}, 'pezzi': capo.pezzi}, open(f'{lav}/chioma_l{l}.json', 'w')); print(capo.corpo, 'livello', l, 'triangoli', len(O['f']))
+        json.dump({'capelli': {'v': np.round(v[:, [0, 2, 1]], 6).ravel().tolist(), 'n': np.round(n[:, [0, 2, 1]], 4).ravel().tolist(), 'uv': np.round(np.array(O['uv']), 5).ravel().tolist(), 'p': pesi, 'f': np.array(O['f'])[:, ::-1].ravel().tolist()}, 'pezzi': pezzi}, open(f'{lav}/{nome}_l{l}.json', 'w')); print(capo.corpo, 'livello', l, 'triangoli', len(O['f']))

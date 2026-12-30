@@ -126,6 +126,7 @@ float sPelle, sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1.,
 #ifdef SENZA_GRANA
   if (faccia > .5 && ax < .040 && vMt.y > 1.636 && vMt.y < 1.714) { float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(c, l * vec3(1.83, .815, .476), .8 * smoothstep(2.0, 1.4, c.r / max(c.g, 1e-4))); } // compressa forte, intorno alla bocca la carne diventava grigia
 #endif
+  if (testa > .5) roughnessFactor = mix(roughnessFactor, max(roughnessFactor, .66), (1. - eroe) * step(.09, vMt.z) * smoothstep(1.35, .95, length(vec2(ax / .027, (vMt.y - boccaY + .003) / .0135)))); // labbra non bagnate: il lampo su una metà sola faceva sembrare storta una bocca dritta
   // ---- volto del Guerriero: ombra leggera sotto zigomi e arcate, labbra dal bordo morbido
   if (faccia > .5) {
     vec2 q = vec2(ax - .061, vMt.y - 1.7150), d = vec2(-.024, -.036); float t = clamp(dot(q, d) / dot(d, d), 0., 1.), cavo = length(q - d * t) / mix(.0115, .0080, t), arco = (sulC + .0075) / .0052, orb = exp(-arco * arco) * smoothstep(.008, .020, ax) * smoothstep(.060, .046, ax);
