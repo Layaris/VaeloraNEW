@@ -174,7 +174,7 @@ float buioFili = 1., spostaFili = 0.;
   if (sFili > .5) { // radici e strati di sotto al buio; la luce è quella della testa intera, non della singola striscia
     float ciuffo = nube(vMt * vec3(46., 9., 46.)), radice = qFili.x > .929 ? .16 + .74 * smoothstep(.0, .90, qFili.y) : smoothstep(-.02, .10, qFili.y + (filo.r - .5) * .05); buioFili = mix(.56, 1., filo.b) * mix(.60, 1., radice) * (gl_FrontFacing ? 1. : .75); { vec3 tinta = textureLod(map, (uFili.xy + uFili.zw) * .5, 5.).rgb, base = tinta; // un colore solo: l'immagine compressa metteva fili viola e verdi
 #ifdef COLORI_SCELTI
-      if (fCapelli.a > .5) { tinta = fCapelli.rgb; base = tinta * mix(1.3, .98, smoothstep(.35, .80, tinta.r)); }
+      if (fCapelli.a > .5) { tinta = fCapelli.rgb; base = tinta * mix(1.3, .78, smoothstep(.35, .80, tinta.r)); }
 #endif
       c = dot(c, vec3(.2126, .7152, .0722)) * tinta / max(dot(tinta, vec3(.2126, .7152, .0722)), 1e-3);
 #ifndef SENZA_GRANA
