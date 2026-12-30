@@ -22,7 +22,7 @@ def porta(f, svolta=.62, alzo=46., fuori=50., pompa=.065, corre=False):
         if corre: P = dict(z=.055 - .018 * k, d=(9., 5.5, 13. * k), s=1.5 - 2.5 * k)
         else:
             x = math.sin(a - .45); pesa = 1 - .30 * math.sin(a - .9); k1, k2, k3 = (urto(u - r, .15, .22) * pesa for r in (-.05, .02, .08))      # prima il bacino, poi petto e spalle, poi mani e punta
-            p['bac'] = p['bac'] + V(.034 * x, 0, -.030 * k1); p['bacr'] = p['bacr'] + V(2.5 * k1, -5.0 * x, 0); p['pet'] = p['pet'] + V(-2.5 + 8.0 * k2, 6.5 + 9.0 * math.sin(a - .75), 3.0 * math.cos(a - .7)); p['tes'] = p['tes'] + V(1.5 - 4.5 * k2, -3.5 - 5.5 * math.sin(a - .75), 0)
+            p['bac'] = p['bac'] + V(.034 * x, 0, -.030 * k1); p['bacr'] = p['bacr'] + V(2.5 * k1, -3.4 * x, 0); p['pet'] = p['pet'] + V(-2.5 + 8.0 * k2, 4.6 + 4.9 * math.sin(a - .75), 3.0 * math.cos(a - .7)); p['tes'] = p['tes'] + V(1.5 - 4.5 * k2, -2.8 - 3.4 * math.sin(a - .75), 0)
             P = dict(z=.008 - .045 * k3, d=(13., 7.5, 14. * k3), s=4.0 - 11. * k2)
         p['md'] = V(-.275 + .012 * q, -.285 - pompa * q, -.365 + P['z'] + .012 * math.sin(2 * a)); p['lama'] = punta(fuori - P['d'][0] * d, alzo + P['d'][1] * d - P['d'][2]) @ eul(p['pet'] * V(1, 1, .7)); p['gor'], p['gol'] = V(*SPALLA['gor']), V(*SPALLA['gol']); p['due'] = V(1); p['pugno'] = V(.85); p['sr'] = V(P['s'], 5 * q); p['sl'] = V(P['s'], 8 + 4 * q)
         for c in ('ml', 'rollio'): p[c] = p[c] * 0

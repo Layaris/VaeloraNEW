@@ -99,11 +99,13 @@ export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], 
   // il ventaglio aperto mostra sempre la faccia: gira nella presa a riposo e al passo quanto serve perché da dietro non si veda di taglio
   if (nome === 'ventaglio' || nome === 'campana') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, scorre: nome === 'campana' ? 0.1 : 0, piatto: nome === 'campana' ? [0, 0, 0, 0] : [0.4, 0.4, 0.8, 0.5], tocca: /^(caduta|morte2?)$/ };
   if (nome === 'spada_luna') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, piatto: [0.52, 0.35, -0.65, 0.5], tocca: /^(balzo_infernale|attacco5|caduta|morte(_b)?)$/ };
-  scena.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.roughness *= SATINATO; m.envMapIntensity = 0.8; } }); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.004, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(fendente_sole|spirito_indomito|caduta|morte(_b)?)$/ };
+  scena.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.roughness *= SATINATO; m.envMapIntensity = 0.8; } }); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.004, piatto: [SDRAIATO, IN_CAMMINO, IN_CAMMINO, IN_GUARDIA], tocca: /^(fendente_sole|spirito_indomito|caduta|morte(_b)?)$/ };
 }
 /** acciaio satinato: un piatto così largo a specchio, in pieno sole, diventava una striscia bianca */
 const SATINATO = 1.45;
 /** sulla spalla la lama è girata di venti gradi: larga da dietro e da davanti, col filo dalla parte delle nocche. Prima era -2,8: lo stesso piatto, ma con il filo verso chi la porta (Daniele, 28/12: "mantenute al contrario") */
 const SDRAIATO = 0.34;
+/** camminando e correndo la lama va davanti alla spalla e da dietro si vedeva quasi di taglio (30/12): gira ancora, sempre col filo dalla parte delle nocche */
+const IN_CAMMINO = 0.96;
 /** in guardia il filo guarda il nemico, girato quel tanto che fa vedere il piatto */
 const IN_GUARDIA = 0.5;
