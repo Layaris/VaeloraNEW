@@ -115,6 +115,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   const componi = (nome: string, parti: Parte[], dove: Punto | undefined, vol: number, ritardo = 0, tono = 1, o: { priorita?: 1 | 2 | 3 | 4; eco?: number; portata?: number } = {}) => mo?.componi(nome, parti, dove, vol, { ritardo, tono, ...o }) ?? null;
   /** il proprio fendente in corso, le mosse già suonate qui prima che il server rispondesse, i corpi già toccati */
   let mioGesto: Suonata | null = null, raffica = { t: -9, n: 0 }, conTocco = false; const unaVolta = creaUnaVolta();
+  /** il corpo batte a terra fra `tra` secondi: insieme alla polvere e a quello che si vede */ const tonfo = (chi: IdEntita, tra: number, dove?: Punto) => { const n = note.get(chi); if (n && n.tipo !== 'pietra') componi('cade', cade(n.tipo === 'mostro' ? stazza(n.modello) : 0.95, /ossa/.test(versi(n.modello).verso)), chi === io ? undefined : dove ?? n, chi === io ? 1 : 0.8, tra, 1, { priorita: 2 }); };
   /** quante bestie parlano insieme: in mezzo a un branco si sentono le più vicine, non un coro */ let coro: number[] = [];
   const parla = () => { coro = coro.filter((t) => tempo - t < 0.45); if (coro.length >= 3) return false; coro.push(tempo); return true; };
   const armaMia = () => note.get(io ?? -1)?.arma, armaturaMia = () => note.get(io ?? -1)?.armatura;
@@ -186,7 +187,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
       }
       case 'pericolo': if (vicinanza(e.chi) < 60) suona('pericolo', dove ?? { x: e.x, y: orecchio.y, z: e.z }); break;
       case 'caduto': { const n = note.get(e.chi); if (e.chi === io) { suona('morte'); voce(io, 'morte', 0.9); } else if (n?.tipo === 'mostro') { const v = versi(n.modello); suona(v.morte, dove ?? n, 1, 0, v.tono * (v.su ?? 1)); } else if (n?.tipo === 'giocatore') voce(e.chi, 'morte', 0.8);
-        /* il corpo arriva a terra quando si alza la polvere (effetti/abilita.ts, caduta) */ if (n && n.tipo !== 'pietra') componi('cade', cade(n.tipo === 'mostro' ? stazza(n.modello) : 0.95, /ossa/.test(versi(n.modello).verso)), e.chi === io ? undefined : dove ?? n, e.chi === io ? 1 : 0.8, 0.42, 1, { priorita: 2 }); break; }
+        /* il corpo arriva a terra quando si alza la polvere (effetti/abilita.ts, caduta) */ if (n && n.tipo !== 'pietra' && (e.chi === io || !conTocco)) tonfo(e.chi, 0.42, dove ?? n); break; }
       case 'rialzato': suona('rialzato', dov(e.chi, dove)); break;
       case 'livello': if (e.chi !== io || !mo?.musica.frase('livello')) suona('livello', dov(e.chi, dove), e.chi === io ? 1 : 0.6); break;
       case 'esperienza': suona('esperienza', undefined, 1, 0.15); break;
@@ -276,6 +277,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     tocca(a: IdEntita, da: IdEntita, nome: string, tipo: string, critico: boolean, dove?: Punto, vero = da !== io) { conTocco = true; if (tipo === 'dot' || !unaVolta.tocco(da, a, nome, critico, vero, tempo)) return; colpisci(da, a, nome, tipo, critico, dove); },
     /** ora e tempo: 0..1 di notte e di pioggia; `tuono` vero nel momento in cui arriva */
     cielo(n: number, p: number, tuono: boolean) { const era = notte > 0.55, erap = piove > 0.25; notte = n; piove = p; if (era !== n > 0.55 || erap !== p > 0.25) luogoNuovo(); if (tuono) suona('tuono', undefined, 0.55 + 0.4 * Math.random()); },
+    schianta(chi, tra, dove) { if (chi !== io && conTocco) tonfo(chi, tra, dove); },
     ambiente(id) { const l = luogoDi(id); if (l === luogo) return; luogo = l; if (silenzio > 0 && l === 'borgo') silenzio = 0; luogoNuovo(); },
     aggiorna,
     punto(id, dove, volume = 1) { const n = ++nPunto; punti.set(n, { id, dove: { ...dove }, volume, c: null }); return () => { punti.get(n)?.c?.ferma(0.6); punti.delete(n); }; },
