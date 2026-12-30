@@ -20,7 +20,7 @@ def fila(P, q):
     R = np.vstack(R); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R[:, :3], axis=0), axis=1))]; s /= s[-1]; return np.stack([np.interp(q, s, R[:, i]) for i in range(R.shape[1])], 1)
 class Capo:
     def __init__(s, lav, corpo, seme=7):
-        d = json.load(open(f'{lav}/corpo.json')); s.corpo, s.lav = corpo, lav; k = max(range(1, len(d['via'])), key=lambda i: d['via'][i][2] - d['via'][i][0]); d['via'].append(d['via'].pop(k)); s.via = d['via']; s.fili = None; pelle, panni = [], []; s.rs = np.random.RandomState(seme); s.u = s.rs.uniform; s.j = lambda a: s.rs.uniform(-a, a)
+        d = json.load(open(f'{lav}/corpo.json')); s.corpo, s.lav = corpo, lav; k = max(range(1, len(d['via'])), key=lambda i: d['via'][i][2] - d['via'][i][0]); d['via'].append(d['via'].pop(k)); s.via = d['via']; s.fili = None; s.righe1 = .52; pelle, panni = [], []; s.rs = np.random.RandomState(seme); s.u = s.rs.uniform; s.j = lambda a: s.rs.uniform(-a, a)
         sta = lambda U, q: (U[:, 0] >= q[0]) & (U[:, 0] <= q[2]) & (U[:, 1] >= q[1]) & (U[:, 1] <= q[3])
         for p in d['pezzi']:
             v = np.array(p['v']).reshape(-1, 3)[:, [0, 2, 1]] * 1e3; U = np.array(p['uv']).reshape(-1, 2); f = np.array(p['f']).reshape(-1, 3); T, B = np.array(p['capo']), np.array(p['braccio']); chi = [sta(U, q) for q in s.via]; capelli = chi[0] | chi[-1]; lega = np.any(chi[1:-1], 0) if len(chi) > 2 else np.zeros(len(U), bool)
@@ -150,16 +150,16 @@ class Capo:
         s.SC.append(dict(via=via, w=w, colonna=colonna, livello=livello, righe=righe, ossa=ossa, agio=agio, aria=aria, arco=arco, piega=piega, v=v, colonne=colonne, liscia=liscia, specchio=s.rs.rand() < .5 if specchio is None else specchio))
     def _scheda(s, c, liv, O):
         from fili import POSTO
-        T0 = np.linspace(0, 1, 40); alti = np.array([p[3] if len(p) > 3 else np.nan for p in c['via']]); via = np.array([np.asarray(p, float)[:3] for p in c['via']]); w = np.full(len(via), float(c['w'])) if np.isscalar(c['w']) else np.array(c['w'], float); Q = fila(np.c_[via, w], T0); P, w = s._adagia(Q[:, :3], via, alti), Q[:, 3] * (1, 1.35, 1.9)[liv]
+        T0 = np.linspace(0, 1, 40); alti = np.array([p[3] if len(p) > 3 else np.nan for p in c['via']]); via = np.array([np.asarray(p, float)[:3] for p in c['via']]); w = np.full(len(via), float(c['w'])) if np.isscalar(c['w']) else np.array(c['w'], float); Q = fila(np.c_[via, w], T0); P, w = s._adagia(Q[:, :3], via, alti), Q[:, 3] * (1, 1.25, 1.9)[liv]
         for giro in range(2):
             P = np.array([(lambda q: q if c['ossa'] == 'testa' else s.sopra(q, c['aria']))(s.fuori(p, c['agio'] * min(1, .15 + 4 * t))) if i > 1 else p for i, (t, p) in enumerate(zip(T0, P))])
             for _ in range(c['liscia']): P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4
         ax = np.stack([0 * P[:, 0], np.full(len(P), s.C[1]), np.minimum(P[:, 2], s.C[2])], 1); R = norm(P - ax); T = norm(np.gradient(P, axis=0)); B = norm(np.cross(T, R))
         for _ in range(4): B[1:-1] = norm(B[:-2] + 2 * B[1:-1] + B[2:])
-        N = norm(np.cross(B, T)); N = np.where((N * R).sum(1, keepdims=True) < 0, -N, N); K = c['colonne'] if liv == 0 else 2; n = max(3, int(round(c['righe'] * (1, .62, .40)[liv]))); giro = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1) + 30. * np.linalg.norm(np.diff(T, axis=0), axis=1))]; tt = np.interp(np.linspace(0, 1, n), giro / giro[-1], T0) if c['righe'] != 16 else np.interp(np.linspace(0, 1, n), [0, .62, 1], [0, .36, 1]); I = lambda A: np.stack([np.interp(tt, T0, A[:, i]) for i in range(A.shape[1])], 1)
+        N = norm(np.cross(B, T)); N = np.where((N * R).sum(1, keepdims=True) < 0, -N, N); K = c['colonne'] if liv < 2 else 2; n = max(3, int(round(c['righe'] * (1, s.righe1, .40)[liv]))); giro = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1) + 30. * np.linalg.norm(np.diff(T, axis=0), axis=1))]; tt = np.interp(np.linspace(0, 1, n), giro / giro[-1], T0) if c['righe'] != 16 else np.interp(np.linspace(0, 1, n), [0, .62, 1], [0, .36, 1]); I = lambda A: np.stack([np.interp(tt, T0, A[:, i]) for i in range(A.shape[1])], 1)
         P, B, N, R, w = I(P), norm(I(B)), norm(I(N)), norm(I(R)), np.interp(tt, T0, w); a = np.linspace(-1, 1, K); X = P[:, None] + B[:, None] * (a * w[:, None] / 2)[..., None] + N[:, None] * (w[:, None] * (c['arco'] * (1 - a * a) + c['piega'] * a) * np.clip(tt * 6, .15, 1)[:, None])[..., None]
         no = norm(R[:, None] * .85 + N[:, None] * .30 + B[:, None] * (a * .20)[None, :, None])      # la luce è quella della testa, non della striscia: le strisce vicine si fondono
-        x0, x1 = POSTO[c['colonna']]; f = (a + 1) / 2; f = 1 - f if c['specchio'] else f; U = np.stack(np.broadcast_arrays((x0 + (x1 - x0) * (.02 + .96 * f))[None], (c['v'][0] + (c['v'][1] - c['v'][0]) * tt)[:, None]), -1)
+        x0, x1 = POSTO[c['colonna']]; f = (a + 1) / 2; f = 1 - f if c['specchio'] else f; U = np.stack(np.broadcast_arrays((x0 + (x1 - x0) * (.02 + .96 * f))[None], np.interp(tt, (0, 1) if len(c['v']) == 2 else (0, .035, 1), np.clip(c['v'], .006, .994))[:, None]), -1)
         pesi = {'testa': lambda t, p: {'head': 1.}, 'ciuffo': lambda t, p: {'head': 1 - .8 * t ** 1.3, 'capelli_ciuffo': .8 * t ** 1.3}, 'lungo': lambda t, p: s.lungo(p[2]), 'davanti': lambda t, p: s.lungo(p[2], True)}[c['ossa']]; s._posa(X, no, U, [pesi(float(t), p) for t, p in zip(tt, P)], O, False)
     def cuffia(s, n=40, m=12, sotto=.985):
         """la massa sotto le ciocche: chiude tutto, muore sulla pelle all'attaccatura. Prende dall'immagine il pezzo della cuffia di prima, coi fili sull'orlo"""
@@ -167,7 +167,7 @@ class Capo:
         for i, f in enumerate(np.linspace(.02, 1, m)):
             for k, p in enumerate(PH): d = s.verso(p, f * s.orlo(p) * s.fino); X[i, k] = s.C + d * (s.raggio(d) + max(.25, (s.pieno(d) - s.fondo) * sotto))
         X[:, -1] = X[:, 0]; N = norm(X - s.C); fu = np.linspace(0, 1, n + 1); vv = np.interp(np.linspace(0, 1, m), [0, .86, 1], [0, .60, 1]); 
-        if s.SC: from fili import POSTO; x0, x1 = POSTO['fondo']; fu = x0 + (x1 - x0) * (.04 + .92 * (np.arange(n + 1) % 2)); vv = np.linspace(.06, 1, m)      # la calotta liscia e scura sotto le schede: la stessa immagine dei fili, avanti e indietro
+        if s.SC: from fili import POSTO; x0, x1 = POSTO['fondo']; fu = x0 + (x1 - x0) * (.04 + .92 * (np.arange(n + 1) % 2)); vv = np.linspace(.06, .994, m)      # la calotta liscia e scura sotto le schede: la stessa immagine dei fili, avanti e indietro
         U = np.stack(np.meshgrid(fu, vv), -1); s._posa(X, N, U, [{'head': 1.}] * m, O, False); return O
 def rettangolo(uv, r, margine=4 / 2048): a = V(r[0] + margine, r[1] + margine); b = V(r[2] - margine, r[3] - margine); return a + np.asarray(uv) * (b - a)
 def unisci(*L):
@@ -197,6 +197,7 @@ def posa(capo, r):
 def scrivi(capo, lav, stile, nome='chioma'):
     pezzi = None
     for l in (0, 1, 2):
+        if capo.SC: capo.fondo += (0, 2.5, 0)[l]      # con poche file le schede tagliano dritto sulla testa: la calotta sta più in basso
         c = capo.cuffia(*(((32, 10), (20, 7), (14, 5)) if capo.SC else ((40, 12), (26, 8), (16, 6)))[l]); r = capo.rete(l); pezzi = pezzi if l else posa(capo, capo.rete(1) if capo.SC else r); n0, n1 = len(c['v']), len(r['v']); c['uv'] = list(rettangolo(c['uv'], capo.fili or capo.via[0], 0 if capo.fili else 4 / 2048)); r['uv'] = list(rettangolo(r['uv'], capo.fili or capo.via[-1], 0 if capo.fili else 4 / 2048)); O = dritte(unisci(c, r)); v = np.array(O['v']) * 1e-3; n = np.array(O['n']); pesi = []
         for p in O['p']: q = sorted(((k, float(x)) for k, x in p.items() if x > .004), key=lambda x: -x[1])[:4]; t = sum(x for _, x in q); pesi.append([[k, round(x / t, 4)] for k, x in q])
         json.dump({'capelli': {'v': np.round(v[:, [0, 2, 1]], 6).ravel().tolist(), 'n': np.round(n[:, [0, 2, 1]], 4).ravel().tolist(), 'uv': np.round(np.array(O['uv']), 5).ravel().tolist(), 'p': pesi, 'f': np.array(O['f'])[:, ::-1].ravel().tolist()}, 'pezzi': pezzi, 'fili': capo.fili}, open(f'{lav}/{nome}_l{l}.json', 'w')); print(capo.corpo, 'livello', l, 'triangoli', len(O['f']))

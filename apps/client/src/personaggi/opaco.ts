@@ -47,7 +47,10 @@ uniform sampler2D tFili; uniform float uFiliQui;
 const FILI_MAPPA = `#include <map_fragment>
 { qFili = (vMapUv - uFili.xy) / (uFili.zw - uFili.xy); sFili = step(0., qFili.x) * step(qFili.x, 1.) * step(0., qFili.y) * step(qFili.y, 1.);
 #ifndef SENZA_GRANA
+  if (sFili > uFiliQui) diffuseColor.a *= step(.02, qFili.y) * step(qFili.y, .98); // l'immagine piccola perde dai bordi
   vec4 f = texture2D(tFili, qFili); if (sFili * uFiliQui > .5) { filo = f; float piccolo = max(0., log2(max(1e-4, length(vec2(dFdx(qFili.x), dFdy(qFili.x))) * 1024.))); diffuseColor.a = f.a * (1. + .35 * piccolo); }
+#else
+  if (sFili > .5) diffuseColor.a *= step(.02, qFili.y) * step(qFili.y, .98);
 #endif
 }`;
 // Qui si decide che cosa è ogni punto, poi gli si dà la sua grana. sPelle, sCapo, sPanno, sCuoio, sOcchio: quanto è di ognuno, da 0 a 1.
@@ -117,14 +120,14 @@ float buioFili = 1., spostaFili = 0.;
   if (sPelle > .01) {
     float rosso = 0., barba = 0., unto = .35 * smoothstep(.45, .9, somma);
     if (testa > .5 && vMt.y > 1.595 && vMt.z > -.03) { float lui = step(uTesta, 1.5);
-      rosso = .34 * bolla(vec2(ax - .046, vMt.y - 1.699), vec2(.021, .016)) + .42 * bolla(vec2(ax, vMt.y - 1.702), vec2(.0135, .012)) + .5 * smoothstep(.070, .080, ax) + .30 * bolla(vec2(ax - .034, vMt.y - 1.733), vec2(.020, .007)) + .18 * bolla(vec2(ax, vMt.y - 1.625), vec2(.016, .010));
+      rosso = mix(mix(.26, .14, lui), .34, eroe) * bolla(vec2(ax - .046, vMt.y - 1.699), vec2(.021, .016) * mix(1.25, 1., eroe)) + .42 * bolla(vec2(ax, vMt.y - 1.702), vec2(.0135, .012)) + mix(.26, .5, eroe) * smoothstep(mix(.077, .070, eroe), mix(.086, .080, eroe), ax) + .30 * bolla(vec2(ax - .034, vMt.y - 1.733), vec2(.020, .007)) + .18 * bolla(vec2(ax, vMt.y - 1.625), vec2(.016, .010));
       barba = lui * smoothstep(1.692, 1.672, vMt.y) * smoothstep(1.598, 1.618, vMt.y) * smoothstep(-.01, .03, vMt.z) * (1. - .75 * bolla(vec2(ax - .040, vMt.y - 1.690), vec2(.016, .014))); unto = max(unto, .9 * bolla(vec2(ax, vMt.y - 1.72), vec2(.011, .045)) + .6 * bolla(vec2(ax, vMt.y - 1.785), vec2(.045, .018)) + .5 * bolla(vec2(ax - .053, vMt.y - 1.716), vec2(.013, .010))); }
     else rosso = .20 * smoothstep(.62, .30, somma);
     float braccia = eroe * smoothstep(.12, .16, ax); // braccia del Guerriero: la tinta della tavola è più calda e tutta uguale, senza chiazze rosa
     rosso *= (1. - .70 * eroe) * (1. - braccia); barba *= 1. - .55 * eroe;
-    float macchia = nube(vMt * 38.) * .6 + nube(vMt * 95.) * .4 - .5; vec3 tinta = mix(vec3(.588, .262, .153), vec3(.532, .285, .183), max(smoothstep(.12, .85, somma), .8 * braccia)); tinta *= mix(vec3(.90, 1.10, 1.24), vec3(1.), eroe); /* il sole del gioco è già caldo: con la tinta piena gli altri volti venivano arancioni */ vec3 p = tinta * somma * .93; p *= mix(vec3(1.), mix(vec3(1.10, .80, .74), vec3(1.05, .85, .83), step(1.5, uTesta)), clamp(rosso * mix(1., .75, step(1.5, uTesta)) + macchia * .34 * (1. - braccia), 0., 1.)); p *= 1. + macchia * .10 * (1. - .7 * braccia); p *= mix(vec3(1.), mix(vec3(1.00, .915, .79), vec3(.97, .91, .82), smoothstep(.35, .85, somma)), braccia);
+    float macchia = nube(vMt * 38.) * .6 + nube(vMt * 95.) * .4 - .5; vec3 tinta = mix(vec3(.588, .262, .153), vec3(.532, .285, .183), max(smoothstep(.12, .85, somma), .8 * braccia)); tinta *= mix(vec3(.90, 1.10, 1.24), vec3(1.), eroe); /* il sole del gioco è già caldo: con la tinta piena gli altri volti venivano arancioni */ vec3 p = tinta * somma * .93; p *= mix(vec3(1.), mix(vec3(1.10, .80, .74), vec3(1.05, .85, .83), step(1.5, uTesta)), clamp(rosso * mix(1., .75, step(1.5, uTesta)) + macchia * mix(.10, .34, eroe) * (1. - braccia), 0., 1.)); p *= 1. + macchia * mix(.06, .10, eroe) * (1. - .7 * braccia); p *= mix(vec3(1.), mix(vec3(1.00, .915, .79), vec3(.97, .91, .82), smoothstep(.35, .85, somma)), braccia);
     { float sessoF = step(1.5, uTesta), sottoM = vMt.y - mix(1.690, 1.694, sessoF) + .575 * clamp(vMt.z, -.04, .04) + .325 * max(0., vMt.z - .04); /* la linea della mandibola, dal lobo al mento: la stessa di chiome/visi.mjs */ float gola = step(.5, uTesta) * (1. - eroe) * smoothstep(.0005, -.0055, sottoM) * smoothstep(1.50, 1.54, vMt.y) * step(ax, .10) * step(-.115, vMt.z) * smoothstep(.10, .20, dot(texture2D(map, vMapUv, 3.).rgb, vec3(1.))); p = mix(p, tinta * 1.02 * mix(.62, .97, smoothstep(-.004, -.062, sottoM)) * (1. + macchia * .10), .9 * gola); } // sul collo l'ombra dipinta finiva a triangolo contro la mandibola: una tinta sola, un poco più scura salendo sotto il mento
-    if (barba > 0.) p *= mix(vec3(1.), vec3(.80, .84, .90) * (1. - .22 * step(.62, nube(vMt * 1500.)) * vicino), barba * .62);
+    if (barba > 0.) p *= mix(vec3(1.), vec3(.80, .84, .90) * (1. - .22 * step(.62, nube(vMt * 1500.)) * vicino), barba * mix(.95, .62, eroe));
     if (testa > .5 && vMt.z > -.03) { float lui = step(uTesta, 1.5), cavo = mix(.10, .30, lui) * bolla(vec2(ax - .055, vMt.y - 1.682), vec2(.014, .021)) + mix(.12, .34, lui) * bolla(vec2(ax - .0195, vMt.y - 1.7535), vec2(.0085, .0075)) + mix(.10, .22, lui) * bolla(vec2(ax - .040, vMt.y - 1.757), vec2(.021, .005)) + .30 * bolla(vec2(ax, vMt.y - boccaY + .0160), vec2(.0135, .0042)) + mix(.06, .16, lui) * smoothstep(.050, .078, ax) * smoothstep(1.70, 1.76, vMt.y); p *= 1. - cavo * (1. - eroe) * vec3(.91, 1., 1.02); } // la luce del gioco viene quasi sempre dall'alto: le cavità del viso si tengono anche quando è piatta
     if (eroe > .5) { // incavo sotto il sopracciglio, bruno caldo; e i giri dell'orecchio: conca e dietro stanno più in dentro del bordo, di lato la luce non li trova
       p *= mix(vec3(1.), vec3(.30, .21, .17), step(.05, vMt.z) * min(1., .95 * bolla(vec2(ax - .034, vMt.y - 1.7535), vec2(.023, .0058)) + .60 * bolla(vec2(ax - .0165, vMt.y - 1.7490), vec2(.0070, .0075))));
@@ -169,7 +172,7 @@ float buioFili = 1., spostaFili = 0.;
   // ---- capelli: neri con i fili sottili, non a righe
 #ifdef FILI
   if (sFili > .5) { // radici e strati di sotto al buio; la luce è quella della testa intera, non della singola striscia
-    float ciuffo = nube(vMt * vec3(46., 9., 46.)), radice = max(smoothstep(.0, .05, qFili.y), step(.929, qFili.x)); buioFili = mix(.56, 1., filo.b) * mix(.62, 1., radice) * (gl_FrontFacing ? 1. : .75); { vec3 tinta = textureLod(map, (uFili.xy + uFili.zw) * .5, 5.).rgb, base = tinta; // un colore solo: l'immagine compressa metteva fili viola e verdi
+    float ciuffo = nube(vMt * vec3(46., 9., 46.)), radice = smoothstep(.0, qFili.x > .929 ? .6 : .05, qFili.y); buioFili = mix(.56, 1., filo.b) * mix(qFili.x > .929 ? .40 : .62, 1., radice) * (gl_FrontFacing ? 1. : .75); { vec3 tinta = textureLod(map, (uFili.xy + uFili.zw) * .5, 5.).rgb, base = tinta; // un colore solo: l'immagine compressa metteva fili viola e verdi
 #ifdef COLORI_SCELTI
       if (fCapelli.a > .5) { tinta = fCapelli.rgb; base = tinta * 1.3; }
 #endif
@@ -298,7 +301,7 @@ irradiance = mix(irradiance, dot(irradiance, vec3(.2126, .7152, .0722)) * vec3(1
 // Il sole sulla pelle e sui capelli: dove la luce gira il sangue scalda il bordo dell'ombra, e i capelli hanno un riflesso di traverso ai fili, non un punto tondo.
 const SOLE = `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
-{ float nl = dot(geometryNormal, directLight.direction), giro = (nl - .06) / .30; reflectedLight.directDiffuse += sPelle * diffuseColor.rgb * directLight.color * mix(vec3(.085, .022, .010), vec3(.054, .022, .012), step(1.1, uTesta) * step(uTesta, 1.4) * smoothstep(.12, .16, abs(vMt.x))) * exp(-giro * giro);
+{ float nl = dot(geometryNormal, directLight.direction), giro = (nl - .06) / .30; reflectedLight.directDiffuse += sPelle * diffuseColor.rgb * directLight.color * mix(mix(vec3(.085, .022, .010), vec3(.048, .021, .012), step(.5, uTesta) * (1. - step(1.1, uTesta) * step(uTesta, 1.4))), vec3(.054, .022, .012), step(1.1, uTesta) * step(uTesta, 1.4) * smoothstep(.12, .16, abs(vMt.x))) * exp(-giro * giro);
   { float fronte = step(1.1, uTesta) * step(uTesta, 1.4) * sPelle * step(.045, vMt.z) * smoothstep(1.760, 1.782, vMt.y); // sotto la frangia la luce arriva smorzata: un raggio fra due ciocche faceva un triangolo chiaro
     if (fronte > .01) reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, BRDF_Lambert(diffuseColor.rgb) * directionalLights[NUM_DIR_LIGHTS - 1].color * saturate(nl) * mix(.62, .34, smoothstep(1.775, 1.800, vMt.y)), fronte); // l'ombra vera delle ciocche lì è a spigoli: al suo posto una penombra che scurisce verso l'attaccatura
   }
