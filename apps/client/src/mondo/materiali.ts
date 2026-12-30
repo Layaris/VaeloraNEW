@@ -26,7 +26,7 @@ export const GLSL_FOSCHIA = /* glsl */`
 #define MONDO
 uniform vec3 uCam; uniform vec3 uFoschia; uniform vec3 uFoschiaSole; uniform vec3 uSole; uniform float uDensita; uniform vec4 uBruma; uniform float uPiano; uniform vec3 uLuce; uniform vec4 uNebbia; uniform float uBagnato; uniform float uPioggia; uniform float uNotte; uniform float uCrep;
 vec3 foschia(vec3 c, vec3 p){
-  float bor=1.-smoothstep(34.,58.,length(uCam.xz+vec2(0.,6.))), lu=dot(c,vec3(.2126,.7152,.0722)); c*=mix(mix(mix(.66,.88,uNotte),1.,bor),1.,smoothstep(.0,.13,lu)); c+=bor*uLuce*vec3(.0108,.0088,.0074)*(1.-smoothstep(.0,.12,lu)); // valle: neri pieni; Borgo: ombre aperte come nella bozza. I mezzi toni restano dove sono
+  float bor=1.-smoothstep(34.,58.,length(uCam.xz+vec2(0.,6.))), lu=dot(c,vec3(.2126,.7152,.0722)); c*=mix(mix(mix(.66,.88,uNotte),1.,bor),1.,smoothstep(.0,.13,lu)); c+=bor*uLuce*vec3(.0108,.0088,.0074)*(1.-smoothstep(.0,.12,lu)); c+=uNotte*(1.-bor)*vec3(.0030,.0050,.0088)*(1.-smoothstep(.0,.045,lu)); /* di notte sotto le chiome è blu fondo, non nero */ // valle: neri pieni; Borgo: ombre aperte come nella bozza. I mezzi toni restano dove sono
   vec3 v=p-uCam; float d=length(v); float h=max(p.y,0.); vec3 r=v/max(d,.001);
   float q=max(0.,d-78.); float f=1.-exp(-pow(q*uDensita*(.46+.58*exp(-h*.024)),1.2)); f=min(f,.66); f=max(f,.46*(1.-exp(-max(0.,d-24.)*.028))*bor); // nel Borgo un velo azzurro che comincia prima del portale stacca i piani, come nella bozza
  
