@@ -73,7 +73,7 @@ def cinture(c, pz):
     # cinghia alta: sale verso il centro, sui fianchi scende e passa sotto le cinghie incrociate della schiena
     a = np.linspace(-2.05, 2.05, 34); Q = []
     for th in a:
-        z = 1.252 + .055 * math.exp(-(th / .95) ** 2) - .004 * abs(th); d = (math.sin(th), -math.cos(th), 0); Q.append(V(*d) * ((raggio(t, (0, 0, z), d) or .13) + .006) + V(0, 0, z))
+        z = 1.252 + .055 * math.exp(-(th / .95) ** 2) - .004 * abs(th); d = (math.sin(th), -math.cos(th), 0); Q.append(V(*d) * (max(raggio(q_, (0, 0, z + h), d) or .12 for q_ in (t, c.t_cor) for h in (-.012, 0, .012)) + .0065) + V(0, 0, z))      # sopra il corsetto, non solo sopra il gilet: sul fianco ci finiva sotto e pareva strappata (tredicesimo giro)
     for i, (lu, p_) in enumerate(((.036, np.array(Q)),)): b = nastro('cintura_alta', p_, lu, t, 'cuoio_d', alto=.011, dentro=-.003, nu=4, dens=1.1); pz.append(W(b))
     d = V(0, -1, 0); cc = V(0, 0, 1.306) + d * (raggio(t, (0, 0, 1.306), d) + .016); rr, aa = np.meshgrid(np.linspace(0, 1, 6), np.linspace(0, 2 * np.pi, 19), indexing='ij'); hh = .010 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .003 - .016 * (rr > .99)
     q = griglia('borchia_c', cc + np.stack([np.cos(aa) * rr * .019, -hh, np.sin(aa) * rr * .023], -1), 'borchia', uv=np.stack([.03 + .03 * rr * np.cos(aa), .03 - .03 * rr * np.sin(aa)], -1), dens=1.4); orienta(q, np.tile(d, (len(q.v), 1))); pz.append(W(q))

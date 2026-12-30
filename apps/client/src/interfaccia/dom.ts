@@ -45,3 +45,10 @@ export const num = (n: number) => NF.format(Math.round(n));
 export const primaDopo = (a: number, b: number): [string, string] => { if (a === b || Math.round(a) !== Math.round(b)) return [num(a), num(b)]; const f = (n: number) => decimali(n.toFixed(1)); return f(a) === f(b) ? [decimali(a.toFixed(2)), decimali(b.toFixed(2))] : [f(a), f(b)]; };
 export const perc = (n: number, d = 0) => decimali((n * 100).toFixed(d).replace(/\.0+$/, '')) + '%';
 export function bottone(scritta: string, f: () => void, cls = '') { const b = el('button', 'bt ' + cls, scritta); b.addEventListener('click', f); return b; }
+/** quanti pixel può tremare un dito che sta fermo: oltre, sta scorrendo */ const FERMO = 5;
+/** Con il dito si tiene premuto per leggere la scheda. Appena il dito si muove non è più "tenere premuto": chi comincia a scorrere piano si trovava la scheda sotto il dito, e l'elenco non scorreva più. Torna se l'ultimo tocco era tenuto */
+export function tieniPremuto(k: HTMLElement, ms: number, fai: () => void): () => boolean {
+  let tenuto = false, orologio = 0, x = 0, y = 0; const basta = () => clearTimeout(orologio);
+  k.addEventListener('pointerdown', (e) => { basta(); tenuto = false; x = e.clientX; y = e.clientY; orologio = window.setTimeout(() => { tenuto = true; fai(); }, ms); });
+  k.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) >= FERMO) basta(); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) k.addEventListener(e, basta); return () => tenuto;
+}
