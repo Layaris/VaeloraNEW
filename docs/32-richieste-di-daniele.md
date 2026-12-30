@@ -146,3 +146,5 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 02:19 (scheda): **"Sì, tutto"** agli Aurei come proposto in `docs/41`: Fabbro più caro dal +4, servizi del villaggio a pagamento, cose belle da vedere in Aurei. Restano spenti: famiglie di mostri, Libro delle Creature, aste e ordini, Compagnie parte seconda.
 - 02:20: «Controlla anche **se i comandi del computer del gioco sono uguali a quelli di Metin 2** delle skill di attacco, di movimento, eccetera». Confronto e tasti nuovi in docs/17.3.
 - 02:21: «**Metti altri due agenti a lavorare**»: 4 insieme (sostituisce il limite di 2).
+- 05:17 (scheda «Accendo la seconda parte delle Compagnie, cioè le gilde?»): «Sì, livelli e deposito»; un attimo dopo in chat: «**anche guerra e sala**». Accese tutte e quattro con i numeri di docs/29 (120-133). In più, come proposto alla 132: combatte solo chi era già membro quando la sfida è stata accettata.
+- 05:18: «hai messo anche che **le skill si possono spostare sui tasti** 1,2,3,4, f1,f2, ecc come su metin2». Si poteva solo dalla finestra Abilità; ora anche trascinando sulla barra in basso (`interfaccia/trascina-barra.ts`).

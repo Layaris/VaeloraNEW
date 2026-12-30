@@ -14,7 +14,7 @@ La parte B si ferma qui: Daniele fa continuare l'altro Claude. Qui c'è tutto pe
 | Cripta: il capo non torna subito pieno, aiuto a chi è solo, forziere che si spiega | finita, giocata nel browser in 1, 2 e 4 |
 | Livelli 1-26 con tutte le Vie | simulati; nel browser solo a tratti |
 | Server: un terzo di scritture in meno, prova lunga | finito, solo in locale |
-| Compagnie, seconda parte (`dati/compagnie.json`, `seconda.accese`) | costruita, **spenta** |
+| Compagnie, seconda parte (`dati/compagnie.json`, `seconda.accese`) | **accesa tutta il 30/12** |
 | Ordini e aste (`dati/commercio.json`) | costruiti, **spenti** |
 | Famigli: cibo, carattere, nido (`dati/famigli.json`) | costruiti, **spenti** |
 | Cambio del nome e cancellazione (`dati/regole.json`) | solo server, **spenti** |
@@ -44,7 +44,7 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 2. ~~Durata della Cripta~~ **decisa il 29/12**: più lunga, accesa.
 3. ~~Più branchi per specie nella Valle~~ **deciso e fatto il 29/12**: tre per specie (docs/29, 110).
 4. ~~Aurei~~ **deciso il 30/12**: "Sì, tutto" a docs/41, acceso nel ramo `aurei`.
-5. Compagnie: accendere prima livelli e deposito, poi guerre, poi sala (120-133).
+5. ~~Compagnie~~ **deciso il 30/12**: accese tutte, livelli, deposito, guerre e sala (120-133).
 6. Ordini e aste: accenderli così (160-163).
 7. Famigli: cibo, carattere e nido, accenderli insieme (180-182).
 8. Nome e cancellazione: accenderli dopo la pagina dell'account (183-184).

@@ -4,6 +4,7 @@ import { variantePronta } from '@vaelora/sim/src/combattimento/varianti.ts';
 import { anteprima } from '../anteprima.ts';
 import { bottone, classe, copia, el, num, perc, scrivi, t, tr, decimali } from '../dom.ts';
 import { iconaAbilita, tintaDi } from '../icone-abilita.ts';
+import { trascinaAbilita } from '../trascina-barra.ts';
 import { nomeTasto } from '../impostazioni.ts';
 import { lettura, leggiLibro, PASSI } from './libro.ts';
 import type { Costruttore } from './telaio.ts';
@@ -12,7 +13,6 @@ interface Dato { id: string; nome: string; tipo?: string; forma?: string; bersag
 /** cambiare Via costa come azzerare le caratteristiche: "2.000 x livello dal 31" (dati/economia.json); lo stesso conto lo rifà la simulazione */
 const [AUREI_VIA, DAL] = [...String((DATI.economia.uscite as Record<string, unknown>).azzeramentoCaratteristiche).matchAll(/[\d.]+/g)].map((m) => Number(m[0].replace(/\./g, '')));
 export const costoVia = (livello: number) => (livello >= DAL ? AUREI_VIA * livello : 0);
-const SOGLIA = 7;
 /** il Maestro delle Vie (docs/03.2, 07.4): Via, varianti e azzeramenti si fanno da lui. Dove la mappa non ce l'ha ancora si può ovunque */
 const MAESTRO = 'maestro_vie';
 export const abilita: Costruttore = (cx, f, chi) => {
@@ -21,12 +21,7 @@ export const abilita: Costruttore = (cx, f, chi) => {
   let anteprimaDi = '', scena: HTMLElement | null = null;
   const metti = (i: number, id: string | null) => cx.invia({ t: 'barra', casella: i, id });
   function prendi(n: HTMLElement, id: string) {
-    n.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return; const x0 = e.clientX, y0 = e.clientY, lato = 58 * cx.u; let o: HTMLElement | null = null;
-      const muovi = (k: PointerEvent) => { if (!o) { if (Math.hypot(k.clientX - x0, k.clientY - y0) < SOGLIA) return; o = el('div', 'pezzo ombra', copia(iconaAbilita(id))); o.style.width = o.style.height = lato + 'px'; cx.radice.append(o); f.nascondiScheda(); } const b = cx.radice.getBoundingClientRect(); o.style.transform = `translate(${k.clientX - b.x - lato / 2}px,${k.clientY - b.y - lato / 2}px)`; };
-      const fine = (k: PointerEvent) => { window.removeEventListener('pointermove', muovi); window.removeEventListener('pointerup', fine); window.removeEventListener('pointercancel', fine); if (!o) return; o.remove(); const c = document.elementFromPoint(k.clientX, k.clientY)?.closest<HTMLElement>('[data-barra]'); if (c && k.type === 'pointerup') metti(+c.dataset.barra!, id); };
-      window.addEventListener('pointermove', muovi); window.addEventListener('pointerup', fine); window.addEventListener('pointercancel', fine);
-    });
+    n.addEventListener('pointerdown', (e) => { if (e.button === 0) trascinaAbilita(cx, e, id, { partito: () => f.nascondiScheda(), fine: (dove, _, annullato) => { if (dove !== null && !annullato) metti(dove, id); } }); });
   }
   /** dal Maestro: i punti caratteristica o quelli delle abilità, ognuno col suo pagamento (docs/02.3) */
   function riprendi() {

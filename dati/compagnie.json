@@ -154,8 +154,8 @@
   "gradoDiChiEntra": 7
  },
  "seconda": {
-  "_nota": "La seconda parte delle Compagnie: livelli, deposito comune, guerre, sala. Quello che docs/12 dice sta nei blocchi sopra e vale da lì; i numeri di questo blocco non erano nei documenti: sono proposte (docs/29, righe da 120). Finché un interruttore è spento il gioco è quello di prima.",
-  "accese": { "livelli": false, "deposito": false, "guerre": false, "sala": false },
+  "_nota": "La seconda parte delle Compagnie: livelli, deposito comune, guerre, sala. Quello che docs/12 dice sta nei blocchi sopra e vale da lì; i numeri di questo blocco non erano nei documenti: sono proposte (docs/29, righe da 120). Accesi tutti e quattro il 30/12/2026 (Daniele). Se se ne spegne uno il gioco torna quello di prima.",
+  "accese": { "livelli": true, "deposito": true, "guerre": true, "sala": true },
   "livelli": {
    "puntiPerSalire": [400, 1100, 1900, 2800, 3800, 4900, 6100, 7400, 8700, 10000, 11500, 13000, 14500, 16100, 17700, 19400, 21100, 22900, 24700],
    "espMassimaDelGiorno": 0.1,

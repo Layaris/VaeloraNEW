@@ -11,6 +11,7 @@ import { impronta } from './impronte.ts';
 const V1 = 'valle_lumeria/1', V2 = 'valle_lumeria/2', F = DATI.compagnie.fondazione, RICCO = 5_000_000, D2 = DATI.compagnie.seconda, S1 = [0, 1, 0, 3, 1, 0], SOCI = ['Bruna', 'Cleto', 'Dalia', 'Ennio'];
 type C = Extract<Comando, { t: 'compagnia' }>; type Linea = Awaited<ReturnType<typeof dentro>> & { gettone: string }; type R = ReturnType<typeof regno>;
 const accendi = (...l: PezzoCompagnie[]) => { for (const k of l) (D2.accese as Record<string, boolean>)[k] = true; };
+const COM_E = { ...D2.accese };
 const spegni = () => { for (const k of Object.keys(D2.accese)) (D2.accese as Record<string, boolean>)[k] = false; };
 beforeEach(() => { spegni(); vi.spyOn(console, 'error').mockImplementation(() => {}); }); afterEach(spegni);
 let nOp = 0;
@@ -34,6 +35,8 @@ const dove = (r: R, id: number, uid: string) => [...accese.flatMap((s) => [...s.
 const chi = (nome: string, livello = 40) => ({ nome, regno: 'solenne' as const, livello, classe: 'ninja' as const });
 /** la valle nasce lontano dal villaggio? Il deposito si apre solo in un posto tranquillo */
 const alBorgo = (...nomi: string[]) => { for (const n of nomi) { const e = di(n), s = accese.find((x) => x.mondo.giocatori.get(e.id) === e)!, z = s.mondo.mappa.sicure[0]!; e.x = z.x; e.z = z.z; } };
+
+test('accese tutte e quattro: livelli, deposito, guerre e sala (Daniele, 30/12)', () => expect(COM_E).toEqual({ livelli: true, deposito: true, guerre: true, sala: true }));
 
 describe('spenta', () => {
   test('nessuna tabella, nessun campo in più, trenta membri, ogni azione nuova riceve un no, e la scheda non cambia', async () => {
@@ -187,6 +190,10 @@ describe('guerre', () => {
     s.mondo.adesso = ((v) => () => v() + 601)(s.mondo.adesso); await respira(600); expect(tesoro(r, lupi)).toBe(60_000); expect(r.fogli.get(dove)!.get('guerra/fine')!.testo).toContain('"vince":0'); giu = false; for (let i = 0; i < 3; i++) { tra(6000); await respira(400); } expect([tesoro(r, lupi), tesoro(r, orsiId)]).toEqual([140_000, 60_000]); expect(r.fogli.get(dove)!.has('guerra/fine')).toBe(false); await archivio(r).guerraFinita(dove, { vince: 1, punti: [0, 9], righe: [] }); expect([tesoro(r, lupi), tesoro(r, orsiId)]).toEqual([140_000, 60_000]);
   }, 60_000);
   test('nessuno si presenta: le poste tornano indietro e il punteggio non cambia', async () => { const { r, alba, lupi, orsiId } = await accettata(); tra((GUERRE.attesaSecondi + 600 + 3600) * 1000); await fa(alba, { azione: 'stato' }); await fa(alba, { azione: 'diario' }); expect([tesoro(r, lupi), tesoro(r, orsiId)]).toEqual([100_000, 100_000]); expect(sql(r, 'SELECT punteggio FROM seconda').every((x) => x.punteggio === 1000)).toBe(true); expect(sfida(alba)).toBeUndefined(); }, 30_000);
+  test('chi entra nella Compagnia dopo il sì non combatte quella guerra: niente amici forti chiamati all’ultimo (docs/29, 132)', async () => {
+    const { r, alba, socio } = await accettata(), nuovo = await persona(r, 'Zefiro'); await fa(alba, { azione: 'invita', nome: 'Zefiro' }); expect(await fa(nuovo, { azione: 'accetta', id: ultimo(nuovo).inviti.at(-1)!.id })).toMatchObject({ ok: true }); alBorgo('Zefiro', 'Bruna');
+    expect(await fa(nuovo, { azione: 'campo' })).toMatchObject({ ok: false, motivo: 'compagnia.guerra_tardi' }); await fa(socio.Bruna!, { azione: 'campo' }); await respira(400); expect(socio.Bruna!.chiuso!.motivo).toMatch(/campo_compagnie/);
+  }, 30_000);
   test('chi combatte o è a terra non parte; dal campo non si va in un altro posto', async () => { const { r, alba } = await accettata(); di('Alba').morto = true; expect(await fa(alba, { azione: 'campo' })).toMatchObject({ motivo: 'morto' }); di('Alba').morto = false; await fa(alba, { azione: 'campo' }); await respira(400); const c = r.zona(alba.chiuso!.motivo.slice(7)), a = Object.assign(await dentro(c, 'Alba', alba.gettone), { gettone: alba.gettone }) as Linea; await respira(400); expect(await fa(a, { azione: 'sala' })).toMatchObject({ motivo: 'compagnia.prima_esci' }); expect(await fa(a, { azione: 'metti', casella: 0 })).toMatchObject({ ok: false }); }, 30_000);
 });
 

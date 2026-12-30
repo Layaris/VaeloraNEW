@@ -78,6 +78,7 @@
 .fascia{position:absolute;left:0;right:0;bottom:0;height:54u;background:var(--t-fascia) 0 0/256u 54u repeat-x;box-shadow:0 -3u 10u #0009}
 .fascia .fine{position:absolute;bottom:0;width:54u;height:66u;background:var(--t-angolo) 0 0/100% 100%}
 .fascia .dx{right:0}.fascia .sx{left:0;transform:scaleX(-1)}
+.casella.via-da-qui .arte{opacity:.3}
 .azioni{position:absolute;left:50%;bottom:17u;transform:translateX(-50%);display:flex;align-items:flex-end;gap:5u}
 .gruppo-ruota{position:relative;width:98u;height:62u;margin-right:-2u}
 .ruota{position:absolute;left:0;bottom:-16u;width:98u;height:98u;background:var(--t-ruota) 0 0/100% 100% no-repeat!important;border-radius:50%;transition:filter .1s;filter:drop-shadow(0 3u 6u #000c)}

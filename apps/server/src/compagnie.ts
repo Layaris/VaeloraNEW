@@ -13,7 +13,7 @@ const C = DATI.compagnie, S = C.semplice, ORA_MS = 3_600_000, GIORNO_MS = 24 * O
 /** un no si ricorda per chi riprova dopo una caduta; poi si riguarda tutto da capo. Un sì non si dimentica mai: chi ha pagato e ha avuto la sua Compagnia non riceve indietro gli Aurei, nemmeno se intanto l'ha sciolta */ const FATTE_MS = 60 * GIORNO_MS;
 /** come per i gruppi: chi ha appena detto no non si richiama subito */ const DOPO_RIFIUTO_MS = 20_000;
 export type Compagnia = { id: number; nome: string; sigla: string; regno: string; motto: string; stendardo: string; messaggio: string | null; gradi: string; vetrina: string | null; nata: number };
-export type Membro = { chiave: string; id: number; nome: string; livello: number; classe: ChiCompagnia['classe']; grado: number; visto: number };
+export type Membro = { chiave: string; id: number; nome: string; livello: number; classe: ChiCompagnia['classe']; grado: number; visto: number; /** da quando è dei nostri */ dal: number };
 type Carta = { chiave: string; nome: string; regno: string; compagnia: string; sigla: string; motto: string; stendardo: string; scade: number };
 type Invito = { id: number; chi: string; genere: 'entra' | 'firma'; di: string; da: string; scade: number };
 type Gradi = StatoCompagnia['gradi'];

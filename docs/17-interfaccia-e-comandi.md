@@ -115,6 +115,8 @@ Regole:
 
 **Richieste degli altri**: nelle impostazioni una casella per ognuna (scambio, gruppo, duello, amicizia, Compagnia, sussurri): da tutti, solo da amici e Compagnia, da nessuno.
 
+**Barra delle abilità** (30/12): ogni abilità si mette sul tasto che si vuole. Al computer si trascina da una casella all'altra direttamente in basso (le due si scambiano), o fuori per toglierla; un clic la usa. Dalla finestra Abilità (V) si trascina quella nuova; sul telefono si tocca l'abilità e poi la casella.
+
 **Barra veloce**: oltre alle 6 abilità e alle 2 pozioni, caselle per tonici, piatti, pergamene, famiglio e sella, su più pagine. Ci si trascina l'oggetto dalla borsa; la casella mostra quanti ne restano.
 
 **Finestra Famigli** (docs/14.2, tasto P o l'impronta tra i pulsanti, dal livello 15): quello che segue, gli altri, che cosa fa ognuno adesso e da Adulto, quanto manca a crescere, nome, blocco, chiamare e mandare a riposare, le uova da aprire. La fusione mostra riuscita, costo e **che cosa si perde se fallisce**, e parte solo tenendo premuto due secondi. Quello che segnala il Gufetto si vede sulla minimappa e sulla mappa.
