@@ -192,11 +192,25 @@ def emblema(n=760):
     for x, y, g, L, w, pi_ in ((-.60, -.52, -128, .56, .100, .5), (-.40, -.62, -104, .44, .090, -.4), (-.78, -.30, -160, .40, .085, .5), (-.80, .02, 172, .34, .080, -.5), (-.10, -.72, -84, .42, .090, .45), (.24, -.70, -66, .38, .080, -.45), (.58, -.52, -38, .52, .100, .5), (.76, -.22, -12, .38, .085, -.5), (.72, .16, 18, .36, .080, .5), (-.70, .40, 146, .44, .090, -.5), (-.40, .60, 118, .36, .080, .5), (.52, .44, 40, .40, .085, -.4)): fiamma((x * .92, y * .92), math.radians(g), L, w, .30, pi_)
     # il corpo: dalla coda in basso a sinistra, su, sopra, giù a destra, poi rientra al centro e finisce nel collo
     corpo = [(.10, 1.00), (-.10, .84), (.10, .66), (-.20, .56), (-.58, .44), (-.76, .06), (-.64, -.36), (-.28, -.62), (.18, -.66), (.58, -.44), (.70, -.02), (.52, .32), (.20, .36), (.12, .10), (.20, -.12)]
-    P_, N_, r_ = serpe(c, corpo[:10], [.020, .045, .065, .090, .125, .145, .150, .145, .140, .130], [.22, .26, .30, .34, .40, .44, .42, .38, .34, .32], .070, -1, .14)
+    # dodicesimo giro ("un anello giallo pulito"): due tralci di bronzo si avvolgono al corpo, passano sotto e poi sopra, e fuori fanno un ricciolo
+    giro = curva2(np.array(corpo), 340); tg_ = np.gradient(giro, axis=0); tg_ /= np.linalg.norm(tg_, axis=1, keepdims=True); no_ = np.stack([tg_[:, 1], -tg_[:, 0]], 1)
+    def tralci(sopra):
+        for k, (quante, fase, am, w) in enumerate(((11.0, .35, .170, .046), (11.0, 1.95, .150, .038))):
+            i = np.arange(50, 316); f = (i - 50) / 266 * 2 * math.pi * quante / 2 + fase; L = giro[i] + no_[i] * (am * np.sin(f))[:, None]; su_ = np.cos(f) > 0; a = 0
+            for b in range(1, len(i) + 1):
+                if b < len(i) and su_[b] == su_[a]: continue
+                q = L[max(0, a - 5):b + 5]
+                if su_[a] == sopra and len(q) > 6: q = q[::max(1, len(q) // 9)]; co(q, w * .55, w * .55, .20, .20, base=.38 if sopra else .12, rm=w, spig=.35, k=.006, n=26); so(q, w * .20, w * .20, .05, n=26)
+                a = b
+    tralci(False)
+    P_, N_, r_ = serpe(c, corpo[:10], [.020, .045, .062, .080, .104, .118, .122, .118, .116, .112], [.22, .26, .30, .34, .40, .44, .42, .38, .34, .32], .070, -1, .14)
     # cresta sul dorso, sempre dalla parte di fuori
     for i in range(16, 88, 6): b = P_[i] + N_[i] * r_[i] * (.80 if N_[i] @ P_[i] > 0 else -.80); n_ = b - P_[i]; fiamma(b, math.atan2(n_[1], n_[0]) + .6, r_[i] * 1.55, r_[i] * .44, .24, .5, .20)
-    P_, N_, r_ = serpe(c, corpo[8:], [.140, .135, .140, .140, .130, .125, .115], [.32, .36, .42, .46, .50, .54, .56], .068, -1, .18)
+    P_, N_, r_ = serpe(c, corpo[8:], [.116, .112, .114, .116, .114, .116, .115], [.32, .36, .42, .46, .50, .54, .56], .068, -1, .18)
     for i in range(14, 70, 7): b = P_[i] + N_[i] * r_[i] * (.80 if N_[i] @ P_[i] > 0 else -.80); n_ = b - P_[i]; fiamma(b, math.atan2(n_[1], n_[0]) + .6, r_[i] * 1.45, r_[i] * .42, .24, .5, .26)
+    tralci(True)
+    # il pendente in basso: tre foglie che scendono dalla coda e due riccioli, come il fermaglio della tavola
+    for g, L, w, pi_ in ((148, .42, .070, -.60), (30, .40, .066, .60), (112, .34, .060, -.30), (90, .40, .090, .0)): fiamma((.02, .70), math.radians(g), L, w, .34, pi_, .26)
     # coda a fiamma
     co([(.02, .90), (.16, 1.00), (.34, .94)], .060, .008, .30, .14, rm=.050, base=.10, spig=.4); co([(.02, .92), (-.10, 1.02), (-.26, 1.00)], .055, .008, .30, .14, base=.10, spig=.4); co([(.06, .86), (.24, .84), (.34, .74)], .046, .008, .28, .12, base=.10, spig=.4)
     zampa([(-.60, .30), (-.46, .18), (-.40, .34)], 1.9, .24, .30); zampa([(.62, .18), (.80, .34), (.74, .52)], 1.2, .26, .30); zampa([(-.34, -.56), (-.36, -.38), (-.52, -.26)], 2.7, .20, .28)

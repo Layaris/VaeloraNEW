@@ -36,13 +36,16 @@ def _fuso(T, A, P, w, h, sp=.62):
         for i in range(n - 1):
             a, e = P[i], P[i + 1] - P[i]; q = np.clip(((X - a[0]) * e[0] + (Y - a[1]) * e[1]) / (e @ e + 1e-12), 0, 1); d = np.hypot(X - a[0] - q * e[0], Y - a[1] - q * e[1]) / (W[i] + (W[i + 1] - W[i]) * q); out = np.minimum(out, d); alt = np.maximum(alt, (Hh[i] + (Hh[i + 1] - Hh[i]) * q) * np.clip(1 - d * d, 0, 1) ** .72)
     return h * (alt - .35 * np.clip(out - 1, 0, 1))
-# Undicesimo giro ("palloni lisci, il gomito non c'è"): la forma viene dai solchi. Deltoide a goccia che finisce a punta di fuori, sotto un taglio vero; tricipite a due capi che comincia dopo il taglio e si ferma sopra il gomito; gomito osseo, piccolo e staccato; sopra il bracciale il braccio si stringe.
+# Dodicesimo giro ("i muscoli sembrano palle accostate"): larghezze prese sulla tavola e un solo passaggio morbido, dalla spalla al tricipite. Tutto il resto si legge appena.
 #        linea (T 0 spalla, 1 gomito, 2 polso; gradi 0 davanti, 90 fuori, 180 dietro)         larghezza, altezza, dove sta il pieno (meno di 1 in alto, di piu in basso)
-MUSCOLI = [([(-.36, 112), (-.10, 110), (.14, 102), (.44, 88)], .082, .046, .80),                                          # spalla
-    ([(.22, -14), (.46, -16), (.72, -16), (.94, -6)], .052, .038, .85),                                              # bicipite
-    ([(.24, 162), (.44, 148), (.64, 140), (.80, 142)], .040, .046, .85), ([(.20, 226), (.46, 216), (.68, 206), (.86, 196)], .046, .045, .95), ([(.28, 188), (.60, 180), (.84, 177)], .032, .030, 1.0),      # tricipite: due capi e in mezzo il tendine piatto
-    ([(.84, 176), (.93, 177), (1.02, 178)], .032, .034, 1.0), ([(.98, 180), (1.14, 176), (1.32, 168), (1.7, 160)], .050, .022, .8),      # gomito, e dietro l'avambraccio il muscolo che lo raccorda al polso
-    ([(.62, 88), (.88, 82), (1.14, 62), (1.7, 32)], .058, .019, .75), ([(.90, 132), (1.05, 130), (1.24, 122)], .034, .017, 1.0), ([(.90, 218), (1.05, 222), (1.24, 226)], .034, .017, 1.0), ([(.86, -66), (1.10, -76), (1.7, -66)], .060, .018, .7)]     # avambraccio
+MUSCOLI = [([(-.36, 116), (-.10, 116), (.14, 110), (.46, 92)], .084, .044, .84),                                          # spalla
+    ([(.18, -14), (.46, -14), (.74, -12), (1.0, -4)], .058, .028, .88),                                              # bicipite
+    ([(.16, 212), (.42, 205), (.66, 197), (.90, 188)], .048, .042, .90), ([(.20, 158), (.42, 148), (.64, 142), (.84, 148)], .042, .042, .80), ([(.30, 184), (.60, 178), (.88, 177)], .030, .024, 1.0),      # tricipite: due capi che si fondono nel tendine
+    ([(.80, 177), (.94, 178), (1.06, 178)], .028, .024, 1.0),      # gomito
+    ([(.64, 88), (.90, 82), (1.16, 62), (1.7, 32)], .058, .017, .75), ([(.88, 132), (1.06, 130), (1.26, 124)], .036, .011, 1.0), ([(.86, -66), (1.12, -76), (1.7, -66)], .060, .015, .7)]     # avambraccio
+# Larghezze finite del braccio, in metri (tavola di spalle, figura alta 745 pixel = 1,90 m: braccio 47 pixel, gomito 42, uscita del bracciale 41)
+#           T    da dietro  di fianco
+MISURE = [(-.34, .115, .135), (-.12, .164, .176), (.02, .160, .172), (.18, .146, .158), (.36, .126, .143), (.56, .119, .136), (.76, .110, .124), (.95, .103, .112), (1.08, .100, .102), (1.22, .092, .092), (1.36, .083, .085)]
 def muscoli(T, A, netto=1.0):
     """Anatomia scolpita da noi: ogni muscolo è un fuso; dove due fusi si toccano nasce il solco, come nel corpo vero. netto: quanto è deciso il solco."""
     T = np.asarray(T, float); A = (np.asarray(A) + math.pi) % (2 * math.pi) - math.pi; k = 420.0 * netto; s = np.exp(np.zeros(T.shape))
@@ -67,10 +70,14 @@ def crea(c):
     ca, sa = np.cos(ang[:-1]), np.sin(ang[:-1]); e1 = np.where(ca > 0, ra[0][:, None], ra[1][:, None]); e2 = np.where(sa > 0, ra[2][:, None], ra[3][:, None]); E = 1 / np.sqrt((ca / e1) ** 2 + (sa / e2) ** 2); E = E * (1 + .05 * np.sin(2 * ang[:-1]) ** 2)
     k = liscio(-.22, .10, T)[:, None] * np.where(sa < 0, liscio(-.05, .40, T)[:, None], 1.0); cb = .28 * liscio(.80, .52, T)[:, None]      # dal gomito in giù il corpo sotto non si guarda più: lì i raggi a volte mancavano la pelle
     R = B * (1 - k) + (E * (1 - cb) + cb * B * (E.mean(1) / B.mean(1))[:, None]) * k * .83
-    R = R + muscoli(*np.meshgrid(T, ang[:-1], indexing='ij'), netto=NETTO) * .94 * (liscio(-.12, .16, T)[:, None] * (1 - np.clip(sa, 0, 1)) + liscio(-.26, -.05, T)[:, None] * np.clip(sa, 0, 1))
+    R = R + muscoli(*np.meshgrid(T, ang[:-1], indexing='ij'), netto=NETTO) * (liscio(-.12, .16, T)[:, None] * (1 - np.clip(sa, 0, 1)) + liscio(-.26, -.05, T)[:, None] * np.clip(sa, 0, 1))
     R = R * (1 - .17 * liscio(1.04, 1.26, T) - .22 * liscio(-.20, -.32, T))[:, None]      # sotto il bracciale la pelle rientra
-    for _ in range(2): Q = (np.roll(R, 1, 1) + 2 * R + np.roll(R, -1, 1)) / 4; Q[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4; R = R + (Q - R) * (.10 + .60 * liscio(.98, 1.12, T))[:, None]      # sotto il gomito passaggi morbidi, i solchi della spalla restano netti
-    R = np.c_[R, R[:, 0]]; G = A[:, None] + (av[:, None] * np.cos(ang)[None, :, None] + fu[:, None] * np.sin(ang)[None, :, None]) * R[..., None]
+    for _ in range(3): Q = (np.roll(R, 1, 1) + 2 * R + np.roll(R, -1, 1)) / 4; Q[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4; R = R + (Q - R) * (.10 + .50 * liscio(.85, 1.12, T))[:, None]
+    # ogni anello prende le sue misure: prima le davano i muscoli, e il braccio finiva grosso come mezzo busto
+    X, Y = R * ca, R * sa; Z = np.array(MISURE); w = liscio(-.20, .02, T); fy, fx = [1 + (np.interp(T, Z[:, 0], Z[:, i]) / np.ptp(q, 1) - 1) * w for i, q in ((1, Y), (2, X))]
+    for _ in range(4): fy[1:-1], fx[1:-1] = [(q[:-2] + 2 * q[1:-1] + q[2:]) / 4 for q in (fy, fx)]
+    X, Y = X * fx[:, None], Y * fy[:, None] - (.016 * liscio(-.24, .0, T) * liscio(1.0, .45, T))[:, None]      # e sta più vicino al busto
+    X, Y = np.c_[X, X[:, 0]], np.c_[Y, Y[:, 0]]; G = A[:, None] + av[:, None] * X[..., None] + fu[:, None] * Y[..., None]
     g = griglia('braccio_l', G, 'braccio', dens=1.25, angolo=180); N = normali_vertici(g.v, g.f); C = np.repeat(A[:, None], NU + 1, 1).reshape(-1, 3)
     if ((g.v - C) * N).sum(1).mean() < 0: g.f = [q[::-1] for q in g.f]
     TT, AA = np.repeat(T[:, None], NU + 1, 1).ravel(), np.tile(ang, NT); g.pesi = c.pesi(g.v)

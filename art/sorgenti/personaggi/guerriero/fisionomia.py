@@ -75,6 +75,33 @@ def deforma(P,w=None,nome=''):
         x,D,z=Q[:,0]*1e3,-Q[:,1]*1e3,Q[:,2]*1e3; m=liscio(1.45,1.0,np.hypot((D-41)/15,(z-1737)/33))*liscio(56,62,np.abs(x)); lobo=np.exp(-((z-1714)/8)**2)*liscio(56,48,D)*m; Q=Q.copy(); Q[:,1]-=((D-55)*.34*m-4.5*lobo)/1e3; Q[:,0]+=np.sign(x)*3.0*m*liscio(50,30,D)/1e3
         for l in (1,-1): c=OCCHIO*[l,1,1]; d=Q-c; n=np.linalg.norm(d,axis=1); k=(n<RAGGIO+.0014)&(n>RAGGIO*.35)&(d[:,1]<RAGGIO*.2); Q[k]=c+d[k]/n[k][:,None]*(RAGGIO+.0014)
     return Q
+def infittisci(p, lungo=4.2):
+    """Contorno del viso a spigoli visibili (dodicesimo giro): dove la rete ha lati lunghi si aggiunge un punto a metà, non sulla corda ma sulla curva che le due normali descrivono. Orli e cuciture restano fermi, la pittura non cambia."""
+    v=np.asarray(p.v,float); f=[tuple(map(int,q)) for q in p.f]; N=np.zeros_like(v); lati={}
+    for q in f:
+        a=v[list(q)]; n=np.cross(a[1]-a[0],a[2]-a[0]) if len(q)==3 else np.cross(a[2]-a[0],a[3]-a[1])
+        for i,j in zip(q,q[1:]+q[:1]): N[i]+=n; lati[(min(i,j),max(i,j))]=lati.get((min(i,j),max(i,j)),0)+1
+    N/=np.linalg.norm(N,axis=1)[:,None]+1e-12; orlo={k for e,c in lati.items() if c<2 for k in e}; nuovi={}; V,U,quali=[],[],[]
+    for (a,b),c in lati.items():
+        m=(v[a]+v[b])/2*[1e3,-1e3,1e3]; d=v[b]-v[a]; l=np.linalg.norm(d)*1e3
+        if c<2 or l<lungo or not (1620<m[2]<1712 and m[1]>18) or (abs(m[0])<29 and m[2]>1664 and m[1]>112): continue      # la bocca ha già i suoi punti
+        s=(d@N[a])*N[a]-(d@N[b])*N[b]; k=0 if a in orlo or b in orlo else 1.0; nuovi[(a,b)]=len(v)+len(V); V.append((v[a]+v[b])/2-s/8*k); U.append((p.uv[a]+p.uv[b])/2); quali.append((a,b))
+    if not V: return
+    F=[]; H=lambda i,j: nuovi.get((min(i,j),max(i,j)))
+    for q in f:
+        m=[H(i,j) for i,j in zip(q,q[1:]+q[:1])]; k=sum(x is not None for x in m); g=[x for i,y in zip(q,m) for x in ((i,) if y is None else (i,y))]
+        if k==0: F.append(q)
+        elif len(q)==4 and k==4: c=len(v)+len(V); e=np.array([V[x-len(v)] for x in m]); V.append(e.mean(0)*1.0+(e.mean(0)-v[list(q)].mean(0))*.9); U.append(p.uv[list(q)].mean(0)); quali.append(q); F+=[(q[0],m[0],c,m[3]),(m[0],q[1],m[1],c),(c,m[1],q[2],m[2]),(m[3],c,m[2],q[3])]
+        elif len(q)==4 and k==2 and (m[0] is None)==(m[2] is None): F+=[(q[0],m[0],m[2],q[3]),(m[0],q[1],q[2],m[2])] if m[0] is not None else [(q[0],q[1],m[1],m[3]),(m[3],m[1],q[2],q[3])]
+        elif len(q)==3 and k==3: F+=[(q[0],m[0],m[2]),(m[0],q[1],m[1]),(m[2],m[1],q[2]),(m[0],m[1],m[2])]
+        else:      # gli altri: a ventaglio dal primo punto nuovo
+            j=next(i for i,x in enumerate(g) if x>=len(v)); g=g[j:]+g[:j]; F+=[(g[0],g[i],g[i+1]) for i in range(1,len(g)-1)]
+    p.v=np.vstack([v,V]); p.uv=np.vstack([p.uv,U]); p.f=F
+    for a in (p.pesi,p.att):
+        for k,q in list(a.items()): q=np.asarray(q); a[k]=np.concatenate([q,np.array([q[list(e)].mean(0) for e in quali])])
+    # sotto il mento il contorno era fatto di quattro segmenti: si leviga, senza toccare la cucitura con il collo
+    D,z=-p.v[:,1]*1e3,p.v[:,2]*1e3; w=liscio(1664,1652,z)*liscio(86,102,D); w[sorted(orlo)]=0; p.v=p.v+(liscia(p.v,[list(q) for q in p.f],14,.5)-p.v)*w[:,None]
+    print('viso infittito:',len(v),'->',len(p.v),'punti,',sum(len(q)-2 for q in f),'->',sum(len(q)-2 for q in F),'triangoli')
 def applica(pezzi, corti=False):
     """Tutti i pezzi della testa, sul posto. La prima volta prende la misura dal volto."""
     for p in pezzi:
@@ -83,3 +110,4 @@ def applica(pezzi, corti=False):
         if p.nome in ('testa','scollo','massa','capelli','legaccio'): p.v=deforma(p.v,None,p.nome)
         if corti and p.nome=='capelli':      # taglio corto: l'orecchio resta scoperto, le punte si fermano sopra
             x,D,z=np.abs(p.v[:,0])*1e3,-p.v[:,1]*1e3,p.v[:,2]*1e3; f=liscio(60,68,x)*liscio(16,26,D)*liscio(70,60,D); p.v[:,2]-=np.minimum(z-1766,0)*f*.85/1e3
+        if p.nome=='testa': infittisci(p)
