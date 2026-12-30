@@ -201,7 +201,7 @@ def spacco(p, z0):
     p.f = [tuple(int(nuovo[k]) for k in f) if np.mean([x[k] for k in f]) < 0 else tuple(f) for f in p.f]
     lato = np.r_[np.where(x > -.002, 1., -1.), -np.ones(len(i))]; p.v, p.uv = p.v[tutti], p.uv[tutti]; p.att = {k: a[tutti] for k, a in p.att.items()}; x, z = p.v[:, 0], p.v[:, 2]
     k = .75 * (1 - liscio(.80, 1.0, z)) * (.7 + .3 * liscio(.45, .75, z)); lato = np.where(z < z0, lato, np.clip(x / (np.clip((z - z0) / .10, 0, 1) * .06 + 1e-4), -1, 1))
-    p.pesi = {n: w[tutti] * (1 - k) for n, w in p.pesi.items()} | {'thigh_l': k * (1 + lato) / 2, 'thigh_r': k * (1 - lato) / 2}; p.v[:, 1] += np.where((lato == 1) & (z < z0), .007 * np.clip(1 - x / .045, 0, 1), 0); p.v[:, 0] += .085 * k * lato      # un lembo si posa sull'altro di un dito
+    p.pesi = {n: w[tutti] * (1 - k) for n, w in p.pesi.items()} | {'thigh_l': k * (1 + lato) / 2, 'thigh_r': k * (1 - lato) / 2}; p.v[:, 1] += np.where((lato == 1) & (z < z0), .007 * np.clip(1 - x / .045, 0, 1), 0); p.v[:, 0] += .095 * k * lato      # un lembo si posa sull'altro di un dito
 def sbuffo(c, pz):
     """I calzoni si gonfiano sopra il ginocchio e si stringono dentro lo stivale. Prendono il posto di quelli del Guerriero, che qui non si disegnano: due stoffe una sull'altra si bucavano a vicenda."""
     q = next(p for p in pz if p.nome == 'calzone_l'); N = normali_unite(q.v, q.f); th, z = q.att['tav'][:, 0], q.att['tav'][:, 1]; dav = np.clip(np.cos(th), 0, 1) ** 2; N = norm(.3 * N + .7 * np.stack([np.sin(th), -np.cos(th), 0 * th], 1))      # si gonfia in fuori, non lungo le pieghe: se no il panno si rimboccava su sé stesso
