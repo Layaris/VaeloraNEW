@@ -565,3 +565,5 @@ Formato da usare:
 - **I muscoli si fanno con ombre larghe, non con linee (30/12).** Vene e solchi sottili sulle braccia sembravano disegnati a penna: metà vene, solchi morbidi e il volume dato da un chiaro e scuro largo quanto il muscolo.
 - **Una macchia che non cambia col colore è ombra dipinta (30/12).** Nel modello leggero c'era una scaglia bruna sul collo: due correzioni al colore non facevano niente perché veniva dall'immagine delle ombre. Prima si prova a spegnere un'immagine alla volta (colore, metallo, ombra), poi si corregge.
 - **`mani.mjs` è sempre l'ultimo passo di un corpo ricostruito (30/12).** Senza, mancano i colori per vertice e il personaggio appare tutto nero.
+- **Contorno azzurro sui mostri (30/12)**: per farli leggere al buio avevano un orlo celeste forte e gli scheletri sembravano plastica. L'osso si stacca dal fondo perché è chiaro, non perché è bordato: orlo sottile e quasi grigio, luce propria color osso.
+- **Ombra nella Cripta (30/12)**: dove la luce viene da tanti fuochi, chi cammina deve comunque togliere luce alla pietra sotto i piedi, se no sembra sospeso.
