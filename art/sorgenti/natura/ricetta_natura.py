@@ -146,6 +146,20 @@ def corona(seme, strati, largo=1., stretto=1.):
         for i in range(n): a = a0+i/n*6.283+r.uniform(-.25, .25); u = rag*r.uniform(.82, 1.14); t = q*r.uniform(.86, 1.16); G.append((np.cos(a)*u*largo, y+r.uniform(-.38, .38), np.sin(a)*u*stretto, t, t*r.uniform(.66, .80), t*.96))
     return G
 
+def palchi(seme, elenco, largo=1.):
+    """Chioma a palchi separati: (angolo in gradi, distanza dal tronco, altezza, misura). Ogni palco sono quattro gruppi bassi e larghi vicini tra loro; tra un palco e l'altro restano cielo e rami."""
+    r = np.random.default_rng(seme); G = []
+    for ang, rag, y, q in elenco:
+        a = np.radians(ang); x0, z0 = np.cos(a)*rag*largo, np.sin(a)*rag; g0 = r.uniform(0, 6.283)
+        for i in range(4): g = g0+i*1.571+r.uniform(-.3, .3); u = q*(.12 if i == 0 else .60); t = q*(.56 if i == 0 else r.uniform(.42, .54)); G.append((x0+np.cos(g)*u, y+(.16 if i == 0 else r.uniform(-.24, .08))*q, z0+np.sin(g)*u, t, t*r.uniform(.60, .72), t*.96))
+    return G
+
+def spargi(X, quanti, peso):
+    """Sceglie `quanti` punti ben distribuiti, a partire dai piu' esterni."""
+    k = [int(np.argmax(peso))]; d = np.linalg.norm(X-X[k[0]], axis=1)
+    while len(k) < quanti: j = int(np.argmax(d*(.55+.45*peso))); k.append(j); d = np.minimum(d, np.linalg.norm(X-X[j], axis=1))
+    return np.array(k)
+
 def buio(P, C, R, quanti=22, forza=1.05):
     """Ombra cotta per profondita': quanta foglia c'e' tra il punto e il cielo, guardando in alto e di lato."""
     i = np.arange(quanti)+.5; y = 1-1.25*i/quanti; a = i*2.39996; q = np.sqrt(np.maximum(0, 1-y*y)); D = np.stack([np.cos(a)*q, y, np.sin(a)*q], -1); peso = .35+.65*np.clip(y+.25, 0, 1); L = np.zeros(len(P))
@@ -153,27 +167,33 @@ def buio(P, C, R, quanti=22, forza=1.05):
         o = (P[:, None]-C[None])/R[None]; e = d/R; A = (e*e).sum(1); B = (o*e[None]).sum(2); K = (o*o).sum(2)-1; g = np.maximum(B*B-A*K, 0)**.5; t0 = np.maximum((-B-g)/A, 0); t1 = np.maximum((-B+g)/A, 0); L += w*np.exp(-forza*(t1-t0).sum(1))
     return L
 
-def pieno(nome, gruppi, tronco, seme, r0, quante, dim, fine=.012, punti=1300, passo=.34, taglio=.030, tagli=(1, 3.1, 5., 9.), lontani=((290, 1.75), (110, 2.55), (30, 4.3)), rada=.27, gig=False):
+def pieno(nome, gruppi, tronco, seme, r0, quante, dim, fine=.012, punti=1300, passo=.34, taglio=.030, tagli=(1, 2.4, 3.2, 7.), lontani=((350, 1.55), (185, 1.78), (52, 2.8)), rada=.27, gig=False):
     """Albero a gruppi pieni: grumi tondi coperti di mazzi di foglie piccole. La luce segue i grumi (normali a sfera), non la scheda; l'ombra e' cotta per profondita'; tra un gruppo e l'altro restano cielo e rami."""
     r = np.random.default_rng(seme); C, R, di = grumi(gruppi, seme+3); G0 = np.array(gruppi); dentro = [(x, y-.12*b, z, a*.62, b*.62, c*.62) for x, y, z, a, b, c in gruppi]; P, G = cresci(dentro, tronco, r, punti, passo, ucci=.52); fatti = []; tutto = G0[:, :3].mean(0)
+    f3 = r.uniform(0, 6.283, (3, 3)); on = np.stack([np.sin(P@A3(1.9, 1.3, 2.3)+f3[0, 0])+.5*np.sin(P@A3(-3.1, 2.7, 1.7)+f3[0, 1]), .7*np.sin(P@A3(2.3, .9, -2.1)+f3[1, 0]), np.sin(P@A3(-1.7, 1.6, 2.6)+f3[2, 0])+.5*np.sin(P@A3(2.9, -2.2, 3.3)+f3[2, 1])], 1); P = P+on*(.13 if gig else .10)*np.clip((np.hypot(P[:, 0], P[:, 2])-.35)/1.2, 0, 1)[:, None]  # i rami non sono barre: serpeggiano
     # ogni punta di ramo che resterebbe nuda riceve il suo grumo di foglie
     for t in P[np.setdiff1d(np.arange(len(P)), G)]:
         if np.sqrt((((t-C)/R)**2).sum(1)).min() > .60: C = np.vstack([C, t+A3(0, .10, 0)]); R = np.vstack([R, A3(.52, .40, .52)]); di = np.r_[di, np.argmin(((t-G0[:, :3])**2).sum(1))]
+    if gig:  # i rami alti che attraversano il cielo senza una foglia si vestono: un grumo piccolo ogni tanto
+        for i in np.where(P[:, 1] > 11.5)[0]:
+            if np.hypot(P[i, 0], P[i, 2]) > 1.1 and np.sqrt((((P[i]-C)/R)**2).sum(1)).min() > 1.12: C = np.vstack([C, P[i]+A3(0, .12, 0)]); R = np.vstack([R, A3(.80, .58, .80)]); di = np.r_[di, np.argmin(((P[i]-G0[:, :3])**2).sum(1))]
     for liv, (q, k) in enumerate(((quante, 1.),)+tuple(lontani)):
         m = Maglia(seme); radici_vere(m, tronco[0], r0, (11, 8, 6)[liv] if gig else (7, 5, 3, 0)[liv], seme, liv, gig); tubi(m, P, G, r0, fine, taglio=taglio*tagli[liv], lobi=.75 if gig else 1.75, lati=((16, 12, 6, 3), (10, 6, 3, 3), (7, 4, 3, 3))[liv] if gig else ((14, 10, 6, 3), (10, 5, 3, 3), (4, 3, 3, 3), (3, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2', '_l3')[liv]
         fatti.append(in_blender(m, nome+'_legno'+suf, ao_dist=1.5, campioni=24, minimo=.3))
         rr = np.random.default_rng(seme+7+liv); D = dim*k; area = (R[:, 0]*R[:, 1]+R[:, 0]*R[:, 2]+R[:, 1]*R[:, 2])/3; pr = area/area.sum(); X, N = [], []
-        while len(X) < q:
+        while len(X) < q and liv == 0:
             i = rr.choice(len(C), p=pr); d = rr.normal(size=3); d /= np.linalg.norm(d)
             if d[1] < -.15 and rr.random() < .45: continue                                    # sotto meno foglie: si vedono i rami
             f = max(.30, 1-.42*D/2/R[i].mean()); p = C[i]+d*R[i]*f*rr.uniform(.80, 1.04)
             if (np.sqrt((((p-C)/R)**2).sum(1)) < min(.62, f*.75)).any(): continue                          # sepolta dentro un altro grumo: non la vede nessuno
             X.append(p); N.append((i, d))
-        X = np.array(X); di_ = np.array([n[0] for n in N]); d = np.array([n[1] for n in N])
+        if liv == 0: X = np.array(X); di_ = np.array([n[0] for n in N]); d = np.array([n[1] for n in N]); vic = X, di_, d
+        else:  # da lontano le stesse schede dell'albero vicino, scelte rade e tirate in dentro di quanto crescono: stessa sagoma, stessi gruppi, niente tende appese
+            X, di_, d = vic; u = np.linalg.norm((X-G0[di[di_], :3])/G0[di[di_], 3:], axis=1); e = spargi(X, q, np.clip(u-.3, 0, 1)*np.where(d[:, 1] < -.3, .5, 1)); X, di_, d = X[e], di_[e], d[e]; X = X-d*np.minimum((D-dim)*.42, R[di_].mean(1)*.55)[:, None]
         # la scheda guarda in fuori, ma storta: di faccia riempie, di taglio non resta una riga. Da lontano si guarda sempre da terra: niente schede sdraiate
-        n = d+rr.normal(0, .62 if liv < 2 else .45, (q, 3)); n[:, 1] *= (1, .62, .32, .25)[liv]; n /= np.linalg.norm(n, axis=1)[:, None]; a = np.cross(n, rr.normal(size=(q, 3))); a /= np.linalg.norm(a, axis=1)[:, None]; b = np.cross(n, a); s = D*rr.uniform(.80, 1.22, q)/2
+        n = d+rr.normal(0, (.62, .5, .4, .35)[liv], (q, 3)); n[:, 1] *= (1, .75, .55, .4)[liv]; n /= np.linalg.norm(n, axis=1)[:, None]; a = np.cross(n, rr.normal(size=(q, 3))); a /= np.linalg.norm(a, axis=1)[:, None]; b = np.cross(n, a); s = D*rr.uniform(.80, 1.22, q)/2
         v = np.stack([X-(a+b)*s[:, None], X+(a-b)*s[:, None], X+(a+b)*s[:, None], X+(b-a)*s[:, None]], 1); uq = np.array([[.004, .996], [.996, .996], [.996, .004], [.004, .004]])*.5; uv = np.repeat(uq[None], q, 0).copy()
-        ra = rr.random(q) < rada                                                              # rametti singoli che escono dal bordo del gruppo
+        ra = rr.random(q) < rada*(1, .5, 0, 0)[liv]                                                              # rametti singoli che escono dal bordo del gruppo
         if ra.any(): e = d[ra]+rr.normal(0, .30, (ra.sum(), 3))+A3(0, .10, 0); e /= np.linalg.norm(e, axis=1)[:, None]; w = np.cross(e, rr.normal(size=(ra.sum(), 3))); w /= np.linalg.norm(w, axis=1)[:, None]; L = (D*rr.uniform(.62, .95, ra.sum()))[:, None]; b0 = X[ra]-e*L*.30; v[ra] = np.stack([b0-w*L*.5, b0+w*L*.5, b0+w*L*.5+e*L, b0-w*L*.5+e*L], 1); uv[ra] += A3(.5, 0)
         V = v.reshape(-1, 3); cg = np.repeat(C[di_], 4, 0); rg = np.repeat(R[di_], 4, 0); gg = np.repeat(G0[di[di_]], 4, 0); u1 = (V-cg)/rg; u2 = (V-gg[:, :3])/gg[:, 3:]; u3 = V-tutto; un = lambda x: x/np.maximum(np.linalg.norm(x, axis=1)[:, None], .35)
         nn = un(u1)*.62+un(u2)*.46+un(u3)*.14+A3(0, .10, 0)+np.repeat(rr.normal(0, .13, (q, 3)), 4, 0); nn /= np.linalg.norm(nn, axis=1)[:, None]
@@ -200,9 +220,9 @@ def gigante():
         for j in range(k): g = g0+j/k*6.283+r.uniform(-.3, .3); q = r.uniform(.46, .62); M.append((x+np.cos(g)*a*.70, y+(-.45+1.35*((j*2 % k)/(k-1)))*b*r.uniform(.8, 1.15), z+np.sin(g)*c*.70, a*q, max(.86, b*q*1.30), c*q))
     N = M
     T = [(0, -.3, 0), (.05, .8, 0), (-.25, 2.2, .05), (-.05, 3.6, 0), (.35, 4.9, -.05), (.55, 5.8, 0)]
-    return pieno('albero_gigante', N, T, 11, .68, 3500, 1.05, punti=5000, passo=.42, taglio=.030, tagli=(1, 3.4, 5.6), lontani=((1400, 1.45), (560, 2.2)), rada=.32, gig=True)
-def medio_a(): return pieno('albero_a', corona(8, [(1, .3, 9.7, 1.15), (4, 1.55, 8.7, 1.12), (6, 3.0, 7.4, 1.16), (6, 3.95, 5.9, 1.12), (3, 4.8, 4.9, 1.0), (2, .8, 7.2, 1.1)]), [(0, -.2, 0), (.1, 1.0, 0), (-.08, 1.9, .1), (.1, 2.6, 0)], 21, .32, 1550, .92, rada=.34)
-def medio_b(): return pieno('albero_b', corona(15, [(3, 1.0, 8.7, 1.18), (5, 2.55, 7.5, 1.18), (6, 3.9, 6.2, 1.14), (3, 4.9, 5.1, 1.0), (2, .8, 6.9, 1.1)], 1.08, .94), [(0, -.2, 0), (-.13, .9, .05), (.13, 1.8, 0), (.04, 2.5, -.1)], 33, .34, 1550, .92, rada=.34)
+    return pieno('albero_gigante', N, T, 11, .68, 3500, 1.05, punti=5000, passo=.42, taglio=.030, tagli=(1, 3.4, 5.6), lontani=((1300, 1.5), (640, 2.0)), rada=.32, gig=True)
+def medio_a(): return pieno('albero_a', palchi(8, [(20, .5, 9.5, 1.95), (80, 2.3, 8.0, 2.0), (205, 2.4, 7.8, 2.0), (320, 2.8, 6.8, 2.0), (145, 3.2, 6.0, 1.9), (30, 3.7, 5.2, 1.75), (260, 3.8, 5.2, 1.75), (180, .7, 6.6, 1.2)]), [(0, -.2, 0), (.1, 1.0, 0), (-.08, 1.9, .1), (.1, 2.6, 0)], 21, .32, 1600, .90, rada=.34)
+def medio_b(): return pieno('albero_b', palchi(15, [(60, .9, 8.8, 2.0), (185, 2.5, 7.7, 2.0), (305, 2.8, 7.1, 1.95), (95, 3.3, 6.4, 1.95), (235, 4.0, 5.7, 1.8), (0, 4.3, 5.4, 1.8), (150, 3.6, 5.2, 1.5)], 1.05), [(0, -.2, 0), (-.13, .9, .05), (.13, 1.8, 0), (.04, 2.5, -.1)], 33, .34, 1600, .90, rada=.34)
 def cespuglio():
     """Tre forme: a cespo irregolare, b basso e largo, c arbusto alto. Tutti fatti di verghe che partono da terra, ognuna con i suoi rametti: mai palle lisce."""
     fatti = []
