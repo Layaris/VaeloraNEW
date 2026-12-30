@@ -347,8 +347,8 @@ Il revisore aveva dato 82 alla spada, 79 allo spadone, 82 alle cadute su due gam
 | Spadone, entrata: la testa fa il 90% della discesa in | 0,20 s | 0,26 s |
 | Sciamana, terzo e quarto colpo: mano | 25 e 24 m/s | 19 e 20 m/s |
 | Bestie: rotazione del tronco a terra (petto, bacino) | 83 e 76 gradi, zampe avanti e indietro | 86 e 81 gradi, zampe dalla parte della pancia |
-| Colpiti davanti, schiena da 50 a 12 gradi (soldato, Bruto) | 0,12-0,13 e 0,10-0,17 s | 0,15-0,17 e 0,13-0,20 s |
-| Colpiti davanti, testa a terra dopo il bacino | 0,02-0,10 s | 0,05-0,15 s |
+| Colpiti davanti, schiena da 50 a 12 gradi (soldato, Bruto) | 0,12-0,13 e 0,10-0,17 s | 0,15-0,18 e 0,13-0,20 s |
+| Colpiti davanti, testa a terra dopo il bacino | 0,02-0,10 s | 0,03-0,14 s |
 | Testa e bacino che risalgono / fermi durante la caduta | 0,0 cm / 0,10 s | 0,0 cm / 0,10 s |
 | Peso al livello 26 (bassa, media, alta) | 11,44 / 11,44 / 11,47 MB | 11,47 / 11,47 / 11,50 MB |
 
