@@ -63,13 +63,15 @@ def linea_bocca(V, T, zm, quanto=.0035):
         lo[i], hi[i], fr[i] = zs[a] - 2.5e-4, zs[c] + 2.5e-4, f[j]
     return xs, lo, hi, fr
 ONDA = lambda x: .0007 * (1 - np.exp(-(x / .0035) ** 2)) + .00035 * np.exp(-((np.abs(x) - .0085) / .004) ** 2)      # la linea delle labbra: al centro scende un poco, poi sale (la stessa di opaco.ts)
-def chiudi(V, T, zm, sormonto=.00035):
+def chiudi(V, T, zm, sormonto=.00035, linea=None):
     """i due bordi delle labbra si incontrano sulla stessa linea e si sormontano di poco; agli angoli una fossetta. Restituisce anche metà bocca, quota al centro e quanto salgono gli angoli"""
     V = V.copy(); xs, lo, hi, fr = linea_bocca(V, T, zm); ok = ~np.isnan(lo)
     if ok.sum() < 5: raise ValueError('la bocca non si trova')
     x0, x1 = xs[ok].min(), xs[ok].max(); meta = (x1 - x0) / 2; m = np.interp(xs, xs[ok], (lo + hi)[ok] / 2); k, c = np.polyfit((xs[ok] / meta) ** 2, m[ok], 1); x, y, z = V.T; print('  fessura', round(np.nanmax(hi - lo) * 1e3, 2), 'mm, bocca larga', round(meta * 2e3, 1))
     M, H, L, Fr = [np.interp(x, a, b) for a, b in ((xs, m), (xs[ok], hi[ok]), (xs[ok], lo[ok]), (xs[ok], fr[ok]))]; C = c - .0004 + k * np.minimum((x / meta) ** 2, 1) + ONDA(x); fuori_x = np.abs(x - (x0 + x1) / 2) - meta; su = z > M
+    if linea: C = linea[1] + linea[2] * np.minimum((x / linea[0]) ** 2, 1) + ONDA(x)      # nelle reti più semplici la linea è quella già scelta
     w = liscio(.0095, 0, np.maximum(np.where(su, z - H, L - z), 0)) * liscio(.007, 0, np.maximum(fuori_x, 0)) * liscio(.045, .03, y - Fr); V[:, 2] += np.where(su, C - sormonto - H, C + sormonto - L) * w
+    if linea: return V
     V[:, 1] += .0011 * np.exp(-((fuori_x - .0008) / .0032) ** 2 - ((V[:, 2] - c - k) / .0032) ** 2) * liscio(.02, .012, y - Fr); return V, (meta, c - .0004, k)
 
 # ---------------------------------------------------------------- la testa posata su quella del gioco
@@ -157,7 +159,16 @@ if __name__ == '__main__':
     for f in file:
         d = json.load(open(f)); O = []
         for p in d['pezzi']:
-            v = np.array(p['v'], float).reshape(-1, 3); F = np.array(p['f'], int).reshape(-1, 3); uv = np.array(p['uv'], float).reshape(-1, 2); a, n, tipo = t.porta(v, F, np.array(p['capo'], float), uv); O.append(dict(v=[None if k == 0 else x for x, k in zip(a.round(6).tolist(), tipo)], n=[None if x[0] != x[0] else x for x in n.round(4).tolist()]))
+            v = np.array(p['v'], float).reshape(-1, 3); F = np.array(p['f'], int).reshape(-1, 3); uv = np.array(p['uv'], float).reshape(-1, 2); a, n, tipo = t.porta(v, F, np.array(p['capo'], float), uv)
+            if corpo in MASCHERA and not f.endswith('_l0.json'): q = tipo == 1; w = .004 * liscio(1.690, 1.674, a[q, 1]) * liscio(.03, .06, a[q, 2]); a[q] -= n[q] * w[:, None]      # nelle reti più semplici il mento bucava la maschera
+            if corpo not in MASCHERA and not f.endswith('_l0.json'):      # con pochi punti le labbra lasciano di nuovo uno spiraglio
+                q = np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1); T = F[(tipo[F] == 1).all(1) & (np.abs(q[F][:, :, 0]) < .06).all(1) & (q[F][:, :, 2] > 1.63).all(1) & (q[F][:, :, 2] < 1.73).all(1)]
+                for giro in range(3):
+                    try: r = chiudi(q, T, t.bocca[1], .0006, t.bocca)
+                    except ValueError: break
+                    q[tipo == 1] = r[tipo == 1]
+                a = np.where((tipo == 1)[:, None], np.stack([q[:, 0], q[:, 2], -q[:, 1]], 1), a); dentro = (tipo == 1) & (np.abs(a[:, 0]) < t.bocca[0]) & (np.abs(a[:, 1] - t.bocca[1]) < .009) & (a[:, 2] > .09) & (n[:, 2] < .35); n[dentro] = n[dentro] * [1, .5, 0] + [0, 0, .55]; n[dentro] /= np.linalg.norm(n[dentro], axis=1)[:, None]      # l'orlo interno delle labbra prende la luce di quello esterno
+            O.append(dict(v=[None if k == 0 else x for x, k in zip(a.round(6).tolist(), tipo)], n=[None if x[0] != x[0] else x for x in n.round(4).tolist()]))
             if segni is None: segni = t.segni(a, F, tipo, uv, COLORI[corpo]); print('segni', segni)
             print(os.path.basename(f), 'pelle', int((tipo == 1).sum()), 'vicino', int((tipo == 2).sum()), 'occhi', int((tipo == 3).sum()))
         json.dump(O, open(f[:-5] + '_nuovo.json', 'w'))
