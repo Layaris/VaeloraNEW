@@ -95,13 +95,13 @@ Numeri di `node strumenti/bilanciamento.mjs` (40.000 prove, con l'Ardore della F
 
 | Cosa | Da loro | Proposta |
 |---|---|---|
-| **Famiglie di mostri** | bonus contro animali, orchi, demoni, non morti | **fatta, SPENTA** (`dati/famiglie.json`, `accese`): 141 mostri in sei famiglie; da accese l'Incisione "forte contro una famiglia" può uscire su arma, elmo, bracciali e orecchini, e il bersaglio mostra la sua famiglia |
+| **Famiglie di mostri** | bonus contro animali, orchi, demoni, non morti | **ACCESA il 30/12** (`dati/famiglie.json`): 141 mostri in sei famiglie; l'Incisione "forte contro una famiglia" può uscire su arma, elmo, bracciali e orecchini, e il bersaglio mostra la sua famiglia |
 | Trasformarsi in un mostro | sfere e libri | sì, solo aspetto e una mossa, a tempo |
-| Album delle carte dei mostri | carte che cadono, premi a serie | **fatto, SPENTO** (`dati/creature.json`, `acceso`): il Libro delle Creature, tasto L o dalla finestra Missioni. 45 pagine con la figura vera del mostro: incontrato a seppia, conosciuto a colori con la sua storia, studiato con la cornice d'oro. Sei titoli, nessuna forza. Conta anche ai compagni vicini |
+| Album delle carte dei mostri | carte che cadono, premi a serie | **ACCESO il 30/12** (`dati/creature.json`): il Libro delle Creature, tasto L o dalla finestra Missioni. 45 pagine con la figura vera del mostro: incontrato a seppia, conosciuto a colori con la sua storia, studiato con la cornice d'oro. Sei titoli, nessuna forza. Conta anche ai compagni vicini |
 | Vestiti e acconciature sopra l'armatura | negozio a pagamento | sì, in Aurei e materiali |
 | Missioni da un libro che cade | sì | sì |
 | Eventi a orario | quiz, ultimo in piedi, feste | sì, prima il quiz e l'ultimo in piedi |
-| Guerra di Compagnia, terreno, sala | sì | costruita, SPENTA: aspetta le scelte sulle Compagnie |
+| Guerra di Compagnia, terreno, sala | sì | **ACCESA il 30/12** |
 | Abilità in sella | dal 50 | dopo, con le mappe alte |
 | Minerali nei gioielli | bonus a tempo | dopo |
 | Tesori dalla pesca | anelli, chiavi | sì, piccoli |

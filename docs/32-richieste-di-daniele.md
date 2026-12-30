@@ -152,3 +152,5 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 05:33 (scheda): «Sì, tutte e due» a **sei missioni nuove e sala d'allenamento**.
 - 05:34 (scheda): «Sì, tutti e due» a cambio di nome e cancellazione; venti secondi dopo in chat: «**il cambio nome lo faremo con un item ottenibile nell itemshop che faremo piua vanti a pagamento**». Quindi accesa solo la cancellazione.
 - 05:34: «**mettilo nei file claude della roadmap verso le fasi finali**»: scritto in docs/24, tappa 8, e nel MASTERPROMPT (P6).
+- 07:12 (scheda «Accendo il Libro delle Creature e i bonus contro le famiglie di mostri?»): «Sì, tutti e due». Accesi.
+- 07:12 (scheda «Accendo i premi delle Tre Torri?»): «**Sì, con questi premi**». Accesi: 60 Fama e 15 minuti di caccia a chi vince, 45 e 11 in pari, 30 e 8 a chi perde.

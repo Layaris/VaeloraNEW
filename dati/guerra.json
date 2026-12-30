@@ -35,8 +35,8 @@
   { "id": "orsi", "nome": "Orsi", "segno": "quadrato" }
  ],
  "premi": {
-  "_nota": "docs/11.4: chi vince e chi perde riceve Fama e Aurei. Proposta, spenta: `approvato` lo cambia solo Daniele (docs/29, righe 77 e 79). La riceve chi è nel campo alla fine e ha un contributo di almeno `contributoMinimo`. Quando i premi sono accesi il tempo nel cerchio conta solo se la torre non è già tutta della propria squadra e tranquilla, e mai più di `cerchioMassimo` punti. L'8% di esperienza vale nelle mappe neutrali, che non ci sono ancora: domanda aperta.",
-  "approvato": false,
+  "_nota": "docs/11.4: chi vince e chi perde riceve Fama e Aurei. Accesi da Daniele il 30/12/2026 (07:12 UTC, «Sì, con questi premi»; docs/29, 77 e 79). La riceve chi è nel campo alla fine e ha un contributo di almeno `contributoMinimo`. Il tempo nel cerchio conta solo se la torre non è già tutta della propria squadra e tranquilla, e mai più di `cerchioMassimo` punti. L'8% di esperienza vale nelle mappe neutrali, che non ci sono ancora: domanda aperta.",
+  "approvato": true,
   "contributoMinimo": 15,
   "cerchioMassimo": 60,
   "vince": { "fama": 60, "aureiMinutiDiCaccia": 15 },

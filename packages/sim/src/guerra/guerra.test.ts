@@ -1,5 +1,5 @@
 // Le Tre Torri: iscrizione, squadre, conquista, punti, chi si può colpire, rientro, fine, linea caduta. Tutto con la simulazione vera.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { caricaMappa, MAPPA_CRIPTA, MAPPA_TORRI, torri as L } from '@vaelora/mappe';
 import { type Evento, PASSO, type StatoGuerra } from '@vaelora/protocol';
 import { aureiDiCaccia, DATI, EVENTO_GUERRA, GUERRA, oraItaliana } from '@vaelora/shared';
@@ -143,9 +143,8 @@ describe('la battaglia', () => {
   });
 });
 
-describe('i premi (dati/guerra.json, spenti finché non li approva Daniele)', () => {
-  const Q = GUERRA.premi, era = Q.approvato, finisci = (p: Prova) => { const m = p.sim.mondo, v = m.adesso; m.adesso = () => v() + DURATA; p.vai(1); return (p.eventi.filter((e) => e.t === 'guerra' && e.classifica) as any[]).map((e) => e.classifica); };
-  beforeEach(() => { Q.approvato = true; }); afterEach(() => { Q.approvato = era; });
+describe('i premi (dati/guerra.json, accesi da Daniele il 30/12/2026)', () => {
+  const Q = GUERRA.premi, finisci = (p: Prova) => { const m = p.sim.mondo, v = m.adesso; m.adesso = () => v() + DURATA; p.vai(1); return (p.eventi.filter((e) => e.t === 'guerra' && e.classifica) as any[]).map((e) => e.classifica); };
   it('chi vince prende di più, chi perde prende comunque, la Fama non passa il limite; una volta sola', () => {
     const { p, f, o } = campo(3, 2), dai = (e: Entita, battuti: number) => { (e.g!.oggetti as any).guerra.conti = { battuti, cadute: 0, torri: 0, cerchio: 0, fiaccole: 0, pietre: 0, cure: 0 }; }, borsa = (e: Entita) => [e.g!.stato.fama ?? 0, e.g!.stato.aurei]; dai(f[0]!, 5); dai(f[1]!, 4); dai(o[0]!, 5); dai(o[1]!, 9); o[1]!.g!.stato.fama = 19990;
     for (const e of f) metti(e, ALBA.x, ALBA.z); p.vai(60); const prima = [...f, ...o].map(borsa), k = finisci(p), dopo = [...f, ...o].map(borsa), piu = dopo.map((x, i) => [x[0]! - prima[i]![0]!, x[1]! - prima[i]![1]!]); expect(k[0].vince).toBe(0);
@@ -165,7 +164,7 @@ describe('la fine e la linea', () => {
   it('a tempo scaduto: classifica, nessuno si colpisce più, tutti in piedi, poi si torna dove si era', () => {
     const { p, f, o } = campo(2, 1), m = p.sim.mondo; metti(f[0]!, 0, 8); metti(o[0]!, 1.5, 8); uccidi(p, f[0]!, o[0]!); m.adesso = ((v) => () => v() + DURATA - 5)(m.adesso); uccidi(p, f[0]!, o[0]!); p.vai(5); expect(stato(p).fase).toBe('fine'); expect(o[0]!.morto).toBe(false); expect(m.s.combattimento.nemici(f[0]!, o[0]!)).toBe(false);
     const k = (p.eventi.filter((e) => e.t === 'guerra' && e.classifica) as any[]).map((e) => e.classifica); expect(k.length).toBe(3); expect(k[0]).toMatchObject({ su: 3, mia: { nome: 'Fa', battuti: 1, squadra: 0 }, posto: 1 }); expect(k[0].righe[0].nome).toBe('Fa'); expect(p.passa.length).toBe(0); const aurei = f[0]!.g!.stato.aurei, fama = f[0]!.g!.stato.fama;
-    p.vai(P.classificaSecondi + 1); expect(p.passa.length).toBeGreaterThanOrEqual(3); expect(p.passa[0]!.verso).toBe('valle_lumeria/1'); expect(GUERRA.premi.approvato).toBe(false); expect([f[0]!.g!.stato.aurei, f[0]!.g!.stato.fama]).toEqual([aurei, fama]); const s = p.sim.esci(f[0]!.id)!; expect(puoCombattere(s, '1', SERA + 60)).toBe(false);
+    p.vai(P.classificaSecondi + 1); expect(p.passa.length).toBeGreaterThanOrEqual(3); expect(p.passa[0]!.verso).toBe('valle_lumeria/1'); expect(GUERRA.premi.approvato).toBe(true); expect([f[0]!.g!.stato.aurei, f[0]!.g!.stato.fama]).toEqual([aurei, fama]); const s = p.sim.esci(f[0]!.id)!; expect(puoCombattere(s, '1', SERA + 60)).toBe(false);
   });
   it("chi cade dalla linea rientra nella sua squadra; se cade tutto il campo, il primo che rientra riporta punti e torri; chi esce torna dov'era con il suo Eco", () => {
     const { p, f, o } = campo(8, 3); f.forEach((e, i) => metti(e, ALBA.x + 4, ALBA.z - 4 + i)); p.vai(40); const prima = stato(p), s = p.sim.salva(o[1]!.id)!, s2 = p.sim.esci(f[7]!.id)!; expect(prima.punti[0]).toBeGreaterThan(3); const di = entra(p, 'Fh', s2); expect(di.squadra).toBe(0); expect(Math.hypot(di.x - L.BASI[0].x, di.z)).toBeLessThan(L.BASI[0].raggio);
