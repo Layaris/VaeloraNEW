@@ -585,3 +585,5 @@ Formato da usare:
 - **Effetto e gesto devono toccarsi (30/12, revisore).** Volavano le zolle e la lama era all'altezza del petto → la prova misura la punta nell'istante dell'effetto, non solo a fine colpo.
 - **Un corpo che batte a terra si assesta (30/12, revisore: "congelate").** Prima il petto, un decimo dopo la testa, due decimi dopo le zampe, poi fermo entro un secondo.
 - **Una lama non gira su sé stessa (30/12, revisore).** Quando il gomito passava da una parte all'altra la spada del Re si voltava di novanta gradi → il verso del filo si porta avanti da un fotogramma all'altro.
+- **Spinta e durata della caduta dipendono dal peso (30/12, revisore).** Orso e lupo morti scivolavano indietro uguale, un metro in due decimi a zampe ferme → l'orso si sposta di 30 centimetri e arriva giù dopo sette decimi, il lupo di 55 in mezzo secondo; la zampa che poggia resta sull'erba finché il corpo non va giù.
+- **Un'arma pesante torna su al massimo al 60% della velocità del taglio, e la muove prima il bacino (30/12, revisore).** Dopo il quinto colpo lo spadone risaliva svelto come tagliava → prima si alza il corpo, poi la lama lo segue.
