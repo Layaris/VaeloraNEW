@@ -391,3 +391,18 @@ Voti di partenza del revisore: spada 83, spadone 78, cadute su due gambe 83, bes
 | Spadone, quinto: punta in salita rispetto al taglio | 44% | 37% |
 
 La spinta sta in `crollo.ts` (tabella `PESO`) e cambia solo quello che si vede: dove muore il mostro lo decide la simulazione. Il Gobbo lascia il bastone dopo due decimi. Restano da fare: il Bruto a terra non prima di sei decimi; la zampa davanti dell'orso preso da dietro si trascina ancora una ventina di centimetri.
+
+### Diciassettesimo giro (30/12/2026): il ritorno dello spadone, l'orso, le zolle
+
+Misure sui cinque colpi di fila, al ritmo del gioco.
+
+| Misura | sedicesimo giro | adesso |
+|---|---|---|
+| Spadone, dal quinto al primo: velocità della punta rispetto al taglio del quinto | 81%, davanti al petto | 48%, sopra la testa, sempre visibile da dietro |
+| Spada, secondo colpo: il bacino sale e scende di | 2 cm | 16 cm, il punto più basso sulla gamba avanti |
+| Orso da dietro: inclinazione della testa (90 gradi = coricata) | 77-79 gradi, petto 112-114 | 105-110 gradi, petto 122-123: sul fianco, col ventre un poco in su |
+| Zolla più grande sotto lo spadone | circa 90 cm | circa 29 cm |
+
+Chi muore si assesta: esce il fiato, la testa rotola, una mano si apre, il ginocchio rimasto su si adagia (due gambe fino a circa due secondi; le bestie pesanti quasi solo entro 1,2 s, poi si muove la testa). La zampa davanti di chi pesa si stende con l'avambraccio, non resta a gancio.
+
+Resta: nel terzo colpo di spadone la lama punta lontano da chi guarda, e per circa un decimo di secondo da dietro se ne vede solo un pezzo.
