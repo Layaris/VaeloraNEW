@@ -336,3 +336,24 @@ Revisore sul dodicesimo: spada 78, spadone 70, due gambe 76, bestie 68, Re 75.
 **Le cadute** (`crollo.ts`, `pendenti.ts`): il ginocchio cede subito; una volta a terra un braccio e una gamba si distendono, le armi ricadono, la testa si assesta. Mantelli e veli si afflosciano e si aprono di lato quando il tronco è a terra.
 
 **Che cosa resta:** non sono persone riprese. Nella spada, visti di lato, per uno o due fotogrammi del taglio la lama guarda verso la camera e si accorcia. Il soldato d'ossa colpito davanti si siede quasi dritto prima di stendersi. Lo Spaccaossa colpito da dietro tiene un piede un po' alzato fino a 0,7 s. La mano della Sciamana resta svelta nel terzo e quarto colpo.
+
+### Quattordicesimo giro (30/12/2026): cinque pose finali diverse, bestie di fianco
+
+Il revisore aveva dato 82 alla spada, 79 allo spadone, 82 alle cadute su due gambe, 74 alle bestie, 83 al Re (si passa con 85).
+
+| Misura | Prima | Adesso |
+|---|---|---|
+| Spadone: il quinto colpo | stesso fendente basso del primo | taglio orizzontale largo, chiuso oltre il fianco opposto |
+| Spadone, entrata: la testa fa il 90% della discesa in | 0,20 s | 0,26 s |
+| Sciamana, terzo e quarto colpo: mano | 25 e 24 m/s | 19 e 20 m/s |
+| Bestie: rotazione del tronco a terra (petto, bacino) | 83 e 76 gradi, zampe avanti e indietro | 86 e 81 gradi, zampe dalla parte della pancia |
+| Colpiti davanti, schiena da 50 a 12 gradi (soldato, Bruto) | 0,12-0,13 e 0,10-0,17 s | 0,15-0,17 e 0,13-0,20 s |
+| Colpiti davanti, testa a terra dopo il bacino | 0,02-0,10 s | 0,05-0,15 s |
+| Testa e bacino che risalgono / fermi durante la caduta | 0,0 cm / 0,10 s | 0,0 cm / 0,10 s |
+| Peso al livello 26 (bassa, media, alta) | 11,44 / 11,44 / 11,47 MB | 11,47 / 11,47 / 11,50 MB |
+
+**Che cosa è cambiato:** nella spada la carica del quinto colpo non si ferma più. `crollo.ts`: `distende` (zampe delle bestie), `srotola` (la schiena si stende dal basso), `apre` (le gambe scivolano dalla parte opposta al busto), `molla` (il Re si appoggia alla spada e cede a strattoni). `pendenti.ts`: il mantello va via con chi lo porta e l'orlo pesa di più. Trovati e tolti due errori vecchi: un salto di 4 centimetri del bacino quando la caduta veniva ricalcolata, e una gamba già posata che poteva scattare in aria dopo un secondo.
+
+**Una prova cambiata, non allargata:** in `spadone.test.ts` la prova voleva la punta del quinto colpo dentro la terra. Il quinto adesso è orizzontale: chiede che la punta non entri mai nella terra e che la lama resti alta.
+
+**Che cosa resta:** non sono persone riprese. Le pose finali 1 e 3 della spada si somigliano ancora, viste di lato. La lama dello spadone a 1,65-1,80 s esce poco dalla sagoma, quella della spada a 3,00 s si vede appena. Il soldato d'ossa colpito davanti finisce raccolto più che steso. Chi è colpito da dietro cade in avanti ancora svelto. La spada del Re gira sul suo filo fra 0,45 e 0,80 s mentre lui ci si appoggia.
