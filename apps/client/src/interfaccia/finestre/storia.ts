@@ -1,8 +1,8 @@
 // La Storia nella finestra Missioni (docs/10.2, 17): i passaggi dell'atto accanto agli incarichi (incarichi.ts) e alle Cacce del Capitano, che cosa fare adesso e un tocco per andarci. Con la storia spenta (dati/missioni-storia.json) restano solo le cacce.
 // Qui stanno anche le parole e la strada di ogni passo: le usano il riquadro a destra (hud.ts) e il dialogo (dialogo.ts).
 import type { MappaSim, StatoGiocatore, StatoMissione } from '@vaelora/protocol';
-import { apparizioniDi, dovCacciare, incarichiNuovi, libroAcceso, missioneScritta, MOSTRI, mostriDi, oraItaliana, preventivo, puntiDi, servizioAcceso, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce, voceCatalogo } from '@vaelora/shared';
-import type { Archivio } from '../archivio.ts';
+import { apparizioniDi, dovCacciare, incarichiNuovi, libroAcceso, missioneScritta, MOSTRI, mostriDi, oraItaliana, PIETRE, pietraPiuForte, preventivo, puntiDi, servizioAcceso, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce, voceCatalogo } from '@vaelora/shared';
+import { PIETRA_TROPPO_FORTE, type Archivio } from '../archivio.ts';
 import { carta } from '../carta.ts';
 import type { Contesto } from '../contesto.ts';
 import { bottone, copia, el, haTesto, num, t, tr } from '../dom.ts';
@@ -26,7 +26,7 @@ export const titoloStoria = (q: Pick<MissioneStoria, 'id'>) => t(testiMissione(q
 /** il giorno italiano di adesso: serve a quello che si fa una volta al giorno */ export const oggi = () => oraItaliana(Date.now() / 1000).giorno;
 export const inCorso = (s: StatoGiocatore, q: MissioneStoria) => s.missioni?.find((m) => m.id === q.id);
 /** le parole di un passo: che cosa fare */
-export const parolePasso = (p: PassoStoria) => (p.fai === 'parla' ? t('storia.parla.' + p.cosa) : p.fai === 'raccogli' || p.fai === 'segui' || p.fai === 'posa' ? t('storia.raccogli.' + p.cosa) : p.fai === 'attendi' ? t('storia.attendi.' + p.cosa) : p.fai === 'scorta' && p.cosa !== 'carro' ? t('storia.scorta.' + p.cosa) : t('storia.passo.' + (p.insieme ? 'pietra_insieme' : p.fai), { n: p.insieme ?? (p.fai === 'caccia' ? p.cosa : p.quanti), nome: p.fai === 'uccidi' ? tr(MOSTRI.get(p.cosa)?.nome ?? p.cosa) : p.fai === 'trofeo' ? t('storia.trofeo.' + p.cosa) : '' }));
+export const parolePasso = (p: PassoStoria) => (p.fai === 'parla' ? t('storia.parla.' + p.cosa) : p.fai === 'raccogli' || p.fai === 'segui' || p.fai === 'posa' ? t('storia.raccogli.' + p.cosa) : p.fai === 'attendi' ? t('storia.attendi.' + p.cosa) : p.fai === 'scorta' && p.cosa !== 'carro' ? t('storia.scorta.' + p.cosa) : t('storia.passo.' + (p.insieme ? 'pietra_insieme' : p.primaOndata ? 'pietra_prima' : p.fai), { n: p.insieme ?? (p.primaOndata && PIETRE.get(p.primaOndata.pietra)?.livello) ?? (p.fai === 'caccia' ? p.cosa : p.quanti), nome: p.fai === 'uccidi' ? tr(MOSTRI.get(p.cosa)?.nome ?? p.cosa) : p.fai === 'trofeo' ? t('storia.trofeo.' + p.cosa) : '' }));
 /** da chi si prende: sotto il passo, quando ci sono più mostri che vanno bene */
 export const daChi = (p: PassoStoria) => { const m = mostriDi(p); return p.fai !== 'trofeo' && m.length < 2 ? '' : m.map((k) => tr(MOSTRI.get(k)?.nome ?? k)).join(', '); };
 /** il passo da fare adesso, tra quelli ancora aperti */
@@ -87,6 +87,10 @@ export function obiettivi(a: Pick<Archivio, 'mappa' | 'stato'>): { x: number; z:
 export const FINESTRA_DI: Record<string, [string, string?]> = { capitano: ['missioni', 'capitano'], fabbro: ['fabbro'], maestro_vie: ['abilita', 'maestro_vie'], saggio: ['saggio', 'saggio'], stalliere: ['stalliere', 'stalliere'], mercante_generale: ['negozio', 'mercante_generale'], mercante_stoffe: ['negozio', 'mercante_stoffe'], maestro_armi: ['negozio', 'maestro_armi'], custode: ['magazzino'], pescatore: ['mestieri', 'pescatore'], minatore: ['mestieri', 'minatore'], gioielliere: ['mestieri', 'gioielliere'], allevatrice: ['famigli', 'allevatrice'], get araldo() { return (servizioAcceso('titoli') ? ['araldo'] : ['compagnia']) as [string]; },
   /* spenti: nessuna finestra, la persona saluta (docs/41) */ get carrettiere() { return (servizioAcceso('carro') ? ['carro'] : undefined) as [string]; }, get veggente() { return (servizioAcceso('stelle') ? ['stelle'] : undefined) as [string]; }, get messo() { return (servizioAcceso('posta') ? ['posta'] : undefined) as [string]; } };
 const daLui = (cx: Contesto, chi: string) => { if (lontana(cx, chi)) cx.vaiDa(chi); else cx.apri(...FINESTRA_DI[chi]!); };
+/** il posto più vicino dove cadono le Pietre: prima quelli dove non ne cade una troppo forte per lui (docs/29, riga 54). adatto = è uno di quelli */
+export function dovePietra(M: MappaSim | null | undefined, livello: number, via: (a: { x: number; z: number }) => number) {
+  const v = (M?.pietre ?? []).map((q) => ({ x: q.x, z: q.z, adatto: pietraPiuForte(M!, q.x, q.z) < livello + PIETRA_TROPPO_FORTE })); return v.sort((a, b) => +b.adatto - +a.adatto || via(a) - via(b))[0];
+}
 /** porta dove si fa il passo di adesso, o apre la finestra giusta */
 export function vaiAlPasso(cx: Contesto, q: MissioneStoria, quale?: number) {
   const s = cx.arch.stato; if (!s) return; const m = inCorso(s, q); if (!m) return raggiungi(cx, q.da); if (m.pronta) return raggiungi(cx, q.a); const p = q.passi[quale ?? passoAdesso(q, m)]; if (!p) return;
@@ -100,7 +104,7 @@ export function vaiAlPasso(cx: Contesto, q: MissioneStoria, quale?: number) {
     case 'sella': return cammina(() => cx.invia({ t: 'sella' })); case 'uccidi': return cammina(() => portami(cx, p.cosa));
     case 'caccia': { const c = s.missioni?.find((k) => k.id === 'caccia_' + p.cosa), manca = c && !c.pronta && c.passi.find((k) => k.fatti < k.quanti); return manca ? cammina(() => portami(cx, manca.cosa)) : cx.apri('missioni', 'capitano'); }
     case 'pietra': { // la Pietra che si vede o che è stata annunciata; se non ce n'è, il posto più vicino dove cadono, e lo si dice: chi arriva deve sapere che c'è da aspettare
-      const k = cx.arch.pietraPiuVicina(); if (k) return verso(k, t('storia.una_pietra')); const posto = [...(carta(cx.arch.mappa || 'valle_lumeria').mappa?.pietre ?? [])].sort((a, b) => via(a) - via(b))[0]; if (!posto) return cx.apri('mappa');
+      const k = cx.arch.pietraPiuVicina(), M = carta(cx.arch.mappa || 'valle_lumeria').mappa, posto = dovePietra(M, s.livello, via); if (k && !(k.forte && posto?.adatto)) return verso(k, t('storia.una_pietra')); if (!posto) return cx.apri('mappa');
       return via(posto) < SUL_POSTO ? cammina(() => cx.avviso(t('storia.aspetta_pietra'), 'normale')) : verso(posto, t('storia.dove_cadono'));
     }
   }
