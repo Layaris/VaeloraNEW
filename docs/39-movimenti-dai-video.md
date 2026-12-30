@@ -472,3 +472,49 @@ Le pose vengono dall'anatomia e da descrizioni scritte: le raccolte di foto vere
 **Fermarsi in discesa**: le braccia si aprono a metà e tornano giù in mezzo secondo. Prima il sinistro restava dritto all'altezza della spalla. Vale per tutti, tranne spadone e arco che hanno le mani occupate.
 
 Restano: l'orso visto da dietro è disteso così largo che ricorda una pelle; nei pugnali 0,74 e 0,84 s sono ancora lo stesso affondo; la spada, stretta, di taglio resta sottile; spadone, pugnali e ventaglio in corsa hanno ancora la lama quasi solidale col braccio.
+
+### Ventunesimo giro (30/12/2026): bestie che si afflosciano, colpi 2 e 3 dei pugnali, polso in corsa, peso dello spadone
+
+| Misura | ventesimo giro | adesso |
+|---|---|---|
+| Orso a terra: punte delle zampe di sopra | 44-70 cm da terra | 6-25 cm |
+| Orso: piega del ginocchio e del gomito | 56-88 e 78-98 gradi | 102-119 e 106-118 gradi |
+| Lupo e iena: punta della zampa di dietro | 33-57 cm da terra | 4-7 cm |
+| Lupo e iena: ritardo delle zampe dopo il tronco | la zampa restava ritta | 0,14-0,26 s |
+| Cinghiale: punte delle zampe di sopra | 35-52 cm da terra | 11-22 cm, pancia piatta sull'erba |
+| Pugnali a 0,74 e 0,84 s | stesso affondo | taglio largo aperto a destra, poi lama chiusa a sinistra |
+| Pugnali in corsa: angolo fra lama e avambraccio, quanto cambia | 8 gradi | 25 gradi (al passo da 0 a 29) |
+| Pugnali in corsa: quanto gira la lama | 46 gradi | 35 gradi |
+| Ventaglio in corsa: polso, e giro del ferro | 4 e 37 gradi | 21 e 26 gradi |
+| Spadone al passo: quanto pendono le spalle | 12 gradi | 27 gradi |
+| Spadone al passo: bacino di lato e in altezza | 9 e 4 cm | 16 e 7,5 cm |
+| Spada, terzo colpo tra 1,40 e 1,44 s | un capello davanti al petto | sopra la testa, visibile |
+
+**Bestie** (`MOLLI` in `pose_a_terra.py`): per ogni specie tre abbandoni diversi, uno per direzione del colpo. Volpe e iena seguono il lupo. **Pugnali** (`DUE_TRE` in `vero_paio.py`): busto e mani scritti a mano per i colpi 2 e 3; tempi, numeri e fili fermi. **Polso** (`sciolto` in `vero.py`): il ferro cerca una direzione di riposo fuori dal fianco e segue la mano in ritardo.
+
+Restano: l'affondo del terzo colpo dei pugnali va dritto in avanti, quindi il pugnale sinistro da dietro si vede corto e sottile, e parla il corpo; nella chiusura della serie (2,58 s) le due lame stanno per un attimo davanti al corpo; i pugnali in corsa oscillano più della spada; la spada a 1,60 s è più sottile di prima.
+
+### Ventiduesimo giro (30/12/2026): prima gambe, busto e gomito; chi cade non è una croce
+
+| Misura | ventunesimo giro | adesso |
+|---|---|---|
+| Pugnali, colpo 2: bacino | fermo | scende di 18-19 cm |
+| Pugnali, colpo 2: piede destro | gambe chiuse | a terra a 0,69 s, 48 cm di lato, prima del taglio |
+| Pugnali, colpo 2: spalle | dritte | girano da -34 a +50 gradi, 0,03-0,05 s dopo il bacino |
+| Pugnali, risalita dal colpo 3 | 0,12 s | 0,25 s, gambe prima e braccia dopo |
+| Spada, colpo 3: bacino mentre carica e mentre taglia | quasi fermo | sale a -8, scende a -24 cm |
+| Spadone al passo: quanto pendono le spalle | 26,8 gradi | 19,6 gradi |
+| Spadone al passo: quanto si vede il piatto della lama (1 = tutto) | 0,35 | 0,76 |
+| Eclissario in corsa: mano sinistra avanti e indietro | 54 cm | 77 cm |
+| Eclissario in corsa: quanto sta larga | 44 cm | 29 cm |
+| Cinghiale a terra: punte delle zampe di sopra | 11-22 cm da terra | 2-10 cm, ginocchio 82-94 e garretto 72-78 gradi |
+| Persone, mani aperte fra 0,1 e 0,45 s (1 = croce) | fino a 0,98, media 0,70 | fino a 0,68, media 0,44 |
+| Persone a terra: angolo fra le cosce | media 74, fino a 105 gradi | media 41, fino a 76 gradi |
+| Persone: la testa arriva per ultima | 35 cadute su 64 | 64 su 64, circa 0,2 s dopo il petto |
+| Persone: scatto più grande di testa, mani o piedi in un fotogramma | 145 cm | 30 cm |
+| Persone: piede più alto mentre si stendono | 93 cm | 60 cm (bruto), 47 gli altri |
+
+**Pugnali, spada, spadone, Eclissario** (`vero_paio.py`, `vero.py`, `spadone.py`, `vero_luna.py`): il bacino parte prima, le spalle seguono, il gomito sale sopra la spalla; il polso si tocca per ultimo. **Scia** (`scia.ts`): nei colpi con un'arma sola il nastro parte già largo dalla lama, non si stacca più. **Persone** (`crollo.ts`): ginocchia che cedono insieme nei primi due decimi, gomiti sotto le spalle e piegati, il collo tiene la testa finché il petto non è giù. **Dalla caduta alla posa** (`adagia.ts`): ogni osso va da dov'è nel mondo a dove sarà nel mondo, girando in piano. Prima si interpolava rispetto al bacino che intanto si rovesciava: una gamba passava dritta per aria e la testa poteva saltare di 95 cm in un fotogramma. Ora una prova in `crollo.test.ts` lo misura.
+
+Movimenti: librerie CC0 già scritte in CREDITS.md e ritocchi a mano; le cadute sono calcolate dal gioco, le pose finali scolpite a mano. Nessuna ripresa di persone vere.
+

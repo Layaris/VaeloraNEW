@@ -37,6 +37,18 @@ class Mazzi:
                 X = Pi + Bi * (a * l)[:, None] + Ni * ((1 - a * a) * w * .13 * np.interp(t, [0, .2, .8, 1], [.3, 1, 1, .4]) + (h + s.j(.5)) * np.clip(t * 5, 0, 1))[:, None]; lw = larga * w / quante * np.interp(t, [0, .12, .4, .70, .88, 1], [.55, .95, 1, .64, .26, .02] if punta else [.55, .95, 1, .84, .52, .16]) * s.u(.88, 1.12); s.striscia(X, Bi, Ni, Ri, lw, nomi[s.rs.randint(len(nomi))], livelli[i % len(livelli)], osso, v, 3 if lw.max() > 19 else 2, tondo=a0, luce=.38 - 1.0 * a0 * a0 + lume + (.12 if h > 1 else -.12))
         if k.get('cono'):      # la punta che esce dalla massa si vede anche di taglio: due schede messe per traverso
             for g, lv in ((1.05, 1), (-1.05, 0)): c_, s_ = math.cos(g), math.sin(g); q = np.linspace(.30, 1., 17); I = lambda A: np.stack([np.interp(q, t, A[:, c]) for c in range(3)], 1); Bi, Ni = norm(I(B)), norm(I(N)); s.striscia(I(P) + Bi * (pu[0][0] * liscio(0, 1, np.linspace(0, 1, 17)) * np.interp(q, t, la))[:, None], Bi * c_ + Ni * s_, Ni * c_ - Bi * s_, norm(I(R)), min(17., w * .34) * np.interp(np.linspace(0, 1, 17), [0, .3, .8, 1], [.8, 1, .46, .02]), 'media1' if lv else 'media0', lv, osso, (.10, .56))
+    def foglia(s, via, w, n=2, k={}, verso=None, stretta=False):
+        """un ciuffo come nella tavola (volto.png): una foglia bombata che si chiude a punta, piena; accanto una o due foglie più strette e più corte che le si staccano verso la fine; sopra un capello solo. I fili ci sono, ma chi fa il ciuffo è la forma"""
+        t, P, B, N, R = s.linea(via, w, k, verso); P = P + norm(norm(P[-1] - P[-5]) + .5 * R[-1]) * (min(12., w * .42) * t ** 2.5)[:, None] if k.get('cono') else P
+        tp = P[-1]; osso = 'capelli_alto' if tp[2] > 1876 else 'capelli_ciuffo' if k.get('arco') else 'capelli_nuca' if tp[2] < 1745 and tp[1] < 10 else None
+        pr = np.interp(t, [0, .12, .32, .55, .76, .90, 1], [.50, .88, 1, .74, .36, .14, .01] if stretta else [.40, .80, 1, .86, .48, .18, .01]); lume = s.j(.10); gira = s.j(.30); lato = -1 if s.rs.rand() < .5 else 1
+        def una(fuori, largo, fino, alto, liv, col, colonne, arco, v=(.03, .57)):
+            q = t * fino; I = lambda A: np.stack([np.interp(q, t, A[:, c]) for c in range(3)], 1); m = .16 + .30 * t ** 1.6; X = I(P) + I(B) * (fuori * w * m)[:, None] + I(N) * (alto * np.clip(t * 5, 0, 1) - abs(fuori) * w * .05)[:, None]; Bi = norm(I(B)); Ni = norm(I(N))
+            s.striscia(X, Bi, Ni, norm(I(R)), w * largo * (pr if fuori == 0 or stretta else pr ** .8), col, liv, osso, v, colonne, arco, fuori * .55 + gira, lume); s.S[-1]['foglia'] = largo * .62
+        una(0., 1.0, 1., 0., 2, ('fitta1', 'fitta2')[s.rs.randint(2)], 5 if w > 30 else 4 if w > 16 else 3, .20)
+        if w > (27 if stretta else 12): una(lato * .95, .56, s.u(.80, .90), 1.6, 1, 'fitta2', 3, .20)
+        if (n > 1 or w > 30) and not stretta: una(-lato * .85, .50, s.u(.68, .84), 2.2, 1, 'fitta1', 3, .20)
+        if w > 20: una(lato * s.u(-.5, .5), .16, s.u(.95, 1.03), 3.4, 0, 'media1', 2, .1, (.10, .80))
     def corti(s, A, w=9, h=1.4, liv=1, v=(0., .97), osso=None, col='corta'):
         """peluria: strisce corte di capelli radi appoggiate sulla pelle. A: punti (x, D, z), portati sulla pelle dal centro della testa"""
         P = fila(A, np.linspace(0, 1, 7)); O = np.stack([0 * P[:, 0], np.full(7, 45.), np.minimum(P[:, 2], 1790.)], 1); R = norm(P - O); X = []
@@ -45,9 +57,9 @@ class Mazzi:
     def rete(s, l):
         O = dict(v=[], n=[], uv=[], p=[], f=[])
         for i_, c in enumerate(s.S):
-            if c['liv'] < min(l, 1) or (l == 1 and c['liv'] == 1 and c['col'] != 'corta' and i_ % 3 == 0): continue      # nel livello medio una scheda su tre in meno: le altre sono più larghe
-            n = RIGHE[l] if len(c['X']) > 7 else RIGHE[l] - (1 if l < 2 else 0); T0 = np.linspace(0, 1, len(c['X'])); tt = np.linspace(0, 1, n) if l < 2 else np.array([0, .55, 1.]); I = lambda A: np.stack([np.interp(tt, T0, A[:, i]) for i in range(3)], 1); X, B, N, R = I(c['X']), norm(I(c['B'])), norm(I(c['N'])), norm(I(c['R'])); w = np.interp(tt, T0, c['w']) * LARGO[l]; k = 2 if l else c['k']; a = np.linspace(-1, 1, k)
-            Y = X[:, None] + B[:, None] * (a * w[:, None] / 2)[..., None] + N[:, None] * (w[:, None] * c['arco'] * (1 - a * a))[..., None]; no = norm(R[:, None] * .60 + N[:, None] * .40 + B[:, None] * (a * .20 + c['tondo'] * .70)[None, :, None] + V(0, 0, 1) * (c['luce'] + .45 * (tt - .55))[:, None, None])      # la luce gira attorno al mazzetto, non alla striscia
+            if c['liv'] < min(l, 1) or (l == 1 and c['liv'] == 1 and c['col'] != 'corta' and i_ % (2 if 'foglia' in c else 3) == 0): continue      # nel livello medio una scheda su tre in meno: le altre sono più larghe
+            n = RIGHE[l] + (1 if l == 0 and 'foglia' in c and c['liv'] == 2 else 0) if len(c['X']) > 7 else RIGHE[l] - (1 if l < 2 else 0); T0 = np.linspace(0, 1, len(c['X'])); tt = np.linspace(0, 1, n) if l < 2 else np.array([0, .55, 1.]); I = lambda A: np.stack([np.interp(tt, T0, A[:, i]) for i in range(3)], 1); X, B, N, R = I(c['X']), norm(I(c['B'])), norm(I(c['N'])), norm(I(c['R'])); w = np.interp(tt, T0, c['w']) * (LARGO[l] if 'foglia' not in c else (1., 1.06, 1.25)[l]); k = (c['k'] if not l else 3 if 'foglia' in c and c['liv'] == 2 else 2); a = np.linspace(-1, 1, k)
+            Y = X[:, None] + B[:, None] * (a * w[:, None] / 2)[..., None] + N[:, None] * (w[:, None] * c['arco'] * (1 - a * a))[..., None]; no = norm(R[:, None] * .60 + N[:, None] * .40 + B[:, None] * (a * .20 + c['tondo'] * .70)[None, :, None] + V(0, 0, 1) * (c['luce'] + .45 * (tt - .55))[:, None, None]); no = norm(R[:, None] * .22 + N[:, None] * np.cos((c['tondo'] + a * c['foglia']) * 1.25)[None, :, None] + B[:, None] * np.sin((c['tondo'] + a * c['foglia']) * 1.25)[None, :, None]) if 'foglia' in c else no      # la luce gira attorno al mazzetto, non alla striscia
             x0, x1 = POSTO[c['col']]; f = (a + 1) / 2; f = 1 - f if c['sp'] else f; U = np.stack(np.broadcast_arrays((x0 + (x1 - x0) * (.02 + .96 * f))[None], np.interp(tt, (0, 1), np.clip(c['v'], .006, .994))[:, None]), -1); g = lambda t: {'head': 1.} if not c['osso'] else {'head': 1 - .8 * float(liscio(.15, 1, t)), c['osso']: .8 * float(liscio(.15, 1, t))}; s.c._posa(Y, no, U, [g(t) for t in tt], O, False)
         return O
     def calotta(s, l):
@@ -64,25 +76,13 @@ class Mazzi:
             json.dump({'capelli': {'v': np.round(v[:, [0, 2, 1]], 6).ravel().tolist(), 'n': np.round(n[:, [0, 2, 1]], 4).ravel().tolist(), 'uv': np.round(np.array(O['uv']), 5).ravel().tolist(), 'p': pesi, 'f': np.array(O['f'])[:, ::-1].ravel().tolist()}, 'fili': r}, open(f'{s.lav}/chioma_l{l}.json', 'w')); print('guerriero livello', l, 'triangoli', len(O['f']), 'schede', sum(c['liv'] >= l for c in s.S))
 def guerriero(lav):
     m = Mazzi(lav); L = cf.ciuffi()
-    # ---- dietro: sotto, un giro di schede larghe che chiude; sopra, tredici ciocche dalla corona alla nuca, tutte piegate dalla stessa parte; in cima cinque più corte
-    lung = ([0, .12, .35, .70, .88, 1], [.30, .62, 1, .92, .60, .32]); piega = dict(posa=.82, alza=2.5, gancio=.30)
-    VORTICE = V(-7, 2, 1885)      # la corona: da qui parte tutto, un poco a destra di chi guarda da dietro come sulla tavola
-    def dietro(x, z, w, da=0., alza=2.5, posa=.82, st=None, n=2, gancio=.30, z0=0., verso=1):
-        a = x / 74.; g_ = a * 1.95; r = VORTICE + V(math.sin(g_) * 13, -math.cos(g_) * 11, z0); g = V(x * 1.16 + 5, -30 + 30 * abs(a) ** 2.2, 1832 - 14 * abs(a) + da); m.mazzo([r, g, V(x, np.interp(z, cf.Q[:, 0], cf.Q[:, 3]) * (1 - .62 * abs(x / 84.) ** 2.2) - 2 - alza * .6, z)], w, n, dict(piega, alza=alza, posa=posa, gancio=gancio), verso, st, 'capelli_nuca' if z < 1745 else None, lung, chiaro=.25)
-    sotto = ((-3., 3, 1.7, ('fitta0',), (2, 1, 2)),); ciocca = ((0., 2, 1.35, ('fitta1', 'fitta2'), (1, 2)), (2., 3, .95, ('fitta2', 'media1', 'media2', 'media0'), (1, 0, 0)), (3.4, 1, .62, ('media1', 'media0'), (0,)))
-    for x, z in ((-74, 1774), (-58, 1746), (-42, 1726), (-27, 1710), (-11, 1698), (4, 1696), (19, 1704), (34, 1720), (50, 1740), (68, 1766)): dietro(x, z, 26, 0, 0, .95, sotto)
-    # tredici ciocche lunghe: larghe e strette alternate, le strette sopra; tutte girano un poco verso destra scendendo
-    for i, (x, z, w) in enumerate(((-70, 1752, 27), (-54, 1716, 29), (-33, 1692, 31), (-11, 1676, 30), (9, 1672, 31), (31, 1688, 31), (51, 1710, 29), (69, 1748, 27), (-46, 1740, 22), (-22, 1716, 23), (0, 1704, 22), (22, 1720, 23), (45, 1738, 22))): dietro(x, z, w, m.j(6), 3. if i < 8 else 8., .70 if i < 8 else .58, ciocca, 2 if i < 8 else 1, .46 if i < 8 else .66, 0., (1, 1, 1, 1, -1, -1, -1, -1)[i] if i < 8 else 1)
-    for r, g, t, w in (((-52, -20, 1790), (-76, -32, 1764), (-88, -42, 1738), 25), ((54, -18, 1786), (78, -30, 1762), (86, -44, 1728), 25), ((-34, -28, 1770), (-58, -40, 1738), (-68, -40, 1708), 22), ((38, -28, 1774), (60, -38, 1744), (72, -34, 1716), 22)): m.mazzo([r, g, t], w, 2, dict(posa=.42, alza=5, gancio=.45, cono=.8, ap=.5), 1, None, 'capelli_nuca')      # punte che escono di lato, sotto le orecchie
-    for x, z, w, v in ((-66, 1794, 26, 1), (-40, 1766, 28, 1), (-10, 1778, 29, 1), (20, 1756, 28, 1), (48, 1782, 27, -1), (70, 1800, 24, -1)): dietro(x, z, w, m.j(5), 12., .46, ciocca, 2, .62, 1., v)
-    for x, z in ((-54, 1712), (-20, 1700), (6, 1706), (30, 1702), (63, 1718), (-66, 1772), (44, 1748)): dietro(x, z, 12, m.j(8), 5., .80, ((0., 1, 1.1, ('rada0', 'rada1'), (0,)),), 1, 1.1)      # pochi capelli sciolti sul bordo
-    # il vortice: ciocche corte che girano attorno alla corona e coprono le radici di chi sta sotto
-    for i, (gr, L_, su_, w) in enumerate(((150, 46, 16, 26), (95, 44, 20, 24), (45, 42, 24, 26), (-5, 46, 22, 24), (-55, 44, 18, 24), (-105, 46, 14, 26), (-160, 44, 12, 24))): e = math.radians(gr); d = V(math.sin(e), math.cos(e), 0); q = V(d[1], -d[0], 0); m.mazzo([VORTICE + d * 5 + V(0, 0, 1), VORTICE + d * L_ * .55 + q * 7 + V(0, 0, 4), VORTICE + d * L_ + q * 17 + V(0, 0, su_ - 14)], w, 2, dict(posa=.40, alza=5, gancio=.45, cono=1, ap=.4), 1, None, None)
-    # ---- sopra, di lato e davanti: i ciuffi di prima
+    # ogni ciuffo di ciuffi.py è una foglia: larga, bombata, con una punta sola e una o due minori che le stanno accanto. Dietro le quattro file della nuca si coprono come tegole, con le punte che si incrociano
     for i, (via, w, n, k) in enumerate(L):
-        if 67 <= i <= 110 or 30 <= i <= 37 or 53 <= i <= 60: continue
-        if i >= 111: via = [np.array(via[0], float) + V(0, -15, 11), *via[1:]]; k = dict(k, ap=.55)      # la frangia nasce più indietro e copre le radici di chi sale: se no in cima alla fronte si vedeva una cucitura
-        m.mazzo(via, w, n, k)
+        if 30 <= i <= 37 or 53 <= i <= 60: continue
+        if i >= 111: via = [np.array(via[0], float) + V(0, -15, 11), np.array(via[1], float), np.array(via[2], float) + V(0, 1, 2 if i >= len(L) - 6 else -5)]; k = dict(k, ap=.55)      # la frangia nasce più indietro e copre le radici di chi sale: se no in cima alla fronte si vedeva una cucitura
+        dietro = 67 <= i <= 105
+        if dietro: w = w * m.u(1.0, 1.35); via = [np.array(via[0], float), np.array(via[1], float), np.array(via[2], float) + V(m.j(9), 0, (m.j(4) if i < 81 else m.j(16)))]
+        m.foglia(via, w * (.8 if i >= len(L) - 6 else 1.), n, k, (-1) ** i if dietro else None, i >= 111)
     # ---- basette e orlo: capelli corti che nascono dalla pelle, si diradano e si perdono
     for via, w, n, k in L[30:38] + L[53:61]: m.mazzo(via, w, 1, k, None, ((0., 1, 1.9, ('corta',), (1, 0)), (1.2, 1, 1.25, ('media1', 'media0'), (1, 0))), v=(.0, .96))
     for j, (z0, z1) in enumerate(((1744, 1700), (1726, 1686), (1712, 1676))):      # la nuca: tre file di peli corti, sempre più radi, che si perdono sulla pelle

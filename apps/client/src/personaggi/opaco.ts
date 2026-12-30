@@ -165,7 +165,7 @@ float buioFili = 1., spostaFili = 0.;
 #ifdef VOLTO
   resto *= 1. - max(labbra, smoothstep(1.615, 1.63, vMt.y) * step(-.05, vMt.z) * step(ax, .105) * smoothstep(.97, 1.03, c.r / max(c.g, 1e-4))); // sulla testa non c'è stoffa: labbra e radici prendevano la trama della tela
 #endif
-  sCuoio = resto * smoothstep(1.25, 1.7, rb) * smoothstep(.36, .50, gr) * smoothstep(.16, .09, dot(largo, vec3(.2126, .7152, .0722))); sCuoio = max(sCuoio, resto * eroe * step(.27, ax) * smoothstep(.10, .06, dot(largo, vec3(.2126, .7152, .0722)))); /* sugli avambracci del Guerriero non c'è stoffa: anche le cinghie rosse sono cuoio */ sCuoio = max(sCuoio, resto * mano * smoothstep(.13, .07, dot(largo, vec3(.2126, .7152, .0722)))); /* i guanti sono tutti cuoio: nell'immagine compressa metà dei quadretti passava per stoffa e il guanto sembrava a toppe */ sPanno = resto - sCuoio;
+  sCuoio = resto * smoothstep(1.25, 1.7, rb) * smoothstep(.36, .50, gr) * smoothstep(.16, .09, dot(largo, vec3(.2126, .7152, .0722))); sCuoio = max(sCuoio, resto * eroe * step(.27, ax) * max(1. - uOro, step(.95, vMt.y)) * smoothstep(.10, .06, dot(largo, vec3(.2126, .7152, .0722)))); /* sugli avambracci del Guerriero non c'è stoffa: anche le cinghie rosse sono cuoio */ sCuoio = max(sCuoio, resto * mano * smoothstep(.13, .07, dot(largo, vec3(.2126, .7152, .0722)))); /* i guanti sono tutti cuoio: nell'immagine compressa metà dei quadretti passava per stoffa e il guanto sembrava a toppe */ sPanno = resto - sCuoio;
 #ifdef USE_ALPHATEST
   if (eroe > .5) { sPanno = resto; sCuoio = 0.; metalnessFactor *= smoothstep(.16, .30, metalnessFactor); } // i teli del Guerriero sono sempre stoffa: dove la pittura è scura passavano per cuoio, e il liso lucido faceva chiazze bianche
 #endif
@@ -238,14 +238,15 @@ float buioFili = 1., spostaFili = 0.;
   // ---- capelli: neri con i fili sottili, non a righe
 #ifdef FILI
   if (sFili > .5) { // radici e strati di sotto al buio; la luce è quella della testa intera, non della singola striscia
-    float ciuffo = mix(nube(vMt * vec3(46., 9., 46.)) * .45 + .55 * nube(vMt * vec3(21., 5., 21.) + 7.), nube(vMt * vec3(46., 9., 46.)), eroeCapo), radice = qFili.x > .929 ? .16 + .74 * smoothstep(.0, .90, qFili.y) : eroeCapo < .5 && qFili.x > .820 ? 1. : smoothstep(-.02, .10, qFili.y + (filo.r - .5) * .05); buioFili = mix(.56, 1., filo.b) * mix(mix(.74, .60, eroeCapo), 1., radice) * (gl_FrontFacing ? 1. : .75); { vec3 tinta = textureLod(map, (uFili.xy + uFili.zw) * .5, 5.).rgb; tinta = mix(tinta, vec3(.0076, .0070, .0069), eroeCapo); vec3 base = tinta; // un colore solo: l'immagine compressa metteva fili viola e verdi
-    if (eroeCapo > .5) buioFili *= mix(1., .42, step(qFili.x, .148) + step(.445, qFili.x) * step(qFili.x, .492)) * mix(.30, 1.38, smoothstep(.02, .62, qFili.y)); // il Guerriero è spettinato: sotto e alla radice è buio, si leggono i mazzetti
+    float ciuffo = mix(nube(vMt * vec3(46., 9., 46.)) * .45 + .55 * nube(vMt * vec3(21., 5., 21.) + 7.), nube(vMt * vec3(46., 9., 46.)), eroeCapo), radice = qFili.x > .929 ? .16 + .74 * smoothstep(.0, .90, qFili.y) : eroeCapo < .5 && qFili.x > .820 ? 1. : smoothstep(-.02, .10, qFili.y + (filo.r - .5) * .05); buioFili = mix(mix(.56, .80, eroeCapo), 1., filo.b) * mix(mix(.74, .60, eroeCapo), 1., radice) * (gl_FrontFacing ? 1. : .75); { vec3 tinta = textureLod(map, (uFili.xy + uFili.zw) * .5, 5.).rgb; tinta = mix(tinta, vec3(.0082, .0067, .0061), eroeCapo); vec3 base = tinta; // un colore solo: l'immagine compressa metteva fili viola e verdi
+    if (eroeCapo > .5) buioFili *= mix(1., .42, step(qFili.x, .148) + step(.445, qFili.x) * step(qFili.x, .492)) * mix(.34, 1.30, smoothstep(.02, .40, qFili.y)); // il Guerriero è spettinato: sotto e alla radice è buio, si leggono i mazzetti
+    if (eroeCapo > .5 && qFili.x > .1484 && qFili.x < .4453) { float a = fract((qFili.x - .1484) / .14845); a = smoothstep(0., .30, a) * smoothstep(1., .70, a); buioFili *= mix(.38, 1.12, a); } // e ogni ciuffo ha l'orlo scuro: così si staccano uno dall'altro
 #ifdef COLORI_SCELTI
       if (fCapelli.a > .5) { tinta = fCapelli.rgb; base = tinta * mix(1.3, .78, smoothstep(.35, .80, tinta.r)); }
 #endif
       c = dot(c, vec3(.2126, .7152, .0722)) * tinta / max(dot(tinta, vec3(.2126, .7152, .0722)), 1e-3);
 #ifndef SENZA_GRANA
-      if (uFiliQui > .5) c = base * pow(filo.r / .55, mix(1.5, 1.1, smoothstep(.02, .16, base.g))); // sui capelli chiari lo stesso stacco fra i fili sembrava metallo
+      if (uFiliQui > .5) c = base * pow(filo.r / .55, mix(1.5, 1.1, smoothstep(.02, .16, base.g)) * mix(1., .5, eroeCapo)); // sui capelli chiari lo stesso stacco fra i fili sembrava metallo
 #else
       if (eroeCapo > .5) { float fine = nube(vec3(qFili.x * 260., qFili.y * 5., 3.)); c = tinta * pow(max(dot(c, vec3(.2126, .7152, .0722)) * .38 / max(dot(tinta, vec3(.2126, .7152, .0722)), 1e-3), .05), 1.6) * (.45 + 1.1 * fine); } // senza l'immagine grande i fili li fa il programma
 #endif
@@ -254,7 +255,7 @@ float buioFili = 1., spostaFili = 0.;
 #ifdef USE_NORMALMAP_TANGENTSPACE
     filoCapo = normalize(tbn[1] + vec3(0., 1e-4, 0.));
 #endif
-    spostaFili = (filo.g - .5) * .16 + (ciuffo - .5) * .20; roughnessFactor = .7;
+    spostaFili = (filo.g - .5) * mix(.16, .05, eroeCapo) + (ciuffo - .5) * mix(.20, .34, eroeCapo); roughnessFactor = .7;
   } else
 #endif
   if (sCapo > .01) {
@@ -334,7 +335,8 @@ float buioFili = 1., spostaFili = 0.;
   metalD = texture2D(metalnessMap, vMetalnessMapUv).b;
 #endif
   float arti = eroe * (1. - uOro) * max(step(.27, ax), step(vMt.y, .66) * smoothstep(.001, .008, vMt.y)) * (1. - sPelle) * (1. - sCapo), zona = arti * max(smoothstep(.26, .38, metalD), filoBr);
-  { float l = dot(c, vec3(.2126, .7152, .0722)), oliva = eroe * (1. - sPelle) * (1. - sCapo) * (1. - metal0) * step(ax, .27) * smoothstep(.40, .44, vMt.y) * smoothstep(.86, .80, vMt.y) * smoothstep(1.75, 1.50, c.r / max(c.g, 1e-4)) * smoothstep(2.8, 2.1, rb) * smoothstep(1.05, .95, c.b / max(c.r, 1e-4)); /* la stoffa rossa no: vi faceva chiazze bianche */ c = mix(c, mix(l, dot(texture2D(map, vMapUv, 3.).rgb, vec3(.2126, .7152, .0722)), .4) * .88 * vec3(1.22, .95, .84), oliva); 
+  { float l = dot(c, vec3(.2126, .7152, .0722)), oliva = eroe * (1. - sPelle) * (1. - sCapo) * (1. - metal0) * smoothstep(.40, .44, vMt.y) * mix(step(ax, .27) * smoothstep(.86, .80, vMt.y) * smoothstep(1.75, 1.50, c.r / max(c.g, 1e-4)) * smoothstep(2.8, 2.1, rb) * smoothstep(1.05, .95, c.b / max(c.r, 1e-4)), smoothstep(1.06, .98, vMt.y) * smoothstep(1.15, .85, largo.b / max(largo.r, 1e-4)) * smoothstep(.55, .42, 1. - min(largo.r, min(largo.g, largo.b)) / max(max(largo.r, max(largo.g, largo.b)), 1e-4)), uOro); // con la pesante i calzoni sono gonfi e passano i 27 cm: lì si riconoscono dal grigio caldo, non dal posto; la seta blu no: vi faceva chiazze grigie
+    /* la stoffa rossa no: vi faceva chiazze bianche */ c = mix(c, mix(l, dot(texture2D(map, vMapUv, 3.).rgb, vec3(.2126, .7152, .0722)), mix(.4, .85, uOro)) * .88 * mix(vec3(1.22, .95, .84), vec3(1.12, .98, .93), uOro), oliva); 
 #ifdef SENZA_GRANA
     float alto_ = .52, piatto = .9; // in bassa anche lo stinco: l'immagine compressa vi faceva quadretti (quattordicesimo giro)
 #else
@@ -423,7 +425,8 @@ const SOLE = `#include <lights_fragment_end>
   if (sFili > .5) { reflectedLight.indirectSpecular *= mix(1., .22, eroeCapo); reflectedLight.directSpecular *= mix(1., .3, eroeCapo); /* sui capelli neri il cielo riflesso era una macchia grigia */ // due riflessi lungo il filo: il primo, una fascia sola e quasi bianca, spinto verso la radice, il secondo largo e del colore del capello, spinto verso la punta; ogni filo e ogni ciuffo li sposta un poco
     vec3 H = normalize(directLight.direction + geometryViewDir), T1 = normalize(filoCapo + geometryNormal * (-.10 + spostaFili)), T2 = normalize(filoCapo + geometryNormal * (.16 + spostaFili)); float a = dot(T1, H), b = dot(T2, H), luce = smoothstep(-.10, .60, nl) * buioFili, s1 = pow(sqrt(max(0., 1. - a * a)), 64.), s2 = pow(sqrt(max(0., 1. - b * b)), 22.);
     float chiara = smoothstep(.02, .26, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), piena = 1. - .80 * smoothstep(.40, .80, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))); // sul nero e sul bruno lo stesso lampo era gesso, sul biondo bruciava
-    reflectedLight.directSpecular += directLight.color * luce * piena * (s1 * mix(diffuseColor.rgb, vec3(1., .99, .97), mix(.16, .55, chiara)) * mix(.13, .22, chiara) * mix(1., .30, eroeCapo) * (.45 + .9 * filo.r) + s2 * diffuseColor.rgb * mix(.50, .34, chiara));
+    if (eroeCapo > .5) { float macchia = smoothstep(.35, .75, nube(vMt * vec3(30., 17., 30.) + 7.)); s1 = pow(s1, .7) * (.25 + 2.7 * macchia) * smoothstep(.15, .85, nl); s2 = pow(s2, .6) * (.5 + macchia); } // il Guerriero: riflesso largo e a chiazze, sulla pancia del ciuffo, non una riga per filo
+    reflectedLight.directSpecular += directLight.color * luce * piena * (s1 * mix(diffuseColor.rgb, mix(vec3(1., .99, .97), vec3(1., .86, .77), eroeCapo), mix(.16, .55, chiara)) * mix(.13, .22, chiara) * mix(1., .30, eroeCapo) * mix(.45 + .9 * filo.r, 2.6 * filo.r * filo.r, eroeCapo) + s2 * diffuseColor.rgb * mix(.50, .34, chiara));
     reflectedLight.directDiffuse += .5 * diffuseColor.rgb * RECIPROCAL_PI * directLight.color * (saturate((nl + .35) / 1.35) - saturate(nl)); // la luce gira morbida attorno alla massa
     { vec3 d = reflectedLight.indirectDiffuse, w = vec3(.2126, .7152, .0722); reflectedLight.indirectDiffuse = mix(d, diffuseColor.rgb * dot(d, w) / max(dot(diffuseColor.rgb, w), 1e-4), .75); } // l'argento in ombra è grigio, non lilla
     float c1 = dot(T2, normalize(geometryViewDir + viewMatrix[1].xyz * 1.2)); reflectedLight.indirectSpecular += irradiance * diffuseColor.rgb * pow(max(0., 1. - c1 * c1), 8.) * .05 * buioFili;
@@ -467,7 +470,7 @@ export function suMisura(m: THREE.MeshStandardMaterial, k: THREE.SkinnedMesh): T
 }
 /** @param k la maglia che lo porta, ancora a riposo: senza, niente grana (folla, mantello) */
 export function opaco(m: THREE.MeshStandardMaterial, k?: THREE.Mesh) {
-  if (k) { if (!metri.has(m)) metri.set(m, { uMetri: { value: new THREE.Matrix4() }, uRif: { value: new THREE.Matrix4(), osso: '' }, uTesta: { value: 0 }, uStrati: { value: NESSUNO }, uSopra: { value: PARI }, uGin: { value: new THREE.Vector2(-1, -1) }, uOro: { value: m.name.startsWith('pesante') ? 1 : 0 } }); const qui = m.alphaTest > 0 ? schede(k) : undefined, d = metri.get(m)!; if (qui && !d.uFili) { d.uFili = { value: new THREE.Vector4(...qui) }; d.tFili = FILI_IMMAGINE; d.uFiliQui = FILI_QUI; if (filtroScelto() > 2) chiediFili(); m.alphaToCoverage = filtroScelto() >= 8; } const vv = !qui && !eroe(k) ? segni(k) : undefined; if (vv && !d.uVolto) d.uVolto = { value: [0, 4, 8, 12, 16, 20, 24, 28].map((i) => new THREE.Vector4(...vv.slice(i, i + 4))) }; misura(m, k); } const u = metri.get(m) ?? null;
+  if (k) { if (!metri.has(m)) metri.set(m, { uMetri: { value: new THREE.Matrix4() }, uRif: { value: new THREE.Matrix4(), osso: '' }, uTesta: { value: 0 }, uStrati: { value: NESSUNO }, uSopra: { value: PARI }, uGin: { value: new THREE.Vector2(-1, -1) }, uOro: { value: m.name.startsWith('pesante') ? 1 : 0 } }); const qui = m.alphaTest > 0 && !m.name.endsWith('pesante_stoffe') ? schede(k) : undefined /* i capelli stanno nell'immagine del corpo: cercati anche in quella dell'armatura, disegnavano fili neri sul telo che cade nello stesso posto */, d = metri.get(m)!; if (qui && !d.uFili) { d.uFili = { value: new THREE.Vector4(...qui) }; d.tFili = FILI_IMMAGINE; d.uFiliQui = FILI_QUI; if (filtroScelto() > 2) chiediFili(); m.alphaToCoverage = filtroScelto() >= 8; } const vv = !qui && !eroe(k) ? segni(k) : undefined; if (vv && !d.uVolto) d.uVolto = { value: [0, 4, 8, 12, 16, 20, 24, 28].map((i) => new THREE.Vector4(...vv.slice(i, i + 4))) }; misura(m, k); } const u = metri.get(m) ?? null;
   m.onBeforeCompile = (x) => applica(x, u);
   m.customProgramCacheKey = () => (u ? (u.uFili ? 'personaggio-fili' : u.uVolto ? 'personaggio-volto' : 'personaggio-2') : 'guerriero-opaco');
 }
