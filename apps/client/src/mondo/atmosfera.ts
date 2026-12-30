@@ -21,7 +21,7 @@ import { DIR_SOLE, uniformi } from './materiali.ts';
 		}
 		` + pezzo.slice(i); }
 THREE.ShaderChunk.opaque_fragment = `#if defined(STANDARD) && !defined(MONDO)
-{ float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r), fr=saturate(dot(nonPerturbedNormal,normalize(vViewPosition))), orl=pow(1.-fr,2.7), vic=1.-smoothstep(16.,36.,length(vViewPosition)); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; outgoingLight+=nt*(vec3(.24,.38,.64)*(mix(.16,.48,vic)+.50*sqrt(dot(diffuseColor.rgb,vec3(.3,.5,.2))))*orl*(.25+.75*saturate(dot(nonPerturbedNormal,su)*.7+.5))+diffuseColor.rgb*vec3(.23,.25,.30)+vic*sqrt(fr)*(diffuseColor.rgb*vec3(.62,.68,.80)+vec3(.0075,.0100,.0150))); }
+{ float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r), fr=saturate(dot(nonPerturbedNormal,normalize(vViewPosition))), orl=pow(1.-fr,2.7), vic=1.-smoothstep(16.,36.,length(vViewPosition)); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; outgoingLight+=nt*(vec3(.24,.38,.64)*(mix(.16,.48,vic)+.50*sqrt(dot(diffuseColor.rgb,vec3(.3,.5,.2))))*orl*(.25+.75*saturate(dot(nonPerturbedNormal,su)*.7+.5))+diffuseColor.rgb*vec3(.23,.25,.30)+vic*sqrt(fr)*(diffuseColor.rgb*vec3(.54,.60,.71)+vec3(.0062,.0083,.0124))); }
 #endif
 ` + THREE.ShaderChunk.opaque_fragment;
 
