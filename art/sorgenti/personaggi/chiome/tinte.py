@@ -71,7 +71,7 @@ def bianco(t):
     """l'alone rosa sopra il bordo rosso delle maniche: la stoffa resta crema fino alla cucitura"""
     q = t.isola(lambda p: p['braccio'] > .2 and p['n'] > 900 and p['min'][2] < 1140 and p['max'][2] > 1400); S = t.S; rg = S[..., 0] / np.maximum(S[..., 1], 1); L = t.c @ LUCE; buona = q & (rg < 1.13); crema = np.median(t.c[buona] / L[buona][:, None], axis=0); rosso = q & (rg > 1.75); r = np.where(rosso.sum(1) > .5 * np.maximum(q.sum(1), 1))[0]; r = r[r > np.where(q.any(1))[0].mean()].min(); w = q * liscio(1.06, 1.16, rg) * (np.arange(q.shape[0])[:, None] < r - 1); print('orlo rosso della manica alla riga', r)
     t.c = t.c * (1 - w[..., None]) + np.maximum(t.c[..., 1:2] / crema[1], .80 * np.median(L[buona])) * crema * w[..., None]
-def eclissario(t): neri(t); occhi(t); volto(t, (1.64, .870, .575), (.275, .108, .086), 1.15, 1.25, 23., 5.4, 7.6, incavo=.18, solco=.12); collo(t, (1.64, .870, .575))
+def eclissario(t): neri(t); occhi(t); volto(t, (1.64, .870, .575), (.225, .112, .090), 1.15, 1.25, 23., 5.4, 7.6, incavo=.18, solco=.12); collo(t, (1.64, .870, .575))
 def neri(t):
     x, D, z = t.x, t.D, t.z; onda = lambda f, g=0.: np.sin(2 * math.pi * (f + g)); cresta = lambda a: 1 - 2 * np.abs(np.sin(math.pi * a)) ** .8      # valli strette e creste larghe, come la stoffa che pende
     # il mantello: pieghe che nascono alla spalla e si allargano fino all'orlo
@@ -86,6 +86,11 @@ def neri(t):
     q = t.isola(lambda p: p['max'][2] > 480 and p['max'][2] < 1200 and p['min'][2] < 500 and p['n'] > 1500 and p['max'][0] > 190); gx = np.sign(x) * 105; g = np.arctan2(x - gx, D - 15); h = 3.0 * np.exp(-((z - 545) / 75) ** 2) * cresta((z + 14 * np.sin(g * 2)) / 34.) + 3.2 * liscio(620, 900, z) * onda(g * .9 + (z / 260.)) + 2.2 * np.exp(-((z - 180) / 70) ** 2) * cresta((z + 10 * np.sin(g * 2 + 1)) / 28.); pieghe(t, q, h * q, .46 + .12 * np.sin(g + .5))
     t.rilievo(1.); capelli(t, .62, (.970, .990, 1.07), .85, 1.45)
 def eclissario_f(t): neri(t); occhi(t); volto(t, (1.64, .870, .575), (.238, .080, .084), 1., 1.1, 21.5, 6.6, 8.4, incavo=.14, solco=.02)
+def schede(lav, R, tinta):
+    """le chiome a schede: i fili di fili.py (fili.png nella cartella) entrano piccoli, già tinti, nell'immagine del corpo. Da vicino il gioco usa l'immagine intera (opaco.ts); questa serve all'ombra, alla folla, da lontano e ai telefoni"""
+    im = Image.open(f'{lav}/bc_nuovo.png').convert('RGBA'); f = np.asarray(Image.open(f'{lav}/fili.png'), float) / 255; w, h = R[2] - R[0], R[3] - R[1]; giu = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((w, h), Image.BOX)); a = giu(f[..., 3]); c = giu(f[..., 0] * f[..., 3]) / np.maximum(a, .02); c = np.where(a > .02, c, giu(f[..., 0])); c = .25 * c.mean() + .75 * c
+    im.paste(Image.fromarray((np.clip(np.dstack([c[..., None] * np.array(tinta), a * 255 * 1.15]), 0, 255) + .5).astype(np.uint8), 'RGBA'), R[:2]); im.save(f'{lav}/bc_nuovo.png')
+SCHEDE = dict(eclissario=((1580, 8, 2018, 544), (230, 231, 237)), eclissario_f=((1512, 8, 1950, 544), (230, 231, 237)))
 def sciamana(t): bianco(t); occhi(t); capelli(t); volto(t, (1.73, .848, .500), (.232, .082, .072), 1., .9, 23.5, 5.6, 8.0, guance=.08, incavo=.05, solco=.08)
 def sciamana_f(t): bianco(t); occhi(t); capelli(t); volto(t, (1.73, .848, .505), (.272, .094, .078), .9, .75, 21., 6.8, 9.0, guance=.20, incavo=.03, solco=0, zb=1686.7)
 def ninja(t): capelli(t); occhi(t); volto(t, (1.76, .840, .480), orbite=1.3)
@@ -97,4 +102,4 @@ def occhi(t, grigio=0.):
         L = (t.c @ LUCE)[..., None]; g = (q * liscio(6.6, 6., r) * grigio)[..., None]; t.c = t.c * (1 - g) + L * np.array([1.02, 1.0, .92]) * g; t.c = t.c * (1 - w) + om[..., None] * np.array([.335, .300, .268]) * w; print('occhi', int(q.sum()))
 def ninja_f(t): capelli(t, 1.45, forza=1.45); occhi(t, .55); volto(t, (1.76, .840, .480), orbite=1.1)      # la coda nera era una macchia: più luce, e più stacco fra un filo e l'altro
 if __name__ == '__main__':
-    corpo, lav = sys.argv[1:3]; t = Tela(corpo, lav); globals()[corpo](t); t.salva(); print(corpo, 'tinte fatte')
+    corpo, lav = sys.argv[1:3]; t = Tela(corpo, lav); globals()[corpo](t); t.salva(); corpo in SCHEDE and schede(lav, *SCHEDE[corpo]); print(corpo, 'tinte fatte')

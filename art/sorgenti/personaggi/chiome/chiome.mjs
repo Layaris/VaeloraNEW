@@ -10,7 +10,8 @@ const molt = (a, b) => { const o = []; for (let c = 0; c < 4; c++) for (let r = 
 const unita3 = (v) => { const l = Math.hypot(...v) || 1; return v.map((y) => y / l); };
 /** inversa di una matrice affine */
 const inversa = (m) => { const [a, b, c, , d, e, f, , g, h, i, , x, y, z] = m, A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, D = a * A + b * B + c * C, r = [A / D, (c * h - b * i) / D, (b * f - c * e) / D, 0, B / D, (a * i - c * g) / D, (c * d - a * f) / D, 0, C / D, (b * g - a * h) / D, (a * e - b * d) / D, 0]; return [...r, -(r[0] * x + r[4] * y + r[8] * z), -(r[1] * x + r[5] * y + r[9] * z), -(r[2] * x + r[6] * y + r[10] * z), 1]; };
-const via = (await io.read(`${P}/tagli_${corpo}.glb`)).getRoot().listScenes()[0].getExtras().via, MASSA = via[0], /* le ciocche hanno il pezzo d'immagine più largo; il resto sono legacci e fermagli */ CAPELLI = via.slice(1).reduce((a, q) => (q[2] - q[0] > a[2] - a[0] ? q : a)), LEGACCI = via.slice(1).filter((q) => q !== CAPELLI), sta = (q, u) => u[0] >= q[0] && u[0] <= q[2] && u[1] >= q[1] && u[1] <= q[3];
+/** chi ha i capelli a schede con i fili disegnati (fili.py) li tiene in un posto suo dell'immagine, scritto nei file */ const EX = (await io.read(`${P}/tagli_${corpo}.glb`)).getRoot().listScenes()[0].getExtras(), FILI = EX.fili;
+const via = FILI ? EX.via.slice(0, -1) : EX.via, MASSA = via[0], /* le ciocche hanno il pezzo d'immagine più largo; il resto sono legacci e fermagli */ CAPELLI = via.slice(1).reduce((a, q) => (q[2] - q[0] > a[2] - a[0] ? q : a)), LEGACCI = via.slice(1).filter((q) => q !== CAPELLI), sta = (q, u) => u[0] >= q[0] && u[0] <= q[2] && u[1] >= q[1] && u[1] <= q[3];
 /** dalla rete ai metri del corpo a riposo: con la donna si toglie la scala dello scheletro, così le misure sono quelle dei sorgenti */
 const metri = (d, p) => { const s = d.getRoot().listSkins()[0], J = s.listJoints(), i = J.findIndex((n) => n.getName() === 'head'), k = d.getRoot().listNodes().find((n) => n.getName() === 'scheletro')?.getScale()[0] ?? 1; return { M: molt([1 / k, 0, 0, 0, 0, 1 / k, 0, 0, 0, 0, 1 / k, 0, 0, 0, 0, 1], molt(J[i].getWorldMatrix(), s.getInverseBindMatrices().getElement(i, []))), J: J.map((n) => n.getName()) }; };
 /** legacci e fermagli: si tolgono o si spostano (millimetri: x di lato, avanti, su). Quanto si è già spostato resta scritto nella rete, così si può ripetere */
@@ -46,7 +47,7 @@ if (fare === 'estrai') {
 } else for (const l of [0, 1, 2]) {
   const file = `${P}/${nome}_l${l}.glb`, prima = statSync(file).size, d = await io.read(file), R = d.getRoot(), buf = R.listBuffers()[0], C = JSON.parse(readFileSync(`${lav}/chioma_l${l}.json`, 'utf8')); let tolti = 0;
   for (const m of R.listMeshes()) for (const p of m.listPrimitives()) {
-    const opaco = p.getMaterial().getAlphaMode() === 'OPAQUE', U = p.getAttribute('TEXCOORD_0'), I = p.getIndices().getArray(), u = [], F = []; if (!/^guerriero/.test(m.getName())) continue; if (opaco) { pezzi(d, p, C.pezzi ?? {}); continue; } const Z = [MASSA, CAPELLI];
+    const opaco = p.getMaterial().getAlphaMode() === 'OPAQUE', U = p.getAttribute('TEXCOORD_0'), I = p.getIndices().getArray(), u = [], F = []; if (!/^guerriero/.test(m.getName())) continue; if (opaco) { pezzi(d, p, C.pezzi ?? {}); continue; } const Z = [MASSA, CAPELLI, ...(C.fili ?? FILI ? [C.fili ?? FILI] : [])];
     for (let t = 0; t < I.length; t += 3) { const q = Z.find((z) => [0, 1, 2].every((k) => sta(z, U.getElement(I[t + k], u)))); if (q) tolti++; else F.push(I[t], I[t + 1], I[t + 2]); }
     const { M, J } = metri(d, p), giu = inversa(M), n = U.getCount(), nuovo = new Int32Array(n).fill(-1); let quanti = 0; for (const i of F) if (nuovo[i] < 0) nuovo[i] = quanti++; const G = C.capelli, base = quanti, N = G.v.length / 3; quanti += N; const buttati = [];
     for (const s of p.listSemantics()) {
@@ -62,5 +63,6 @@ if (fare === 'estrai') {
     }
     const f = [...F.map((i) => nuovo[i]), ...G.f.map((i) => i + base)]; buttati.push(p.getIndices()); p.setIndices(d.createAccessor().setType('SCALAR').setArray(quanti < 65535 ? new Uint16Array(f) : new Uint32Array(f)).setBuffer(buf)); for (const a of buttati) if (a.listParents().every((q) => q.propertyType === 'Root')) a.dispose();
   }
+  if (C.fili) { const s = R.listScenes()[0]; s.setExtras({ ...s.getExtras(), fili: C.fili }); if (!l) { const q = `${P}/tagli_${corpo}.glb`, T = await io.read(q), z = T.getRoot().listScenes()[0]; z.setExtras({ ...z.getExtras(), via: [...via, C.fili], fili: C.fili }); await io.write(q, T); } }
   await io.write(file, d); console.log(nome, l, 'tolti', tolti, 'messi', C.capelli.f.length / 3, prima, '->', statSync(file).size);
 }

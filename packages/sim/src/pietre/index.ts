@@ -1,5 +1,5 @@
 // LE PIETRE MISTICHE (docs/05): annuncio, caduta, impatto, ondate alle soglie di vita, la legge di ognuna, la fine.
-import { curvaDi, DATI, MOSTRI, PIETRE } from '@vaelora/shared';
+import { curvaDi, DATI, livelloDelPosto, PIETRA_SOPRA, PIETRE, pietreAdatte } from '@vaelora/shared';
 import type { Entita, IdEntita, Mondo, SistemaPietre } from '../nucleo.ts';
 import { dist, puntoLibero, sicura } from '../mostri/comune.ts';
 import { mente } from '../mostri/index.ts';
@@ -19,7 +19,6 @@ type Speciale = 'oro' | 'muta';
 /** quota dei punti della mappa occupati insieme: ne resta sempre uno libero, così la prossima cade altrove */
 const PUNTI_USATI = 0.75, PRIMA = [15, 90] as const;
 
-/** di quanti livelli una pietra caduta da sola può superare i mostri del posto */ const SOPRA = 3;
 export function creaPietre(m: Mondo): SistemaPietre {
   const vive = new Map<IdEntita, Contesto>();
   /** pietre annunciate o in piedi: il punto è occupato */
@@ -112,11 +111,8 @@ export function creaPietre(m: Mondo): SistemaPietre {
   }
   /** la pietra adatta ai mostri del posto, a volte un gradino più su, mai oltre SOPRA livelli: gli evocati non devono chiudere la caccia a chi è del livello giusto */
   function pietraDelPosto(x: number, z: number): string {
-    let livello = 5, vicino = Infinity, debole = Infinity;
-    for (const b of m.mappa.branchi) { const d = Math.hypot(b.x - x, b.z - z), t = MOSTRI.get(b.mostro); if (!t) continue; if (d < vicino) { vicino = d; livello = t.livello; } if (d <= P.comparsa.livelloDalBrancoEntro) debole = Math.min(debole, t.livello); }
-    if (debole < Infinity) livello = debole;   // il branco più debole lì attorno, non il più vicino (Daniele, 30/12/2026): chi caccia le volpi non si trova una Pietra dei lupi. Se attorno non c'è nessuno vale il più vicino
-    const tutte = [...PIETRE.values()].sort((a, b) => a.livello - b.livello), adatte = tutte.filter((d) => d.livello <= livello + SOPRA); livello += m.caso.tra(0, SOPRA);
-    return (adatte.length ? adatte : tutte.slice(0, 1)).reduce((a, b) => (Math.abs(b.livello - livello) < Math.abs(a.livello - livello) ? b : a)).id;
+    const posto = livelloDelPosto(m.mappa, x, z), adatte = pietreAdatte(posto), livello = posto + m.caso.tra(0, PIETRA_SOPRA);
+    return adatte.reduce((a, b) => (Math.abs(b.livello - livello) < Math.abs(a.livello - livello) ? b : a)).id;
   }
   const libero = (q: { x: number; z: number }) => !sicura(m, q.x, q.z, 5) && [...occupati.values()].every((o) => dist(o, q) >= P.comparsa.distanzaTraPietre)
     && m.mappa.sicure.every((s) => Math.hypot(q.x - s.x, q.z - s.z) >= P.comparsa.distanzaMinimaDalVillaggio);
