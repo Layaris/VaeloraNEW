@@ -29,10 +29,10 @@ export class Archivio {
   }
   /** le Pietre annunciate o cadute lontano: l'annuncio dice a tutti dove sono, e chi ne cerca una ci va anche dopo che l'avviso è sparito. `a` = quando tocca terra */ cadute = new Map<IdEntita, { x: number; z: number; livello: number; a: number }>();
   /** la Pietra da cui andare: quella che si vede, poi la più vicina annunciata che non sia troppo forte. Niente = non se ne conosce nessuna. Se si è già sul posto e non c'è, si è spenta: si dimentica */
-  pietraPiuVicina(): { x: number; z: number } | undefined {
-    const io = this.enti.get(this.io), via = (q: { x: number; z: number }) => Math.hypot(q.x - (io?.x ?? 0), q.z - (io?.z ?? 0)), forte = (this.stato?.livello ?? 1) + PIETRA_TROPPO_FORTE, prima = (v: { x: number; z: number }[]) => v.sort((x, y) => via(x) - via(y))[0];
+  pietraPiuVicina(): { x: number; z: number; /** ce n'è solo una che lo butterebbe a terra */ forte?: boolean } | undefined {
+    const io = this.enti.get(this.io), via = (q: { x: number; z: number }) => Math.hypot(q.x - (io?.x ?? 0), q.z - (io?.z ?? 0)), forte = (this.stato?.livello ?? 1) + PIETRA_TROPPO_FORTE, dove = (n?: { x: number; z: number }) => n && { x: n.x, z: n.z, forte: true }, prima = (v: { x: number; z: number }[]) => v.sort((x, y) => via(x) - via(y))[0];
     for (const [id, q] of this.cadute) if (via(q) < PIETRA_SI_VEDE && this.ora > q.a + 2 && !this.enti.has(id)) this.cadute.delete(id);
-    return prima([...this.enti.values()].filter((n) => n.e.tipo === 'pietra' && n.azione !== 'morto' && n.e.livello < forte)) ?? prima([...this.cadute.values()].filter((q) => q.livello < forte)) ?? prima([...this.enti.values()].filter((n) => n.e.tipo === 'pietra' && n.azione !== 'morto'));
+    return prima([...this.enti.values()].filter((n) => n.e.tipo === 'pietra' && n.azione !== 'morto' && n.e.livello < forte)) ?? prima([...this.cadute.values()].filter((q) => q.livello < forte)) ?? dove(prima([...this.enti.values()].filter((n) => n.e.tipo === 'pietra' && n.azione !== 'morto')));
   }
   /** pezzo sotto il martello: finché il Fabbro batte, la borsa mostra il grado di prima e non svela l'esito */ forgia: { uid: string; piu: number } | null = null;
   visto(o: Oggetto): Oggetto { const g = this.forgia; return g && g.uid === o.uid && g.piu !== o.piu ? { ...o, piu: g.piu } : o; }

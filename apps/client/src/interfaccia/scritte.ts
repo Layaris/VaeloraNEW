@@ -3,7 +3,7 @@
 import type { Evento, IdEntita } from '@vaelora/protocol';
 import { DATI, gradoFama, MOSTRI, RARITA } from '@vaelora/shared';
 import type { VistaMondo } from '../contratti.ts';
-import type { Ente } from './archivio.ts';
+import { PIETRA_TROPPO_FORTE, type Ente } from './archivio.ts';
 import type { Contesto } from './contesto.ts';
 import { aTerra, leggiScale, sopraTesta } from './altezze.ts';
 import { haTesto, num, t } from './dom.ts';
@@ -74,7 +74,7 @@ export function creaScritte(cx: Contesto) {
       // finché non cambia niente la targhetta è quella di prima: in piazza sono decine a fotogramma, e solo comporre la chiave per ritrovarla costa
       /* chi si punta, chi può colpire e chi è con me restano interi: di loro serve sapere tutto */ const corta = inPiazza && !io && !scelto && !amico && !pericoloso(e), mia = !!e.compagnia && e.compagnia.id === cx.arch.compagnia?.mia?.id, v = targhe.get(n); if (v && v.compagnia === e.compagnia && v.mia === mia && v.corta === corta && v.nome === e.nome && v.livello === e.livello && v.regno === e.regno && v.titolo === e.titolo && v.grado === grado && v.coperto === coperto && v.libera === libera && v.colore === colore && v.base === base && v.d === d) return v.s;
       const s = targhetta({ ...e, libera }, base, colore, coperto || corta ? '' : titoloFama(e.regno, grado) + (e.titolo && haTesto('titolo.' + e.titolo) ? ' · ' + t('titolo.' + e.titolo) : ''), coloreFama(grado), mia, corta); targhe.set(n, { compagnia: e.compagnia, mia, corta, nome: e.nome, livello: e.livello, regno: e.regno, titolo: e.titolo, grado, coperto, libera, colore, base, d, s }); return s; }
-    const dl = e.livello - mio, tipo = MOSTRI.get(e.modello)?.tipo, colore = e.tipo === 'pietra' ? '#ffb45a' : dl > 5 ? '#ff6a50' : dl > 2 ? '#ffb070' : dl < -8 ? '#b8b4aa' : '#f4ecd8';
+    const dl = e.livello - mio, tipo = MOSTRI.get(e.modello)?.tipo, colore = e.tipo === 'pietra' ? (dl >= PIETRA_TROPPO_FORTE ? '#ff6a50' : '#ffb45a') : dl > 5 ? '#ff6a50' : dl > 2 ? '#ffb070' : dl < -8 ? '#b8b4aa' : '#f4ecd8';
     return dipinta(e.nome, base * (tipo && tipo !== 'normale' ? 1.1 : 0.96) * (scelto ? 1.06 : 1), [colore], '#0c0907', intero ? t('nome.livello', { n: e.livello }) : '');
   }
 
