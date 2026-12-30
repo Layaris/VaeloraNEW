@@ -187,7 +187,7 @@ export class Effetti {
   /** la punta dello spadone entra nella terra: zolle che si aprono intorno al ferro, sassi e terra che saltano, il solco che resta */
   private conficca(a: Autore) {
     const p = a.mio ? this.lamaP : this.nastri.get(a)!.p, x = p.x, z = p.z, s = Math.sin(a.dir), c = Math.cos(a.dir); this.spacca(x, z, a.dir, 2.0, 0.05, COLORI.solco, COLORI.solco, 3); this.regia.scuoti(0.25);
-    for (const [lato, av, g] of [[1, 0.05, 0.30], [-1, 0.1, 0.27], [1, -0.35, 0.22], [-1, -0.4, 0.2], [0.25, 0.4, 0.26]] as const) this.detriti.alza(x + c * lato * 0.24 + s * av, z - s * lato * 0.24 + c * av, a.dir + lato * 1.35, g, 0, 1.6);
+    for (const [lato, av, g] of [[1, 0.16, 0.2], [-1, 0.2, 0.18], [0.75, -0.3, 0.15], [-0.8, -0.26, 0.16], [0.45, 0.46, 0.17], [-0.4, 0.5, 0.14]] as const) /* attorno alla punta, mai sopra: il ferro nella terra si deve vedere */ this.detriti.alza(x + c * lato * 0.42 + s * av, z - s * lato * 0.42 + c * av, a.dir + lato * 1.35, g, 0, 1.6);
     this.detriti.lancia(x, z, 14, 2.6, 5.2, 0.085, a.dir, Math.PI, 0.3); this.pietra.soffia(x, z, 1.8, 0.36); this.nuvola(x, z, 9, 2.6, 0.42);
     for (let i = 0; i < 16; i++) { const b = caso(0, 6.28), v = caso(0.3, 1.5); this.particelle.nasce({ x, y: this.altezza(x, z) + 0.05, z, vx: Math.sin(b) * v, vy: caso(2.2, 5), vz: Math.cos(b) * v, durata: caso(0.45, 0.85), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.05, 0.14), peso: 9, freno: 0.6 }); }
   }
