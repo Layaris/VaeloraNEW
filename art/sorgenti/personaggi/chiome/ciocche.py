@@ -33,6 +33,13 @@ class Capo:
         s.spesso, s.alza = (11., 4.), None; s.SC = []; s.nodo, s.fino, s.fondo, s.pezzi = None, .93, 1.2, {}
     def verso(s, phi, th): return np.stack(np.broadcast_arrays(np.sin(th) * np.sin(phi), np.sin(th) * np.cos(phi), np.cos(th)), -1)
     def raggio(s, d, bvh=None, da=230.):
+        """quanto dista la pelle dal centro in quella direzione. L'orecchio non conta: i capelli gli passano dietro, dritti dalla tempia alla nuca; prima lo scavalcavano e la fascia sopra faceva due gomiti"""
+        if bvh is None:
+            g = abs(math.degrees(math.atan2(d[0], d[1])))
+            if 64 < g < 128 and -.75 < d[2] < .42:
+                l = 1 if d[0] > 0 else -1; o = math.hypot(d[0], d[1]); k = [s._raggio(V(l * math.sin(math.radians(a)) * o, math.cos(math.radians(a)) * o, d[2])) for a in (64, 128)]; t = (g - 64) / 64.; pari = k[0] * (1 - t) + k[1] * t; x, y = o * math.sin(math.radians(g)), 0; m = float(liscio(64, 74, g) * liscio(128, 116, g) * liscio(.42, .28, d[2])); vero = s._raggio(d); return vero * (1 - m) + min(vero, pari + 1.5) * m
+        return s._raggio(d, bvh, da)
+    def _raggio(s, d, bvh=None, da=230.):
         if bvh is None and d[1] < -.05:      # dietro si guarda da dentro: la maschera e il cappuccio del Ninja seguono la testa ma non sono pelle
             h = s.pelle_.ray_cast(Vector(s.C + d * 30), Vector(d), da)
             if h[0] is not None: return h[3] + 30
@@ -144,4 +151,5 @@ def scrivi(capo, lav, stile, nome='chioma'):
         if capo.SC: capo.fondo += (0, 2.5, 0)[l]      # con poche file le schede tagliano dritto sulla testa: la calotta sta più in basso
         c = capo.cuffia(*(((32, 10), (20, 7), (14, 5)) if capo.SC else ((40, 12), (26, 8), (16, 6)))[l]); r = capo.rete(l); pezzi = pezzi if l else posa(capo, capo.rete(1) if capo.SC else r); n0, n1 = len(c['v']), len(r['v']); c['uv'] = list(rettangolo(c['uv'], capo.fili or capo.via[0], 0 if capo.fili else 4 / 2048)); r['uv'] = list(rettangolo(r['uv'], capo.fili or capo.via[-1], 0 if capo.fili else 4 / 2048)); O = dritte(unisci(c, r)); v = np.array(O['v']) * 1e-3; n = np.array(O['n']); pesi = []
         for p in O['p']: q = sorted(((k, float(x)) for k, x in p.items() if x > .004), key=lambda x: -x[1])[:4]; t = sum(x for _, x in q); pesi.append([[k, round(x / t, 4)] for k, x in q])
+        if capo.corpo.startswith('ninja'): z = v[:, 2]; v[:, 2] = np.where(z > 1.874, 1.874 + .010 * np.tanh((z - 1.874) / .010), z)      # oltre 1,887 m il file del corpo non sa scrivere
         json.dump({'capelli': {'v': np.round(v[:, [0, 2, 1]], 6).ravel().tolist(), 'n': np.round(n[:, [0, 2, 1]], 4).ravel().tolist(), 'uv': np.round(np.array(O['uv']), 5).ravel().tolist(), 'p': pesi, 'f': np.array(O['f'])[:, ::-1].ravel().tolist()}, 'pezzi': pezzi, 'fili': capo.fili}, open(f'{lav}/{nome}_l{l}.json', 'w')); print(capo.corpo, 'livello', l, 'triangoli', len(O['f']))
