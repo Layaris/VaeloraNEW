@@ -7,7 +7,7 @@ from ciocche import *
 import ciuffi as cf
 from fili import POSTO
 FILI = cf.FILI
-RIGHE, LARGO = (6, 4, 3), (1., 1.30, 1.75)
+RIGHE, LARGO = (6, 4, 3), (1., 1.40, 1.75)
 class Mazzi:
     def __init__(s, lav, seme=4):
         s.c = Capo(lav, 'guerriero', seme); s.rs = s.c.rs; s.u, s.j = s.c.u, s.c.j; s.S = []; s.lav = lav
@@ -43,9 +43,9 @@ class Mazzi:
         X = np.array(X); T = norm(np.gradient(X, axis=0)); B = norm(np.cross(T, R)); s.striscia(X, B, norm(np.cross(B, T)) * np.sign((np.cross(B, T) * R).sum(1, keepdims=True)), R, np.full(7, float(w)) * np.linspace(1, .8, 7), col, liv, osso, v, luce=-.05)
     def rete(s, l):
         O = dict(v=[], n=[], uv=[], p=[], f=[])
-        for c in s.S:
-            if c['liv'] < min(l, 1): continue
-            n = RIGHE[l] if len(c['X']) > 7 else RIGHE[l] - (1 if l < 2 else 0); T0 = np.linspace(0, 1, len(c['X'])); tt = np.linspace(0, 1, n) if l < 2 else np.array([0, .55, 1.]); I = lambda A: np.stack([np.interp(tt, T0, A[:, i]) for i in range(3)], 1); X, B, N, R = I(c['X']), norm(I(c['B'])), norm(I(c['N'])), norm(I(c['R'])); w = np.interp(tt, T0, c['w']) * LARGO[l]; k = (1 if c['col'] == 'corta' else 2) if l else c['k']; a = np.linspace(-1, 1, k)
+        for i_, c in enumerate(s.S):
+            if c['liv'] < min(l, 1) or (l == 1 and c['liv'] == 1 and c['col'] != 'corta' and i_ % 3 == 0): continue      # nel livello medio una scheda su tre in meno: le altre sono più larghe
+            n = RIGHE[l] if len(c['X']) > 7 else RIGHE[l] - (1 if l < 2 else 0); T0 = np.linspace(0, 1, len(c['X'])); tt = np.linspace(0, 1, n) if l < 2 else np.array([0, .55, 1.]); I = lambda A: np.stack([np.interp(tt, T0, A[:, i]) for i in range(3)], 1); X, B, N, R = I(c['X']), norm(I(c['B'])), norm(I(c['N'])), norm(I(c['R'])); w = np.interp(tt, T0, c['w']) * LARGO[l]; k = 2 if l else c['k']; a = np.linspace(-1, 1, k)
             Y = X[:, None] + B[:, None] * (a * w[:, None] / 2)[..., None] + N[:, None] * (w[:, None] * c['arco'] * (1 - a * a))[..., None]; no = norm(R[:, None] * .60 + N[:, None] * .40 + B[:, None] * (a * .20 + c['tondo'] * .70)[None, :, None] + V(0, 0, 1) * (c['luce'] + .45 * (tt - .55))[:, None, None])      # la luce gira attorno al mazzetto, non alla striscia
             x0, x1 = POSTO[c['col']]; f = (a + 1) / 2; f = 1 - f if c['sp'] else f; U = np.stack(np.broadcast_arrays((x0 + (x1 - x0) * (.02 + .96 * f))[None], np.interp(tt, (0, 1), np.clip(c['v'], .006, .994))[:, None]), -1); g = lambda t: {'head': 1.} if not c['osso'] else {'head': 1 - .8 * float(liscio(.15, 1, t)), c['osso']: .8 * float(liscio(.15, 1, t))}; s.c._posa(Y, no, U, [g(t) for t in tt], O, False)
         return O

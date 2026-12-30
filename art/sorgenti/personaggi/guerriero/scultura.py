@@ -2,6 +2,7 @@
 Si lavora su una tavoletta quadrata come con la creta: masse tonde, corde a sezione tonda o a spigolo, solchi. Coordinate -1..1, y verso il basso."""
 import functools, math
 import numpy as np
+from scipy import ndimage as nd
 from disegni import sfoca
 def curva2(P, n=60):
     """Curva morbida (Catmull-Rom) per i punti dati."""
@@ -231,7 +232,11 @@ def emblema(n=760):
     d = (pr(t.m) > .5) & (fx > 0) & (fy > 0) & (fx < t.W - 1) & (fy < t.H - 1); om = np.clip(sfoca(d.astype(float), .030 * c.p) * 1.5, 0, 1); c.h = np.where(d, .30 + .78 * pr(t.h), c.h * (1 - .55 * om)); c.m = np.maximum(c.m, d)
     # piega leggera: nessuna metà è lo specchio dell'altra
     dx = .022 * np.sin(Y * 3.1 + .8) + .014 * np.sin(X * 4.3 + Y * 2.0); dy = .018 * np.sin(X * 3.4 + .5); a, b = np.clip(((X + dx + c.sx) * c.p).astype(int), 0, c.W - 1), np.clip(((Y + dy + c.sy) * c.p).astype(int), 0, c.H - 1)
-    h = sfoca(c.h[b, a], .0035 * c.p); return dict(h=h, m=sfoca(c.m[b, a], .005 * c.p), p=c.p)
+    h = sfoca(c.h[b, a], .0035 * c.p); # le aperture fra muso, corna e spire non sono più buchi nel metallo (i bordi tagliati facevano gradini grigi): il fondo c'è, quasi nero, e in quattro di loro si vede il rosso (quattordicesimo giro)
+    m = sfoca(c.m[b, a], .005 * c.p); p_ = m > .5; tutto = nd.binary_fill_holes(p_); et, nb = nd.label(tutto & ~p_); ro = np.zeros_like(m)
+    for u, v in ((.488, .723), (.58, .601), (.394, .612), (.511, .312)):
+        k = [(np.hypot(*(np.array(q[::-1]) / m.shape[::-1] - (u, v))), i + 1) for i, q in enumerate(nd.center_of_mass(et > 0, et, range(1, nb + 1)))]; ro = np.maximum(ro, et == min(k)[1])
+    bu = (tutto & ~p_).astype(float); return dict(h=h * (1 - sfoca(bu, .002 * c.p)), m=np.maximum(m, tutto * 1.), p=c.p, buchi=sfoca(bu, .0022 * c.p), rosso=sfoca(ro.astype(float), .002 * c.p))
 if __name__ == '__main__':
     import sys; from PIL import Image
     d = globals()[sys.argv[1]](); a = ombra(d['h'], d['p']); a = a * np.clip(d['m'] * 3 - 1, 0, 1)[..., None] + .25 * (1 - np.clip(d['m'] * 3 - 1, 0, 1))[..., None]; Image.fromarray((a * 255).astype(np.uint8)).save(sys.argv[2])
