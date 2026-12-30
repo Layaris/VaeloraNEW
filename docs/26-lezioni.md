@@ -567,3 +567,4 @@ Formato da usare:
 - **`mani.mjs` è sempre l'ultimo passo di un corpo ricostruito (30/12).** Senza, mancano i colori per vertice e il personaggio appare tutto nero.
 - **Contorno azzurro sui mostri (30/12)**: per farli leggere al buio avevano un orlo celeste forte e gli scheletri sembravano plastica. L'osso si stacca dal fondo perché è chiaro, non perché è bordato: orlo sottile e quasi grigio, luce propria color osso.
 - **Ombra nella Cripta (30/12)**: dove la luce viene da tanti fuochi, chi cammina deve comunque togliere luce alla pietra sotto i piedi, se no sembra sospeso.
+- **Notte (30/12)**: il bordo di luna segue la forma del corpo, non la trama, e quasi sparisce sulle stoffe scure. Bianco e uguale dappertutto era un contorno da fumetto.

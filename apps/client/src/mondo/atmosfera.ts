@@ -7,9 +7,10 @@ import { COL_CIELO } from './cielo.ts';
 import { DIR_SOLE, uniformi } from './materiali.ts';
 
 // Bordo di luna su personaggi e mostri (docs/07 §7.6): la luce riempitiva di notte è molto più azzurra che rossa, e da questo il materiale capisce che è notte. Di giorno il conto dà zero.
+// Segue la forma e non la trama, e su ciò che è scuro quasi non c'è: bianco e uguale dappertutto era un contorno da fumetto.
 // Vale per tutti i materiali veri tranne quelli del mondo, che dichiarano MONDO.
 THREE.ShaderChunk.opaque_fragment = `#if defined(STANDARD) && !defined(MONDO)
-{ float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r), orl=pow(1.-saturate(dot(normal,normalize(vViewPosition))),4.); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; outgoingLight+=nt*(vec3(.30,.46,.80)*orl*(.45+.55*saturate(dot(normal,su)*.7+.5))+diffuseColor.rgb*vec3(.20,.23,.30)); }
+{ float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r), orl=pow(1.-saturate(dot(nonPerturbedNormal,normalize(vViewPosition))),3.6); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; outgoingLight+=nt*(vec3(.30,.40,.58)*(.16+.55*sqrt(dot(diffuseColor.rgb,vec3(.3,.5,.2))))*orl*(.25+.75*saturate(dot(nonPerturbedNormal,su)*.7+.5))+diffuseColor.rgb*vec3(.23,.25,.30)); }
 #endif
 ` + THREE.ShaderChunk.opaque_fragment;
 
