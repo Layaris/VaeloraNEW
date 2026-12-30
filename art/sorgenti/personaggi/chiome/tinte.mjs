@@ -1,0 +1,18 @@
+// Rimette nei file del gioco le immagini ritoccate da tinte.py. Uso: node tinte.mjs estrai <corpo> <cartella> [file originale]   poi python tinte.py <corpo> <cartella>   poi node tinte.mjs metti <corpo> <cartella>
+// Ogni passaggio di compressione toglie qualcosa: si parte sempre dall'immagine di prima dei ritocchi (il file originale, per esempio da git), mai da una già ritoccata. Il numero in extras.tinte dice quante volte è stato fatto.
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import { ktx2 } from 'ktx2-encoder/gltf-transform'; import sharp from 'sharp';
+import { readFileSync, statSync, mkdirSync, existsSync } from 'node:fs'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const [che, corpo, lav, da] = process.argv.slice(2), R = fileURLToPath(new URL('../../../../', import.meta.url)), P = R + 'apps/client/public/modelli/personaggi'; await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+if (che === 'estrai') {
+  const D = R + 'apps/client/public/decodificatori/', m = { exports: {} }; new Function('module', 'exports', 'require', '__filename', '__dirname', readFileSync(D + 'basis_transcoder.js', 'utf8'))(m, m.exports, createRequire(D), D + 'basis_transcoder.js', D); const B = await (m.exports.default ?? m.exports)({ wasmBinary: readFileSync(D + 'basis_transcoder.wasm') }); B.initializeBasis(); mkdirSync(lav, { recursive: true });
+  const d = await io.read(da ?? `${P}/${corpo}_l0.glb`); if (d.getRoot().listScenes()[0].getExtras().tinte) throw new Error('questo file è già ritoccato: serve quello di prima');
+  const mat = d.getRoot().listMaterials().find((x) => x.getAlphaMode() === 'OPAQUE'); for (const [n, t] of [['bc', mat.getBaseColorTexture()], ['n', mat.getNormalTexture()]]) { const k = new B.KTX2File(new Uint8Array(t.getImage())); k.startTranscoding(); const w = k.getWidth(), h = k.getHeight(), q = new Uint8Array(k.getImageTranscodedSizeInBytes(0, 0, 0, 13)); k.transcodeImage(q, 0, 0, 0, 13, 0, -1, -1); await sharp(q, { raw: { width: w, height: h, channels: 4 } }).png().toFile(`${lav}/${n}.png`); k.close(); }
+} else for (const l of [0, 1, 2]) {
+  const file = `${P}/${corpo}_l${l}.glb`, prima = statSync(file).size, d = await io.read(file), lato = [2048, 1024, 512][l], s = d.getRoot().listScenes()[0]; let messe = 0;
+  const im = async (b) => { const { data, info } = await sharp(b).resize(lato, lato, { fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
+  for (const [n, prendi] of [['bc', (x) => x.getBaseColorTexture()], ['n', (x) => x.getNormalTexture()]]) { if (!existsSync(`${lav}/${n}_nuovo.png`)) continue; const v = new Set(d.getRoot().listMaterials().map(prendi).filter(Boolean)); for (const t of v) { t.setImage(new Uint8Array(readFileSync(`${lav}/${n}_nuovo.png`))).setMimeType('image/png'); messe++; } }
+  s.setExtras({ ...s.getExtras(), tinte: 1 });
+  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1.5, slots: /normal/i, generateMipmap: true, imageDecoder: im, isSetKTX2SRGBTransferFunc: false, isPerceptual: false }), ktx2({ isUASTC: false, qualityLevel: 255, compressionLevel: 3, slots: /baseColor/i, generateMipmap: true, imageDecoder: im }));
+  await io.write(file, d); console.log(corpo, l, 'immagini', messe, prima, '->', statSync(file).size);
+}
