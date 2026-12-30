@@ -110,16 +110,12 @@ def applica(pz, c):
     cx = gambe.ax(.495)[0] + .006
     for n in ('scudo', 'scudetto'):      # ali dello scudo meno piegate indietro: col ginocchio piegato affondavano nei calzoni e restava fuori solo il muso
         for l, s in (('l', 1), ('r', -1)): p = P[f'{n}_{l}']; p.v = p.v - V(0, 1, 0) * (.45 * .062 / .080 * np.abs(p.v[:, 0] * s - cx))[:, None]
-    t = bvh_pezzi(P['scudo_l'], P['scudetto_l'])
-    def ginocchio(x, y):
-        z = .520 + .050 - y * .70; X = np.linspace(-.05, .05, 13); Z = np.linspace(.455, .60, 15); R = np.array([[(lambda h: -h.y if h else np.nan)(t.ray_cast(Vector((cx + a, -.5, b)), Vector((0, 1, 0)))[0]) for a in X] for b in Z]); R = np.where(np.isnan(R), np.nanmin(R), R)
-        for _ in range(5): Q = np.pad(R, 1, mode='edge'); R = (Q[:-2, 1:-1] + Q[2:, 1:-1] + Q[1:-1, :-2] + Q[1:-1, 2:]) / 4
-        i, j = np.clip((z - Z[0]) / (Z[1] - Z[0]), 0, 13.99), np.clip((x * .80 - X[0]) / (X[1] - X[0]), 0, 11.99); a, b = i.astype(int), j.astype(int); f, g = i - a, j - b; r = (R[a, b] * (1 - g) + R[a, b + 1] * g) * (1 - f) + (R[a + 1, b] * (1 - g) + R[a + 1, b + 1] * g) * f; return np.stack([cx + x * .80, -r - .001, z], 1), np.tile(norm(V(0, -1, .10)), (len(x), 1))
-    L.append(teschio_su('dragos_l', pl, ginocchio, None, Lg, {'calf_l': 1.0}))
     s = P['schiniero_l']; C = Carta(s, 'uw'); r_ = lambda p: norm((p - np.array([gambe.ax(z) for z in p[:, 2]])) * V(1, 1, 0))
     for k, lato in enumerate((-1, 1)):
-        n = 9; w_ = np.linspace(.10, .93, n); u0 = lato * np.interp(w_, [0, .5, 1], [.50, .40, .36]); righe = [(-1, -.001), (-.8, .0042), (0, .0062), (.8, .0042), (1, -.001)]; q = np.stack([np.stack([u0 + a * .062, w_], 1) for a, _ in righe], 1); v, uv, w = C(q); v = v + r_(v) * np.tile([b for _, b in righe], n)[:, None]
+        n = 9; w_ = np.linspace(.10, .93, n); u0 = lato * np.interp(w_, [0, .5, 1], [.50, .44, .42]); righe = [(-1, -.001), (-.8, .0036), (0, .0054), (.8, .0036), (1, -.001)]; q = np.stack([np.stack([u0 + a * .042, w_], 1) for a, _ in righe], 1); v, uv, w = C(q); v = v + r_(v) * np.tile([b for _, b in righe], n)[:, None]
         o = nuovo(f'costa{k}_l', v, [(i * 5 + h, i * 5 + h + 1, i * 5 + h + 6, i * 5 + h + 5) for i in range(n - 1) for h in range(4)], uv, w, s, 30); L.append(fuori(o, r_(v)))
+    n = 10; w_ = np.linspace(.28, .985, n); righe = [(-.155, -.001), (-.150, .0046), (-.030, .0082), (0, .0165), (.030, .0082), (.150, .0046), (.155, -.001)]; q = np.stack([np.stack([0 * w_ + a, w_], 1) for a, _ in righe], 1); v, uv, w = C(q); v = v + r_(v) * np.tile([b for _, b in righe], n)[:, None]      # la costa centrale dello stinco: due falde e uno spigolo alto
+    o = nuovo('costac_l', v, [(i * 7 + h, i * 7 + h + 1, i * 7 + h + 8, i * 7 + h + 7) for i in range(n - 1) for h in range(6)], uv, w, s, 28); L.append(fuori(o, r_(v)))
     p = P['cavigliera_l']; a = np.abs(p.att['uw'][:, 0]); w_ = p.att['uw'][:, 1]; k = np.clip(1 - a / .62, 0, 1); p.v = p.v + r_(p.v) * (.011 * k * (1 - .35 * w_))[:, None] + V(0, 0, .016) * (np.clip(1 - a / .40, 0, 1) * (1 - w_))[:, None]
     for nome, k, r in (('placca_l', 'orlo_l', .0030), ('dorso_l', 'orlod_l', .0022), ('ala_l', 'orloa_l', .0028), ('schiniero_l', 'orlos_l', .0026), ('cavigliera_l', 'orloc_l', .0030)): p = P[nome]; L.append(cordone(k, p, r, p.extra.get('filo', .0022)))
     # fibbie delle scarpe posate sul cuoio (viste di taglio erano aghi per aria); colletto dritto e più alto, come nella tavola

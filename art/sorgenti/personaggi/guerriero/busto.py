@@ -47,7 +47,7 @@ def busto(c, pz):
     lg = .012 + .034 * (1 - np.abs(s_)) ** .55 + .010 * np.maximum(0, 1 - np.abs(s_) / .14); G = np.zeros((25, 6, 3))
     for j, (t, h) in enumerate(((-.10, .004), (.15, .0095), (.45, .0085), (.80, .0085), (1.0, .0085), (1.02, -.002))): C_, N_ = vicino(c.t_gilet, Am - Im * (lg * t)[:, None]); G[:, j] = C_ + N_ * h
     y_ = griglia('giogo', G, 'giogo', dens=1.3, angolo=50); orienta(y_, vicino(c.t_gilet, y_.v)[1]); pz.append(W(y_))
-    k_ = su(curva([(.118, .02, 1.60), (.134, .06, 1.575), (.140, .10, 1.52), (.137, .11, 1.44), (.136, .10, 1.36), (.146, .08, 1.30), (.152, .06, 1.262)], 26))
+    k_ = su(curva([(.118, .02, 1.60), (.134, .06, 1.575), (.140, .10, 1.52), (.137, .11, 1.44), (.136, .10, 1.36), (.146, .08, 1.30), (.152, .06, 1.262), (.156, .055, 1.226)], 26))
     pz.append(W(nastro('broccato', k_, .027, c.t_gilet, 'broccato', alto=.0082, nu=4, dens=1.35))); pz.append(W(nastro('spallaccio', k_ * V(-1, 1, 1), .024, c.t_gilet, 'spallaccio', alto=.0098, nu=4, dens=1.0)))
     # emblema della schiena, in bronzo scuro
     nx, nz = 62, 58; D = scultura.emblema(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .264, 1.590 - T * .246; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
