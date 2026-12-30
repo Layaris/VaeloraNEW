@@ -177,7 +177,7 @@ def incava(d, H, r, q=.85, a=.0030, b=.0100):
     d['c'] = mix(d['c'], hx('#080504'), giu * q) * (1 + .30 * su_)[..., None]; d['r'] = np.clip(d['r'] + .25 * giu - .06 * su_, .28, .95); d['m'] = d['m'] * (1 - .75 * giu); return d
 def d_emblema(r):
     """Bronzo bruno antico: testa di drago e fiamme, nero negli incavi, argento solo sugli spigoli."""
-    U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; H, m = tavoletta(scultura.emblema(), U, W); d = incava(metallo(r, H, .034, 'bronzo', .52, met=.72, ruv=.46, contr=1.25, arg=1.5), H, r, q=.95); return dict(d, c=d['c'] * (.80 + .34 * liscio(.28, .60, H) - .26 * liscio(.72, .95, H))[..., None] * np.array([.97, 1.0, 1.10]))      # dodicesimo giro: bronzo scuro, la luce solo in cima ai rilievi
+    U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; H, m = tavoletta(scultura.emblema(), U, W); d = incava(metallo(r, H, .034, 'bronzo', .52, met=.72, ruv=.46, contr=1.25, arg=1.5), H, r, q=.95); return dict(d, c=d['c'] * (.78 + .30 * liscio(.28, .60, H) + .10 * liscio(.70, .95, H))[..., None] * np.array([.97, 1.0, 1.10]))      # dodicesimo giro: bronzo scuro, la luce solo in cima ai rilievi
 def d_fibbia(r): H, m = tavoletta(scultura.belva(), r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]); return metallo(r, H, .022, 'ottone', .55 + .10 * liscio(.55, .85, 2 * np.hypot(r.p.Amap['tav'][..., 0] - .5, r.p.Amap['tav'][..., 1] - .5)), met=.70, ruv=.46, contr=.95, arg=1.2)
 def bronzo_vivo(r, H, base=.64, luce=.88, fondo=.92, alto=.55):
     """Bronzo antico letto dal rilievo H (millimetri): nero negli incavi, bruno sul corpo, chiaro solo sul filo delle creste, che l'uso ha consumato a tratti. Circa un quinto della superficie prende luce."""
