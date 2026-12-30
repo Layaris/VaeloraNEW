@@ -26,8 +26,8 @@ interface Partenza { /** quando cede la prima gamba e quando l'altra: secondi */
 const PARTENZE: Partenza[] = [{ prima: 0.03, dopo: 0.11, corto: 0.6, lato: 0, torce: 0, busto: 1.5, cade: 0 }, { prima: 0, dopo: 0.13, corto: 0.46, lato: 0.9, torce: -0.5, busto: 0.4, cade: 1.3 }, { prima: 0.05, dopo: 0.13, corto: 0.56, lato: -0.7, torce: 3, busto: 1, cade: -0.7 }];
 /** Il gesto di ognuna delle tre: busto (piega avanti, gira, pende) e testa in radianti; braccio e avambraccio dalla parte che cede e dall'altra, nel verso del petto (in fuori, su, avanti) */
 const GESTI: { busto: V3; testa: [number, number]; primo: [V3, V3]; altro: [V3, V3] }[] = [
-  { busto: [0.22, 0, 0], testa: [0.05, 0], primo: [[0.35, -0.1, 0.95], [0.25, 0.45, 0.85]], altro: [[0.6, 0.15, 0.75], [0.3, 0.7, 0.6]] },
-  { busto: [0.3, 0, 0.1], testa: [0.15, 0.1], primo: [[0.3, -0.85, 0.4], [-0.75, 0.05, 0.6]], altro: [[0.35, -0.8, 0.35], [-0.7, -0.15, 0.6]] },
+  { busto: [-0.22, 0, 0], testa: [0.2, 0], primo: [[0.6, 0.35, 0.75], [0.2, 0.75, 0.6]], altro: [[0.75, 0.4, 0.5], [0.35, 0.85, 0.4]] },
+  { busto: [0.62, 0, 0.1], testa: [0.05, 0.1], primo: [[0.3, -0.85, 0.4], [-0.75, 0.05, 0.6]], altro: [[0.35, -0.8, 0.35], [-0.7, -0.15, 0.6]] },
   { busto: [-0.12, 0.75, -0.15], testa: [-0.1, 0.45], primo: [[0.95, 0.2, -0.35], [0.85, 0.35, -0.3]], altro: [[0.95, 0.35, 0.3], [0.8, 0.6, 0.35]] },
 ];
 const PESO: Record<string, Scorre> = { orso: { metri: 0.3, dura: 0.46, cade: 0.69 }, cinghiale: { metri: 0.4, dura: 0.42, cade: 0.55 }, iena: { metri: 0.5, dura: 0.4, cade: 0.47 }, lupo: { metri: 0.55, dura: 0.4, cade: 0.45 }, volpe: { metri: 0.6, dura: 0.36, cade: 0.36 } }, UMANO: Scorre = { metri: 1.15, dura: 0.32 };

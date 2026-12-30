@@ -431,3 +431,18 @@ Resta: nel terzo colpo di spadone la lama punta lontano da chi guarda, e per cir
 | Raccogliere un'erba: discesa del bacino | 1,8 m/s, 47 cm | uguale |
 
 Restano: l'Eclissario torna in guardia dopo il primo colpo con la mano a diciassette metri al secondo; chi raccoglie il bottino da terra non si china, il gioco lo prende e basta; il terzo colpo di spadone è coperto dal corpo per circa due decimi. La spada, dopo il terzo colpo, torna ancora al 91% della velocità del taglio.
+
+### Diciannovesimo giro (30/12/2026): pose finali scolpite, lame a contrasto, pugnali bassi e alti
+
+| Misura | diciottesimo giro | adesso |
+|---|---|---|
+| Come finisce chi muore | dove lo lasciava il caso | 5 bestie con 3 pose, 7 persone con 5, ognuna sui due fianchi, scolpite a mano |
+| Cadute e rinculi provati su semi diversi | verdi su quattordici, ma pose brutte | verdi su undici, stessi limiti di prima |
+| Pugnali: altezza della testa nel secondo e nel terzo colpo | 132-144 cm | 94-145 cm |
+| Spadone: bacino prima del terzo colpo | da 71 cm scende a 62 | risale a 81 cm, poi scende a 62 |
+| Eclissario: mano nel ritorno in guardia, dopo il primo colpo | 25,6 m/s, scatto di 10 m/s in un fotogramma | 15,3 m/s, scatto di 3 |
+| Lama | tutta chiara: a 1,2 s spariva sull'erba | piatto scuro, filo chiaro: a 1,2 s si legge; resta una riga sottile solo di taglio (0,16 e 1,4 s) |
+
+La caduta: i primi decimi li fa il crollo di prima, col peso e la spinta del colpo; poi il corpo si adagia, prima il tronco, dopo le zampe o le braccia, la testa per ultima, con un piccolo assestamento. A 0,2 s le tre cadute delle persone sono diverse nel busto: inarcato indietro, piegato in due, girato. Se il lato è libero la bestia cade con le zampe verso chi guarda e la persona con la testa.
+
+Le pose vengono dall'anatomia e da descrizioni scritte: le raccolte di foto vere non si aprivano da qui. Restano: l'orso preso in faccia nasconde il muso dietro la zampa; il cinghiale, tozzo, da vicino ricorda un po' una bestia accucciata; una lama vista esattamente di taglio resta una riga; le gambe dei pugnali fra 0,74 e 0,95 s si somigliano ancora.
