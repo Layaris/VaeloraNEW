@@ -34,7 +34,10 @@ function semplifica(d, rapporto, errore, lontano) {
   for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
     const A = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), T = p.getAttribute('TEXCOORD_0'), n = A.getCount(), xyz = new Float32Array(n * 3), at = new Float32Array(n * 5), e = [];
     for (let i = 0; i < n; i++) { A.getElement(i, e); xyz.set(e.slice(0, 3), i * 3); N.getElement(i, e); at.set(e.slice(0, 3), i * 5); T.getElement(i, e); at.set(e.slice(0, 2), i * 5 + 3); }
-    const I = new Uint32Array(p.getIndices().getArray()), stoffa = p.getMaterial().getAlphaMode() !== 'OPAQUE', meta = Math.floor(I.length / 3 * (stoffa ? Math.min(1, rapporto * 1.6) : rapporto)) * 3, [r] = MeshoptSimplifier.simplifyWithAttributes(I, xyz, 3, at, 5, [.45, .45, .45, .6, .6], null, meta, errore, lontano ? ['Prune'] : []);
+    const I = new Uint32Array(p.getIndices().getArray()), stoffa = p.getMaterial().getAlphaMode() !== 'OPAQUE', meta = Math.floor(I.length / 3 * (stoffa ? Math.min(1, rapporto * 1.6) : rapporto)) * 3, riduci = (I, meta, errore, come) => (I.length ? MeshoptSimplifier.simplifyWithAttributes(I, xyz, 3, at, 5, [.45, .45, .45, .6, .6], null, meta, errore, come)[0] : I);
+    // il rombo del ginocchio da lontano si semplifica da solo: insieme al resto spariva, e con lui il suo osso (tredicesimo giro)
+    const ossa = d.getRoot().listSkins()[0].listJoints().map((q) => q.getName()), J = p.getAttribute('JOINTS_0'), W = p.getAttribute('WEIGHTS_0'), gin = Uint8Array.from({ length: n }, (_, i) => { const w = W.getElement(i, []); return +J.getElement(i, []).some((x, k) => w[k] > .5 && /^ginocchio_/.test(ossa[x])); }), a = [], b = []; for (let i = 0; i < I.length; i += 3) (lontano && gin[I[i]] && gin[I[i + 1]] && gin[I[i + 2]] ? b : a).push(I[i], I[i + 1], I[i + 2]);
+    const r = new Uint32Array([...riduci(new Uint32Array(a), Math.max(0, meta - (b.length ? 780 : 0)), errore, lontano ? ['Prune'] : []), ...riduci(new Uint32Array(b), 260 * 3, .4, [])]);
     p.setIndices(d.createAccessor().setType('SCALAR').setArray(r).setBuffer(d.getRoot().listBuffers()[0])); compactPrimitive(p);
   }
 }
@@ -52,6 +55,7 @@ async function livello(l, lato, rapporto, errore, taglio) {
   for (const m of nuovo.getRoot().listMaterials()) { m.setOcclusionTexture(m.getMetallicRoughnessTexture()); m.setName(m.getName().split('.')[0]); if (LEI && m.getName().endsWith('_stoffe')) m.setAlphaMode('MASK'); if (m.getAlphaMode() !== 'OPAQUE') m.setAlphaMode('MASK').setAlphaCutoff(taglio).setDoubleSided(true); else m.setDoubleSided(false); }
   if (lato === 0) for (const m of nuovo.getRoot().listMaterials()) m.setBaseColorTexture(null).setNormalTexture(null).setOcclusionTexture(null).setMetallicRoughnessTexture(null);
   await nuovo.transform(dedup(), weld());
+  if (BASE === 'guerriero') console.log('ginocchiere, prima di alleggerire:', ginocchi(nuovo));
   semplifica(nuovo, rapporto, errore, l === 2); if (BASE === 'guerriero') schegge(nuovo);
   separa(nuovo, (m) => (m.getAlphaMode() === 'OPAQUE' ? 'pesante_spallacci' : 'pesante_stoffe')); separa(vecchio, (m) => (m.getAlphaMode() === 'OPAQUE' ? 'guerriero_corpo' : 'guerriero_stoffe'));
   // le maglie nuove passano sullo scheletro del Guerriero: stesse ossa per nome, riposi loro
@@ -65,4 +69,4 @@ async function livello(l, lato, rapporto, errore, taglio) {
   await vecchio.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14, quantizationVolume: 'scene' })); if (!NINJA && !MAGHI) console.log('ginocchiere:', ginocchi(vecchio)); const f = `${P}pesante${F}_l${l}.glb`; await io.write(f, vecchio); console.log('FATTO', `pesante${F}_l${l}.glb`, 'corpo', t0, '+ armatura', t1, '=', t0 + t1, 'triangoli', (statSync(f).size / 1e6).toFixed(2), 'MB');
 }
 // lontano (l2) niente immagini: usa quelle del medio
-const QUALI = (process.env.LIVELLI ?? '0,1,2').split(',').map(Number); for (const [l, ...k] of (MAGHI ? [[0, 1536, .60, .010, .5], [1, 768, .27, .030, .45], [2, 0, .11, .08, .4]] : NINJA ? [[0, 1536, .52, .012, .5], [1, 768, .24, .035, .45], [2, 0, .13, .08, .4]] : [[0, 2048, .292, .018, .5], [1, 1024, .118, .045, .45], [2, 0, .070, .10, .4]])) if (QUALI.includes(l)) await livello(l, LEI ? 0 : k[0], ...k.slice(1));
+const QUALI = (process.env.LIVELLI ?? '0,1,2').split(',').map(Number); for (const [l, ...k] of (MAGHI ? [[0, 1536, .60, .010, .5], [1, 768, .27, .030, .45], [2, 0, .11, .08, .4]] : NINJA ? [[0, 1536, .52, .012, .5], [1, 768, .24, .035, .45], [2, 0, .13, .08, .4]] : [[0, 2048, .292, .018, .5], [1, 1024, .118, .045, .45], [2, 0, BASE === 'guerriero' ? .058 : .070, .10, .4]])) if (QUALI.includes(l)) await livello(l, LEI ? 0 : k[0], ...k.slice(1));
