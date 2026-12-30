@@ -17,6 +17,9 @@ class Verso:
 def basette(c, lunghe=1.):
     for s in (-1, 1):
         for p, f0, f1, w in ((66, .90, 1.05, 9), (73, .90, 1.10 * lunghe, 10), (80, .86, 1.04, 9)): c.ciocca([c.su(s * (p - 3), f0, 1.), c.su(s * (p + 2), (f0 + f1) / 2, 1.6), c.su(s * (p + 1), f1 + c.j(.02), .6)], [w * .7, w, w * .5], 1, ossa='testa', piatto=.16, v=(.06, .28), righe=5, agio=.4, livello=1, radice=.5, gancio=.1 * s)
+def nuca(c):
+    """i capelli corti dietro le orecchie e sul collo: sottili, di lunghezze diverse, rompono l'orlo della massa"""
+    for da, a in ((104, 178), (-178, -104)): fili(c, da, a, 22, (.08, .20), (3.5, 7.), .085)
 def eclissario():
     c = Capo(LAV, 'eclissario', 7); c.spesso = (9., 9.); c.fondo = 5.; c.nodo = (norm(V(0, -.94, .42)), 9., .80)
     F = Verso(c, [(0, ((0, 1.), (0, .78), (1, .45), (6, .12), (177, .25), (179, .60)), ((0, -92, 1690), (0, -118, 1570), (0, -130, 1300))), (30, ((30, 1.), (29, .80), (29, .50), (44, .22), (150, .28), (165, .62)), ((15, -90, 1690), (18, -116, 1570), (17, -128, 1310))), (55, ((55, 1.), (56, .82), (62, .58), (86, .38), (136, .42), (160, .66)), ((27, -86, 1690), (34, -112, 1570), (30, -124, 1330))),
@@ -35,14 +38,14 @@ def eclissario():
         c.ciocca([k(6, .66, 1), k(15, .84, 5), k(30, .98, 6), k(48, 1.10, 7), V(s * 68, 106, 1728), V(s * 64, 104, z)], [8, 14, 17, 17, 13, 8], 2, ossa='ciuffo', div=.60, gancio=.18 * s, v=(.08, .30), piatto=.22, agio=2.5, radice=.04)
         c.ciocca([k(16, .70, 1), k(28, .84, 4), k(46, .98, 5), k(62, 1.10, 6), V(s * 74, 86, 1724), V(s * 71, 86, z + 24)], [6, 10, 12, 12, 9, 5], 1, ossa='ciuffo', gancio=.2 * s, v=(.10, .32), piatto=.22, agio=2.5, radice=.04)
     c.ciocca([c.su(2, .70, 1), c.su(-7, .88, 5), c.su(-15, 1.02, 7), c.su(-18, 1.17, 6)], [5, 9, 8, 4], 1, ossa='ciuffo', gancio=-.25, v=(.10, .30), piatto=.24, agio=2.5, radice=.04)
-    c.pezzi = {1: 'via', 0: [0, 10, -5]}; basette(c)
+    c.pezzi = {1: 'via', 0: 'posa'}; basette(c)
     for s in (-1, 1): c.ciocca([c.su(s * 68, .82, .5), c.su(s * 84, .86, 2.4), c.su(s * 101, .93, 2.4), c.su(s * 119, .985, .8)], [8, 19, 20, 7], 1, ossa='testa', piatto=.16, v=(.06, .28), righe=8, agio=1., livello=1, radice=.3)      # sopra l'orecchio la pelle restava scoperta
     return c
-def sciolti(c, x0, K, quante, eroi, lungo=0):
+def sciolti(c, x0, K, quante, eroi, gonfio=7.):
     """Capelli sciolti con la riga: ogni ciocca nasce dalla riga, gira morbida sulla testa e cade. K: chiavi per lato, (gradi dove scende, angolo sulla riga, punti sulla testa, punti nell'aria)"""
     A = np.array([k[0] for k in K], float); T = np.array([[k[1], *sum(k[2], ()), *sum(k[3], ())] for k in K], float); nt = len(K[0][2])
     def via(s, a, h, sv=0., z=None):
-        q = [np.interp(a, A, T[:, i]) for i in range(T.shape[1])]; P = [c.riga(x0 + s * .4, q[0], min(h, 0) - 2.), c.riga(x0 + s * 6, q[0], min(h, .4)), c.riga(x0 + s * 20, q[0] - .02, h)] + [c.su(s * q[1 + 2 * i], q[2 + 2 * i], h) for i in range(nt)]; R = q[1 + 2 * nt:]
+        q = [np.interp(a, A, T[:, i]) for i in range(T.shape[1])]; P = [c.riga(x0 + s * .2, q[0], min(h, 0) - 1.2), c.riga(x0 + s * 6, q[0] - .01, min(h, 0) + gonfio * .30), c.riga(x0 + s * 21, q[0] - .03, h + gonfio * .75)] + [c.su(s * q[1 + 2 * i], q[2 + 2 * i], h + gonfio * (1. if i == 0 else .8)) for i in range(nt)]; R = q[1 + 2 * nt:]
         for i in range(0, len(R), 3): f = (i // 3 + 1) / (len(R) // 3); x, D, zz = R[i:i + 3]; n = norm(V(x, D - 20, 0)); P.append(V(s * (x + n[0] * h) + sv * f, D + n[1] * h, z if f == 1 and z else zz))
         return P
     for s in (-1, 1):
@@ -51,28 +54,35 @@ def sciolti(c, x0, K, quante, eroi, lungo=0):
     return via
 def eclissario_f():
     c = Capo(LAV, 'eclissario_f', 9); c.spesso = (10., 10.); c.fondo = 5.5; R = -13
-    F0 = c.orlo(0) * .985; K = [(17, F0 * 1.09, ((20, 1.055), (45, 1.06)), ((73, 101, 1712), (78, 92, 1620), (74, 96, 1530), (62, 105, 1462))), (24, F0 * 1.02, ((20, 1.0), (45, 1.035)), ((73, 100, 1712), (78, 91, 1620), (74, 95, 1530), (62, 104, 1462))), (38, F0 * .93, ((20, .955), (45, .99)), ((73, 98, 1712), (79, 86, 1620), (76, 90, 1530), (66, 98, 1452))), (62, .66, ((44, .66), (66, .90)), ((82, 74, 1705), (90, 64, 1612), (90, 70, 1520), (80, 84, 1410))), (92, .26, ((74, .56), (93, .90)), ((87, 44, 1700), (96, 14, 1606), (94, -30, 1510), (82, -76, 1380))),
+    F0 = c.orlo(0) * .985; K = [(17, F0 * 1.055, ((20, 1.045), (45, 1.06)), ((75, 107, 1712), (82, 97, 1620), (77, 97, 1530), (62, 105, 1462))), (24, F0 * 1.02, ((20, 1.0), (45, 1.035)), ((77, 103, 1712), (84, 93, 1620), (78, 95, 1530), (62, 104, 1462))), (38, F0 * .93, ((20, .955), (45, .99)), ((80, 97, 1712), (86, 86, 1620), (80, 90, 1530), (66, 98, 1452))), (62, .66, ((44, .66), (66, .90)), ((89, 74, 1705), (95, 64, 1612), (90, 70, 1520), (80, 84, 1410))), (92, .26, ((74, .56), (93, .90)), ((93, 44, 1700), (99, 14, 1606), (94, -30, 1510), (82, -76, 1380))),
         (122, -.10, ((114, .52), (125, .84)), ((74, -14, 1692), (82, -56, 1596), (80, -92, 1490), (68, -108, 1330))), (152, -.42, ((150, .54), (155, .80)), ((42, -54, 1690), (50, -88, 1590), (48, -110, 1480), (42, -122, 1300))), (180, -.66, ((180, .56), (180, .80)), ((0, -68, 1690), (0, -98, 1590), (0, -118, 1480), (0, -128, 1278)))]
     # cinque masse per lato, larghe e diverse: (da, a, lingue, dove si divide, quanto si gonfia, colonna)
     DUE = lambda a, b, k=0.: [(-1, k, a), (k, 1, b)]; TRE = lambda a, b, d: [(-1, -.5, a), (-.5, .5, b), (.5, 1, d)]
     v = sciolti(c, R, K, 13, {1: [(17, 60, DUE(.90, .98), .76, .8, 1), (60, 92, TRE(.88, 1., .92), .72, 1.1, 4), (92, 120, DUE(.99, .90, -.25), .74, .9, 0), (120, 154, TRE(.90, .98, .88), .70, 1.2, 3), (154, 180, DUE(.96, 1.), .74, 1., 5)],
         -1: [(17, 66, TRE(.92, .99, .88), .74, 1., 2), (66, 90, DUE(1., .90), .75, .8, 5), (90, 126, TRE(.90, 1., .94), .70, 1.2, 1), (126, 150, DUE(.90, .98, .25), .74, .9, 4), (150, 180, DUE(1., .92), .72, 1.1, 0)]})
     for s, z in ((1, 1652), (-1, 1668)):      # un filo morbido per lato, più corto, che incornicia il viso
-        k = lambda p, f, h=0.: c.su(s * p, f, h); c.ciocca([c.riga(R + s * 4, 1.04, 1), k(20, .98, 4), k(41, 1.08, 6), V(s * 66, 110, 1744), V(s * 69, 106, 1700), V(s * 62, 106, z)], [6, 12, 14, 13, 10, 6], 2, ossa='ciuffo', div=.62, gancio=.2 * s, v=(.08, .30), piatto=.24, agio=2.5, radice=.3)
+        k = lambda p, f, h=0.: c.su(s * p, f, h); c.ciocca([c.riga(R + s * 2, F0 * 1.035, 1), k(19, 1.02, 7), k(41, 1.09, 11), V(s * 71, 112, 1744), V(s * 75, 109, 1700), V(s * 66, 108, z)], [2.5, 11, 18, 18, 13, 6], 2, ossa='ciuffo', div=.62, gancio=.2 * s, v=(.08, .30), piatto=.24, agio=2.5, radice=.3)
+    for s in (-1, 1):      # l'attaccatura non è un orlo: capelli sottili che nascono dalla riga e dalla fronte e si perdono sulla pelle
+        for a, b, f, w in ((17, 40, 1.075, 3.2), (28, 53, 1.085, 3.6), (36, 60, 1.08, 3.)): c.ciocca([c.su(R / 2 + s * a * .4, .93 * F0 / c.orlo(0), 5.), c.su(s * a, 1.0, 5.), c.su(s * (a + b) / 2, f - .015, 3.4), c.su(s * b, f + c.u(0, .025), 1.2)], [w * .5, w, w * .8, w * .3], 1, ossa='testa', piatto=.16, v=(.06, .28), righe=7, agio=.6, livello=1, radice=.2, gancio=.1 * s)
+    for x, w in ((1.5, 13), (-2.5, 11)): c.ciocca([c.riga(R, F0 * .86, 1.), c.riga(R + x * .4, F0 * .97, 4.2), c.riga(R + x * 2, F0 * 1.05, 3.6), c.riga(R + x * 5, F0 * 1.11, 1.4)], [w * .5, w, w * .85, w * .2], 1, ossa='testa', piatto=.16, v=(.06, .28), righe=7, agio=.6, livello=2, radice=.3)      # dove la riga arriva alla fronte restava un forellino di pelle
     # la massa di mezzo copre il punto dove finisce la riga
-    c.ciocca([c.riga(-11, -.36, .5), c.riga(-7, -.60, 3), c.su(180, .60, 6), c.su(180, .80, 6), V(2, -74, 1690), V(6, -106, 1590), V(-4, -126, 1480), V(-12, -134, 1262)], [22, 34, 40, 44, 46, 46, 48, 36], 3, div=.76, piatto=.17, v=(.06, .32), righe=18, radice=.5, piano=.25, gancio=.12, agio=1.5)
-    return c
-def tirati(c, N, sotto, eroi, alza=.10, stretto=9., bomba=1.):
+    c.ciocca([c.riga(-11, -.34, 2.5), c.riga(-7, -.58, 7), c.su(180, .60, 9.5), c.su(180, .80, 9), V(2, -74, 1690), V(6, -106, 1590), V(-4, -126, 1480), V(-12, -134, 1262)], [22, 34, 40, 44, 46, 46, 48, 36], 3, div=.76, piatto=.17, v=(.06, .32), righe=18, radice=.5, piano=.25, gancio=.12, agio=1.5)
+    c.pezzi = {0: 'posa', 1: 'posa'}; return c
+def tirati(c, N, sotto, eroi, alza=.10, stretto=9., piatto=.20, su=1., telo=None):
     """Tirati indietro fino al nodo N: ogni ciocca nasce sull'attaccatura, corre sulla testa e si infila nel cordone. sotto: quante nello strato basso; eroi: (gradi, larghezza, quota, storta)"""
     L = norm(N - c.C); alto = np.linalg.norm(N - c.C)
     def via(p, h, st=0., da=1.):
         o = c.orlo(math.radians(p)); da = min(da, 1.50 / o) if 74 < abs(p) < 114 else da; d0 = c.verso(math.radians(p), da * o)      # sopra l'orecchio si parte più in alto, se no la ciocca gli passava attraverso
         an = math.acos(np.clip(d0 @ L, -1, 1)); ax = norm(np.cross(d0, L) + 1e-6); P = []
         for t in (-.035, .045, .16, .36, .58, .78, .93):
-            d = norm((math.sin((1 - t) * an) * d0 + math.sin(t * an) * L) / max(math.sin(an), .05) + V(0, 0, alza) * math.sin(math.pi * max(0, t)) * float(liscio(25, 80, abs(p)) * liscio(168, 130, abs(p))) + ax * st * math.sin(math.pi * max(0, t))); r = c.raggio(d) + c.pieno(d); f = float(liscio(.45, 1., t)); hh = -3. if t < 0 else h * min(1, t * 4) + max(0, alto - 4 - r) * f ** 2; P.append(np.r_[c.C + d * (r + hh), hh])
+            d = norm((math.sin((1 - t) * an) * d0 + math.sin(t * an) * L) / max(math.sin(an), .05) + V(0, 0, alza) * math.sin(math.pi * max(0, t)) * float(liscio(25, 80, abs(p)) * liscio(168, 130, abs(p))) + ax * st * math.sin(math.pi * max(0, t))); r = c.raggio(d) + c.pieno(d); f = float(liscio(.45, 1., t)); hh = -3. if t < 0 else h * min(1, t * 4) - (2.4 * max(0, 1 - t / .3) if abs(p) > 70 and h > 0 else 0) + max(0, alto - 4 - r) * f ** 2; P.append(np.r_[c.C + d * (r + hh), hh])
         e = P[-1][:3] - N; e = e - L * (e @ L); P.append(N + norm(e + 1e-6) * stretto + L * 3); return P
-    for i, p in enumerate(np.linspace(-180, 180, sotto, endpoint=False) + 3.): c.ciocca(via(p, -1.6, c.j(.04), (.99 if abs(p) < 70 else .93) - .02 * (i % 3) + c.j(.01)), [20, 24, 28, 30, 28, 22, 15, 10], 1, ossa='testa', piatto=.13, v=(.03, .20), colonne=5, righe=10, div=.9, livello=2 if i % 2 else 1, radice=.8, fine=1., agio=-3.)
-    for p, w, h, st in eroi: c.ciocca(via(p, h, st, .99 + c.j(.02)), [w * .62, w * .78, w * .95, w, w * .92, w * .72, w * .46, w * .30], 1, ossa='testa', piatto=.20, v=(.05, c.u(.26, .34)), righe=12, div=.9, radice=.8 if abs(p) < 70 else .30, gancio=st * .6)
+    for i, p in enumerate(np.linspace(-180, 180, sotto, endpoint=False) + 3.): c.ciocca(via(p, -5. if telo else -1.6, c.j(.04), (.99 if abs(p) < 70 else .93) - .02 * (i % 3) + c.j(.01)), [20 if abs(p) < 70 else 5, 24 if abs(p) < 70 else 15, 28, 30, 28, 22, 15, 10], 1, ossa='testa', piatto=.13, v=(.03, .20), colonne=5, righe=10, div=.9, livello=2 if i % 2 else 1, radice=.8, fine=1., agio=-3.)
+    if telo:      # masse vicine con lo stesso bordo: il contorno della testa resta una linea sola. telo: (da, a, quanto si gonfia, colonna)
+        c.tenda(lambda p: via(p, .6, 0., .985 + .008 * math.sin(p * .33) + .007 * math.sin(p * .83)), [(a, b, [(-1, 1, .985)], .86, g, k) for a, b, g, k in telo], bomba=3.6, nasce=(0., .16), ossa=lambda a: (lambda t, p: {'head': 1.}), v=(.05, .30), agio=.6, trama=.30); return
+    for p, w, h, st in eroi:
+        o = float(liscio(66, 78, abs(p)) * liscio(140, 118, abs(p))); w, h = w * (1 - .30 * o), h - 3.2 * o      # sopra l'orecchio la testa rientra: una ciocca larga lì sporge come un'ala
+        c.ciocca(via(p, h * su, st, .99 + c.j(.02)), w * np.array([.62, .78, .95, 1, .92, .72, .46, .30] if abs(p) < 70 else [.12, .42, .84, 1, .92, .72, .46, .30]), 1, ossa='testa', piatto=piatto, v=(.05, c.u(.26, .34)), righe=12, div=.9, radice=.8 if abs(p) < 70 else .30, gancio=st * .6)
 def coda(c, A, eroi, ossa, verso=None, piatto=.26):
     """La coda: ciocche larghe attorno alla curva A. eroi: (dove sul giro in gradi, quanto fuori, larghezza, lunga, svia)"""
     A = np.array(A, float); q = np.linspace(0, 1, 9)
@@ -89,12 +99,13 @@ def ciuffi_lati(c, L):
     """i ciuffi sciolti davanti alle orecchie: (lato, larghezza, punti)"""
     for s, w, P in L: c.ciocca([c.su(s * P[0][0], P[0][1], .5), c.su(s * P[1][0], P[1][1], 5), c.su(s * P[2][0], P[2][1], 6)] + [V(s * x, D, z) for x, D, z in P[3:]], [w * .5, w * .85, w] + [w * k for k in np.linspace(.95, .45, len(P) - 3)], 2 if w > 13 else 1, ossa='ciuffo', div=.62, gancio=.2 * s, v=(.07, .32), piatto=.24, agio=2.5, radice=.35, righe=9)
 def sciamana():
-    c = Capo(LAV, 'sciamana', 5); c.fondo = 3.; c.spesso = (9., 6.); N = V(0, -53, 1763)
-    tirati(c, N, 26, [(-8, 40, 5, .10), (14, 38, 3.5, -.12), (-30, 40, 3, -.10), (36, 40, 4.5, .12), (-54, 38, 4, .10), (60, 36, 3, -.10), (-78, 32, 3, -.10), (82, 32, 3.5, .10), (-112, 30, 2.5, .08), (116, 30, 2.5, -.08), (-146, 28, 2.5, .06), (150, 28, 2.5, -.06)], stretto=8)
+    c = Capo(LAV, 'sciamana', 5); c.fondo = 3.; c.spesso = (9., 6.); c.alza = lambda d: -6. * float(liscio(.50, .85, abs(d[0]))); N = V(0, -53, 1763)      # ai lati la massa è più bassa: se no la testa rientra di colpo sopra l'orecchio e il contorno va a spicchi
+   
+    tirati(c, N, 26, [(-8, 40, 5, .10), (14, 38, 3.5, -.12), (-30, 40, 3, -.10), (36, 40, 4.5, .12), (-54, 38, 4, .10), (60, 36, 3, -.10), (-78, 32, 3, -.10), (82, 32, 3.5, .10), (-112, 30, 2.5, .08), (116, 30, 2.5, -.08), (-146, 28, 2.5, .06), (150, 28, 2.5, -.06)], stretto=8, telo=[(-22, 8, 1.2, 1), (8, 30, .9, 4), (30, 58, 1.1, 0), (58, 84, .8, 3), (84, 112, .9, 5), (112, 146, .9, 2), (146, 180, .8, 1), (-46, -22, .9, 5), (-74, -46, 1.1, 2), (-100, -74, .8, 0), (-136, -100, .9, 4), (-180, -136, .8, 3)])
     coda(c, [(0, -56, 1763), (0, -80, 1762), (0, -101, 1735), (0, -110, 1664), (0, -114, 1570), (0, -118, 1470), (0, -124, 1385), (0, -126, 1330)], [(0, 8, 39, 1., 0), (-62, 23, 37, .92, -14), (58, 23, 39, .84, 11), (-118, 27, 33, .78, -6), (122, 27, 33, .96, 14), (180, 19, 37, .86, 0), (-22, 24, 41, 1.0, 17), (24, 26, 39, .90, -17), (-88, 28, 29, .66, 6), (92, 28, 29, .72, -6)], CODA(.75))
     frangia(c, -14, .70, [(58, 1.50, 19), (45, 1.44, 23), (30, 1.36, 22), (15, 1.27, 19), (2, 1.18, 13), (-26, 1.24, 16), (-40, 1.38, 22), (-53, 1.50, 19)], 6.5)
     ciuffi_lati(c, [(1, 15, ((40, .84), (56, .99), (66, 1.14), (74, 88, 1738), (74, 84, 1694), (68, 86, 1656))), (1, 9, ((52, .88), (63, 1.0), (71, 1.12), (77, 78, 1736), (76, 75, 1690))), (-1, 15, ((40, .84), (56, .99), (66, 1.14), (74, 88, 1740), (73, 85, 1702), (68, 87, 1672))), (-1, 8, ((52, .88), (63, 1.0), (71, 1.12), (77, 78, 1738), (75, 75, 1704)))])
-    fili(c, 24, 100, 20); fili(c, -100, -24, 20); basette(c); return c
+    fili(c, 24, 100, 20); fili(c, -100, -24, 20); nuca(c); basette(c); return c
 def sciamana_f():
     c = Capo(LAV, 'sciamana_f', 5); c.fondo = 3.; c.spesso = (9., 5.); N = V(0, 16, 1858)
     tirati(c, N, 26, [(-10, 38, 4, .08), (16, 38, 3, -.08), (-36, 38, 3, -.08), (40, 38, 4, .08), (-64, 36, 3.5, .08), (68, 36, 3, -.08), (-96, 32, 3, -.06), (98, 32, 3, .06), (-130, 32, 2, .06), (134, 32, 2, -.06), (170, 34, 3, .05)], alza=.0, stretto=16)
@@ -107,14 +118,14 @@ def sciamana_f():
         c.ciocca([V(x0 * .8, 6, 1872), V(x0 * 1.5, -24 - D, 1862), V(x1, -60 - D, 1800), V((x1 + x2) / 2, -76 - D, 1725), V(x2, -86 - D, 1640), V((x2 + x3) / 2 + g * 60, -110 - D, 1500), V(x3, -118 - D, z)], w * np.array([.4, .6, .9, 1, 1.05, 1.05, .72]), 3 if w > 42 else 2, gancio=g, div=.76, v=(.05, c.u(.26, .35)), piatto=.20, agio=1.5, righe=16, radice=.7)
     frangia(c, -7, .74, [(-52, 1.52, 17), (-41, 1.44, 21), (-29, 1.36, 21), (-18, 1.27, 18), (-10, 1.18, 11), (4, 1.20, 14), (14, 1.29, 19), (27, 1.38, 21), (40, 1.46, 21), (52, 1.55, 17)], 6.5, .30)
     ciuffi_lati(c, [(s, w, ((44, .84), (58, .99), (68, 1.14), (74, 86, 1738), (75, 80, 1688), (70, 82, 1636), (64, 86, z))) for s, w, z in ((1, 16, 1592), (-1, 15, 1610))] + [(s, 9, ((54, .88), (64, 1.0), (71, 1.12), (78, 78, 1734), (78, 74, 1680), (74, 74, z))) for s, z in ((1, 1628), (-1, 1642))])
-    return c
+    nuca(c); return c
 def ninja():
     c = Capo(LAV, 'ninja', 5); c.fondo = 3.; c.spesso = (9., 5.); N = V(0, -39, 1834)
-    tirati(c, N, 26, [(-10, 38, 5, .10), (15, 38, 3.5, -.12), (-34, 40, 3, -.10), (40, 38, 4.5, .12), (-60, 36, 4, .10), (66, 36, 3, -.10), (-90, 32, 3, -.08), (94, 32, 3.5, .08), (-124, 30, 2.5, .08), (128, 30, 2.5, -.08), (-156, 30, 3, .06), (164, 30, 2.5, -.06)], alza=.12, stretto=8)
-    for g, a, w, L, cu in ((0, .10, 28, 150, 70), (-50, .42, 27, 138, 78), (48, .44, 26, 158, 66), (-100, .50, 24, 120, 60), (104, .50, 25, 132, 74), (165, .42, 26, 112, 40), (-150, .46, 22, 128, 58), (-22, .30, 24, 166, 92), (22, .34, 22, 118, 88), (0, .30, 30, 140, 104), (-68, .30, 26, 152, 96), (72, .28, 26, 146, 98), (180, .20, 30, 128, 66), (-130, .30, 24, 142, 80), (134, .28, 24, 148, 84)):      # il codino: quindici ciocche a ventaglio, che ricadono staccate dalla nuca
+    tirati(c, N, 26, [(-10, 38, 5, .10), (15, 38, 3.5, -.12), (-34, 40, 3, -.10), (40, 38, 4.5, .12), (-60, 36, 4, .10), (66, 36, 3, -.10), (-90, 32, 3, -.08), (94, 32, 3.5, .08), (-124, 30, 2.5, .08), (128, 30, 2.5, -.08), (-156, 30, 3, .06), (164, 30, 2.5, -.06)], alza=.12, stretto=8, telo=[(-18, 12, 1.2, 1), (12, 30, .9, 4), (30, 58, 1.1, 0), (58, 84, .8, 3), (84, 112, .9, 5), (112, 146, .9, 2), (146, 180, .8, 1), (-46, -18, .9, 5), (-74, -46, 1.1, 2), (-100, -74, .8, 0), (-136, -100, .9, 4), (-180, -136, .8, 3)])
+    for g, a, w, L, cu in ((0, .10, 28, 150, 70), (-50, .42, 27, 138, 78), (48, .44, 26, 158, 66), (-100, .50, 24, 120, 60), (104, .50, 25, 132, 74), (165, .42, 26, 112, 40), (-150, .46, 22, 128, 58), (-22, .30, 24, 166, 92), (22, .34, 22, 118, 88), (0, .30, 30, 140, 104), (-68, .30, 26, 152, 96), (72, .28, 26, 146, 98), (180, .20, 30, 128, 66), (-130, .30, 24, 142, 80), (134, .28, 24, 148, 84), (-30, .36, 24, 150, 74), (30, .40, 24, 134, 82), (150, .34, 22, 138, 72), (-85, .40, 22, 146, 70)):      # il codino: quindici ciocche a ventaglio, che ricadono staccate dalla nuca
         ax = norm(V(0, -.93, .66)); e1 = V(1, 0, 0); e2 = np.cross(ax, e1); r = math.radians(g); la = e1 * math.sin(r) + e2 * math.cos(r) * -1; di = norm(ax + la * a); p0 = N + ax * 15 + la * 5
         basso = lambda p: V(p[0], p[1], 1866 + 12 * math.tanh((p[2] - 1866) / 12) if p[2] > 1866 else p[2])      # oltre 1,887 m il file del corpo non sa scrivere
-        c.ciocca([basso(p0 + di * L * t + V(0, -.10, -1) * cu * t ** 2.1) for t in np.linspace(0, 1, 6)], w * np.array([.5, .85, 1, .95, .8, .55]), 2 if w > 25 else 1, ossa=CODINO(.45), verso=norm(la * .5 + V(0, -.25, .85)), piatto=.30, v=(.06, .34), righe=8, div=.55, gancio=.16 * (1 if g > 0 else -1), agio=2)
+        c.ciocca([basso(p0 + di * L * t + V(0, -.10, -1) * cu * t ** 2.1) for t in np.linspace(0, 1, 6)], w * .66 * np.array([.6, .9, 1, .92, .72, .42]), 2 if w > 25 else 1, ossa=CODINO(.45), verso=norm(la * .8 + V(0, -.60, .30)), piatto=.34, v=(.06, .34), righe=8, div=.55, gancio=.16 * (1 if g > 0 else -1), agio=2)
     frangia(c, 16, .72, [(-60, 1.55, 18), (-49, 1.50, 23), (-36, 1.44, 24), (-23, 1.36, 22), (-10, 1.30, 18), (3, 1.21, 13), (28, 1.30, 17), (41, 1.44, 22), (54, 1.55, 18)], 6.5)
     ciuffi_lati(c, [(1, 14, ((42, .84), (57, .99), (67, 1.14), (74, 86, 1738), (75, 82, 1700), (70, 84, 1668))), (-1, 14, ((42, .84), (57, .99), (67, 1.14), (74, 86, 1740), (75, 82, 1708), (71, 84, 1682))), (1, 8, ((53, .88), (64, 1.0), (72, 1.12), (78, 78, 1734), (78, 74, 1694)))])
     fili(c, 24, 100, 20); fili(c, -100, -24, 20); basette(c); return c
@@ -126,5 +137,19 @@ def ninja_f():
     frangia(c, 14, .74, [(-60, 1.60, 18), (-50, 1.52, 22), (-39, 1.46, 23), (-28, 1.40, 22), (-17, 1.36, 21), (-6, 1.29, 18), (5, 1.22, 13), (22, 1.27, 15), (33, 1.38, 20), (44, 1.48, 21), (55, 1.60, 18)], 6.5, .30)
     ciuffi_lati(c, [(1, 17, ((46, .84), (60, .99), (70, 1.14), (77, 84, 1738), (78, 78, 1690), (74, 80, 1640))), (-1, 17, ((46, .84), (60, .99), (70, 1.14), (77, 84, 1740), (78, 78, 1696), (74, 80, 1652))), (1, 10, ((54, .88), (65, 1.0), (72, 1.12), (80, 77, 1732), (80, 72, 1676))), (-1, 9, ((54, .88), (65, 1.0), (72, 1.12), (80, 77, 1734), (79, 72, 1686)))])
     return c
+def corto(corpo):
+    """Il taglio corto degli uomini (il secondo della scelta): tre giri di ciocche larghe che partono dal vortice dietro la cima e scendono, frangia di lato, nuca sfumata"""
+    c = Capo(LAV, corpo, 11); c.fondo = 3.5; c.spesso = (12., 5.); c.alza = lambda d: -4. * float(liscio(.62, .92, abs(d[0]))); lato = -1 if corpo == 'sciamana' else 1
+    giro = lambda p: 1 + .10 * math.cos(math.radians(p))
+    for quante, da, a, w, h, punta, liv in ((24, .56, 1.03, 25, 1.0, 2.0, 2), (19, .30, .86, 27, 3.0, 5.5, 2), (12, .06, .58, 27, 4.5, 8.0, 2)):
+        for i in range(quante):
+            p = -180 + 360 * (i + .5) / quante + c.j(5); f0, f1 = da * giro(p + 180), a * (1 if da > .5 else giro(p)) + c.j(.05); o = float(liscio(62, 80, abs(p)) * liscio(122, 104, abs(p))); f1 = min(f1, 1.50 / c.orlo(math.radians(p)) + .03) if o > .5 else f1
+            sv = (lato * 16 * max(0, math.cos(math.radians(p))) + c.j(9)) * (1 if abs(p) < 100 else .5); q = [c.su(p - sv * .2, f0, -1.5 if da > .5 else 0.), c.su(p, f0 + (f1 - f0) * .28, h), c.su(p + sv * .4, f0 + (f1 - f0) * .62, h + .6), c.su(p + sv, f1, punta * (1 - .7 * o))]
+            c.ciocca(q, [w * .5, w, w * .92, w * .40], 2 if i % 3 else 1, ossa='testa', piatto=.20, v=(.05, c.u(.24, .33)), righe=9, div=.58, gancio=.22 * (1 if sv > 0 else -1), radice=.6, agio=.8, livello=liv if i % 4 else 1)
+    for p, f, w in ((180, .60, 30), (164, .52, 26), (-163, .55, 26), (150, .66, 24), (-148, .63, 24)): c.ciocca([c.su(p * .9, .03, 4.), c.su(p, f * .35, 5.6), c.su(p + c.j(6), f * .7, 6.2), c.su(p + c.j(9), f, 5.)], [w * .5, w, w * .9, w * .4], 2, ossa='testa', piatto=.20, v=(.05, .29), righe=9, div=.6, radice=.6, agio=.8)      # il vortice dietro la cima
+    frangia(c, 14 * lato, .62, [(p * lato, f, w) for p, f, w in ((-62, 1.34, 19), (-50, 1.36, 23), (-37, 1.33, 24), (-24, 1.28, 22), (-11, 1.21, 19), (2, 1.14, 14), (30, 1.18, 17), (43, 1.27, 21), (56, 1.33, 19))], 7.5)
+    fili(c, 24, 100, 16); fili(c, -100, -24, 16); nuca(c); basette(c, 1.05); return c
 if __name__ == '__main__':
-    CORPO, LAV = sys.argv[1:3]; scrivi(globals()[CORPO](), LAV, CORPO)
+    CORPO, LAV = sys.argv[1:3]
+    if sys.argv[3:] == ['corto']: scrivi(corto(CORPO), LAV, CORPO, 'corto')      # poi: chiome.mjs taglio <corpo> <cartella> 1
+    else: scrivi(globals()[CORPO](), LAV, CORPO)

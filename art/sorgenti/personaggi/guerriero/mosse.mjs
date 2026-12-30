@@ -5,7 +5,7 @@
 // ARMA=pugnali: i due pugnali, guerriero_mosse_pugnali.glb e mosse-pugnali.ts, da pugnali_avanti.py (pugnali.py è la presa rovesciata di prima: ne usano le funzioni arco, ventaglio ed eclissario)
 // ARMA=spada_ninja: il Ninja con la spada, guerriero_mosse_spada_ninja.glb e mosse-spada_ninja.ts, da spada_ninja.py
 // ARMA=arco: il Ninja con l'arco, guerriero_mosse_arco.glb e mosse-arco.ts, da arco.py
-// ARMA=ventaglio: la Sciamana col ventaglio o con la campana, da ventaglio.py · ARMA=eclissario: l'Eclissario con la spada, da eclissario.py
+// ARMA=ventaglio: la Sciamana col ventaglio o con la campana, da ventaglio.py · ARMA=eclissario: l'Eclissario con la spada, da eclissario.py Dopo ventaglio ed eclissario: node art/sorgenti/personaggi/chiome/visi.mjs mano (apre la mano sinistra)
 // ARMA=mestieri: pesca, scavo, raccolta, gesti e cavaliere, guerriero_mosse_mestieri.glb e mosse-mestieri.ts, da mestieri.py
 // Con ARMA=spadone davanti (a mosse.py e a mosse.mjs) si fanno invece le mosse dello spadone: guerriero_mosse_spadone.glb e mosse-spadone.ts, da spadone.py
 import { NodeIO, Document } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { resample, prune, meshopt } from '@gltf-transform/functions';
