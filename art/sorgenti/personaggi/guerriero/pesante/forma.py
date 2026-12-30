@@ -225,8 +225,8 @@ def coscia(p, quanto):
     z = p.v[:, 2]; av = liscio(2.15, 1.05, np.arctan2(np.abs(p.v[:, 0]), -p.v[:, 1])); k = (.28 + .64 * av) * (1 - liscio(.86, 1.05, z)) * quanto; p.pesi = {n: w * (1 - k) for n, w in p.pesi.items() if w.max() > 0}; p.pesi['thigh_l'] = k
 def ribalta(p, nome): q = p.specchia(nome); q.gemello = None; return q      # come specchia, ma con la sua immagine
 def stretta(p, k=.30, gira=.02):
-    """la campana si apre di lato, davanti e dietro resta vicina alle gambe; l'orlo di dentro scende in diagonale verso il fianco"""
-    t = liscio(1.10, .55, p.v[:, 2]); p.v[:, 1] *= 1 - k * t; a = -gira * t * (1 - p.att['uv'][:, 0]) * np.sign(p.v[:, 1]); x, y = p.v[:, 0].copy(), p.v[:, 1].copy(); p.v[:, 0] = x * np.cos(a) - y * np.sin(a); p.v[:, 1] = x * np.sin(a) + y * np.cos(a)
+    """la campana si apre di lato, davanti e dietro resta vicina alle gambe; l'orlo di dentro scende in diagonale verso il fianco. La svolta è graduale: di scatto, a cavallo del fianco, una colonna si ripiegava a rovescio e il nero di dietro bucava il telo a schegge"""
+    t = liscio(1.10, .55, p.v[:, 2]); p.v[:, 1] *= 1 - k * t; a = -gira * t * (1 - p.att['uv'][:, 0]) * np.clip(p.v[:, 1] / .12, -1, 1); x, y = p.v[:, 0].copy(), p.v[:, 1].copy(); p.v[:, 0] = x * np.cos(a) - y * np.sin(a); p.v[:, 1] = x * np.sin(a) + y * np.cos(a)
 def teli(c, pz):
     def lega(p, osso, n, z0, z1): p.pesi = {}; pesi_catena(p, osso, n, np.clip((z0 - p.v[:, 2]) / (z0 - z1), 0, 1)); return p
     # davanti: un pannello blu largo fra due bande d'oro, la punta un poco fuori centro
