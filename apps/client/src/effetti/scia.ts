@@ -13,6 +13,8 @@ const SOTTILE = 1.6, OLTRE = 1.1, AMPIA = 3, BRACCIO = 0.5, RESTA = 0.17, DURA =
 const ACQUA = new THREE.Color(0.5, 1.5, 1.28), NOTTE = new THREE.Color(0.03, 0.30, 0.42);
 /** profilo del nastro: 0 = testa sulla lama, 1 = coda. Zero ai due capi in ogni istante, il più largo nel mezzo */
 const falce = (q: number) => { return Math.max(0, Math.sin(Math.PI * q ** 0.9)) ** 1.8; };
+/** colpi normali con un'arma sola: il nastro è attaccato a mezza lama, non solo alla punta (30/12, revisore: a metà del taglio restava per aria, staccato dal ferro) */
+const attaccata = (q: number) => { const k = Math.min(1, q / 0.55); return Math.max(falce(q), 0.7 * (1 - k * k * (3 - 2 * k))); };
 /** il punto da cui parte il nastro di una lama corta: più indietro dell'elsa, verso il gomito */
 const gomito = (punta: THREE.Vector3, base: THREE.Vector3, su: THREE.Vector3) => su.copy(base).sub(punta).normalize().multiplyScalar(BRACCIO).add(base);
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
@@ -80,12 +82,13 @@ export class Scia {
     this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;
     // la lama fa archi larghi tra un fotogramma e l'altro: una curva passa per tutte le posizioni, così il nastro è tondo
     const P = this.liscia(), u = P.length - 1; let strada = 0; const fatta = this.fatta; fatta[0] = 0; for (let i = 1; i <= u; i++) fatta[i] = strada += P[i].b.distanceTo(P[i - 1].b); const pieno = Math.min(this.fine2 > 1 ? 0.97 : 1, Math.min(1, strada * (LARGO + 0.03 * this.sella - 0.16 * Math.exp(-strada / 1.4)) / Math.max(0.2, P[0].a.distanceTo(P[0].b))) * this.fine2) * (1 - 0.42 * this.fuoco.value) * (this.acciaio.value ? 0.5 : 1); // solo acciaio: una striscia lungo il filo, se no a terra è una mezzaluna disegnata (revisore, 30/12). Infuocata: più stretta, ma piena sul bordo che taglia // largo solo quanto è lungo: un arco appena nato è una falce piccola
+    const ferro = this.acciaio.value > 0 && !this.coppia && this.fine2 === 1;
     for (let i = 0; i < N; i++) {
       const f = (i / (N - 1)) * u, k = Math.min(u - 1, Math.floor(f)), w = f - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(u, k + 2)];
       const e = Math.max(0, Math.min(1, (t - (b.t + (c.t - b.t) * w)) / this.durata));
       A.set(cat(a.a.x, b.a.x, c.a.x, d.a.x, w), cat(a.a.y, b.a.y, c.a.y, d.a.y, w), cat(a.a.z, b.a.z, c.a.z, d.a.z, w)); B.set(cat(a.b.x, b.b.x, c.b.x, d.b.x, w), cat(a.b.y, b.b.y, c.b.y, d.b.y, w), cat(a.b.z, b.b.z, c.b.z, d.b.z, w));
       const lung = b.a.distanceTo(b.b) * (1 - w) + c.a.distanceTo(c.b) * w; B.sub(A).normalize().multiplyScalar(lung).add(A); // la lama non si accorcia mai nel mezzo dell'arco
-      const q = strada > 1e-4 ? (fatta[k] + (fatta[k + 1] - fatta[k]) * (u === 1 ? w * (0.5 + w * (1.5 - w)) : w)) / strada : i / (N - 1); C.copy(B).sub(A).multiplyScalar(1 / this.lunga).add(A); B.lerp(C, 1 - Math.min(1, q / 0.2)); A.lerp(B, 1 - pieno * falce(q)); // due punte: nasce sottile dalla punta della lama, si allarga, finisce sottile sulla sua strada
+      const q = strada > 1e-4 ? (fatta[k] + (fatta[k + 1] - fatta[k]) * (u === 1 ? w * (0.5 + w * (1.5 - w)) : w)) / strada : i / (N - 1); C.copy(B).sub(A).multiplyScalar(1 / this.lunga).add(A); B.lerp(C, 1 - Math.min(1, q / 0.2)); A.lerp(B, 1 - pieno * (ferro ? attaccata(q) : falce(q))); // due punte: nasce sottile dalla punta della lama, si allarga, finisce sottile sulla sua strada
       this.pos.setXYZ(i * 2, A.x, A.y, A.z); this.pos.setXYZ(i * 2 + 1, B.x, B.y, B.z); this.filo.setXYZ(i * 2, B.x, B.y, B.z); this.filo.setXYZ(i * 2 + 1, B.x, B.y, B.z); { const z = this.capi.value; if (!i) z[0].copy(B); if (q <= 0.5) { z[1].copy(B); z[3].copy(A); } z[2].copy(B); }
       const ee = Math.min(1, Math.max(e * 0.72, 1 - (1 - q) / 0.12)); this.eta.setXY(i * 2, ee, 0); this.eta.setXY(i * 2 + 1, ee, 1); // si spegne appena in fondo: la coda si vede finire a punta, non tagliata a metà della larghezza
     }
