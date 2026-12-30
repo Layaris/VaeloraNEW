@@ -118,7 +118,7 @@ def risolvi(c,prof,raggi,affonda=.018,mostra=False):
             y=P[tagli[i]:tagli[i+1],1]; b=np.percentile(y,6); info[g]=b; t=-affonda*k; su=g.endswith('_d'); dentro=min(0,b-t)
             r.append(dentro*60/k)
             if g.startswith('coda') : r.append((b-t)*8/k)
-            elif su: r.append((y.mean())*(3 if g[:4] in('dita','pied','mano') else 1.6)/k*(.06 if schiena else 1))      # rovesciata un poco sulla schiena le zampe di sopra restano a mezz'aria, rigide
+            elif su: r.append((y.mean())*(3 if g[:4] in('dita','pied','mano') else 1.6)/k*prof.get('_cade',.06 if schiena else 1))      # _cade: quanto le zampe di sopra pesano verso l'erba. Solo quelle del cinghiale, corte, restano a mezz'aria
             elif g in('lombi','dorso','collo1'): r.append((b-t)*3/k)
             else: r.append((b-t)*(16 if g in('bacino','torace','testa') else (.3 if g[:3] in('fem','tib','pie','dit','ome','ava','man') else 1.2) if schiena else 9)*(1.6 if g=='testa' and c.nome=='cinghiale' else 1)/k)
         for a,b,m in coppie: r.append(min(0,dist(M,a,b)-m*k)*45/k)
@@ -168,10 +168,27 @@ def salva(c,d,Cb):
         out.append(dict(alto=round(float(b[1]),4),dir=round(float(dr),4),q=q))
     return out
 for i,g in enumerate((20,26,22)): POSE['cinghiale'][i].update(_schiena=g,_muso=14,_apre=[dict(femore_d=-12,omero_d=-10,femore_s=8,omero_s=14),dict(femore_d=-8,omero_d=-16,femore_s=14,omero_s=8),dict(femore_d=-14,omero_d=-8,femore_s=6,omero_s=16)][i])      # zampe corte e corpo alto: coricato giusto sul fianco, dalla parte della pancia pareva in piedi. Cosi' mostra il ventre e le zampe restano per aria, molli
-# in sagoma nera un canide coricato giusto a 90 gradi pareva in corsa: un poco rovesciato mostra il ventre, le zampe di sotto stanno sull'erba e quelle di sopra ricadono molli per aria
-for n,G in (('iena',(16,22,18)),('lupo',(14,17,12)),('volpe',(4,9,6))):
-    for i,g in enumerate(G): POSE[n][i].update(_schiena=g,_apre=[dict(femore_d=-22,omero_d=-14,femore_s=10,omero_s=12),dict(femore_d=-12,omero_d=-22,femore_s=12,omero_s=8),dict(femore_d=-24,omero_d=-10,femore_s=8,omero_s=12)][i])
-for i,g in enumerate((12,17,14)): POSE['orso'][i].update(_schiena=g,_apre=[dict(femore_d=-14,omero_d=-16,femore_s=4,omero_s=10),dict(femore_d=-20,omero_d=-8,femore_s=6,omero_s=8),dict(femore_d=-10,omero_d=-20,femore_s=2,omero_s=10)][i])      # il muso libero: la zampa di sotto si allunga sotto la gola, quella di sopra ricade sul petto
+# (dodicesimo giro) le zampe di sopra non stanno ritte per aria e non si aprono a X: gomito e ginocchio si piegano e ricadono davanti al ventre, una piu' avanti dell'altra. Il corpo pesa sul fianco, appena rovesciato: basta a mostrare un filo di ventre
+def _molla(d,schiena,muso,cosce,braccia,apre,cade=.5,curva=None,sotto=None):
+    """cosce, braccia: giri di profilo delle due zampe di sopra (coscia, stinco, piede, dita; omero, avambraccio, mano, dita); apre: (dietro sotto, dietro sopra, davanti sotto, davanti sopra), sopra zero ricade verso l'erba"""
+    for z,v in ((ZA[0],cosce),(ZA[1],braccia)):
+        for n,x in zip(z,v): d[n+'_d']=(x,0,0)
+    if curva:      # schiena e collo che si chiudono verso il ventre: chi corre e' disteso, chi e' morto e' un mucchio
+        for n,x in zip(('lombi','dorso','torace','collo1','collo2','testa'),curva): d[n]=(x,0,0)
+    if sotto:
+        for z,v in zip(ZA,sotto):
+            for n,x in zip(z,v): d[n+'_s']=(x,0,0)
+    d.update(_schiena=schiena,_muso=muso,_cade=cade,_apre=dict(femore_s=apre[0],femore_d=apre[1],omero_s=apre[2],omero_d=apre[3]))
+MOLLI={
+ 'orso':[(7,10,(-52,58,-24,18),(8,-62,48,34),(6,22,6,26)),(9,14,(-24,40,-20,22),(-34,-58,60,34),(6,26,6,18)),(6,8,(-60,46,-22,20),(-8,-70,56,34),(4,18,8,26))],
+ 'lupo':[(13,8,(-26,60,-42,36),(8,-70,76,40),(8,26,10,28),.5,(7,7,6,15,9,-8),((0,16,-22,32),(-14,-34,42,34))),
+         (15,12,(8,34,-40,40),(44,-98,84,46),(8,22,8,26),.5,(5,6,7,24,18,8),((30,0,-14,36),(20,-60,50,38))),
+         (11,8,(-68,76,-44,36),(14,-62,72,40),(6,24,10,28),.5,(12,12,11,30,22,8),((-46,46,-30,32),(-4,-50,54,36)))],
+}
+MOLLI['iena']=[(a+2,b,tuple(x-(4 if j==0 else 0) for j,x in enumerate(c)),tuple(x+(5 if j==0 else 0) for j,x in enumerate(d)),*e) for a,b,c,d,*e in MOLLI['lupo']]      # stesse ossa, stesso abbandono
+MOLLI['volpe']=[(a-5,*r) for a,*r in MOLLI['lupo']]
+for n in MOLLI:
+    for i,m in enumerate(MOLLI[n]): _molla(POSE[n][i],*m)
 FUORI=('arco','corda','freccia','rete','fiamma','cat','brace','manto','sca','scb','lembo','asta','telo','palo','campana','stoffa','falda','lanterna','acc_arco','arco_freccia')
 PEZZI=('bacino','lombi','dorso','torace','collo','testa')
 def gruppi_u(c,rng):
