@@ -705,7 +705,7 @@ Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hann
 - `titoli`: comando `villaggio` con `fai: 'titolo'` e `luogo` = id in `titoli.elenco` (`dati/villaggio.json`). Va in `StatoGiocatore.titoli` e si porta subito; metterlo e toglierlo resta il comando `titolo`. Il testo è `titolo.<id>`, in tutte e due le lingue.
 - Tinture (`dati/tinture.json`, accese): linguetta «Tinture» della Mercante di Stoffe (`interfaccia/finestre/belle.ts`). `Contesto.figura()` restituisce anche `tinge(id?)`: prova un colore sulla figura senza comprarlo (`gioco/ritratto.ts`).
 - Le prove usano i dati veri: `accendiVillaggio(false)` e `accendiTinture(false)` servono solo a provare la strada chiusa, e dopo si riaccende.
-- Tutto questo si prova nel browser con `node tools/b/prova-villaggio.mjs <cartella> pc|tocco|dritto it|en`.
+- Tutto questo si prova nel browser con `node tools/b/prova-villaggio.mjs <cartella> pc|tocco|dritto it|en`. La posta in rete, con due browser sullo stesso server in locale che poi si spegne e si riaccende: `node tools/b/prova-posta.mjs <cartella>`. Da soli `posta leggi` risponde `{ ok, dati: { sola: true } }` e spedire `posta.da_soli`.
 
 ### Famiglie dei mostri (29/12, SPENTE)
 `dati/famiglie.json` dice la famiglia di ogni corpo e le eccezioni; `packages/shared/src/famiglie.ts`: `famigliaDi(id)`, `famiglieAccese()`, `accendiFamiglie()` (solo prove). Un mostro nuovo con un `modelloBase` nuovo va messo lì: lo dice `famiglie.test.ts`. Il bonus è `Bonus.controFamiglia`.
