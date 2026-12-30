@@ -287,7 +287,7 @@ reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, primaOmbra 
 // ---- senza corpo (folla, mantello): solo le luci
 const PELLE_SOLA = `{ vec3 c = diffuseColor.rgb; float somma = c.r + c.g + c.b; vec3 pelle = vec3(.539, .284, .177); float k = (1. - smoothstep(.030, .070, distance(c / max(somma, 1e-4), pelle))) * smoothstep(.06, .16, somma) * (1. - metalnessFactor); diffuseColor.rgb = mix(c, pelle * somma, .85 * k); }
 if (!gl_FrontFacing) diffuseColor.rgb += vec3(.024, .020, .021) * (1. - smoothstep(0., .02, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))));
-const float sPelle = 0., sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1., neroCapo = 0., eroeCapo = 0., uTesta = 0.; const vec3 vMt = vec3(0.), filoCapo = vec3(0., 1., 0.);
+const float sPelle = 0., sCapo = 0., sPanno = 0., sCuoio = 0., sOcchio = 0., filoLuce = 1., neroCapo = 0., eroeCapo = 0., uTesta = 0.; const vec3 vMt = vec3(0.), vNt = vec3(0., 1., 0.), filoCapo = vec3(0., 1., 0.);
 `;
 export function applica(x: THREE.WebGLProgramParametersWithUniforms, u: Metri | null) {
   if (!u) { x.fragmentShader = x.fragmentShader.replace('#include <lights_physical_fragment>', PELLE_SOLA + LUCI).replace('#include <lights_fragment_maps>', AMBIENTE).replace('#include <aomap_fragment>', OMBRA); return; }
