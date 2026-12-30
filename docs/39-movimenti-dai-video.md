@@ -374,6 +374,7 @@ Voti di partenza del revisore: spada 83, spadone 78, cadute su due gambe 83, bes
 | Spada 4, mano e bacino a fine colpo | 1,59 e 0,77 m | 1,80-1,88 e 0,87 m |
 | Re: punta a terra, gomito, giro della lama | 0,4 s, 19-118 gradi (colpito da dietro), fino a 38 gradi al decimo | 0,3 s, 41-67 gradi, 0-1 grado al decimo |
 | Soldato d'ossa davanti: spalle dopo il bacino | insieme | 0,15-0,20 s dopo |
+| Peso al livello 26 (bassa, media, alta) | 11,47 / 11,47 / 11,50 MB | 11,48 / 11,48 / 11,50 MB |
 
 **File:** `morso.ts` (nuovo), `reazione.ts` (molle delle bestie), `crollo.ts` (`RESTI`, `assesta`, `sopraErba`, `fermaPolso`, `siede`), `vero.py`, `vero_due.py`. **Prove nuove:** `colpita.test.ts`; in `crollo.test.ts` l'assestamento delle bestie e la spada del Re. **Una prova cambiata, su richiesta:** il quinto colpo dello spadone ora deve avere la punta fra 0 e 12 cm da terra all'impatto.
 
