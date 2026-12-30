@@ -85,6 +85,12 @@ def teschio_su(nome, placca, appoggio, _, Lg, pesi=None):
     if pesi is None:
         i0, n0 = teschio.corna(); o = placca.gemello or placca; q0 = uv[len(uv) + i0:len(uv) + i0 + n0] / np.asarray(o.dim) * np.array(o.rett[2:]) + np.array(o.rett[:2]); CORNA.update(corna=[*(q0.min(0) - .6), *(q0.max(0) + .6)])      # dove leggono la pittura: finisci.mjs le riconosce da lì e non le semplifica
     versi = lambda k: sum(np.cross(X[f[1]] - X[f[0]], X[f[2]] - X[f[0]]) @ N[f[0]] for f in k); F = F if versi(F[:900]) > 0 else [f[::-1] for f in F]; return nuovo(nome, X, F, uv, {k: np.full(len(v), float(x)) for k, x in pesi.items()} if pesi else w, placca, 48)
+def colletto(v):
+    """Il bavero in piedi della tavola: una fascia sola, pari dietro e sui lati, che scende verso la gola senza corna e sta vicina al collo. v: 42 file da 6 punti, dritto e rovescio."""
+    n = len(v) // 2; G = np.array(v[:n]).reshape(-1, 6, 3); sp = v[n:] - v[:n]; B = G[:, 0]; y = B[:, 1]; w = liscio(-.112, -.088, y); T = G[:, 5].copy()
+    T[:, 2] = np.interp(y, [-.114, -.096, -.081, -.068, -.051, -.02, .02, .05], [1.548, 1.568, 1.594, 1.617, 1.639, 1.656, 1.662, 1.662]); T[:, 0] *= np.interp(y, [-.10, -.068, -.03, .02, .045], [1, .93, .86, .90, 1]); T[:, 1] -= .004 * liscio(.02, .05, y)
+    for j in range(6): t = j / 5; Q = B + (T - B) * t; Q = Q + norm(B * V(1, 1, 0)) * (.0035 * (1 - t) * liscio(-.02, .03, B[:, 1:2])); Q = Q + np.sign(B[:, :1]) * V(1, 0, 0) * (.004 * math.sin(math.pi * t)) * liscio(.012, .040, np.abs(B[:, :1])); G[:, j] = G[:, j] + (Q - G[:, j]) * w[:, None]
+    g = G.reshape(-1, 3); return np.vstack([g, g + sp])
 def applica(pz, c):
     """I pezzi nuovi, a sinistra e a destra, in fondo alla lista."""
     P = {p.nome: p for p in pz}; A, d, Lg, x, y = c.avamb; L = []; raggi = lambda p: norm((p - A) - np.outer((p - A) @ d, d)); pl = P['placca_l']
@@ -119,7 +125,7 @@ def applica(pz, c):
     # fibbie delle scarpe posate sul cuoio (viste di taglio erano aghi per aria); colletto dritto e più alto, come nella tavola
     for n in ('fibb_d', 'fibb_e'):
         for l, s in (('l', 1), ('r', -1)): P[f'{n}_{l}'].v = P[f'{n}_{l}'].v - norm(V(.75 * s, -.10, .65)) * .0105
-    for l in 'lr': p = P['bavero_' + l]; k = np.maximum(0, p.v[:, 2] - 1.602); p.v = p.v + V(0, 0, .60) * k[:, None]
+    for l in 'lr': P['bavero_' + l].v = colletto(P['bavero_' + l].v)
     for p in L: pz.append(p)
     for p in L: s = p.specchia(p.nome[:-2] + '_r'); s.gemello, s.rett, s.ppm = p.gemello, p.rett, p.ppm; pz.append(s)
     print('volumi', {p.nome: sum(len(q) - 2 for q in p.f) for p in L})

@@ -35,9 +35,9 @@ def metallo(r, H, alto, nome='oro', base=.5, met=.55, ruv=.50, contr=1.0, arg=1.
 def vene(d, r, q): d['h'] = d['h'] + sfoca(q, .0022 * r.ppm) * .0009; d['c'] = d['c'] * mix(np.ones(3), np.array([.96, .98, 1.0]), sfoca(q, .0022 * r.ppm) * .7); return d
 def d_braccio(r):
     import braccia
-    T, A = r.p.Amap['arto'][..., 0], r.p.Amap['arto'][..., 1]; d = pelle(r); st = 2; ss = lambda x: ridim(x, r.h, r.w, Image.BILINEAR); T2, A2 = T[::st, ::st], A[::st, ::st]; M, M0 = ss(braccia.muscoli(T2, A2, 1.4)), ss(braccia.muscoli(T2, A2, .75)); d['h'] = d['h'] + sfoca(M - M0, .0022 * r.ppm) * .8      # solo il dettaglio che la rete non ha
-    cav = np.clip((sfoca(M, .010 * r.ppm) - sfoca(M, .0015 * r.ppm)) / .0030, 0, 1); d['c'] = d['c'] * mix(np.ones(3), np.array([.86, .76, .70]), sfoca(cav, .003 * r.ppm) * .8); lu = np.clip((sfoca(M, .003 * r.ppm) - sfoca(M, .025 * r.ppm)) / .005, 0, 1); d['c'] = d['c'] * (1 + .10 * lu)[..., None]; d['r'] = d['r'] - .08 * lu
-    gom = np.exp(-((T - 1.0) / .07) ** 2 - ((np.abs(A) - math.pi) / .7) ** 2); d['c'] = d['c'] * mix(np.ones(3), np.array([1.0, .86, .80]), gom * .6); return vene(d, r, braccia.vene(T, A))
+    T, A = r.p.Amap['arto'][..., 0], r.p.Amap['arto'][..., 1]; d = pelle(r, vene=.4); st = 2; ss = lambda x: ridim(x, r.h, r.w, Image.BILINEAR); T2, A2 = T[::st, ::st], A[::st, ::st]; M, M0 = ss(braccia.muscoli(T2, A2, 1.4)), ss(braccia.muscoli(T2, A2, .75)); d['h'] = d['h'] + sfoca(M - M0, .0022 * r.ppm) * .8      # solo il dettaglio che la rete non ha
+    cav = np.clip((sfoca(M, .010 * r.ppm) - sfoca(M, .0015 * r.ppm)) / .0030, 0, 1); d['c'] = d['c'] * mix(np.ones(3), np.array([.86, .78, .72]), sfoca(cav, .0045 * r.ppm) * .55); lar = np.clip((sfoca(M, .007 * r.ppm) - sfoca(M, .032 * r.ppm)) / .0055, -1, 1); d['c'] = d['c'] * (1 + .15 * lar)[..., None]; lu = np.clip((sfoca(M, .003 * r.ppm) - sfoca(M, .025 * r.ppm)) / .005, 0, 1); d['c'] = d['c'] * (1 + .10 * lu)[..., None]; d['r'] = d['r'] - .08 * lu
+    gom = np.exp(-((T - 1.0) / .07) ** 2 - ((np.abs(A) - math.pi) / .7) ** 2); d['c'] = d['c'] * mix(np.ones(3), np.array([1.0, .88, .80]), gom * .3); return vene(d, r, braccia.vene(T, A) * .5)      # vene a metà: disegnate forte parevano righe sulla pelle
 def sotto_mandibola(x, y, z):
     """Quanto un punto sta all'ombra della mandibola (0-1): uguale per il volto e per il collo, così l'ombra continua senza stacco."""
     ax = np.abs(x); sm = interp(ax, [0, .021, .0305, .039, .050, .062, .071, .078], [1.6095, 1.6110, 1.6195, 1.6330, 1.6450, 1.6590, 1.6800, 1.7050]) - z
@@ -228,14 +228,14 @@ def d_borchia(r): q = np.hypot(r.U - .03, r.V - .03) / .03; a = np.arctan2(r.V -
 def d_tomaia(r):
     """Cuoio nero ingrassato: lucido sui pieni, cinghia di traverso, terra solo lungo la suola."""
     return finitura(trama.d_tomaia(r), r)
-def d_lamina(r): return bordo_oro(finitura(mescola_(cuoio(r, '#1F1A18', .7, .50), acciaio_nero(r, .40), .55), r, forza=.6), r, r.g_b, .0028, .0020)
+def d_lamina(r): return bordo_oro(finitura(mescola_(cuoio(r, '#1F1A18', .7, .50), acciaio_nero(r, .40), .55), r, forza=.6), r, r.g_b, .0024, .0020, vario=1)
 def mescola_(a, b, f): return {k: a[k] * (1 - f) + b[k] * f for k in 'chrm'}
-def d_laminb(r): return bordo_oro(metallo(r, .5 + .5 * np.clip(1 - np.abs(r.V / r.H - .5) * 3, 0, 1), .0016, 'bronzo', .52, met=.66, ruv=.50, contr=.6, arg=.6), r, r.g_b, .0024, .0016)
+def d_laminb(r): return bordo_oro(metallo(r, .5 + .5 * np.clip(1 - np.abs(r.V / r.H - .5) * 3, 0, 1), .0016, 'bronzo', .52, met=.66, ruv=.50, contr=.6, arg=.6), r, r.g_b, .0022, .0016, vario=1)
 def d_puntale(r):
     """Punta d'acciaio a tre campi: al centro la lama chiara con lo spigolo, ai lati piastre nere, costole di bronzo sulle giunte."""
     a = np.abs(r.U / r.W - .5) * 2; c = np.clip(1 - np.abs(r.U - r.W / 2) / .0026, 0, 1); d = metallo(r, .5 + .5 * c, .0016, 'ferro', .86, met=.74, ruv=.42, contr=.3, arg=.6); n = acciaio_nero(r, .46); f = liscio(.27, .285, a)
     for k in 'chrm': d[k] = mix(d[k], n[k], f) if k == 'c' else d[k] * (1 - f) + n[k] * f
-    d['c'] = mix(d['c'], hx('#D8CDBD'), c * .7); return bordo_oro(filo(d, r, (a - .28) * r.W * .5, .0026, .0014), r, r.g_b, .0026, .0016)
+    d['c'] = mix(d['c'], hx('#D8CDBD'), c * .7); return bordo_oro(filo(d, r, (a - .28) * r.W * .5, .0022, .0014), r, r.g_b, .0023, .0016, vario=1)
 def d_suola(r): d = metallo(r, .5 + 0 * r.U, .0, 'ferro', .88, met=.46, ruv=.54, contr=.2); d['c'] = mix(d['c'], hx('#6B5A48'), np.clip(r.n(.02, 4) * 1.6 - .55, 0, 1) * .45); return d
 
 # ---------------------------------------------------------------- falde

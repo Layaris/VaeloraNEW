@@ -31,7 +31,7 @@ def bocca(p):
     for x in X:
         zz = np.arange(1671, 1682, .25); d = [(lambda h: h.y if h else -9)(t.ray_cast(Vector((x / 1e3, -.4, z / 1e3)), Vector((0, 1, 0)))[0]) for z in zz]; o.append(zz[int(np.argmax(d))])
     return X, np.convolve(np.r_[o[0], o, o[-1]], [.25, .5, .25], 'valid')
-def finale(P): Q = P.reshape(-1, 3); Q = Q + fisionomia.sposta(Q); return (Q + fisionomia.solco(Q)).reshape(P.shape) * [1e3, -1e3, 1e3]
+def finale(P): Q = P.reshape(-1, 3); Q = Q + fisionomia.sposta(Q); Q = Q + fisionomia.solco(Q); return (Q + fisionomia.stringi(Q)).reshape(P.shape) * [1e3, -1e3, 1e3]
 def conche(p, Q, ax):
     """Quanto è chiuso l'orecchio punto per punto (raggi corti dalla rete finita): solo lì, perché di lato la luce del gioco non ne trova i giri."""
     v = fisionomia.deforma(p.v, None, p.nome); t = BVHTree.FromPolygons(v.tolist(), [list(q) for q in p.f]); no = np.zeros_like(v)
