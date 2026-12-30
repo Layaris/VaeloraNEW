@@ -36,12 +36,13 @@ vec3 foschia(vec3 c, vec3 p){
   if(uNebbia.a>.0001){ float n=d*uNebbia.a; c=mix(c,uNebbia.rgb,1.-exp(-n*n)); }
   return c;
 }`;
+/** Nel campo delle Tre Torri in mezzo non c'è un Borgo: l'erba alta a macchie può crescere anche lì, un po' più bassa perché ci si combatte. */ export const senzaBorgo = (f: string) => f.replace('(smoothstep(34.,58.,length(b+vec2(0.,6.))))', '.60');
 export const GLSL_RUMORE = /* glsl */`
 float cas(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float rum(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(cas(i),cas(i+vec2(1,0)),f.x),mix(cas(i+vec2(0,1)),cas(i+vec2(1,1)),f.x),f.y); }
 float lontani(vec2 u,float i){ i=mod(i,64.); float a=i*.0981748, s=sin(a), c=cos(a); vec2 p=vec2(c*u.y-s*u.x,c*u.x+s*u.y); float n=rum(vec2(p.x*3.3,p.y*.36+i*3.))*.55+rum(vec2(p.x*6.8+7.,p.y*.50+i*5.))*.45; return mix(.76,1.22,smoothstep(.28,.68,n)); }
 // erba alta: macchie larghe fuori dal borgo, uguali per i ciuffi vicini e per il colore del prato lontano
-float erbaAlta(vec2 b){ return smoothstep(.45,.80,rum(b*.085+2.)*.68+rum(b*.41)*.32)*smoothstep(34.,58.,length(b+vec2(0.,6.))); }
+float erbaAlta(vec2 b){ return smoothstep(.45,.80,rum(b*.085+2.)*.68+rum(b*.41)*.32)*(smoothstep(34.,58.,length(b+vec2(0.,6.)))); }
 // dove la pietra e la terra sono bruciate (Gola delle Braci) e dove il suolo è coperto d'aghi (Cedrombra)
 float braci(vec2 p){ return smoothstep(318.,350.,p.x)*smoothstep(-268.,-226.,p.y+16.*rum(p*.05))*(1.-smoothstep(118.,176.,p.y+20.*rum(p*.04))); }
 // distanza dal bordo tra due zolle: crepe spezzate, ad angoli
@@ -291,6 +292,7 @@ diffuseColor.rgb=c; occ=ril.a*w.b;`)
       .replace('#include <normal_fragment_maps>', `if(nTer.w>.01){ vec3 nt=normalize((viewMatrix*vec4(normalize(vNm)+nTer.xyz,0.)).xyz); normal=normalize(mix(normal,nt,nTer.w)); } normal=piega(normal,-vViewPosition,vP.xz*.25,ril.rg,1.12); { vec2 so=solchi(vP.xz)*(1.-smoothstep(11.,24.,distance(vP,uCam))); normal=normalize(normal-(viewMatrix*vec4(so.y,0.,0.,0.)).xyz${q === 'bassa' ? '' : '-(viewMatrix*vec4(im.x*.62,0.,im.y*.62,0.)).xyz*(1.-e)+(viewMatrix*vec4(ciot.x,0.,ciot.y,0.)).xyz'}); ${fine ? 'if(vn>.01) normal=normalize(mix(normal,gobba(-vViewPosition,normal,alto),vn*(1.-nTer.w)*(1.-w.g)*(1.-.8*pozza))); if(zb>0.) normal=normalize(mix(normal,gobba(-vViewPosition,normal,zb*.62),lon*(1.-oltre)*(1.-smoothstep(80.,140.,dl))*(1.-nTer.w)));' : ''} } if(pozza>.01){ vec2 go=vP.xz*5.; float gt=uTempo*1.7; vec2 ce=floor(go), fr=fract(go)-.5; float hh=cas(ce+floor(gt+cas(ce)*7.)), ra=fract(gt+cas(ce)*7.)*.55, dd=length(fr); vec2 cerchi=normalize(fr+1e-4)*exp(-pow((dd-ra)/.05,2.))*(1.-ra/.55)*step(.45,hh)*uPioggia; normal=normalize(mix(normal,normalize((viewMatrix*vec4(cerchi.x*.7,1.,cerchi.y*.7,0.)).xyz),pozza)); }`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=occ*mix(mix(vec3(1.04,1.24,1.40),vec3(.96,1.03,.98),selv),vec3(.96,1.,1.06),nTer.w*smoothstep(190.,250.,max(abs(vP.x),abs(vP.z)))); reflectedLight.indirectSpecular*=occ*mix(.4,.24,pozza); reflectedLight.directSpecular*=.4; reflectedLight.directDiffuse*=mix(1.,occ,.58)*smoothstep(.02,.16,w.b);')
       .replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*occ*vec3(.060,.074,.080)*uNotte; outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>'); // di notte il suolo tiene un filo di luce di cielo: mai un buco nero sotto i piedi
+    if (campo) s.fragmentShader = senzaBorgo(s.fragmentShader);
   };
-  m.customProgramCacheKey = () => 'terreno12-' + q + (campo ? '-campo' : ''); return m;
+  m.customProgramCacheKey = () => 'terreno13-' + q + (campo ? '-campo' : ''); return m;
 }
