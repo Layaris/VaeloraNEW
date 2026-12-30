@@ -140,7 +140,7 @@ float buioFili = 1., spostaFili = 0.;
     sPelle = max(sPelle, mano * nudo * smoothstep(.10, .17, dot(q, vec3(.2126, .7152, .0722))) * smoothstep(.33, .42, q.g / max(q.r, 1e-4)) * smoothstep(1.15, 1.35, q.r / max(q.b, 1e-4))); }
   if (collo < .5 && sPelle > 0.) sPelle *= smoothstep(.09, .17, dot(texture2D(map, vMapUv, 4.).rgb, vec3(.2126, .7152, .0722))); // un filetto chiaro in mezzo al nero non è pelle
 #ifdef USE_ALPHATEST
-  sCapo = testa * max(smoothstep(1.575, 1.63, vMt.y), (1. - eroe) * step(.815, vMapUv.y) * step(1.12, vMt.y)) * mix(1., nudo, eroe); metalnessFactor *= 1. - sCapo * (1. - eroe); nudo = 1. - metalnessFactor; sPelle *= 1. - sCapo; /* le ciocche avevano un velo di metallo: un quinto passava per stoffa e l'argento sembrava una maglia */ // i fili castani non sono pelle; anche le ciocche sulla schiena sono capelli (il fondo dell'immagine è tutto loro): sotto le spalle prendevano la trama della stoffa
+  sCapo = testa * max(smoothstep(1.575, 1.63, vMt.y), (1. - eroe) * max(step(.815, vMapUv.y) * step(1.12, vMt.y), /* il nastro d'oro della Sciamana: metà in giù passava per stoffa e diventava rosa */ smoothstep(1.40, 1.42, vMt.y) * smoothstep(1.7, 2.2, c.r / max(c.b, 1e-4)) * smoothstep(.40, .50, c.g / max(c.r, 1e-4)) * smoothstep(.10, .06, ax))) * mix(1., nudo, eroe); metalnessFactor *= 1. - sCapo * (1. - eroe); nudo = 1. - metalnessFactor; sPelle *= 1. - sCapo; /* le ciocche avevano un velo di metallo: un quinto passava per stoffa e l'argento sembrava una maglia */ // i fili castani non sono pelle; anche le ciocche sulla schiena sono capelli (il fondo dell'immagine è tutto loro): sotto le spalle prendevano la trama della stoffa
 #ifdef FILI
   if (sFili > .5) { sCapo = 1.; sPelle = 0.; metalnessFactor = 0.; nudo = 1.; }
 #endif
@@ -450,7 +450,7 @@ const misurati = new WeakMap<THREE.Skeleton, Map<string, THREE.MeshStandardMater
 /** Lo stesso materiale su un'altra maglia, anche già in posa. Ogni file comprime le sue misure a modo suo: la testa sotto la corazza, con i metri del corpo di sempre, aveva la trama della tela sul viso. Il programma resta lo stesso, cambia solo un numero. */
 export function suMisura(m: THREE.MeshStandardMaterial, k: THREE.SkinnedMesh): THREE.MeshStandardMaterial {
   let miei = misurati.get(k.skeleton); if (!miei) misurati.set(k.skeleton, (miei = new Map())); let n = miei.get(m.uuid); if (n) return n;
-  n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey();
+  n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(); if (n.vertexColors && !k.geometry.getAttribute('color')) n.vertexColors = false; // il corpo degli Sciamani ha i colori per punto, la testa sotto la corazza no: il volto veniva nero
   n.onBeforeCompile = (x, r) => { prima.call(m, x, r); const u = x.uniforms as unknown as Metri, i = u.uRif ? k.skeleton.bones.findIndex((b) => b.name === u.uRif.osso) : -1; if (i >= 0) x.uniforms.uMetri = { value: new THREE.Matrix4().copy(u.uMetri.value).multiply(u.uRif.value).multiply(k.skeleton.boneInverses[i]).multiply(k.bindMatrix) }; };
   n.customProgramCacheKey = () => chiave; miei.set(m.uuid, n); return n;
 }
