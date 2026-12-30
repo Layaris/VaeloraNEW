@@ -69,7 +69,7 @@ def d_cresta(r):
     u, w = r.p.Amap['uw'][..., 0], r.p.Amap['uw'][..., 1]; a = np.abs(w); s = np.abs((u * 15 - 1.9 * a) % 1 - .5) * 2; H = np.clip(.94 - .40 * a + .25 * np.clip(1 - a / .14, 0, 1) - .24 * liscio(.42, .08, s) * liscio(.12, .30, a), 0, 1); return incava(oro(r, H, .008, .62, .36, .7, 1.0), H, r, .45, .0018, .006)
 def d_calza(r):
     """Calzoni neri fumo: la lana del Guerriero più scura, con le grinze che si raccolgono sopra lo stivale."""
-    d = pittura.MAT['calzoni'](r); a, z = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; g = np.abs(np.sin(a * 5.5 + 6 * z + .8 * np.sin(a * 2.3 + 14 * z))); w = liscio(.74, .56, z); d['c'] = d['c'] * (np.array([1.18, 1.22, 1.26]) * (1 + .34 * g[..., None] * w[..., None]) * (1 - .55 * w * (1 - g) ** 3)[..., None]); d['h'] = d['h'] + .0030 * w * g; return d
+    d = pittura.MAT['calzoni'](r); a, z = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; g = np.abs(np.sin(a * 5.5 + 6 * z + .8 * np.sin(a * 2.3 + 14 * z))); w = liscio(.74, .56, z); d['c'] = d['c'] * (np.array([.80, .79, .79]) * (1 + .34 * g[..., None] * w[..., None]) * (1 - .55 * w * (1 - g) ** 3)[..., None]); d['h'] = d['h'] + .0030 * w * g; return d
 def brunito(f, q=.25):
     """Solo gli spallacci: oro un quarto più scuro, così a +0 restano spenti e il Fabbro ha dove salire."""
     def g(r): d = f(r); d['c'] = d['c'] * (1 - q * liscio(.40, .62, d['m']))[..., None]; return d

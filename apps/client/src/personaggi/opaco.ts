@@ -165,7 +165,7 @@ float buioFili = 1., spostaFili = 0.;
 #ifdef VOLTO
   resto *= 1. - max(labbra, smoothstep(1.615, 1.63, vMt.y) * step(-.05, vMt.z) * step(ax, .105) * smoothstep(.97, 1.03, c.r / max(c.g, 1e-4))); // sulla testa non c'è stoffa: labbra e radici prendevano la trama della tela
 #endif
-  sCuoio = resto * smoothstep(1.25, 1.7, rb) * smoothstep(.36, .50, gr) * smoothstep(.16, .09, dot(largo, vec3(.2126, .7152, .0722))); sCuoio = max(sCuoio, resto * eroe * step(.27, ax) * smoothstep(.10, .06, dot(largo, vec3(.2126, .7152, .0722)))); /* sugli avambracci del Guerriero non c'è stoffa: anche le cinghie rosse sono cuoio */ sCuoio = max(sCuoio, resto * mano * smoothstep(.13, .07, dot(largo, vec3(.2126, .7152, .0722)))); /* i guanti sono tutti cuoio: nell'immagine compressa metà dei quadretti passava per stoffa e il guanto sembrava a toppe */ sPanno = resto - sCuoio;
+  sCuoio = resto * smoothstep(1.25, 1.7, rb) * smoothstep(.36, .50, gr) * smoothstep(.16, .09, dot(largo, vec3(.2126, .7152, .0722))); sCuoio = max(sCuoio, resto * eroe * step(.27, ax) * max(1. - uOro, step(.95, vMt.y)) * smoothstep(.10, .06, dot(largo, vec3(.2126, .7152, .0722)))); /* sugli avambracci del Guerriero non c'è stoffa: anche le cinghie rosse sono cuoio */ sCuoio = max(sCuoio, resto * mano * smoothstep(.13, .07, dot(largo, vec3(.2126, .7152, .0722)))); /* i guanti sono tutti cuoio: nell'immagine compressa metà dei quadretti passava per stoffa e il guanto sembrava a toppe */ sPanno = resto - sCuoio;
 #ifdef USE_ALPHATEST
   if (eroe > .5) { sPanno = resto; sCuoio = 0.; metalnessFactor *= smoothstep(.16, .30, metalnessFactor); } // i teli del Guerriero sono sempre stoffa: dove la pittura è scura passavano per cuoio, e il liso lucido faceva chiazze bianche
 #endif
@@ -335,7 +335,8 @@ float buioFili = 1., spostaFili = 0.;
   metalD = texture2D(metalnessMap, vMetalnessMapUv).b;
 #endif
   float arti = eroe * (1. - uOro) * max(step(.27, ax), step(vMt.y, .66) * smoothstep(.001, .008, vMt.y)) * (1. - sPelle) * (1. - sCapo), zona = arti * max(smoothstep(.26, .38, metalD), filoBr);
-  { float l = dot(c, vec3(.2126, .7152, .0722)), oliva = eroe * (1. - sPelle) * (1. - sCapo) * (1. - metal0) * step(ax, .27) * smoothstep(.40, .44, vMt.y) * smoothstep(.86, .80, vMt.y) * smoothstep(1.75, 1.50, c.r / max(c.g, 1e-4)) * smoothstep(2.8, 2.1, rb) * smoothstep(1.05, .95, c.b / max(c.r, 1e-4)); /* la stoffa rossa no: vi faceva chiazze bianche */ c = mix(c, mix(l, dot(texture2D(map, vMapUv, 3.).rgb, vec3(.2126, .7152, .0722)), .4) * .88 * vec3(1.22, .95, .84), oliva); 
+  { float l = dot(c, vec3(.2126, .7152, .0722)), oliva = eroe * (1. - sPelle) * (1. - sCapo) * (1. - metal0) * smoothstep(.40, .44, vMt.y) * mix(step(ax, .27) * smoothstep(.86, .80, vMt.y) * smoothstep(1.75, 1.50, c.r / max(c.g, 1e-4)) * smoothstep(2.8, 2.1, rb) * smoothstep(1.05, .95, c.b / max(c.r, 1e-4)), smoothstep(1.06, .98, vMt.y) * smoothstep(.55, .42, 1. - min(largo.r, min(largo.g, largo.b)) / max(max(largo.r, max(largo.g, largo.b)), 1e-4)), uOro); // con la pesante i calzoni sono gonfi e passano i 27 cm: lì si riconoscono dal grigio, non dal posto
+    /* la stoffa rossa no: vi faceva chiazze bianche */ c = mix(c, mix(l, dot(texture2D(map, vMapUv, 3.).rgb, vec3(.2126, .7152, .0722)), .4) * .88 * mix(vec3(1.22, .95, .84), vec3(1.12, .98, .93), uOro), oliva); 
 #ifdef SENZA_GRANA
     float alto_ = .52, piatto = .9; // in bassa anche lo stinco: l'immagine compressa vi faceva quadretti (quattordicesimo giro)
 #else
