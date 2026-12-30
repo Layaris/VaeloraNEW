@@ -153,14 +153,14 @@ def buio(P, C, R, quanti=22, forza=1.05):
         o = (P[:, None]-C[None])/R[None]; e = d/R; A = (e*e).sum(1); B = (o*e[None]).sum(2); K = (o*o).sum(2)-1; g = np.maximum(B*B-A*K, 0)**.5; t0 = np.maximum((-B-g)/A, 0); t1 = np.maximum((-B+g)/A, 0); L += w*np.exp(-forza*(t1-t0).sum(1))
     return L
 
-def pieno(nome, gruppi, tronco, seme, r0, quante, dim, fine=.012, punti=1300, passo=.34, taglio=.030, tagli=(1, 2.7, 4.6, 9.), lontani=((290, 1.75), (110, 2.55), (30, 4.3)), rada=.27, gig=False):
+def pieno(nome, gruppi, tronco, seme, r0, quante, dim, fine=.012, punti=1300, passo=.34, taglio=.030, tagli=(1, 3.1, 5., 9.), lontani=((290, 1.75), (110, 2.55), (30, 4.3)), rada=.27, gig=False):
     """Albero a gruppi pieni: grumi tondi coperti di mazzi di foglie piccole. La luce segue i grumi (normali a sfera), non la scheda; l'ombra e' cotta per profondita'; tra un gruppo e l'altro restano cielo e rami."""
     r = np.random.default_rng(seme); C, R, di = grumi(gruppi, seme+3); G0 = np.array(gruppi); dentro = [(x, y-.12*b, z, a*.62, b*.62, c*.62) for x, y, z, a, b, c in gruppi]; P, G = cresci(dentro, tronco, r, punti, passo, ucci=.52); fatti = []; tutto = G0[:, :3].mean(0)
     # ogni punta di ramo che resterebbe nuda riceve il suo grumo di foglie
     for t in P[np.setdiff1d(np.arange(len(P)), G)]:
         if np.sqrt((((t-C)/R)**2).sum(1)).min() > .60: C = np.vstack([C, t+A3(0, .10, 0)]); R = np.vstack([R, A3(.52, .40, .52)]); di = np.r_[di, np.argmin(((t-G0[:, :3])**2).sum(1))]
     for liv, (q, k) in enumerate(((quante, 1.),)+tuple(lontani)):
-        m = Maglia(seme); radici_vere(m, tronco[0], r0, (11, 8, 6)[liv] if gig else (7, 5, 3, 0)[liv], seme, liv, gig); tubi(m, P, G, r0, fine, taglio=taglio*tagli[liv], lobi=.75 if gig else 1.75, lati=((16, 12, 6, 3), (12, 8, 4, 3), (7, 4, 3, 3))[liv] if gig else ((14, 10, 6, 3), (10, 5, 3, 3), (4, 3, 3, 3), (3, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2', '_l3')[liv]
+        m = Maglia(seme); radici_vere(m, tronco[0], r0, (11, 8, 6)[liv] if gig else (7, 5, 3, 0)[liv], seme, liv, gig); tubi(m, P, G, r0, fine, taglio=taglio*tagli[liv], lobi=.75 if gig else 1.75, lati=((16, 12, 6, 3), (10, 6, 3, 3), (7, 4, 3, 3))[liv] if gig else ((14, 10, 6, 3), (10, 5, 3, 3), (4, 3, 3, 3), (3, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2', '_l3')[liv]
         fatti.append(in_blender(m, nome+'_legno'+suf, ao_dist=1.5, campioni=24, minimo=.3))
         rr = np.random.default_rng(seme+7+liv); D = dim*k; area = (R[:, 0]*R[:, 1]+R[:, 0]*R[:, 2]+R[:, 1]*R[:, 2])/3; pr = area/area.sum(); X, N = [], []
         while len(X) < q:
@@ -200,7 +200,7 @@ def gigante():
         for j in range(k): g = g0+j/k*6.283+r.uniform(-.3, .3); q = r.uniform(.46, .62); M.append((x+np.cos(g)*a*.70, y+(-.45+1.35*((j*2 % k)/(k-1)))*b*r.uniform(.8, 1.15), z+np.sin(g)*c*.70, a*q, max(.86, b*q*1.30), c*q))
     N = M
     T = [(0, -.3, 0), (.05, .8, 0), (-.25, 2.2, .05), (-.05, 3.6, 0), (.35, 4.9, -.05), (.55, 5.8, 0)]
-    return pieno('albero_gigante', N, T, 11, .68, 3500, 1.05, punti=5000, passo=.42, taglio=.030, tagli=(1, 2.4, 4.4), lontani=((1400, 1.45), (560, 2.2)), rada=.32, gig=True)
+    return pieno('albero_gigante', N, T, 11, .68, 3500, 1.05, punti=5000, passo=.42, taglio=.030, tagli=(1, 3.4, 5.6), lontani=((1400, 1.45), (560, 2.2)), rada=.32, gig=True)
 def medio_a(): return pieno('albero_a', corona(8, [(1, .3, 9.7, 1.15), (4, 1.55, 8.7, 1.12), (6, 3.0, 7.4, 1.16), (6, 3.95, 5.9, 1.12), (3, 4.8, 4.9, 1.0), (2, .8, 7.2, 1.1)]), [(0, -.2, 0), (.1, 1.0, 0), (-.08, 1.9, .1), (.1, 2.6, 0)], 21, .32, 1550, .92, rada=.34)
 def medio_b(): return pieno('albero_b', corona(15, [(3, 1.0, 8.7, 1.18), (5, 2.55, 7.5, 1.18), (6, 3.9, 6.2, 1.14), (3, 4.9, 5.1, 1.0), (2, .8, 6.9, 1.1)], 1.08, .94), [(0, -.2, 0), (-.13, .9, .05), (.13, 1.8, 0), (.04, 2.5, -.1)], 33, .34, 1550, .92, rada=.34)
 def cespuglio():
