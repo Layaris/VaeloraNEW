@@ -78,6 +78,13 @@ export class Molle {
     else for (const i of telo.gambe) { const c = this.capsule[i]; if (!c) continue; for (let j = 0; j <= 6; j++) { const u = j / 6; s.copy(c.pb).sub(c.pa).multiplyScalar(u).add(c.pa).sub(testa); const b = s.dot(f), g = -s.y, l = Math.hypot(b, g); if (l < 0.05 || l > telo.lungo) continue; su = Math.max(su, Math.atan2(b, g) + Math.asin(Math.min(0.9, ((c.ra + (c.rb - c.ra) * u) * PELLE) / l))); } }
     telo.su = su = Math.min(su, ALZA); su = ora + (su - ora) * this.alza; if (su <= ora) return; e.addScaledVector(f, -b0); e.y = 0; k.p.copy(testa).add(e).addScaledVector(f, Math.sin(su) * lungo); k.p.y -= Math.cos(su) * lungo;
   }
+  /** il telo di mezzo della pesante del Guerriero è una stoffa sola, larga, appesa dietro: correndo si posa sulla coscia che va indietro */ sulleCosce = false;
+  /** Di profilo il suo angolo non è mai minore di quello della coscia più indietro: se no il calzone gonfio lo attraversava e la stoffa si vedeva a metà. */
+  private posa(k: Punto) {
+    const f = this.indietro; let su = 0; for (const i of [0, 2]) { const c = this.capsule[i]; if (c) { s.copy(c.pb).sub(c.pa); su = Math.max(su, Math.atan2(s.dot(f), -s.y)); } } su = Math.min(su + 0.03, 0.87);
+    e.copy(k.p).sub(testa); const b = e.dot(f), g = -e.y, lungo = Math.hypot(b, g); if (su <= Math.atan2(b, g)) return;
+    e.addScaledVector(f, -b); e.y = 0; k.p.copy(testa).add(e).addScaledVector(f, Math.sin(su) * lungo); k.p.y -= Math.cos(su) * lungo;
+  }
   /** Rimette tutto a riposo: dopo un teletrasporto o quando il personaggio torna vicino. */
   azzera() { this.fermo = true; for (const p of this.punti) p.osso.quaternion.copy(p.riposoQ); }
   aggiorna(dt: number) {
@@ -97,7 +104,7 @@ export class Molle {
   /** seduti su un ceppo con la gonna lunga: i teli davanti si stendono in grembo */
   siede(si: boolean, dt: number) { this.seduta += ((si ? 1 : 0) - this.seduta) * (1 - Math.exp(-6 * dt)); if (!si && this.seduta < 0.01) this.seduta = 0; }
   private passo(soloMira = false) {
-    if (!soloMira) this.t += PASSO; if (this.dietro.size) this.indietro.setFromMatrixColumn(this.radice.matrixWorld, 2).setY(0).normalize().negate();
+    if (!soloMira) this.t += PASSO; if (this.dietro.size || this.sulleCosce) this.indietro.setFromMatrixColumn(this.radice.matrixWorld, 2).setY(0).normalize().negate();
     const raffica = 0.55 + 0.45 * Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1);
     for (const k of this.punti) {
       // dove sta la testa dell'osso e dove punterebbe a riposo, dato il padre
@@ -126,7 +133,7 @@ export class Molle {
         if (l < r) { e.copy(meta).sub(e).normalize().multiplyScalar(0.35 * r).add(s); const h = e.length() || 1; k.p.addScaledVector(e, (r - l) / h); }
       }
       if (this.ciocca?.k === k) this.pettina(k, this.ciocca);
-      const telo = this.dietro.get(k); if (telo && this.seduta < 0.01) this.solleva(k, telo);
+      const telo = this.dietro.get(k); if (telo && this.seduta < 0.01) this.solleva(k, telo); if (this.sulleCosce && this.seduta < 0.01 && k.osso.name.startsWith('rosso_')) this.posa(k);
       e.copy(k.p).sub(testa).normalize(); k.p.copy(testa).addScaledVector(e, k.lung);
       if (CIOCCHE[k.osso.name] !== undefined) { if (!soloMira && k.prima) k.v.copy(k.p).sub(k.prima).clampLength(0, 0.22); (k.prima ??= new THREE.Vector3()).copy(k.p); } // la velocità è quella che ha fatto davvero: se no gli urti la caricavano a ogni passo
       const qw = (k.osso.userData.qw ??= new THREE.Quaternion()) as THREE.Quaternion, pw = (k.osso.userData.pw ??= new THREE.Vector3()) as THREE.Vector3;

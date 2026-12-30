@@ -25,10 +25,10 @@ def finitura(d, r, sporco='#140D09', chiaro=1.0, scala=.0011, forza=1.0):
 def tavoletta(d, U, W):
     """Legge un rilievo di scultura.py: U e W da 0 a 1."""
     h, m = d['h'], d['m']; X, Y = np.clip(U, 0, 1) * (h.shape[1] - 1.01), np.clip(W, 0, 1) * (h.shape[0] - 1.01); a, b = X.astype(int), Y.astype(int); fx, fy = X - a, Y - b; q = lambda k: k[b, a] * (1 - fx) * (1 - fy) + k[b, a + 1] * fx * (1 - fy) + k[b + 1, a] * (1 - fx) * fy + k[b + 1, a + 1] * fx * fy; return q(h), q(m)
-def metallo(r, H, alto, nome='oro', base=.5, met=.55, ruv=.50, contr=1.0, arg=1.0):
-    """Metallo antico: il colore segue l'altezza del rilievo (scuro in fondo, caldo in cima), con macchie e graffi."""
-    f, g, q = r.n(.0040, 3), r.n(.030, 3), r.n(.011, 4); s1, s2 = .010 * r.ppm, .035 * r.ppm; de = (H - sfoca(H, s1)) * 5.5 + (H - sfoca(H, s2)) * 2.4; h = H * alto + (f - .5) * .00022 + (q - .5) * .0005; su_, giu = consumo(h, r)
-    sg = trama.graffi(r.h, r.w, int(r.W * r.H * 12000), .02 * r.ppm, s=int(r.w) + 5); t = np.clip(base + de * contr + (f - .5) * .20 + (g - .5) * .30 + (q - .5) * .25, 0, 1); us = np.clip(su_ * 1.25 * np.clip(q * 2.6 - .55, .10, 1) + sg * .22 * t, 0, 1) * arg; sp = np.clip(giu * 1.1 + np.clip(.42 - g, 0, 1) * .9 * (1 - su_), 0, 1)
+def metallo(r, H, alto, nome='oro', base=.5, met=.55, ruv=.50, contr=1.0, arg=1.0, mac=1.0):
+    """Metallo antico: il colore segue l'altezza del rilievo (scuro in fondo, caldo in cima), con macchie e graffi. mac: quanto sono forti le chiazze scure."""
+    f, g, q = r.n(.0040, 3), r.n(.030, 3), r.n(.011, 4); s1, s2 = .010 * r.ppm, .035 * r.ppm; de = (H - sfoca(H, s1)) * 5.5 + (H - sfoca(H, s2)) * 2.4; h = H * alto + ((f - .5) * .00022 + (q - .5) * .0005) * mac; su_, giu = consumo(h, r)
+    sg = trama.graffi(r.h, r.w, int(r.W * r.H * 12000), .02 * r.ppm, s=int(r.w) + 5); t = np.clip(base + de * contr + (f - .5) * .20 + ((g - .5) * .30 + (q - .5) * .25) * mac, 0, 1); us = np.clip(su_ * 1.25 * np.clip(q * 2.6 - .55, .10, 1) + sg * .22 * t, 0, 1) * arg; sp = np.clip(giu * 1.1 + np.clip(.42 - g, 0, 1) * .9 * mac * (1 - su_), 0, 1)
     c = mix(rampa(t, nome), hx('#0B0705'), sp * .80); c = mix(c, hx(ARGENTO[nome]), us * .80); return dict(c=c, h=h - sg * .00010, r=np.clip(ruv + .22 * sp - .16 * us + .14 * (f - .5) + .10 * (g - .5), .30, .95), m=np.clip(met * (1.05 - .75 * sp) + .25 * us, 0, 1))
 
 # ---------------------------------------------------------------- pelle, volto, occhi
@@ -175,13 +175,13 @@ def incava(d, H, r, q=.85, a=.0030, b=.0100):
     """Nono giro: incavi netti. Dove il rilievo sta sotto a quello che ha intorno (a due larghezze, in metri) il metallo diventa nero e opaco; le cime prendono un filo di luce."""
     f1, f2 = H - sfoca(H, a * r.ppm), H - sfoca(H, b * r.ppm); giu = np.clip(liscio(-.012, -.085, f1) + .75 * liscio(-.05, -.26, f2), 0, 1); su_ = liscio(.02, .11, f1)
     d['c'] = mix(d['c'], hx('#080504'), giu * q) * (1 + .30 * su_)[..., None]; d['r'] = np.clip(d['r'] + .25 * giu - .06 * su_, .28, .95); d['m'] = d['m'] * (1 - .75 * giu); return d
-def aperture(d, r, tav, rosso='#3A0E09'):
+def aperture(d, r, tav, rosso='#8C2214', lume=.26):
     """Le aperture del drago: fondo quasi nero, rosso cupo in quattro di loro. Il rosso sta in fondo: sotto l'orlo di sopra e ai lati è in ombra, prende luce solo in basso al centro."""
     U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; b, _ = tavoletta(dict(h=tav['buchi'], m=tav['m']), U, W); s, _ = tavoletta(dict(h=tav['rosso'], m=tav['m']), U, W); b = np.clip(b * 1.5, 0, 1); giu = max(1, int(.0042 * r.ppm)); so = np.roll(b, giu, 0); so[:giu] = 0; fondo = np.clip(sfoca(b, .0030 * r.ppm) * sfoca(so, .0024 * r.ppm) * 1.5 - .22, 0, 1) * (.72 + .56 * r.n(.006, 3))
-    d['c'] = mix(d['c'], mix(hx('#070404'), hx(rosso) * (.16 + .84 * fondo)[..., None], np.clip(s * 1.4, 0, 1)), b); d['m'] = d['m'] * (1 - .92 * b); d['r'] = d['r'] * (1 - b) + .86 * b; return d
+    d['c'] = mix(d['c'], mix(hx('#070404'), hx(rosso) * (lume + (1 - lume) * fondo)[..., None], np.clip(s * 1.4, 0, 1)), b); d['m'] = d['m'] * (1 - .92 * b); d['r'] = d['r'] * (1 - b) + .86 * b; return d
 def d_emblema(r):
     """Bronzo bruno antico: testa di drago e fiamme, nero negli incavi, argento solo sugli spigoli."""
-    U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; H, m = tavoletta(scultura.emblema(), U, W); d = aperture(incava(metallo(r, H, .034, 'bronzo', .54, met=.72, ruv=.46, contr=1.25, arg=.35), H, r, q=.97), r, scultura.emblema(), '#7E1D10'); return dict(d, c=d['c'] * (.78 + .30 * liscio(.28, .60, H) + .10 * liscio(.70, .95, H))[..., None] * np.array([.97, 1.0, 1.10]))      # dodicesimo giro: bronzo scuro, la luce solo in cima ai rilievi
+    U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; H, m = tavoletta(scultura.emblema(), U, W); d = aperture(incava(metallo(r, H, .034, 'bronzo', .54, met=.72, ruv=.46, contr=1.25, arg=.35), H, r, q=.97), r, scultura.emblema(), '#BE2F1A', .42); return dict(d, c=d['c'] * (.78 + .30 * liscio(.28, .60, H) + .10 * liscio(.70, .95, H))[..., None] * np.array([.97, 1.0, 1.10]))      # dodicesimo giro: bronzo scuro, la luce solo in cima ai rilievi
 def d_fibbia(r): H, m = tavoletta(scultura.belva(), r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]); return metallo(r, H, .022, 'ottone', .55 + .10 * liscio(.55, .85, 2 * np.hypot(r.p.Amap['tav'][..., 0] - .5, r.p.Amap['tav'][..., 1] - .5)), met=.70, ruv=.46, contr=.95, arg=1.2)
 def bronzo_vivo(r, H, base=.64, luce=.88, fondo=.92, alto=.55):
     """Bronzo antico letto dal rilievo H (millimetri): nero negli incavi, bruno sul corpo, chiaro solo sul filo delle creste, che l'uso ha consumato a tratti. Circa un quinto della superficie prende luce."""
