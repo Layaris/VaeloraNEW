@@ -233,6 +233,8 @@ def risolvi_u(c,prof,mostra=False,affonda=.02):
     cop=[(i,j) for i in range(8) for j in range(4 if i<4 else 8,8) if 0]
     cop=[(i,j) for i in range(10) for j in range(i+1,10) if not (i//4==j//4 and i//2==j//2 and i<8) and not (j==8 and i in(0,2,4,6)) and not(i==8)]
     f5=np.linspace(0,1,6)
+    grosso=c.nome.startswith('bruto') # cosce grosse: la carne si schiaccia, non le allarga a V
+    if grosso and roll==180: st=18 if c.nome=='bruto' else 6; prof=dict(prof); prof.update({'femore_s':(prof['femore_s'][0],prof['femore_s'][1],prof['femore_s'][2]-st),'femore_d':(prof['femore_d'][0],prof['femore_d'][1],prof['femore_d'][2]+st)}) # a faccia in giu' le sue gambe partono gia' larghe
     def posa(x):
         d={o:list(a) for o,a in prof.items() if o[0]!='_'}; g={}
         for (n,_,_),v in zip(var,x):
@@ -249,7 +251,7 @@ def risolvi_u(c,prof,mostra=False,affonda=.02):
             elif g in('lombi','dorso','collo'): r.append((b-t)*3/k)
             else: r.append((b-t)*(16 if g in('bacino','torace','testa') else 10)/k)
         A=np.array([M[id[a],:3,3] for a,_,_ in seg]); B=np.array([M[id[b],:3,3] for _,b,_ in seg]); Q=A[:,None]+(B-A)[:,None]*f5[None,:,None]; 
-        for i,j in cop: r.append(min(0,np.sqrt(((Q[i][:,None]-Q[j][None])**2).sum(-1)).min()-(seg[i][2]+seg[j][2])*.9)*40/k)
+        for i,j in cop: r.append(min(0,np.sqrt(((Q[i][:,None]-Q[j][None])**2).sum(-1)).min()-(seg[i][2]+seg[j][2])*(.62 if grosso and i in(0,4) and j in(0,4) else .9))*40/k)
         r+=[(v-v0)/s*.13 for v,(n,v0,s) in zip(x,var)]
         return (np.array(r),info) if dett else np.array(r)
     f=least_squares(costo,np.zeros(len(var)),method='trf',max_nfev=50,x_scale=[s for _,_,s in var],diff_step=1e-3); r,info=costo(f.x,True)
