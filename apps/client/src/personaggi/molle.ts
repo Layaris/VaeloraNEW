@@ -6,6 +6,7 @@ interface Taratura { molla: number; freno: number; peso: number; vento: number; 
 const TIPI: [RegExp, Taratura][] = [
   [/^falda/, { molla: 0.085, freno: 0.82, peso: 0.4, vento: 0.35, raggio: 0.0001, sbalzo: 6 }],
   [/^capelli_coda/, { molla: 0.060, freno: 0.94, peso: 1.1, vento: 0.7, raggio: 0.030, sbalzo: 0 }],      // la coda lunga delle donne: tre ossa in fila
+  [/^capelli_nuca/, { molla: 0.09, freno: 0.80, peso: 0.45, vento: 0.5, raggio: 0, sbalzo: 0 }],
   [/^capelli/, { molla: 0.22, freno: 0.80, peso: 0.05, vento: 0.5, raggio: 0, sbalzo: 0 }],
   [/^capo/, { molla: 0.02, freno: 0.95, peso: 1, vento: 0.5, raggio: 0.03, sbalzo: 0 }],
   [/^strac/, { molla: 0.028, freno: 0.93, peso: 1.1, vento: 1.2, raggio: 0.02, sbalzo: 1.5 }],
@@ -16,8 +17,10 @@ const APRE = [0.36, 0.46, 0.55, 0.62];
 /** Ritardo verso la punta: la molla di ogni osso è più lenta di quella che lo regge, così un telo si piega ad arco invece di restare dritto come una tavola. */
 const CODA = [0.75, 1.0, 1.2, 1.2];
 const RITARDO = [1, 0.55, 0.36, 0.28];
+/** I capelli sciolti e il ciuffo hanno un osso corto (dieci centimetri): l'aria della corsa lo spingeva più in là della sua lunghezza e la chioma girava attorno alla nuca come un'elica. Quanto possono scostarsi, radianti, e quanta aria prendono. */
+const CIOCCHE: Record<string, number> = { capelli_nuca: 0.62, capelli_ciuffo: 0.20 }, ARIA = 0.30;
 const STOFFA = /^(falda|tab_|str_|blu_|rosso|strac)/;
-interface Punto { osso: THREE.Bone; padre: number; /** angolo massimo dal riposo, radianti; 0 = libero */ apre: number; /** osso del corpo che regge la catena, e direzione di riposo vista da lui */ reggi: THREE.Bone; fila: THREE.Quaternion; dritto: THREE.Vector3; tar: Taratura; asse: THREE.Vector3; lung: number; /** seduti: quanto segue la coscia e quanto il polpaccio, e di quale gamba (0 tutte e due) */ stesa: [number, number, number]; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; fase: number; lim: number[] }
+interface Punto { osso: THREE.Bone; padre: number; /** angolo massimo dal riposo, radianti; 0 = libero */ apre: number; /** osso del corpo che regge la catena, e direzione di riposo vista da lui */ reggi: THREE.Bone; fila: THREE.Quaternion; dritto: THREE.Vector3; tar: Taratura; asse: THREE.Vector3; lung: number; /** seduti: quanto segue la coscia e quanto il polpaccio, e di quale gamba (0 tutte e due) */ stesa: [number, number, number]; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; prima?: THREE.Vector3; fase: number; lim: number[] }
 /** un telo lungo di dietro: quanto scende la stoffa, le gambe che lo spingono o i teli che segue, e l'angolo di adesso */ interface Telo { lungo: number; gambe: number[]; di?: Telo[]; quota: number; su: number }
 interface Capsula { a: THREE.Bone; b: THREE.Bone; ra: number; rb: number; pa: THREE.Vector3; pb: THREE.Vector3 }
 const SECONDARIE = /^(falda|tab_|str_|blu_|rosso|strac|capo|capelli)/;
@@ -44,7 +47,7 @@ export class Molle {
       const asse = figlio ? figlio.position.clone() : new THREE.Vector3(0, osso.position.length() > 0.02 && indice.has(osso.parent!) ? osso.position.length() : 0.1, 0);
       const lung = asse.length(); indice.set(osso, this.punti.length); let n = 0; for (let g = osso.parent; g && indice.has(g); g = g.parent) n++;
       const t = TIPI.find(([r]) => r.test(osso.name))![1], stoffa = STOFFA.test(osso.name), lunga = stoffa || /^capelli_coda/.test(osso.name), k = Math.min(n, 3);
-      this.punti.push({ osso, padre: indice.get(osso.parent!) ?? -1, apre: stoffa ? APRE[k] * (manto && MANTO.test(osso.name) ? 1.55 : 1) : lunga ? CODA[k] : 0, reggi: osso.parent as THREE.Bone, fila: new THREE.Quaternion(), dritto: new THREE.Vector3(), tar: lunga ? { ...t, molla: t.molla * RITARDO[k] } : t, asse: asse.normalize(), lung, stesa: stesa(osso.name), riposoQ: osso.quaternion.clone(), riposoP: osso.position.clone(), p: new THREE.Vector3(), v: new THREE.Vector3(), fase: this.punti.length * 0.7, lim: [] });
+      this.punti.push({ osso, padre: indice.get(osso.parent!) ?? -1, apre: stoffa ? APRE[k] * (manto && MANTO.test(osso.name) ? 1.55 : 1) : lunga ? CODA[k] : CIOCCHE[osso.name] ?? 0, reggi: osso.parent as THREE.Bone, fila: new THREE.Quaternion(), dritto: new THREE.Vector3(), tar: lunga ? { ...t, molla: t.molla * RITARDO[k] } : t, asse: asse.normalize(), lung, stesa: stesa(osso.name), riposoQ: osso.quaternion.clone(), riposoP: osso.position.clone(), p: new THREE.Vector3(), v: new THREE.Vector3(), fase: this.punti.length * 0.7, lim: [] });
       const su = this.punti[this.punti[this.punti.length - 1].padre], io = this.punti[this.punti.length - 1]; if (su) { io.reggi = su.reggi; io.fila.copy(su.fila); } io.fila.multiply(io.riposoQ); io.dritto.copy(io.asse).applyQuaternion(io.fila);
       const g = osso.parent as THREE.Bone; if (!indice.has(g) && !this.radici.has(g)) this.radici.set(g, { q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3() });
     });
@@ -106,7 +109,7 @@ export class Molle {
       meta.copy(dir).multiplyScalar(k.lung).add(testa);
       if (this.fermo || k.p.distanceToSquared(testa) > 4) { k.p.copy(meta); k.v.set(0, 0, 0); }
       else if (!soloMira) {
-        const t = k.tar; k.v.multiplyScalar(t.freno).addScaledVector(this.corsa, (1 - t.freno) * (this.manto && MANTO.test(k.osso.name) ? 0.30 : SCIA)); k.v.addScaledVector(e.copy(meta).sub(k.p), t.molla); k.v.y -= t.peso * 9.8 * PASSO * PASSO;
+        const t = k.tar, ciocca = CIOCCHE[k.osso.name] !== undefined; k.v.multiplyScalar(t.freno).addScaledVector(this.corsa, (1 - t.freno) * (ciocca ? 1 - ARIA : this.manto && MANTO.test(k.osso.name) ? 0.30 : SCIA)); k.v.addScaledVector(e.copy(meta).sub(k.p), t.molla); k.v.y -= t.peso * 9.8 * PASSO * PASSO;
         if (t.sbalzo > 0) { const a = -this.bacino.a, f = (t.sbalzo * a) / (1 + Math.abs(a) / 3) * PASSO * PASSO; e.copy(meta).sub(this.bacino.p).setY(0); const l = e.length(); if (l > 0.02) k.v.addScaledVector(e, f / l); }
         const w = t.vento * raffica * 0.00055; k.v.x += w * (0.8 + Math.sin(this.t * 2.3 + k.fase)); k.v.z += w * Math.sin(this.t * 1.7 + k.fase * 1.3);
         const m = k.v.length(); if (m > 0.22) k.v.multiplyScalar(0.22 / m); k.p.add(k.v);
@@ -125,6 +128,7 @@ export class Molle {
       if (this.ciocca?.k === k) this.pettina(k, this.ciocca);
       const telo = this.dietro.get(k); if (telo && this.seduta < 0.01) this.solleva(k, telo);
       e.copy(k.p).sub(testa).normalize(); k.p.copy(testa).addScaledVector(e, k.lung);
+      if (CIOCCHE[k.osso.name] !== undefined) { if (!soloMira && k.prima) k.v.copy(k.p).sub(k.prima).clampLength(0, 0.22); (k.prima ??= new THREE.Vector3()).copy(k.p); } // la velocità è quella che ha fatto davvero: se no gli urti la caricavano a ogni passo
       const qw = (k.osso.userData.qw ??= new THREE.Quaternion()) as THREE.Quaternion, pw = (k.osso.userData.pw ??= new THREE.Vector3()) as THREE.Vector3;
       qw.setFromUnitVectors(d, e).multiply(q1); pw.copy(testa); k.osso.quaternion.copy(q0.invert()).multiply(qw);
     }

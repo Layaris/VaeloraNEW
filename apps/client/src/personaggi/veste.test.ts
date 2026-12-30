@@ -43,4 +43,10 @@ describe('la coda di capelli', () => {
     for (let i = -1; i < 600; i++) { const t = Math.max(0, i) / 60; if (i < 0) { scena.updateMatrixWorld(true); a.setFromMatrixPosition(B.get('neck_01')!.matrixWorld); b.setFromMatrixPosition(testa.matrixWorld); [0.13, 0.2, 0.27].forEach((y, k) => { nuca.localToWorld(p.set(0, y, 0)); new THREE.Line3(a, b).closestPointToPoint(p, true, q); fermo[k] = Math.min(0.06, q.distanceTo(p)); }); continue; } scena.position.z += 0.1 * Math.sin(t * 1.3); testa.quaternion.copy(riposo).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35 * Math.sin(t * 2.1), 0.9 * Math.sin(t * 3.3), 0.3 * Math.sin(t * 1.7)))); scena.updateMatrixWorld(true); molle.aggiorna(1 / 60); scena.updateMatrixWorld(true); a.setFromMatrixPosition(B.get('neck_01')!.matrixWorld); b.setFromMatrixPosition(testa.matrixWorld); [0.13, 0.2, 0.27].forEach((y, k) => { nuca.localToWorld(p.set(0, y, 0)); new THREE.Line3(a, b).closestPointToPoint(p, true, q); vicino = Math.min(vicino, q.distanceTo(p) / fermo[k]!); }); }
     expect(vicino).toBeGreaterThan(0.8);
   });
+  // Il 30/12 correndo dritti la chioma sciolta girava attorno alla nuca come un'elica: l'osso è corto e l'aria lo spingeva più in là della sua lunghezza.
+  it.each(['eclissario_l1', 'eclissario_f_l1', 'sciamana_f_l1'])('%s: correndo la chioma resta dietro, non gira attorno alla nuca', async (nome) => {
+    const { scena, maglie } = await corpo(nome), B = new Map(maglie[0]!.skeleton.bones.map((b) => [b.name, b])), molle = new Molle(scena, B), nuca = B.get('capelli_nuca')!, riposo = nuca.quaternion.clone(), spina = B.get('spine_03')!, dritta = spina.quaternion.clone(); let gira = 0;
+    for (let i = 0; i < 240; i++) { const t = i / 60; scena.position.z += 0.09; scena.position.y = 0.03 * Math.abs(Math.sin(t * 10)); spina.quaternion.copy(dritta).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1, 0.25 * Math.sin(t * 10), 0.08 * Math.sin(t * 10)))); scena.updateMatrixWorld(true); molle.aggiorna(1 / 60); gira = Math.max(gira, nuca.quaternion.angleTo(riposo)); }
+    expect(gira).toBeLessThan(0.75);
+  });
 });

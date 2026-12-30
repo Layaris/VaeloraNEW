@@ -10,13 +10,13 @@ class Verso:
         l, a = (1 if p >= 0 else -1), abs(p); k = [np.interp(a, s.a, s.K[:, i]) for i in range(s.K.shape[1])]; T = k[:2 * s.n]; C = k[2 * s.n:]; o = float(liscio(58, 80, a) * liscio(132, 108, a)); da = da * (1 - o) + min(da, 1.50 / s.c.orlo(math.radians(a))) * o; via = [s.c.su(l * T[0], T[1] * da * 1.035, -3.), s.c.su(l * T[0], T[1] * da * .965, .3)] + [s.c.su(l * T[2 * i], T[2 * i + 1], h * min(1, .35 + .3 * i)) for i in range(1, s.n)]
         for i in range(0, len(C), 3): q = (i // 3 + 1) / (len(C) // 3); via.append(V(l * C[i] + svia * q, C[i + 1] - h, C[i + 2] if giu is None or q < 1 else giu))
         return via
-EMME = lambda p: .030 * math.exp(-(p / 9.) ** 2) - .055 * math.exp(-((abs(p) - 27.) / 13.) ** 2) - .035 * float(liscio(78, 58, abs(p)))      # l'attaccatura degli uomini: una punta in mezzo, due rientri ai lati
+EMME = lambda p: .050 * math.exp(-(p / 11.) ** 2) - .085 * math.exp(-((abs(p) - 31.) / 14.) ** 2) - .030 * float(liscio(78, 58, abs(p)))      # l'attaccatura degli uomini: una punta in mezzo, due rientri ai lati
 def eclissario():
-    c = Capo(LAV, 'eclissario', 7); c.spesso = (6.5, 8.5); c.fondo = 6.; c.fino = .89; c.righe1 = .62; c.alza = lambda d: -2.5 * float(liscio(.45, .85, abs(d[0]))) * float(liscio(-.55, .1, d[1])); c.nodo = (norm(V(0, -.94, .42)), 9., .80)
-    F = Verso(c, [(0, ((0, 1.), (0, .78), (1, .45), (6, .12), (177, .25), (179, .60)), ((0, -92, 1690), (0, -118, 1570), (0, -130, 1300))), (30, ((30, 1.), (29, .80), (29, .50), (44, .22), (150, .28), (165, .62)), ((15, -90, 1690), (18, -116, 1570), (17, -128, 1310))), (55, ((55, 1.), (56, .82), (62, .58), (86, .38), (136, .42), (160, .66)), ((27, -86, 1690), (34, -112, 1570), (30, -124, 1330))),
-        (75, ((75, 1.), (80, .86), (92, .68), (112, .56), (138, .54), (160, .70)), ((36, -80, 1690), (47, -106, 1570), (42, -118, 1360))), (95, ((95, 1.), (102, .88), (114, .74), (128, .66), (145, .64), (160, .74)), ((44, -74, 1690), (60, -98, 1570), (54, -112, 1390))), (120, ((120, 1.), (126, .90), (134, .82), (144, .76), (153, .75), (162, .80)), ((46, -66, 1690), (66, -90, 1570), (58, -106, 1410))),
+    c = Capo(LAV, 'eclissario', 7); c.spesso = (6.5, 8.5); c.fondo = 6.; c.fino = .85; c.righe1 = .62; c.alza = lambda d: -2.5 * float(liscio(.45, .85, abs(d[0]))) * float(liscio(-.55, .1, d[1])) - 1. * float(liscio(.45, .9, d[1])) - 2. * float(liscio(.32, .62, abs(d[0])) * liscio(.45, .75, d[2])); c.nodo = (norm(V(0, -.94, .42)), 9., .80)
+    F = Verso(c, [(0, ((0, 1.), (0, .78), (1, .45), (6, .12), (177, .25), (179, .60)), ((0, -92, 1690), (0, -118, 1570), (0, -130, 1300))), (30, ((30, 1.), (29, .80), (29, .50), (44, .22), (150, .28), (165, .62)), ((15, -90, 1690), (18, -116, 1570), (17, -128, 1310))), (55, ((55, 1.), (58, .86), (68, .66), (90, .50), (136, .50), (160, .68)), ((27, -86, 1690), (34, -112, 1570), (30, -124, 1330))),
+        (75, ((75, 1.), (79, .92), (92, .79), (112, .69), (138, .65), (160, .73)), ((36, -80, 1690), (47, -106, 1570), (42, -118, 1360))), (95, ((95, 1.), (102, .92), (114, .84), (128, .78), (145, .74), (160, .78)), ((44, -74, 1690), (60, -98, 1570), (54, -112, 1390))), (120, ((120, 1.), (126, .90), (134, .82), (144, .76), (153, .75), (162, .80)), ((46, -66, 1690), (66, -90, 1570), (58, -106, 1410))),
         (150, ((150, 1.), (153, .94), (156, .88), (160, .84), (165, .82), (170, .86)), ((30, -66, 1690), (40, -92, 1570), (38, -108, 1450))), (180, ((180, 1.), (180, .95), (180, .92), (180, .90), (180, .88), (180, .90)), ((0, -68, 1690), (0, -94, 1570), (0, -110, 1420)))])
-    c.fili = [1580 / 2048, 8 / 2048, 2018 / 2048, 544 / 2048]; onda = lambda p: .985 - .06 * float(liscio(92, 112, abs(p))) + EMME(p) + .012 * math.sin(p * .33 + .6) + .010 * math.sin(p * .83)
+    c.fili = [1580 / 2048, 8 / 2048, 2018 / 2048, 544 / 2048]; onda = lambda p: .985 - .06 * float(liscio(92, 112, abs(p))) + EMME(p) + .012 * math.sin(p * .33 + .6) + .010 * math.sin(p * .83) + c.j(.022)
     v = lambda s, a, h, sv=0., z=None: F(s * a, h, onda(s * a) if h > -3 else .92, sv, z); DA = (0., .075, 1.)      # tirati indietro la radice è in vista: quella disegnata, scura per 4 cm, si stringe in uno
     quale, strato = strati(c, v, (.9, .95, 1, 1.02, 1.04, 1.06, 1.06, 1.05, 1.02, .98), 0)
     strato(11, -5., 43, ('fitta0',), lambda i: 2 if i % 2 else 1, 4., (30, 70), 2., 178., agio=-5., aria=1., arco=.02, colonne=2, v=DA)
@@ -28,7 +28,7 @@ def eclissario():
     for s, z in ((1, 1674), (-1, 1694)):
         k = lambda p, f, h=0.: c.su(s * p, f, h)
         for d, w, col, h in ((0, 17, 'media1', 0), (4, 13, 'media0', 1.8), (-3, 12, 'rada0', 3.)): c.scheda([k(35 + d, .84, -3), k(40 + d, .92, 1. + h * .5), k(47 + d, 1.0, 3.5 + h), k(57 + d, 1.10, 6 + h), V(s * (69 + h), 104, 1728), V(s * (65 + d), 103, z + 5 * d)], [w * .7, w * .8, w * .85, w * .85, w * .8, w * .7], col, 1 if d == 0 else 0, 14, 'ciuffo', agio=.5, v=(.08, 1.))
-    attacca(c, 1., 74, 3.1, lambda p: 1. + EMME(p) + c.u(-.03, .03), verso=1.5, w=12, lungo=.15); attacca(c, 104., 178, 7., .975, verso=2., w=16, lungo=.15)
+    attacca(c, 1., 74, 3.1, lambda p: 1. + EMME(p) + c.u(-.05, .03), verso=1.5, w=12, lungo=.15); attacca(c, 104., 178, 7., .975, verso=2., w=16, lungo=.15)
     for s in (-1, 1):      # le basette e i capelli sopra l'orecchio
         for p, f0, f1, w in ((66, .88, 1.06, 12), (73, .88, 1.12, 13), (80, .84, 1.05, 12)): c.scheda([c.su(s * (p - 3), f0, 1.), c.su(s * (p + 2), (f0 + f1) / 2, 1.8), c.su(s * (p + 1), f1, .5)], [w, w, w * .8], 'corta', 1, 5, 'testa', agio=.4)
         c.scheda([c.su(s * 68, .82, .5), c.su(s * 84, .86, 2.4), c.su(s * 101, .93, 2.4), c.su(s * 119, .985, .8)], [12, 20, 20, 10], 'media2', 1, 7, 'testa', agio=1.)
@@ -53,7 +53,7 @@ def strati(c, v, forma=(1.05, 1.02, 1, 1.04, 1.06, 1.06, 1.05, 1.02, .98), davan
 def attacca(c, da, a, passo, f0=1.01, centro=0., verso=5., w=9, lungo=.13):
     """l'attaccatura non è un orlo: capelli corti che nascono dalla pelle, si diradano e si perdono nella massa"""
     for s in (-1, 1):
-        for p in np.arange(da, a, passo): q = centro + s * (p + c.j(1.2)); f = f0(q) if callable(f0) else f0 + c.u(-.01, .03); c.scheda([c.su(q, f, .15), c.su(q + s * verso, f - lungo * .46, 1.8), c.su(q + s * (verso * 2.6 + c.j(3)), f - lungo, 3.2)], [w, w + 1, w - 1], 'corta', 0, 5, 'testa', agio=.2, v=(.0, .95))
+        for p in np.arange(da, a, passo): q = centro + s * (p + c.j(1.2)); f = f0(q) if callable(f0) else f0 + c.u(-.01, .03); c.scheda([c.su(q, f, .1), c.su(q + s * verso, f - lungo * .46, 1.1), c.su(q + s * (verso * 2.6 + c.j(3)), f - lungo, .6)], [w, w + 1, w - 1], 'corta', 0, 5, 'testa', agio=.2, v=(.0, .95))
 def eclissario_f():
     c = Capo(LAV, 'eclissario_f', 9); c.spesso = (7.5, 8.); c.fondo = 5.; R = -13
     F0 = c.orlo(0) * .985; K = [(17, F0 * .96, ((21, 1.045), (43, 1.06)), ((70, 106, 1712), (78, 97, 1620), (77, 97, 1530), (62, 105, 1462))), (24, F0 * .80, ((25, .97), (47, 1.035)), ((72, 102, 1712), (80, 93, 1620), (78, 95, 1530), (62, 104, 1462))), (38, F0 * .50, ((31, .82), (53, .98)), ((75, 96, 1712), (82, 86, 1620), (80, 90, 1530), (66, 98, 1452))), (62, F0 * .20, ((47, .66), (70, .92)), ((82, 74, 1705), (91, 64, 1612), (90, 70, 1520), (80, 84, 1410))), (92, -.08, ((76, .55), (93, .90)), ((85, 38, 1700), (94, 14, 1606), (94, -30, 1510), (82, -76, 1380))),
@@ -161,7 +161,7 @@ def corto(corpo):
         for p in np.arange(40, 320, passo) + r * 4.:
             q = (p + 180) % 360 - 180; ind = 1 if q > 0 else -1; k = float(liscio(170, 120, abs(q))); o = 1.47 / c.orlo(math.radians(q)) if 64 < abs(q) < 116 else 9.; a = f0 + c.j(.02); b = min(a + lu + c.j(.03), 1.01 + c.j(.03), o)
             if b - a < .05: continue
-            c.scheda([c.su(q, a, h * .5 - .4), c.su(q + ind * 2.5 * k, (a + b) / 2, h), c.su(q + ind * 6. * k + c.j(2), b, h * .30 + .2)], [w, w, w * .9], 'corta' if r > 2 else quale('media0', 'media2', 'media1'), 2 if r < 3 and int(p) % 2 else 1, 4, 'testa', agio=.25, v=(.55, .98) if r > 2 else (.45, 1.), colonne=2)
+            c.scheda([c.su(q, a, h * .5 - .4), c.su(q + ind * 2.5 * k, (a + b) / 2, h), c.su(q + ind * 6. * k + c.j(2), b, h * .30 + .2)], [w, w, w * .9], 'corta' if r > 2 else quale('media0', 'media2', 'media1'), 2 if r < 3 and int(p) % 2 else 1, 4, 'testa', agio=.25, v=(.10, .98) if r > 2 else (.0, 1.), colonne=2)
     # davanti, sotto la frangia: le stesse direzioni del ciuffo
     for f0, f1, w, h in ((.30, .86, 24, 2.), (.54, 1.0, 21, 2.4)):
         for p in np.arange(-72, 73, 10) + c.j(3): q = p * lato; sv = (16 if p < 22 else -13) * -lato; corre = abs(q + sv) < 66; c.scheda([c.su(q - sv * .4, f0, -.6), c.su(q, f0 + (f1 - f0) * .35, h), c.su(q + sv * .5, f0 + (f1 - f0) * .7, h + .8), c.su(q + sv, f1 - .03 * abs(p) / 60 + c.j(.03), h * .5)] if corre else [c.su(q - sv * .4, f0, -.6), c.su(q - sv * .1, f0 + .18, h), c.su(q + sv * .1, .80, h * .4)], [w * .8, w, w, w * .8] if corre else [w * .8, w, w * .8], quale('fitta1', 'fitta2'), 1, 6, 'testa', agio=.4, v=RADICE)
