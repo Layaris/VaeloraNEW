@@ -1,0 +1,18 @@
+Tira fuori scheletri e pelli dai modelli del gioco per pose_a_terra.py. Copialo in apps/client/src/gioco/esporta.test.ts (senza queste tre righe), poi:
+CORPI=/una/cartella DOVE=/una/cartella npx vitest run apps/client/src/gioco/esporta.test.ts
+Finito, cancella la copia: non è una prova.
+import { readFileSync, writeFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { beforeAll, it, vi } from 'vitest';
+const file = (u: string) => readFileSync(new URL('../../public' + u, import.meta.url)), ktx = { load: (_u: string, ok: (t: THREE.Texture) => void) => ok(new THREE.Texture()) };
+vi.mock('../grafica/carica.ts', () => ({ caricaModello: (url: string) => { const b = file(url); return new GLTFLoader().setKTX2Loader(ktx as never).setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, ''); } }));
+vi.stubGlobal('self', globalThis); vi.stubGlobal('fetch', async () => ({ json: async () => JSON.parse(file('/modelli/mostri/tinte.json').toString()) })); vi.setConfig({ testTimeout: 240000 });
+let Creatura: typeof import('./creatura.ts').Creatura; beforeAll(async () => { ({ Creatura } = await import('./creatura.ts')); });
+const T: [string, string][] = [['lupo_grigio', 'lupo'], ['volpe_rossa', 'volpe'], ['cinghiale', 'cinghiale'], ['orso_bruno', 'orso'], ['iena_braci', 'iena'], ['ossuto_errante', 'scheletro'], ['predone_bosco', 'predone'], ['predone_rete', 'predone_b'], ['nerina', 'predona'], ['bruto_predoni', 'bruto'], ['gobbo_martello', 'gobbo'], ['spaccaossa', 'bruto_b']];
+it('esporta', async () => { vi.spyOn(Math, 'random').mockReturnValue(0.5); for (const [sp, b] of T) { const c = await Creatura.crea(sp, b), K = c as any, corpo: THREE.Object3D = K.corpo; c.radice.updateMatrixWorld(true); const ossa: THREE.Object3D[] = []; corpo.traverse((o) => { if (!(o as THREE.Mesh).isMesh) ossa.push(o); }); const id = new Map(ossa.map((o, i) => [o, i]));
+  const out: any = { nome: b, modello: K.crollo.modello, corpo: { s: corpo.scale.x }, ossa: ossa.map((o) => ({ n: o.name, p: o === corpo ? -1 : id.get(o.parent!), t: o.position.toArray(), q: o.quaternion.toArray(), s: o.scale.toArray() })), maglie: [] };
+  for (const m of K.livelli[0] as THREE.SkinnedMesh[]) { const g = m.geometry, N = g.attributes.position!.count, P = g.attributes.position!; const v = new THREE.Vector3(), pos: number[] = [], si: number[] = [], sw: number[] = []; if (!m.isSkinnedMesh) { continue; } for (let i = 0; i < N; i++) { v.fromBufferAttribute(P as any, i); pos.push(+v.x.toFixed(5), +v.y.toFixed(5), +v.z.toFixed(5)); for (let j = 0; j < 4; j++) { si.push(g.attributes.skinIndex!.getComponent(i, j)); sw.push(+g.attributes.skinWeight!.getComponent(i, j).toFixed(4)); } }
+    out.maglie.push({ pos, si, sw, idx: g.index ? Array.from(g.index.array) : null, bind: m.bindMatrix.toArray(), ossa: m.skeleton.bones.map((x) => id.get(x)), inv: m.skeleton.boneInverses.map((x) => x.toArray()) }); }
+  writeFileSync(`${process.env.DOVE}/${b}.json`, JSON.stringify(out)); console.log(b, K.crollo.modello, ossa.length, out.maglie.map((m: any) => m.pos.length / 3).join(','), c.altezza.toFixed(2)); c.libera(); } });
