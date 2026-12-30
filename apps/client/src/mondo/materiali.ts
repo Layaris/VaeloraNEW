@@ -204,8 +204,8 @@ export function ombraFoglie(tex: THREE.Texture): THREE.MeshDepthMaterial {
 pm=instanceMatrix*pm;
 #endif
 transformed+=vento((modelMatrix*pm).xyz,color.b*.42); vO=(modelMatrix*pm).xyz; vK=color.r<.002&&color.a>.5?2.:color.a;`).replace('attribute vec4 color;','attribute vec4 color; varying vec3 vO; varying float vK;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; varying float vK; uniform vec3 uSole; ${GLSL_RUMORE}`).replace('#include <map_fragment>', '#include <map_fragment>\nif(vK>1.5&&gl_FrontFacing) discard; /* il legno fuso con le foglie: come sempre fa ombra la faccia nascosta */ if(vK<.5){ vec2 su=vO.xz-uSole.xz/max(uSole.y,.22)*vO.y; if(rum(su*.62)*.55+rum(su*1.7+7.)*.45>mix(.465,.545,smoothstep(38.,52.,length(vO.xz+vec2(0.,6.))))) diffuseColor.a=0.; } /* il sole passa fra le foglie: i buchi sono allineati lungo il raggio, così a terra restano macchie di luce vere e non una coperta scura */'); };
-  m.customProgramCacheKey = () => 'ombra-foglie5'; return m;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; varying float vK; uniform vec3 uSole; ${GLSL_RUMORE}`).replace('#include <map_fragment>', '#include <map_fragment>\nif(vK>1.5&&gl_FrontFacing) discard; /* il legno fuso con le foglie: come sempre fa ombra la faccia nascosta */ if(vK<.5){ vec2 su=vO.xz-uSole.xz/max(uSole.y,.22)*vO.y; if(rum(su*.95)*.42+rum(su*2.3+7.)*.40+rum(su*4.9+3.)*.18>mix(.475,.535,smoothstep(38.,52.,length(vO.xz+vec2(0.,6.))))) diffuseColor.a=0.; } /* il sole passa fra le foglie: i buchi sono allineati lungo il raggio, così a terra restano macchie di luce vere e non una coperta scura */'); };
+  m.customProgramCacheKey = () => 'ombra-foglie6'; return m;
 }
 
 /** Il suolo sotto i venti metri, solo in alta: la materia si scrive come un'altezza sola (metri) e la luce la legge da lì. */
