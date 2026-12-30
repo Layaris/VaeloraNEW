@@ -3,7 +3,7 @@
 import type { Comando, Evento, Oggetto, StatoBancarella, Vendita } from '@vaelora/protocol';
 import { DATI, inSpiazzo, spiazzi, voceCatalogo } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
-import { bottone, classe, copia, decimali, el, haTesto, num, t } from '../dom.ts';
+import { bottone, classe, copia, decimali, el, haTesto, num, t, tieniPremuto } from '../dom.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { pezzo } from './borsa.ts';
@@ -67,9 +67,8 @@ export const bancarella: Costruttore = (cx, f): Corpo => {
   /** i pezzi della borsa che si possono ancora mettere in vendita */
   function mie(tocca: (o: Oggetto) => void, messi: Set<string>) {
     return el('div', 'mie scorre', ...cx.arch.stato!.borsa.flatMap((o) => {
-      if (!o || messi.has(o.uid)) return []; const k = pezzo(o), scheda = () => schedaOggetto(o, cx.arch.stato); k.title = nomeOggetto(o); f.suggerisci(k, scheda); let tenuto = false, orologio = 0; if (o.bloccato) k.classList.add('spento');
-      if (cx.tocco) { k.addEventListener('pointerdown', () => { tenuto = false; orologio = window.setTimeout(() => { tenuto = true; f.mostraScheda(scheda(), k.getBoundingClientRect(), true); }, TIENI); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) k.addEventListener(e, () => clearTimeout(orologio)); }
-      k.addEventListener('click', () => { if (tenuto) return; f.nascondiScheda(); if (o.bloccato) return cx.avviso(t('motivo.bloccato'), 'cattivo'); tocca(o); }); return [k];
+      if (!o || messi.has(o.uid)) return []; const k = pezzo(o), scheda = () => schedaOggetto(o, cx.arch.stato); k.title = nomeOggetto(o); f.suggerisci(k, scheda); const tenuto = cx.tocco ? tieniPremuto(k, TIENI, () => f.mostraScheda(scheda(), k.getBoundingClientRect(), true)) : () => false; if (o.bloccato) k.classList.add('spento');
+      k.addEventListener('click', () => { if (tenuto()) return; f.nascondiScheda(); if (o.bloccato) return cx.avviso(t('motivo.bloccato'), 'cattivo'); tocca(o); }); return [k];
     }));
   }
   const casella = (uid: string) => cx.arch.stato!.borsa.findIndex((o) => o?.uid === uid), togli = (fai: () => void) => { return bottone(t('bancarella.togli'), fai, 'piccolo'); };

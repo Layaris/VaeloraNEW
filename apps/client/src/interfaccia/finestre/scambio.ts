@@ -2,7 +2,7 @@
 // Il server decide tutto: qui si chiede e si disegna l'ultima cosa che ha detto.
 import type { Comando, Evento, IdEntita, LatoScambio, Oggetto, StatoScambio } from '@vaelora/protocol';
 import type { Contesto } from '../contesto.ts';
-import { bottone, classe, copia, el, num, scrivi, t } from '../dom.ts';
+import { bottone, classe, copia, el, num, scrivi, t, tieniPremuto } from '../dom.ts';
 import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { pezzo } from './borsa.ts';
@@ -41,9 +41,8 @@ export function creaScambi(cx: Contesto, f: Finestre) {
 
   /** un pezzo da toccare: col mouse la scheda viene da sola, col dito si tiene premuto */
   function voce(o: Oggetto, tocca: () => void) {
-    const k = pezzo(o), scheda = () => schedaOggetto(o, cx.arch.stato); k.title = nomeOggetto(o); f.suggerisci(k, scheda); let tenuto = false, orologio = 0;
-    if (cx.tocco) { k.addEventListener('pointerdown', () => { tenuto = false; orologio = window.setTimeout(() => { tenuto = true; f.mostraScheda(scheda(), k.getBoundingClientRect(), true); }, TIENI); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) k.addEventListener(e, () => clearTimeout(orologio)); }
-    k.addEventListener('click', () => { if (tenuto) return; f.nascondiScheda(); tocca(); }); return k;
+    const k = pezzo(o), scheda = () => schedaOggetto(o, cx.arch.stato); k.title = nomeOggetto(o); f.suggerisci(k, scheda); const tenuto = cx.tocco ? tieniPremuto(k, TIENI, () => f.mostraScheda(scheda(), k.getBoundingClientRect(), true)) : () => false;
+    k.addEventListener('click', () => { if (tenuto()) return; f.nascondiScheda(); tocca(); }); return k;
   }
   function metti(o: Oggetto) {
     if (o.bloccato) return cx.avviso(t('motivo.bloccato'), 'cattivo'); const casella = () => cx.arch.stato!.borsa.findIndex((x) => x?.uid === o.uid); if (o.quanti === 1) return invia({ azione: 'metti', casella: casella() });
