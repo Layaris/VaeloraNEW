@@ -168,6 +168,7 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 26/12/2026 | **Daniele: pugnali, Sciamana, abilità di Sciamana ed Eclissario** | **bocciati** | i voti del revisore (85-87) non contano: si rifanno dai video al rallentatore |
 | 26/12/2026 | Pugnali, Sciamana, Eclissario rifatti dai video; effetti delle tre classi rifatti | li giudica Daniele | video mandati; gonna della Sciamana che copre le gambe, testa ferma nel terzo colpo dei pugnali, terzo colpo con scia corta; provati solo nel cloud, mai su un telefono |
 | 26/12/2026 | Scelta al fuoco e campo delle Tre Torri, ultimo giro | 86 e 85,9, approvati | bordi delle pietre troppo puliti, frecce semplici, braccia di Valdric scure |
+| 30/12/2026 | Guerriero (undicesimo giro), volti (undicesimo), movimenti (ottavo) | respinti: spada 78, spadone 82, mostri che cadono 76, predoni 80, viso 79, dietro 81, gambe 76, pesante 78, bassa 70, Eclissario 72, Eclissaria 69, Sciamana 80, Ninja donna 81 | mondo 78 al terzo giro. Voto più severo di quello del mattino: molte tavole "prima" e "ora" si distinguevano a fatica. Si torna alla forma in grigio (Guerriero) e a un'altra tecnica (capelli) |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
