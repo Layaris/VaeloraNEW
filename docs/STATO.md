@@ -174,6 +174,7 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 28/12/2026 | Finestra dei Famigli | 86 | |
 | 28/12/2026 | Mercato | 85 | |
 | 28/12/2026 | Famigli nel mondo (ottavo voto; prima 62) | 85 | da vicinissimo il pelo mostra lamine piatte |
+| 30/12/2026 | Suolo, erba, chiome e contatto (ramo `mondo`, secondo giro) | 76 al primo giro, secondo da votare | niente file in più. Alta: due tappeti d'erba con il bordo che sfuma, verde oliva come la bozza, erba bassa attorno all'eroe e piegata sotto mostri e bottino, pendii e terra con rilievo, fronde una diversa dall'altra, un filo di luce al suolo di notte. Piazza piena in alta **206 disegni** (erano 233, limite 230) e 1.492.482 triangoli; caccia piena in alta 210 disegni e 1.448.136; piazza in media 133 e 518.679: tutte dentro i limiti, contate prima degli ultimi ritocchi a colori e sfumature, che non aggiungono pezzi. **Da chiudere prima di unire**: contare caccia in media e tutta la bassa, rifare le foto di Borgo, lago e Tumuli con i colori nuovi, provare il bottino in vista, misurare i fotogrammi su una scheda video vera. Difetti: ciuffi alti giallini ancora a chiazze oltre i 10 metri, schede di foglie riconoscibili sotto i 5 metri |
 
 ## Diario
 Data, che cosa è stato fatto, che cosa ha detto Daniele, che cosa viene dopo. La voce più recente in alto.
