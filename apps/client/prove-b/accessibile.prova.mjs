@@ -44,7 +44,7 @@ await banco('accessibile', +(process.env.PORTA ?? 5296), async ({ p, dita, dritt
   va('la scritta del suono non copre l\'annuncio, e l\'annuncio non copre la chat', incrocio.quanti[0] > 0 && incrocio.quanti[1] > 0 && !incrocio.sottotitolo && !incrocio.chat, JSON.stringify(incrocio));
   await passo(90); va('poi se ne vanno', !(await p.locator('.sottotitoli p,.frecce-suoni i').count()));
   // ---- silenzio
-  if (!dita) { await p.keyboard.press('KeyU'); await passo(); va('U: silenzio', await p.evaluate(() => ['generale', 'musica', 'effetti', 'ambiente'].every((k) => window.VOLUMI[k] === 0))); await p.keyboard.press('KeyU'); await passo(); va('U: tornano i volumi di prima', await p.evaluate(() => window.VOLUMI.generale > 0.5)); }
+  if (!dita) { await p.keyboard.press('Alt+KeyU'); await passo(); va('Alt+U: silenzio', await p.evaluate(() => ['generale', 'musica', 'effetti', 'ambiente'].every((k) => window.VOLUMI[k] === 0))); await p.keyboard.press('Alt+KeyU'); await passo(); va('Alt+U: tornano i volumi di prima', await p.evaluate(() => window.VOLUMI.generale > 0.5)); }
   else { await apri('impostazioni'); await clic(spunta(T('Silenzio', 'Mute'))); va('silenzio dalle Impostazioni', await p.evaluate(() => ['generale', 'musica', 'effetti', 'ambiente'].every((k) => window.VOLUMI[k] === 0))); await clic(spunta(T('Silenzio', 'Mute'))); await chiudi(); }
   // ---- una mano sola
   if (dita) {
@@ -62,7 +62,7 @@ await banco('accessibile', +(process.env.PORTA ?? 5296), async ({ p, dita, dritt
     await apri('impostazioni'); await premi('Tab'); let a = await qui(); va('Tab entra nella finestra e si vede dove si è', a?.dentro && a.f === 'solid', JSON.stringify(a)); const primo = a; await premi('ArrowDown', 'ArrowDown'); a = await qui(); va('le frecce si spostano', a?.dentro && JSON.stringify(a) !== JSON.stringify(primo), JSON.stringify(a)); for (let i = 0; i < 70; i++) await p.keyboard.press('Tab'); va('Tab non esce mai dalla finestra', (await qui())?.dentro);
     await p.locator('.impostazioni .spunta', { hasText: 'Mostra i numeri' }).focus(); const era = (await imp(p)).danni ?? true; await premi('Enter'); va('Invio preme', (await imp(p)).danni === !era); await premi('Space'); va('Spazio preme', (await imp(p)).danni === era); await scatta('tastiera'); await premi('Escape'); va('Esc chiude', !(await p.locator('.finestra').count()));
     await apri('borsa'); await p.keyboard.press('Tab'); await p.locator('.f-borsa .pezzo').first().evaluate((n) => { n.tabIndex = -1; n.focus(); }); await premi('Enter'); await p.waitForTimeout(80); a = await qui(); va("Invio su un oggetto apre i suoi pulsanti e ci entra", (await p.locator('.scheda-volante.si.fissa .bt').count()) > 0 && /bt/.test(a?.c ?? ''), JSON.stringify(a)); await scatta('tastiera-oggetto'); await premi('Escape', 'Escape');
-    await p.evaluate(() => { window.DETTI.length = 0; }); await premi('Space'); va('senza finestre Spazio salta come prima', await p.evaluate(() => window.DETTI.some((k) => k.a === 'salta')));
+    await p.evaluate(() => { window.DETTI.length = 0; }); await premi('Space'); va('senza finestre Spazio attacca', await p.evaluate(() => window.DETTI.some((k) => k.a === 'attacca')));
   }
   const s = await imp(p); va('le scelte sono salvate', s.lampi === true && s.scossa === 0.5 && s.sottotitoli === true, JSON.stringify(s).slice(0, 300)); void stato;
 });

@@ -63,7 +63,7 @@ async function gioca(chi) {
   }
 
   async function combatti(s, m) {
-    if (s.vita < s.vitaMax * 0.5 && ora() - sorso > 8.5 && s.pozioni.vita > 0) { sorso = ora(); conto.pozioni++; if (tocco) await premi('.poz-vita'); else await p.keyboard.press('q'); }
+    if (s.vita < s.vitaMax * 0.5 && ora() - sorso > 8.5 && s.pozioni.vita > 0) { sorso = ora(); conto.pozioni++; if (tocco) await premi('.poz-vita'); else await p.keyboard.press('F3'); }
     const lungo = classe === 'ninja' && false ? 10 : 2.2; if (m.d > lungo) { if (m.d > 6) await attacca(false); await verso(m.x - s.x, m.z - s.z); } else { await verso(0, 0); await attacca(true); }
     if (m.d < 6 && s.pronte.length && ora() - ultimoTasto > 0.7) { ultimoTasto = ora(); const i = s.pronte[0]; if (tocco) await premi('.ab' + i); else await p.keyboard.press(String(i + 1)); } await dorme(90);
   }
@@ -81,13 +81,13 @@ async function gioca(chi) {
     const riga = s.seguite[0]?.righe.find((r) => !r.fatto), aCaccia = /livello|mancano|level|still need/i.test(riga?.testo ?? ''), cerca = riga && (riga.conto && vivi.find((v) => v.nome === riga.testo) || aCaccia && vivi.find((v) => v.livello <= s.livello + 1)), libero = !addosso;
     if (addosso && s.vita < s.vitaMax) return combatti(s, addosso); if (cerca) { fermoDa = null; return combatti(s, cerca); } await attacca(false);
     if (libero && s.vita < s.vitaMax * 0.4 && s.pozioni.vita === 0) { await verso(0, 0); return dorme(500); }
-    const terra = s.viste.find((v) => v.tipo === 'bottino' && v.d < 7); if (terra && libero && (provati.get('b' + terra.id) ?? 0) < 25) { provati.set('b' + terra.id, (provati.get('b' + terra.id) ?? 0) + 1); if (terra.d < 1.6) { await verso(0, 0); if (tocco) await premi('.azione.si'); else await p.keyboard.press('f'); return dorme(150); } await verso(terra.x - s.x, terra.z - s.z); return dorme(90); }
+    const terra = s.viste.find((v) => v.tipo === 'bottino' && v.d < 7); if (terra && libero && (provati.get('b' + terra.id) ?? 0) < 25) { provati.set('b' + terra.id, (provati.get('b' + terra.id) ?? 0) + 1); if (terra.d < 1.6) { await verso(0, 0); if (tocco) await premi('.azione.si'); else await p.keyboard.press('z'); return dorme(150); } await verso(terra.x - s.x, terra.z - s.z); return dorme(90); }
     await verso(0, 0);
     if (s.nuovi.includes('personaggio') && (provati.get('p') ?? -99) < ora() - 15) { provati.set('p', ora()); return apri('personaggio'); }
     if (s.nuovi.includes('abilita') && (provati.get('a') ?? -99) < ora() - 15) { provati.set('a', ora()); return apri('abilita'); }
     // la persona di cui parla il riquadro è qui: il tasto di azione lo dice
-    const parla = /^(?:F\s+)?(Parla|Talk|Speak)/.test(s.azione), chi = s.azione.split(' ').at(-1); if (parla && riga && riga.testo.includes(chi) && !riga.conto) { if (tocco) await premi('.azione.si'); else await p.keyboard.press('f'); await dorme(500); return; }
-    if (/^(?:F\s+)?(Pesca|Fish)/.test(s.azione) && riga && /pesc|fish/i.test(riga.testo)) { if (tocco) await premi('.azione.si'); else await p.keyboard.press('f'); await dorme(700); const q = 'pesca'; provati.set(q, (provati.get(q) ?? 0) + 1); if (provati.get(q) > 6) { segna('nasconde', 'pesca: la prova di mano non la sa fare'); await chiudi(); await premi('.seguita .x'); } return; }
+    const parla = /^(?:Z\s+)?(Parla|Talk|Speak)/.test(s.azione), chi = s.azione.split(' ').at(-1); if (parla && riga && riga.testo.includes(chi) && !riga.conto) { if (tocco) await premi('.azione.si'); else await p.keyboard.press('z'); await dorme(500); return; }
+    if (/^(?:F\s+)?(Pesca|Fish)/.test(s.azione) && riga && /pesc|fish/i.test(riga.testo)) { if (tocco) await premi('.azione.si'); else await p.keyboard.press('z'); await dorme(700); const q = 'pesca'; provati.set(q, (provati.get(q) ?? 0) + 1); if (provati.get(q) > 6) { segna('nasconde', 'pesca: la prova di mano non la sa fare'); await chiudi(); await premi('.seguita .x'); } return; }
     if (!s.seguite.length) { // lo schermo non dice che cosa fare
       if (vuotoDa === null) { vuotoDa = ora(); conto.vuoti++; await foto('niente-da-fare'); } if (ora() - vuotoDa < 6) return dorme(500); conto.attesaVuota += ora() - vuotoDa; vuotoDa = null; if (s.nuovi.includes('missioni')) { segna('perso', 'riquadro vuoto: apre Missioni perché il pulsante ha il segno'); return apri('missioni'); }
       segna('perso', 'riquadro vuoto e nessun segno: caccia quello che vede'); const m = vivi[0]; if (m) for (let k = 0; k < 60; k++) { const q = await V(), n = q?.viste.find((v) => v.id === m.id && !v.morto); if (!n || q.vita <= 0) break; await combatti(q, n); } else { await apri('missioni'); } return; } vuotoDa = null;

@@ -6,7 +6,8 @@ import { bottone, classe, copia, el, num, perc, scrivi, t, tr, LINGUA, cambiaLin
 import type { Contesto } from '../contesto.ts';
 import { iconaAbilita } from '../icone-abilita.ts';
 import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
-import { nomeTasto, NOMI, TASTI_BASE, type AzioneTasto } from '../impostazioni.ts';
+import { codiceDi, nomeTasto, NOMI, SCHEMI, TASTI_BASE, type AzioneTasto } from '../impostazioni.ts';
+import { sceltaSchema } from './comandi.ts';
 import { iconaDi, nomeOggetto, schedaOggetto, valoreInRiga } from '../oggetti-ui.ts';
 import { rigaPersa } from '../protezioni.ts';
 import { ritratto } from '../ritratti.ts';
@@ -83,7 +84,7 @@ function spuntaSegue() {
 }
 export const impostazioni: Costruttore = (cx) => {
   const nodo = el('div', 'impostazioni'), altri = richiesteAltri(cx); let aspetta: AzioneTasto | null = null;
-  const ascolta = (e: KeyboardEvent) => { if (!aspetta) return; e.preventDefault(); e.stopImmediatePropagation(); const T = cx.imp.tasti; if (e.code !== 'Escape') { const altro = (Object.keys(T) as AzioneTasto[]).find((k) => T[k] === e.code); if (altro) T[altro] = T[aspetta]; T[aspetta] = e.code; cx.applica(); } aspetta = null; disegna(); }; window.addEventListener('keydown', ascolta, true);
+  const ascolta = (e: KeyboardEvent) => { if (!aspetta) return; e.preventDefault(); e.stopImmediatePropagation(); if (/^(Control|Meta)/.test(e.code)) return; /* si aspetta il tasto che viene insieme */ const T = cx.imp.tasti, c = codiceDi(e); if (e.code !== 'Escape') { const altro = (Object.keys(T) as AzioneTasto[]).find((k) => T[k] === c); if (altro) T[altro] = T[aspetta]; T[aspetta] = c; cx.applica(); } aspetta = null; disegna(); }; window.addEventListener('keydown', ascolta, true);
   function disegna() {
     const i = cx.imp, capo = (k: string) => el('div', 'capo', el('span', '', t(k)));
     const corsa = (k: string, v: number, min: number, max: number, f: (v: number) => void) => { const c = el('input'), b = el('b', '', perc(v)), dip = () => c.style.setProperty('--p', `${((+c.value - min) / (max - min)) * 100}%`); Object.assign(c, { type: 'range', min: String(min), max: String(max), step: '0.05', value: String(v) }); dip(); c.addEventListener('input', () => { dip(); b.textContent = perc(+c.value); f(+c.value); }); /* chi scorre la pagina partendo da una barra non vuole cambiarla: quando il telefono si prende il gesto torna il valore di prima */ let prima = String(v), preso = false; const torna = () => { c.value = prima; dip(); b.textContent = perc(+prima); f(+prima); }; c.addEventListener('pointerdown', () => { prima = c.value; preso = false; }, true); c.addEventListener('pointercancel', () => { preso = true; torna(); }); c.addEventListener('change', () => { if (preso) { preso = false; torna(); } cx.applica(); }); return el('label', 'corsa', el('span', '', t(k)), c, b); };
@@ -94,7 +95,7 @@ export const impostazioni: Costruttore = (cx) => {
     const nomi = el('div', 'scelta nomi', ...NOMI.map((k) => bottone(t('imp.nomi_' + k), () => { i.nomi = k; cx.applica(); disegna(); }, i.nomi === k ? 'si' : '')));
     nodo.replaceChildren(el('div', 'col', ...(cx.rete ? [capo('accesso.conto'), el('div', 'scelta', bottone(t('accesso.conto'), () => cx.apri('conto')), bottone(t('canali.titolo'), () => cx.apri('canali')))] : []), capo('imp.audio'), ...(['generale', 'musica', 'effetti', 'ambiente'] as const).map((k) => corsa('imp.' + k, i.volumi[k], 0, 1, (v) => { i.volumi[k] = v; cx.applica(); })), capo('imp.lingua'), lingue, ...soglie(cx, corsa), capo('imp.interfaccia'), corsa('imp.scala', i.scala, 0.8, 1.3, (v) => { i.scala = v; }), el('p', 'voce-nomi', t('imp.nomi')), nomi, cx.tocco ? null : el('p', 'spiega', t('imp.nomi_tasto', { tasto: nomeTasto(i.tasti.nomi) })), spunta('mioNome'), spunta('danni'), ...segue, cx.tocco && spunta('mancino'), cx.tocco && spunta('vibra'), capo('imp.vedere'), el('p', 'voce-nomi', t('imp.testi')), testi, el('p', 'voce-nomi', t('imp.colori')), colori, spunta('contrasto'), spunta('fermo'), spunta('lampi'), corsa('imp.scossa', i.scossa, 0, 1, (v) => { i.scossa = v; }), cx.tocco && spunta('velo'), capo('imp.sentire'), spunta('sottotitoli'), el('p', 'spiega', t('imp.sottotitoli_dice')), spunta('muto'), spunta('mono'), el('p', 'spiega', t('imp.mono_dice')), cx.tocco && capo('imp.muovere'), cx.tocco && spunta('unaMano'), cx.tocco && el('p', 'spiega', t('imp.unaMano_dice')), capo('richieste.titolo'), altri.nodo));
     if (cx.tocco) return; const l = el('div', 'tasti'); for (const k of Object.keys(TASTI_BASE) as AzioneTasto[]) l.append(el('div', 'riga', el('span', '', t('tasto.' + k)), bottone(aspetta === k ? '…' : nomeTasto(i.tasti[k]), () => { aspetta = k; disegna(); }, 'piccolo' + (aspetta === k ? ' si' : ''))));
-    nodo.append(el('div', 'col', capo('imp.comandi'), l, el('p', 'spiega', t(aspetta ? 'imp.premi_tasto' : 'imp.cambia_tasto')), bottone(t('imp.ripristina'), () => { i.tasti = { ...TASTI_BASE }; cx.applica(); disegna(); })));
+    nodo.append(el('div', 'col', capo('imp.comandi'), sceltaSchema(cx, disegna), l, el('p', 'spiega', t(aspetta ? 'imp.premi_tasto' : 'imp.cambia_tasto')), bottone(t('imp.ripristina'), () => { i.tasti = { ...SCHEMI[i.schema] }; cx.applica(); disegna(); })));
   }
   disegna(); return { larga: cx.tocco ? 440 : 780, nodo, aggiorna(c) { if (c.has('richieste')) altri.disegna(); }, chiusa() { window.removeEventListener('keydown', ascolta, true); } };
 };

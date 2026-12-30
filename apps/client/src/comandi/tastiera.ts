@@ -10,14 +10,15 @@ export function collegaComandi(tela: HTMLElement, manda: (a: AzioneGioco) => voi
     giu.add(e.code); levetta();
     const c = e.code;
     if (/^Digit[1-6]$/.test(c)) manda({ a: 'abilita', casella: +c[5] - 1 });
-    else if (c === 'Space') { e.preventDefault(); manda({ a: 'salta' }); }
+    else if (c === 'Space') { e.preventDefault(); manda({ a: 'attacca', premuto: true }); }
+    else if (c === 'KeyX') manda({ a: 'salta' });
     else if (c.startsWith('Shift')) manda({ a: 'schiva' });
-    else if (c === 'KeyF') manda({ a: 'interagisci' });
-    else if (c === 'KeyQ') manda({ a: 'pozione', tipo: 'vita' });
-    else if (c === 'KeyE') manda({ a: 'pozione', tipo: 'mana' });
+    else if (c === 'KeyZ') manda({ a: 'interagisci' });
+    else if (c === 'F3') manda({ a: 'pozione', tipo: 'vita' });
+    else if (c === 'F4') manda({ a: 'pozione', tipo: 'mana' });
     else if (c === 'Tab') { e.preventDefault(); manda({ a: 'bersaglio' }); }
   });
-  addEventListener('keyup', (e) => { giu.delete(e.code); levetta(); });
+  addEventListener('keyup', (e) => { giu.delete(e.code); levetta(); if (e.code === 'Space') manda({ a: 'attacca', premuto: false }); });
   addEventListener('blur', () => { giu.clear(); levetta(); manda({ a: 'attacca', premuto: false }); });
   tela.addEventListener('contextmenu', (e) => e.preventDefault());
   tela.addEventListener('wheel', (e) => { e.preventDefault(); manda({ a: 'zoom', d: Math.sign(e.deltaY) * 0.1 }); }, { passive: false });
