@@ -185,7 +185,7 @@ describe('Fabbro', () => {
   });
   it('costi, livello, aiuti, tetto, Cuore del livello giusto', () => {
     const o = (piu: number, id = 'spada_5'): Oggetto => ({ uid: '', id, quanti: 1, piu, rarita: 'comune', livello: voceCatalogo(id).livello });
-    expect(preventivo(o(0)).aurei).toBe(300); expect(preventivo(o(8, 'spada_60')).aurei).toBe(14000 * 16);
+    expect(preventivo(o(0)).aurei).toBe(300); expect(preventivo(o(8, 'spada_60')).aurei).toBe(75000 * 16); /* i passi decisi da Daniele il 30/12/2026 (docs/41): fino al +3 come prima */ expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => preventivo(o(k)).aurei)).toEqual([300, 600, 1000, 3000, 7000, 15000, 30000, 45000, 75000]);
     expect(preventivo(o(4), ['polvere_brace']).riuscita).toBeCloseTo(0.8); expect(preventivo(o(3), ['polvere_brace'], 5).riuscita).toBeCloseTo(0.9);
     expect(preventivo(o(6), ['polvere_brace'], 99).riuscita).toBeCloseTo(0.7); expect(preventivo(o(5), [], 5).bonusArdore).toBe(0);
     expect(preventivo(o(2), ['polvere_brace']).motivo).toBe('aiuto_inutile'); expect(preventivo(o(5), ['polvere_brace', 'polvere_brace']).motivo).toBe('aiuto_sconosciuto');

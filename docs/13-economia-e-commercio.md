@@ -6,20 +6,22 @@ Una sola moneta di gioco. Numeri generati in `dati/economia.json`.
 <!-- TABELLA:aurei -->
 | Livello | Aurei all'ora (lordi) | Netti dopo le pozioni | Ore per un pezzo a +5 | a +7 | a +9 |
 |---|---|---|---|---|---|
-| 10 | 37.800 | 33.200 | 0,3 | 1,3 | 10,7 |
-| 20 | 115.000 | 101.000 | 0,2 | 0,8 | 6,3 |
-| 30 | 216.000 | 190.000 | 0,2 | 0,9 | 7,5 |
-| 40 | 332.000 | 293.000 | 0,2 | 1,1 | 8,7 |
-| 50 | 460.000 | 405.000 | 0,2 | 1,2 | 9,8 |
-| 60 | 598.000 | 527.000 | 0,3 | 1,3 | 10,9 |
-| 70 | 746.000 | 656.000 | 0,3 | 1,5 | 11,9 |
-| 80 | 901.000 | 793.000 | 0,3 | 1,6 | 12,8 |
-| 90 | 1.070.000 | 937.000 | 0,3 | 1,7 | 13,7 |
-| 100 | 1.240.000 | 1.090.000 | 0,4 | 1,8 | 14,6 |
+| 10 | 37.800 | 33.200 | 0,5 | 4,8 | 49,0 |
+| 20 | 115.000 | 101.000 | 0,3 | 2,8 | 28,6 |
+| 30 | 216.000 | 190.000 | 0,4 | 3,3 | 34,3 |
+| 40 | 332.000 | 293.000 | 0,4 | 3,9 | 39,6 |
+| 50 | 460.000 | 405.000 | 0,5 | 4,4 | 44,7 |
+| 60 | 598.000 | 527.000 | 0,5 | 4,8 | 49,5 |
+| 70 | 746.000 | 656.000 | 0,6 | 5,3 | 54,1 |
+| 80 | 901.000 | 793.000 | 0,6 | 5,7 | 58,4 |
+| 90 | 1.070.000 | 937.000 | 0,7 | 6,1 | 62,6 |
+| 100 | 1.240.000 | 1.090.000 | 0,7 | 6,5 | 66,5 |
 <!-- /TABELLA -->
 
 **Da dove entrano**: mostri, oggetti venduti ai PNG (20% del prezzo), pietre, missioni, dungeon.
 **Da dove escono**: Fabbro (circa il 45% di tutto), pergamene (12%), pozioni (12%), tassa del mercato, viaggi, cavalcatura, Compagnia, riparazioni, azzeramenti, tinture.
+
+**Dal 30/12/2026** (deciso da Daniele, docs/41): dal +4 il Fabbro costa di più (il +9 da 14.000 a 75.000 per un pezzo di livello 15), e si pagano carro, stelle, pagine del magazzino, fuochi, lettere, tinture e titoli. Misurato con persone finte: da 343 a 244 Aurei nati ogni 100 spesi, con il Fabbro al 28% delle uscite. L'obiettivo resta 115.
 
 **Termometro**: ogni giorno il server scrive Aurei creati e distrutti, prezzo medio di 50 oggetti e quanto possiede il 10% più ricco. Se per 7 giorni ne nascono oltre il 15% in più di quanti ne spariscono, si alza un'uscita o si abbassa una fonte. Le regole si cambiano annunciandole.
 

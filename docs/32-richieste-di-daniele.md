@@ -141,3 +141,8 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 15:57: «cosa sono gli aurei? La moneta del gioco? **Dobbiamo fare come gli Yang di metin2, studiali**». Studio e proposta in `docs/41-aurei-e-villaggio.md`; i prezzi si accendono solo dopo il suo sì.
 - 15:58: «bisogna mettere anche le **armi base dai mercanti**, armi, armature ecc. e le **funzioni degli npc** di metin2 della mappa del primo villaggio». Armi e armature base c'erano già (sei serie, livelli 1-26); aggiunto il confronto in ogni riga. Funzioni: docs/41.
 - 15:58: «vedi se ci è sfuggito qualcosa **tranne il sistema scartato dell'alchimia**»: elenco in docs/41, lui sceglie.
+
+## 30/12/2026
+- 02:19 (scheda): **"Sì, tutto"** agli Aurei come proposto in `docs/41`: Fabbro più caro dal +4, servizi del villaggio a pagamento, cose belle da vedere in Aurei. Restano spenti: famiglie di mostri, Libro delle Creature, aste e ordini, Compagnie parte seconda.
+- 02:20: «Controlla anche **se i comandi del computer del gioco sono uguali a quelli di Metin 2** delle skill di attacco, di movimento, eccetera». Confronto e tasti nuovi in docs/17.3.
+- 02:21: «**Metti altri due agenti a lavorare**»: 4 insieme (sostituisce il limite di 2).

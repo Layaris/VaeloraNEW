@@ -30,7 +30,10 @@ describe('spadone a due mani', () => {
     for (const [x, z] of [[0, 2], [0, -2], [2, 0], [-2, 0]]) for (const forte of [false, true]) { const s = conSpadone(undefined, true); s.p.colpitoDa({ x, z }, forte); expect(guarda(s, 0.9).mano, `colpito ${x},${z} ${forte}`).toBeLessThan(0.02); }
   }, 60000);
   it('attacchi in serie al ritmo del gioco: 1,75 al secondo, cinque colpi di fila, mani ferme sull\'elsa', () => {
-    const s = conSpadone(undefined, true); for (let i = 0; i < 10; i++) { s.p.mossa('attacco' + (i % 5 + 1), 1 / 1.75); const g = guarda(s, 1 / 1.75); expect(g.mano, `colpo ${i + 1}`).toBeLessThan(0.02); expect(g.punta, `colpo ${i + 1}`).toBeGreaterThan(0); /* il quinto (30/12) è un taglio piatto e largo: la punta passa all'altezza del petto, non sfiora mai il prato */ if (i % 5 === 4) expect(g.punta, 'il quinto resta alto').toBeGreaterThan(0.5); }
+    const s = conSpadone(undefined, true); for (let i = 0; i < 10; i++) { s.p.mossa('attacco' + (i % 5 + 1), 1 / 1.75); const g = guarda(s, 1 / 1.75); expect(g.mano, `colpo ${i + 1}`).toBeLessThan(0.02); expect(g.punta, `colpo ${i + 1}`).toBeGreaterThan(0); /* il quinto (30/12, sesto giro) cade di traverso e chiude in affondo: la punta arriva a un palmo da terra senza mai entrarci */ if (i % 5 === 4) expect(g.punta, 'il quinto arriva in basso').toBeLessThan(0.12); }
+  });
+  it('il quinto colpo: quando le zolle volano la punta è fra 0 e 12 centimetri da terra, e ci resta un attimo', () => {
+    const s = conSpadone(undefined, true); for (let i = 1; i < 5; i++) { s.p.mossa('attacco' + i, 1 / 1.75); s.passo(1 / 1.75); } const d = MOSSE_SPADONE.attacco5, colpo = d.eventi.find((e) => e[1] === 'colpo')![0] / 1.75; s.p.mossa('attacco5', 1 / 1.75); s.passo(colpo); const punta = () => dove(s.p.puntaLama).y; expect(punta(), 'all\'impatto').toBeGreaterThan(0); expect(punta(), 'all\'impatto').toBeLessThan(0.12); let alta = 0; s.passo(0.12, () => { alta = Math.max(alta, punta()); }); expect(alta, 'per 0,12 s').toBeLessThan(0.12);
   });
   it('la punta non entra nel terreno, in piano e sui pendii, se la mossa non lo vuole', () => {
     for (const [nome, suolo] of [['piano', () => 0], ['salita', (_x: number, z: number) => z * 0.25], ['discesa', (_x: number, z: number) => -z * 0.25], ['traverso', (x: number) => x * 0.25]] as const) {

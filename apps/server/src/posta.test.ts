@@ -1,4 +1,4 @@
-// Le lettere del Messo (docs/41): spente non esistono; accese, quello che esce da una borsa si ritrova sempre in un posto solo.
+// Le lettere del Messo (docs/41), accese il 30/12/2026 e provate con i dati veri: spente non esistono; accese, quello che esce da una borsa si ritrova sempre in un posto solo.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Comando, Evento, LetteraArrivata, Oggetto } from '@vaelora/protocol';
 import { accendiVillaggio, affrancatura, VILLAGGIO } from '@vaelora/shared';
@@ -7,7 +7,7 @@ import type { Scheda } from './ambiente.ts';
 import { cosa, dentro, eroe, regno, respira, tra, accese } from './banco-prova.ts';
 
 type Linea = Awaited<ReturnType<typeof dentro>>; type E = Extract<Evento, { t: 'esito' }>; const V1 = 'valle_lumeria/1', L = VILLAGGIO.posta, GIORNO = 86_400_000;
-beforeEach(() => { vi.setSystemTime(Date.UTC(2026, 11, 26, 9)); vi.spyOn(console, 'error').mockImplementation(() => {}); accendiVillaggio(); }); afterEach(() => { accendiVillaggio(false); vi.restoreAllMocks(); });
+beforeEach(() => { vi.setSystemTime(Date.UTC(2026, 11, 26, 9)); vi.spyOn(console, 'error').mockImplementation(() => {}); }); afterEach(() => { accendiVillaggio(); vi.restoreAllMocks(); });
 let n = 0; const di = async (l: Linea, c: object) => { const op = `m${++n}`; l.invia({ t: 'posta', op, ...c } as unknown as Comando); await respira(120); return l.eventi.find((e): e is E => e.t === 'esito' && e.op === op)!; };
 const cassetta = async (l: Linea) => { const r = await di(l, { azione: 'leggi' }); expect(r).toMatchObject({ ok: true }); return r.dati as LetteraArrivata[]; }, chi = (nome: string) => { for (const s of [...accese].reverse()) { const e = eroe(nome, s); if (e) return e; } throw new Error('non c’è ' + nome); };
 function prepara(nome: string, aurei: number, cose: Oggetto[] = [], livello = 20) { const e = chi(nome), s = accese.find((x) => x.mondo.giocatori.get(e.id) === e)!, png = s.mondo.mappa.png.find((p) => p.id === 'messo')!; e.x = png.x + 1; e.z = png.z; e.livello = e.g!.stato.livello = livello; e.g!.stato.borsa.fill(null); cose.forEach((o, i) => { e.g!.stato.borsa[i * 15] = o; }); e.g!.stato.aurei = aurei; s.mondo.sporca(e, 'borsa', 'aurei'); }

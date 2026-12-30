@@ -1,14 +1,14 @@
 // Ordini d'acquisto e aste (docs/13.2): regole, avvisi, e soprattutto il conto. Quello che esce da una borsa deve ritrovarsi, sempre, in un posto solo.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Comando, Evento, MiaPiazza, Oggetto, PaginaAste, PaginaOrdini, ValorePiazza } from '@vaelora/protocol';
-import { accendiPiazza, apriRitiro, CASELLE, creaCaso, DATI, offertaMinima, PILE_SACCA, voceCatalogo } from '@vaelora/shared';
+import { accendiPiazza, accendiVillaggio, apriRitiro, CASELLE, creaCaso, DATI, offertaMinima, PILE_SACCA, voceCatalogo } from '@vaelora/shared';
 import { CHIUSURA } from '@vaelora/sim/src/codifica/index.ts';
 import type { EsitoPratica, Scheda } from './ambiente.ts';
 import { accese, cosa, dentro, regno, respira, tra } from './banco-prova.ts';
 
 type Linea = Awaited<ReturnType<typeof dentro>>; type Regno = ReturnType<typeof regno>;
 const P1 = 'porto_franco/1', P2 = 'porto_franco/2', ORA = 3_600_000, MATTINA = Date.UTC(2026, 11, 26, 9);   // mai nell'Ora del Mercante: la tassa è quella intera
-beforeEach(() => { vi.setSystemTime(MATTINA); vi.spyOn(console, 'error').mockImplementation(() => {}); accendiPiazza(); }); afterEach(() => { accendiPiazza(false); vi.restoreAllMocks(); });
+beforeEach(() => { vi.setSystemTime(MATTINA); vi.spyOn(console, 'error').mockImplementation(() => {}); accendiPiazza(); }); afterEach(() => { accendiPiazza(false); accendiVillaggio(); vi.restoreAllMocks(); });
 const eroe = (nome: string) => { for (const s of [...accese].reverse()) for (const g of s.mondo.giocatori.values()) if (g.nome === nome) return g; throw new Error('non c’è ' + nome); };
 const borsa = (nome: string) => eroe(nome).g!.stato.borsa, aurei = (nome: string) => eroe(nome).g!.stato.aurei, ha = (nome: string, id: string) => borsa(nome).reduce((s, o) => s + (o?.id === id ? o.quanti : 0), 0), dove = (nome: string, uid: string) => borsa(nome).findIndex((o) => o?.uid === uid);
 function prepara(nome: string, soldi: number, cose: Oggetto[] = []) { const e = eroe(nome), st = e.g!.stato, m = accese.find((s) => s.mondo.giocatori.get(e.id) === e)!.mondo; st.borsa.fill(null); cose.forEach((o, i) => { if (voceCatalogo(o.id).impila > 1) st.borsa[180 + i] = o; else st.borsa[i * 15] = o; }); st.aurei = soldi; m.sporca(e, 'borsa', 'aurei'); }
@@ -31,9 +31,16 @@ function conta(r: Regno) {
 async function piazza(nomi = ['Aria', 'Boro', 'Ciro'], o: Parameters<typeof regno>[0] = {}) { const r = regno({ vuota: true, ...o }), z = r.zona(P1), g: string[] = [], l: Linea[] = []; for (const x of nomi) { const k = await r.ospite(x.toLowerCase()); g.push(k); l.push(await dentro(z, x, k)); } return { r, z, g, l: l as [Linea, Linea, Linea, ...Linea[]] }; }
 
 test('spento: il gioco è quello di oggi, nessuna tabella, nessuna richiesta, il server rifiuta', async () => {
+  accendiVillaggio(false, ['posta']);   // la posta è accesa dal 30/12/2026 e usa lo stesso archivio: qui si guarda ordini e aste da soli
   accendiPiazza(false); expect(JSON.parse((await import('node:fs')).readFileSync('dati/commercio.json', 'utf8'))).toMatchObject({ ordini: { accesi: false }, aste: { accese: false } }); const { r, l } = await piazza(['Aria']); prepara('Aria', 1000, [cosa()]);
   for (const azione of ['aste', 'ordini', 'mie', 'metti', 'ordina', 'ritira']) expect(await di(l[0]!, { azione, casella: 0, prezzo: 10, cosa: 'scheggia_mistica', quanti: 1 })).toMatchObject({ ok: false, motivo: 'non_valida' }); expect(aurei('Aria')).toBe(1000); expect(borsa('Aria')[0]).toBeTruthy();
   const t = (r.MERCATO.getByName('tutto') as unknown as { sql(t: string): { name: string }[] }).sql("SELECT name FROM sqlite_master WHERE type = 'table'").map((x) => x.name).sort(); expect(t).toEqual(['banco', 'merce', 'vendita']); expect(detti(l[0]!)).toEqual([]);
+});
+
+test('con la posta accesa e il resto spento: ordini e aste restano chiusi e nel loro archivio non entra niente', async () => {
+  accendiPiazza(false); const { r, l } = await piazza(['Aria']); prepara('Aria', 1000, [cosa()]);
+  for (const azione of ['aste', 'ordini', 'mie', 'metti', 'ordina', 'ritira']) expect(await di(l[0]!, { azione, casella: 0, prezzo: 10, cosa: 'scheggia_mistica', quanti: 1 })).toMatchObject({ ok: false, motivo: 'non_valida' }); expect(aurei('Aria')).toBe(1000); expect(borsa('Aria')[0]).toBeTruthy(); expect(detti(l[0]!)).toEqual([]);
+  const m = r.MERCATO.getByName('tutto') as unknown as { sql(t: string): unknown[] }; for (const t of ['asta', 'ordine', 'cassa', 'pratica', 'novita', 'offerente']) expect(m.sql('SELECT * FROM ' + t), t).toEqual([]);
 });
 
 test('spente dopo essere state usate: niente di nuovo, ma ognuno riprende il suo', async () => {
