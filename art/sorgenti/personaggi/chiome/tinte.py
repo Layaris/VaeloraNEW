@@ -44,7 +44,7 @@ def volto(t, tono=(1.83, .83, .50), labbra=(.300, .098, .080), sotto=1., orbite=
     """La pittura del volto, in misure vere. tono: i colori della pelle rispetto alla sua luce; labbra: colore; sotto, orbite, solco, incavo, guance: quanta ombra o quanto rosa; largo, su, giu: metà bocca, labbro di sopra e di sotto (millimetri); zb: la quota della fessura della bocca, misurata sulla rete"""
     donna = t.corpo.endswith('_f'); viso = t.isola(lambda p: p['n'] > 5000 and p['capo'] > .9 and p['min'][2] > 1600); ry, rx = np.where(viso.any(1))[0], np.where(viso.any(0))[0]; R = (slice(ry[0], ry[-1] + 1), slice(rx[0], rx[-1] + 1)); viso = viso[R]; testa = viso | t.isola(lambda p: p['opaco'] and p['capo'] > .2 and p['min'][2] > 1380 and p['n'] > 20)[R] & (t.S[R][..., 0] - t.S[R][..., 2] > 20); a, z, D, S = np.abs(t.x[R]), t.z[R], t.D[R], t.S[R]; C = t.c[R].astype(np.float32); davanti = viso & (D > 20); mescola = lambda C, col, w: C * (1 - w[..., None]) + col * w[..., None]
     # l'attaccatura dipinta era una pelliccia dal bordo duro: diventa una sfumatura
-    rosa = S[..., 0] - S[..., 2]; zona = viso & ((z > 1768) | (D < 62) | (a > 56) & (z > 1712)); capo = zona & ~((rosa > 26) & (S[..., 0] > 100)); ft = testa.astype(np.float32); m = sfuma(capo.astype(np.float32), 10) / np.maximum(sfuma(ft, 10), .05); fondo = np.stack([media(C[..., j], viso & ~capo, 22) for j in range(3)], -1); scuro = np.median(C[capo], axis=0); C = np.where(zona[..., None], mescola(np.where(capo[..., None], fondo, C), scuro, liscio(.30, .92, m)), C); C = np.where((zona & (m > .02) & (m < .98))[..., None], np.stack([media(C[..., j], viso, 3.5) for j in range(3)], -1), C); L = C @ LUCE
+    rosa = S[..., 0] - S[..., 2]; zona = viso & ((z > 1768) | (D < 62) | (a > 56) & (z > 1712)); capo = zona & ~((rosa > 26) & (S[..., 0] > 100)); ft = testa.astype(np.float32); m = sfuma(capo.astype(np.float32), 10) / np.maximum(sfuma(ft, 10), .05); fondo = np.stack([media(C[..., j], viso & ~capo, 22) for j in range(3)], -1); scuro = np.median(C[capo], axis=0) * (1.9 if t.corpo.startswith('eclissario') else 1.); C = np.where(zona[..., None], mescola(np.where(capo[..., None], fondo, C), scuro, liscio(.30, .92, m)), C); C = np.where((zona & (m > .02) & (m < .98))[..., None], np.stack([media(C[..., j], viso, 3.5) for j in range(3)], -1), C); L = C @ LUCE
     # una pelle sola: il chiaro e scuro resta, le chiazze rosa e gialle no
     w = sfuma((testa & (m < .3) & (rosa > 20) & (S[..., 0] > 70)).astype(np.float32), 1.5) * testa; C = mescola(C, L[..., None] * np.array(tono), w)
     # ombre
@@ -71,7 +71,16 @@ def bianco(t):
     """l'alone rosa sopra il bordo rosso delle maniche: la stoffa resta crema fino alla cucitura"""
     q = t.isola(lambda p: p['braccio'] > .2 and p['n'] > 900 and p['min'][2] < 1140 and p['max'][2] > 1400); S = t.S; rg = S[..., 0] / np.maximum(S[..., 1], 1); L = t.c @ LUCE; buona = q & (rg < 1.13); crema = np.median(t.c[buona] / L[buona][:, None], axis=0); rosso = q & (rg > 1.75); r = np.where(rosso.sum(1) > .5 * np.maximum(q.sum(1), 1))[0]; r = r[r > np.where(q.any(1))[0].mean()].min(); w = q * liscio(1.06, 1.16, rg) * (np.arange(q.shape[0])[:, None] < r - 1); print('orlo rosso della manica alla riga', r)
     t.c = t.c * (1 - w[..., None]) + np.maximum(t.c[..., 1:2] / crema[1], .80 * np.median(L[buona])) * crema * w[..., None]
-def eclissario(t): neri(t); occhi(t); volto(t, (1.64, .870, .575), (.225, .112, .090), 1.15, 1.25, 23., 5.4, 7.6, incavo=.18, solco=.12); collo(t, (1.64, .870, .575))
+def ciglia(t, resta=.42):
+    """il sopracciglio finisce sottile: dalla metà in fuori si stringe attorno alla sua linea, fino a 'resta' della sua altezza"""
+    viso = t.isola(lambda p: p['n'] > 5000 and p['capo'] > .9 and p['min'][2] > 1600); a = np.abs(t.x); z = t.z; q = viso & (t.D > 20) & (z > 1752) & (z < 1790) & (a > 8) & (a < 66); L = t.c @ LUCE; pelle = media(L, viso & (z > 1740) & (z < 1800) & (L > .12), 14); b = q & (L < .62 * pelle); puro = np.stack([media(t.c[..., j], q & (L > .85 * pelle), 9) for j in range(3)], -1); w = np.zeros(L.shape, np.float32)
+    vicino = np.abs(z - 1763 - (a - 15) * .19) < 9; X, Z = [], []
+    for x in range(18, 52):
+        m = b & vicino & (np.abs(a - x) < .75)
+        if m.sum() > 12: X.append(x); Z.append((np.median(z[m]), (np.percentile(z[m], 94) - np.percentile(z[m], 6)) / 2))
+    Z = np.array(Z); linea = np.polyfit(X, Z[:, 0], 2); h = np.median(Z[:, 1]) * np.interp(a, [24, 54, 60], [1.05, resta, .0]); d = z - np.polyval(linea, a); w = liscio(h - .1, h + .9, np.abs(d)) * liscio(24, 32, a) * liscio(-7.5, -5.5, d) * liscio(9, 7, d); print('linea', np.round(linea, 4), 'mezza altezza', np.median(Z[:, 1]))
+    w = sfuma(w.astype(np.float32), .8) * q; t.c = t.c * (1 - w[..., None]) + puro * w[..., None]; print('ciglia', int((w > .5).sum()))
+def eclissario(t): neri(t); occhi(t); ciglia(t); volto(t, (1.64, .870, .575), (.225, .112, .090), 1.15, .80, 23., 5.4, 7.6, incavo=.18, solco=.12); collo(t, (1.64, .870, .575))
 def neri(t):
     x, D, z = t.x, t.D, t.z; onda = lambda f, g=0.: np.sin(2 * math.pi * (f + g)); cresta = lambda a: 1 - 2 * np.abs(np.sin(math.pi * a)) ** .8      # valli strette e creste larghe, come la stoffa che pende
     # il mantello: pieghe che nascono alla spalla e si allargano fino all'orlo
@@ -90,7 +99,7 @@ def schede(lav, R, tinta):
     """le chiome a schede: i fili di fili.py (fili.png nella cartella) entrano piccoli, già tinti, nell'immagine del corpo. Da vicino il gioco usa l'immagine intera (opaco.ts); questa serve all'ombra, alla folla, da lontano e ai telefoni"""
     im = Image.open(f'{lav}/bc_nuovo.png').convert('RGBA'); f = np.asarray(Image.open(f'{lav}/fili.png'), float) / 255; w, h = R[2] - R[0], R[3] - R[1]; giu = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((w, h), Image.BOX)); a = giu(f[..., 3]); c = giu(f[..., 0] * f[..., 3]) / np.maximum(a, .02); c = np.where(a > .02, c, giu(f[..., 0])); c = .25 * c.mean() + .75 * c
     im.paste(Image.fromarray((np.clip(np.dstack([c[..., None] * np.array(tinta), a * 255 * 1.15]), 0, 255) + .5).astype(np.uint8), 'RGBA'), R[:2]); im.save(f'{lav}/bc_nuovo.png')
-SCHEDE = dict(eclissario=((1580, 8, 2018, 544), (230, 231, 237)), eclissario_f=((1512, 8, 1950, 544), (230, 231, 237)))
+SCHEDE = dict(eclissario=((1580, 8, 2018, 544), (230, 231, 237)), eclissario_f=((1512, 8, 1950, 544), (230, 231, 237)), sciamana=((116, 100, 644, 484), (100, 63, 42)), sciamana_f=((104, 780, 624, 1160), (108, 67, 42)), ninja=((124, 8, 564, 496), (72, 67, 69)), ninja_f=((120, 8, 556, 496), (80, 76, 77)))
 def sciamana(t): bianco(t); occhi(t); capelli(t); volto(t, (1.73, .848, .500), (.232, .082, .072), 1., .9, 23.5, 5.6, 8.0, guance=.08, incavo=.05, solco=.08)
 def sciamana_f(t): bianco(t); occhi(t); capelli(t); volto(t, (1.73, .848, .505), (.272, .094, .078), .9, .75, 21., 6.8, 9.0, guance=.20, incavo=.03, solco=0, zb=1686.7)
 def ninja(t): capelli(t); occhi(t); volto(t, (1.76, .840, .480), orbite=1.3)
