@@ -710,3 +710,8 @@ Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hann
 
 ### Famiglie dei mostri (29/12, ACCESE il 30/12)
 `dati/famiglie.json` dice la famiglia di ogni corpo e le eccezioni; `packages/shared/src/famiglie.ts`: `famigliaDi(id)`, `famiglieAccese()`, `accendiFamiglie()` (solo prove). Un mostro nuovo con un `modelloBase` nuovo va messo lì: lo dice `famiglie.test.ts`. Il bonus è `Bonus.controFamiglia`.
+
+### Primi livelli e premi più giusti (30/12)
+- `SistemaMissioni.primaOndata(e, pietra)` dice alle Pietre quanti mostri mandare all'inizio a chi fa la prima Pietra della storia (`primaOndata` nel passo, `dati/missioni-storia.json`).
+- Biglietto della Cripta: `re` (scontro in cui si era nella sala) e `vinto` (scontro in cui il Re è caduto). Il forziere c'è solo se sono uguali: chi costruisce un biglietto a mano con `fatta: true` non ne riceve uno. Annuncio nuovo `cripta.senza_forziere`.
+- `dati/mappe.json`: `giocabile: true` sulle mappe in cui si entra. Va messo quando se ne apre una: `livelloCuore()` di `@vaelora/shared` ci ricava il Cuore di Pietra più alto che si trova. Lo controlla `packages/mappe/src/pigra.test.ts`.

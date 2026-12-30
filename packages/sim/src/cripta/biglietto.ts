@@ -9,6 +9,7 @@ export interface Biglietto {
   /** orologio vero, secondi: oltre si è tutti fuori */ fino: number;
   /** da dove si è entrati: lì si torna */ da: { x: number; z: number; canale?: number };
   /** a che sala si è arrivati: 0, 1, 2 */ sala: number; /** il Re è caduto */ fatta?: boolean; /** ha già avuto il suo forziere */ avuto?: boolean;
+  /** in quale scontro con il Re era nella sala, e in quale il Re è caduto (l'ora in cui sono cominciati): il forziere è suo se sono lo stesso */ re?: number; vinto?: number;
   /** quando ne è uscito o è caduto dalla linea. Manca se il server si è spento di colpo: non è colpa sua, vale solo `fino` */ via?: number;
   /** x e z del salvataggio sono dentro la Cripta */ dentro?: boolean; /** quello che aveva lasciato nella valle (Eco) */ eco?: unknown;
 }

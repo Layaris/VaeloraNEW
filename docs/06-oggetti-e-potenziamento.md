@@ -84,6 +84,7 @@ Tutta la forza di un personaggio di livello 99 viene da qui. **La somma fa 100 e
 | +8 → +9 | 25% | 75.000 | 6 | 3 | 1 | x1,85 |
 <!-- /TABELLA -->
 
+- **Cuore di Pietra**: per il +9 deve venire da una Pietra o da un boss di livello pari o superiore all'oggetto. I pezzi delle mappe aperte non aspettano un Cuore che non esiste ancora: basta il più alto che si trova. Oggi vuol dire le Braci (livello 26) con un Cuore di livello 25, finché una mappa nuova non ne dà di più (Daniele, 30/12/2026).
 - **Costo per oggetti più alti**: Aurei x (livello oggetto / 15)², mai sotto il prezzo base.
 - **Ardore della Forgia**: dal +6 in su, ogni fallimento di fila aggiunge +3% al tentativo dopo, fino a +15%. Si azzera quando riesce. Si vede: la forgia diventa più calda, il Fabbro si entusiasma.
 - **Aiuti** (solo dal gioco): Sigillo del Fabbro (se fallisce non scende), Polvere di Brace (+10%), Fabbro della Spira (+10%, un tentativo a visita), Forgia della Compagnia (+5%). Insieme non superano mai il 90%.

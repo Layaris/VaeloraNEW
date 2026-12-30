@@ -76,7 +76,7 @@ function creaPorta(m: Mondo, canale?: number): SistemaCripta {
 interface Gruppo { x: number; z: number; ondata: number; ondate: number; vivi: Entita[]; fatto: boolean; prossimaA: number }
 function creaDentro(m: Mondo): SistemaCripta {
   const { SALE, FORZIERE, ostacoliCripta, chiuse } = LUOGO;
-  let sala = 0, aperte = 0, fino = 0, fatta = false, accesa = false, pronta = false, gruppi: Gruppo[] = [], capo: Entita | null = null, colpi = 0, riforma = 0, furia = false, ricomincia = 0, cambiato = true, presenti = 1, vuota = 0, lottava = false;
+  let sala = 0, aperte = 0, fino = 0, fatta = false, accesa = false, pronta = false, gruppi: Gruppo[] = [], capo: Entita | null = null, colpi = 0, riforma = 0, furia = false, ricomincia = 0, cambiato = true, presenti = 1, vuota = 0, lottava = false, /** quando è cominciato lo scontro con il Re in corso; quello in cui è caduto */ scontro = 0, vinto = 0;
   const tutti = () => [...m.giocatori.values()], combattono = () => tutti().some((g) => !g.morto && m.s.combattimento.inCombattimento(g));
   const aOra = (vera: number) => m.ora + (vera - m.adesso());
   const stato = (): StatoCripta => ({
@@ -88,7 +88,7 @@ function creaDentro(m: Mondo): SistemaCripta {
 
   // ---------------------------------------------------------------- chi c'è nella sala
   const mostri = () => m.elenco.filter((e) => e.tipo === 'mostro');
-  function sgombra() { for (const e of [...mostri()]) m.togli(e.id, 'uscito'); gruppi = []; capo = null; colpi = 0; riforma = 0; furia = false; vuota = 0; lottava = false; }
+  function sgombra() { for (const e of [...mostri()]) m.togli(e.id, 'uscito'); gruppi = []; capo = null; colpi = 0; riforma = 0; furia = false; vuota = 0; lottava = false; scontro = 0; }
   function ondata(g: Gruppo, contro?: Entita) {
     g.ondata++; cambiato = true; const S = N.ossari.schiera;
     g.vivi = S.map((dato, i) => { const a = (i / S.length) * Math.PI * 2 + g.ondata, tiratore = MOSTRI.get(dato)!.tipo === 'tiratore', r = tiratore ? 0.5 : LARGO; return m.s.mostri.crea(dato, g.x + Math.sin(a) * r, g.z + Math.cos(a) * r, { branco: gruppi.indexOf(g) + 1, ...(contro && { bersaglio: contro.id }) }); });
@@ -116,12 +116,14 @@ function creaDentro(m: Mondo): SistemaCripta {
   function rotto() { const c = capo!; riforma = m.ora + N.custode.riforma; m.s.combattimento.togliEffetto(c, 'scudo_runico'); m.manda({ t: 'annuncio', chiave: 'cripta.scudo_rotto' }, 'tutti'); }
 
   // ---------------------------------------------------------------- avanti
-  function segna() { for (const g of tutti()) { const b = privato(g).cripta; if (b) { b.sala = sala; if (fatta) b.fatta = true; } } }
+  function segna() { for (const g of tutti()) { const b = privato(g).cripta; if (b) { b.sala = sala; if (fatta) { b.fatta = true; b.vinto = vinto; } } } }
   function avanti() { sala++; aperte = sala; porte(); Object.assign(m.mappa.nascita, SALE[sala]!.inizio); popola(); segna(); m.manda({ t: 'annuncio', chiave: sala === 1 ? 'cripta.sigillo_rotto' : 'cripta.trono' }, 'tutti'); }
+  /** il forziere è di chi era nella sala mentre si combatteva il Re, anche se poi è caduto dalla linea (Daniele, 30/12/2026): lo dice il suo biglietto. Vale solo lo scontro vinto: se il Re guarisce si ricomincia */
+  function combatteRe() { const R = SALE[2].stanza; scontro ||= m.adesso(); for (const g of tutti()) { const b = privato(g).cripta; if (b && ((g.x > R.x0 && g.x < R.x1 && g.z > R.z0 && g.z < R.z1) || capo!.m!.danni.has(g.id))) b.re = scontro; } }
   function forziere(e: Entita) {
-    const mio = privato(e), b = mio.cripta; if (!b || b.avuto) return; b.avuto = true; const classe = e.g!.stato.classe, suoi = RARI_CRIPTA.filter((id) => voceCatalogo(id).classi.includes(classe)), altri = RARI_CRIPTA.filter((id) => !suoi.includes(id));
+    const mio = privato(e), b = mio.cripta; if (!b || b.avuto) return; if (!vinto || b.re !== vinto) return m.manda({ t: 'annuncio', chiave: 'cripta.senza_forziere' }, { solo: e.id }); b.avuto = true; const classe = e.g!.stato.classe, suoi = RARI_CRIPTA.filter((id) => voceCatalogo(id).classi.includes(classe)), altri = RARI_CRIPTA.filter((id) => !suoi.includes(id));
     const mescola = (l: string[]) => { const v = [...l], r: string[] = []; while (v.length) r.push(v.splice(m.caso.intero(0, v.length - 1), 1)[0]!); return r; };
-    const crea = (id: string): Oggetto => battezza(e, m.s.oggetti.crea(id, { rarita: 'raro', incisioni: tiraIncisioni(id, 'raro', voceCatalogo(id).serie!, m.caso) }), m.caso);
+    const crea = (id: string): Oggetto => battezza(e, m.s.oggetti.crea(id, { piu: N.forziere.piu, rarita: 'raro', incisioni: tiraIncisioni(id, 'raro', voceCatalogo(id).serie!, m.caso) }), m.caso);
     const scelte = [...mescola(suoi), ...mescola(altri)].slice(0, N.forziere.scelte).map(crea), extra: Oggetto[] = [];   // prima quelli che la sua classe può portare
     if (m.caso.prova(N.forziere.secondo)) extra.push(crea(m.caso.scegli(RARI_CRIPTA.filter((id) => !scelte.some((o) => o.id === id)))));   // mai uguale a uno dei tre fra cui si sceglie
     if (m.caso.prova(N.forziere.cuore)) extra.push(battezza(e, m.s.oggetti.crea('cuore_di_pietra', { livello: MOSTRI.get(N.re.chi)!.livello }), m.caso));
@@ -132,7 +134,7 @@ function creaDentro(m: Mondo): SistemaCripta {
 
   m.quando('morte', ({ chi }) => {
     if (chi.tipo !== 'mostro') return; cambiato = true;
-    if (chi === capo) { if (sala === 1) m.dopo(1.5, () => { if (capo === chi) avanti(); }); else m.dopo(0.05, () => { if (!fatta) finita(); }); return; }
+    if (chi === capo) { if (sala === 2) { combatteRe(); vinto = scontro; } if (sala === 1) m.dopo(1.5, () => { if (capo === chi) avanti(); }); else m.dopo(0.05, () => { if (!fatta) finita(); }); return; }
     const g = gruppi.find((x) => x.vivi.includes(chi)); if (!g) return; g.vivi = g.vivi.filter((x) => x !== chi); if (g.vivi.length) return;
     g.ondate = Math.max(g.ondata, quanteOndate()); if (g.ondata < g.ondate) { g.prossimaA = m.ora + N.ossari.pausa; return; }
     g.fatto = true; m.manda({ t: 'annuncio', chiave: 'cripta.ossario', valori: { n: gruppi.filter((x) => x.fatto).length, su: gruppi.length } }, 'tutti');
@@ -146,7 +148,7 @@ function creaDentro(m: Mondo): SistemaCripta {
       const r = structuredClone(s), b: Biglietto | undefined = bigliettoDi(r); if (!b) return r;
       // vale sempre il biglietto più avanti, mai indietro: chi era rimasto agli Ossari e rientra per primo non fa perdere le sale agli altri
       const sua = b.fatta ? 2 : Math.min(2, Math.max(0, b.sala)), oltre = sua > sala || (!!b.fatta && !fatta);
-      if (!accesa || oltre) { if (!accesa) fino = b.fino; accesa = true; sala = Math.max(sala, sua); aperte = sala; fatta ||= !!b.fatta; porte(); Object.assign(m.mappa.nascita, SALE[sala]!.inizio); }
+      if (!accesa || oltre) { if (!accesa) fino = b.fino; accesa = true; sala = Math.max(sala, sua); aperte = sala; fatta ||= !!b.fatta; vinto ||= b.vinto ?? 0; porte(); Object.assign(m.mappa.nascita, SALE[sala]!.inizio); }
       if (pronta && oltre) { popola(); segna(); if (!fatta) m.manda({ t: 'annuncio', chiave: sala === 1 ? 'cripta.sigillo_rotto' : 'cripta.trono' }, 'tutti'); }
       if (!b.dentro) { b.eco = r.extra.eco ?? undefined; r.extra.eco = null; } b.dentro = true; Object.assign(r, inizio(m.giocatori.size)); delete (r as { dir?: number }).dir; r.extra.dir = Math.PI; return r;
     },
@@ -186,6 +188,7 @@ function creaDentro(m: Mondo): SistemaCripta {
         const v = ia.stato === 'insegue' && ia.vuotaDa !== undefined && tutti().some((g) => !g.morto) /* a chi è a terra non si dice di rientrare */ ? ia.vuotaDa + attesaDi(ia) : 0; if (v !== vuota) { vuota = v; cambiato = true; }
         if (lottava && ia.stato === 'ritorno' && !ricomincia && tutti().some((g) => !g.morto)) m.manda({ t: 'annuncio', chiave: 'cripta.guarito' }, 'tutti'); lottava = lotta;
         if (sala === 1 && !colpi && (m.ora >= riforma || !lotta)) alza();
+        if (sala === 2) { if (lotta) combatteRe(); else scontro = 0; }
         if (sala === 2 && !lotta) { if (furia) { furia = false; delete ia.svelto; cambiato = true; } for (const x of mostri()) if (x !== capo) m.togli(x.id, 'uscito'); }   // a ogni ritorno a casa i servi spariscono: al prossimo scontro li richiama lui
       }
       if (cambiato && m.passo % 2 === 0) { cambiato = false; m.manda({ t: 'cripta', stato: stato() }, 'tutti'); }

@@ -183,7 +183,7 @@ def pelle(c, pz):
     campo_gilet_ = campo_gilet
     def rientra(p): p.v = p.v - normali_vertici(p.v, p.f) * (.014 * liscio(.0, .022, campo_gilet(p.v)) * liscio(1.24, 1.28, p.v[:, 2]))[:, None]      # sotto il gilet la pelle si abbassa: non buca mai la stoffa
     s = isola('scollo', bus, 'scollo', .75); rientra(s); s.v = s.v - normali_unite(s.v, s.f) * (.016 * liscio(.140, .175, np.abs(s.v[:, 0])))[:, None]; pz.append(s)
-    b = braccia.crea(c); rientra(b); pz += [b, b.specchia('braccio_r')]
+    b = braccia.crea(c); b.v = b.v - normali_vertici(b.v, b.f) * (.014 * liscio(.0, .022, campo_gilet(b.v)) * (1 - .62 * liscio(.80, 1.25, b.att['arto'][:, 0])))[:, None]; pz += [b, b.specchia('braccio_r')]
     h = isola('mano_l', mano, 'mano', 1.5); n = normali_unite(h.v, h.f); gu = guanto(c, h.v); h.v = h.v + n * (gu * .0022)[:, None]; pz += [h, h.specchia('mano_r')]
 
 def occhi(c, pz, parti):

@@ -26,12 +26,12 @@
    "premio": "mantello di viaggio, 1 punto abilità, prima cavalcata",
    "approvato": true,
    "_approvato": "Daniele, 25/12/2026: per ora va bene, poi vediamo se cambiarlo. I testi si cambiano solo in content/testi (storia.<id>).",
-   "_missioni": "I passaggi in una forma che il gioco sa leggere, uno per riga di 'passaggi' e nello stesso ordine: si fanno in fila. da: chi la dà; a: a chi si torna. livello: scritto nel passaggio, altrimenti quello del passaggio prima. passi: fai e cosa ('*' = qualunque), quanti. I testi stanno in content/testi (storia.<id>). premio: esperienza = quota del livello della missione (10% a passaggio, 20% l'ultimo; niente Aurei: docs/35, punto 5). aiuto: soldati del Borgo che arrivano nello scontro.",
+   "_missioni": "I passaggi in una forma che il gioco sa leggere, uno per riga di 'passaggi' e nello stesso ordine: si fanno in fila. da: chi la dà; a: a chi si torna. livello: scritto nel passaggio, altrimenti quello del passaggio prima. passi: fai e cosa ('*' = qualunque), quanti. I testi stanno in content/testi (storia.<id>). premio: esperienza = quota del livello della missione (10% a passaggio, 20% l'ultimo; niente Aurei: docs/35, punto 5). aiuto: soldati del Borgo che arrivano nello scontro. primaOndata: con quella Pietra, mostri (da, a) del gruppo d'arrivo e della prima ondata al posto dei soliti (pietre-mistiche.json, ondate), se attorno c'è solo chi ha questa missione (Daniele, 30/12/2026).",
    "missioni": [
     {"id": "1_1", "livello": 1, "da": "capitano", "a": "capitano", "passi": [{"fai": "caccia", "cosa": "1", "quanti": 1}, {"fai": "indossa", "cosa": "*", "quanti": 1}], "premio": {"esperienza": 0.1}},
     {"id": "1_2", "livello": 1, "da": "fabbro", "a": "fabbro", "passi": [{"fai": "grado", "cosa": "arma", "quanti": 3, "sicuroFino": 3}], "premio": {"esperienza": 0.1}},
     {"id": "1_3", "livello": 5, "da": "maestro_vie", "a": "maestro_vie", "passi": [{"fai": "via", "cosa": "*", "quanti": 1}], "premio": {"esperienza": 0.1}},
-    {"id": "1_4", "livello": 5, "da": "capitano", "a": "saggio", "passi": [{"fai": "parla", "cosa": "saggio", "quanti": 1}, {"fai": "pietra", "cosa": "*", "quanti": 1, "aiuto": 2}], "premio": {"esperienza": 0.1}},
+    {"id": "1_4", "livello": 5, "da": "capitano", "a": "saggio", "passi": [{"fai": "parla", "cosa": "saggio", "quanti": 1}, {"fai": "pietra", "cosa": "*", "quanti": 1, "aiuto": 2, "primaOndata": {"pietra": "branco", "mostri": [1, 1]}}], "premio": {"esperienza": 0.1}},
     {"id": "1_5", "livello": 10, "da": "stalliere", "a": "stalliere", "passi": [{"fai": "prestito", "cosa": "*", "quanti": 1}, {"fai": "sella", "cosa": "*", "quanti": 1}], "premio": {"esperienza": 0.1}},
     {"id": "1_6", "livello": 13, "da": "capitano", "a": "capitano", "passi": [{"fai": "uccidi", "cosa": "lupo_alfa", "quanti": 1, "aiuto": 2}], "premio": {"esperienza": 0.2, "puntiAbilita": 1}}
    ]

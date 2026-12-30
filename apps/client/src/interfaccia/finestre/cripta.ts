@@ -72,7 +72,7 @@ export const cripta: Costruttore = (cx) => {
       ...(r ? [el('div', 'riq', el('p', '', t('cripta.rientra_testo', { sala: t('cripta.sala.' + r.sala), tempo: t('cripta.minuti', { n: Math.ceil(r.resta / 60) }) })), bottone(t('cripta.rientra'), manda('rientra'), 'forte grande'))] : []),
       el('h4', '', t('cripta.chi')), el('div', '', ...chi), ...(fuori.length ? [el('p', 'spiega', [bassi < fuori.length && t('cripta.dopo'), bassi && t('cripta.resta_fuori', { n: CRIPTA_DATI.livello })].filter(Boolean).join(' '))] : []),
       el('div', 'costo' + (p.capo && !p.sigilli ? ' no' : ''), iconaDi(SIGILLO_CRIPTA, 0, 84), el('div', '', el('b', '', t('cripta.costo', { n: p.sigilli })), el('small', '', t(p.sigilli ? 'cripta.costo_spiega' : 'cripta.dove_sigillo')))),
-      el('p', 'spiega', t('cripta.premi')), el('div', 'preme-cripta', apri));
+      el('p', 'spiega', t('cripta.premi', { n: NUMERI_CRIPTA.forziere.piu })), el('div', 'preme-cripta', apri));
   }
   disegna(); return { larga: cx.tocco ? 470 : 620, nodo, ogni() { if (performance.now() - quando > RIGUARDA) { quando = performance.now(); guarda(); } disegna(); } };
 };
