@@ -218,7 +218,8 @@ def fianchi(c, pz):
     for lato, s in (('l', 1), ('r', -1)):
         for nome, mat, z0, giu, a0, a1, r, ap, nv, osso, dens, or_, su_, sc in (('pes_fiancob_', 'pes_strato', 1.112, .500, .88, 1.96, .166, .50, 13, 'strac_', 1.1, OR[lato][1], .50, .028), ('pes_gonna_', 'pes_gonna', 1.100, .625, .84, 1.74, .146, .47, 17, 'strac_', 1.1, OR[lato][0], .0, .012), ('pes_lembo_', 'pes_fodera', 1.090, .770, 1.02, 1.92, .138, .39, 17, 'strac_', .8, [.80, .88, .86, .90, .93, .97, 1.0, .92, .84], .70, .0)):
             q = telo(c, nome + lato, mat, arco(z0, a0, a1, r, 9, -.004, r - .022), giu, nv, 17, .012, lambda u, v: np.minimum(interp(u, np.linspace(0, 1, 9), or_ if s > 0 or nome != 'pes_lembo_' else or_[::-1]) - v + .01, v - su_ + .001), osso + 'l', 3, urto=c.t_cal, marg=.008, svasa=.30, pieghe=(2.2, .016), dens=dens, apre=ap, ossa=False)
-            trapezio(gradino(q, sc), giu); stretta(q); fianco(q)
+            gradino(q, sc); t = liscio(.735, .800, q.v[:, 2]) * liscio(1.06, .98, q.v[:, 2]); q.v -= norm(q.v * V(1, 1, 0)) * (.013 * t)[:, None]      # dove sta sotto la piastra la stoffa rientra di un dito: a gamba indietro la tagliava
+            trapezio(q, giu); stretta(q); fianco(q)
             pz.append(q if s > 0 else ribalta(q, nome + 'r'))
 def coscia(p, quanto, dietro=.28):
     """dietro: quanto segue la coscia la parte verso la schiena. Per gli strati del fianco è alto: con troppa differenza fra davanti e dietro, a gamba indietro gli strati si accorciavano a fisarmonica e quello di sotto tagliava la piastra"""
@@ -290,7 +291,7 @@ def ginocchia(c, pz):
     L.append(lamina('pes_alab_l', .500, .300, 1.50, 23, 11, lambda u, w: .020 + .030 * max(0, 1 - abs(u) * 1.3) * w + .016 * abs(u) ** 2 * (1 - w), ali([1.0, .84, .52, .46, .40, .26])))
     L.append(lamina('pes_alaa_l', .572, .400, 1.42, 23, 9, lambda u, w: .034 + .030 * max(0, 1 - abs(u) * 1.3) + .022 * abs(u) ** 2 * (1 - w), ali([1.0, .84, .58, .54, .46, .30])))
     # scudo di metallo con la punta alta: piastre una sull'altra, in rilievo vero. Il rombo liscio pareva una gemma (diciassettesimo giro)
-    D = rilievi_p.ginocchio(); nu, nv = 25, 31; U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv)); H = disegni.sfoca(disegni.campiona(D['h'], nv, nu), .5); cc = cen(.505); w2, h2 = .083, .116; X = U * w2; G = np.stack([cc[0] + .014 + X, cc[1] - .144 + X ** 2 * 7.5 - H * .040 + .020 * np.clip(-W - .3, 0, 1) - .022 * np.clip(W, 0, 1) * -1, .532 - W * h2], -1)
+    D = rilievi_p.ginocchio(); nu, nv = 25, 31; U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv)); H = disegni.sfoca(disegni.campiona(D['h'], nv, nu), .5); cc = cen(.505); w2, h2 = .083, .107; X = U * w2; G = np.stack([cc[0] + .014 + X, cc[1] - .1425 + X ** 2 * 7.5 - H * .036 + .020 * np.clip(-W - .3, 0, 1) + .036 * np.clip(W, 0, 1), .5305 - W * h2], -1)
     lim = interp(W.ravel(), *rilievi_p.SCUDO); p = griglia('pes_rombo_l', G, 'piastra_rombo', dens=1.9, angolo=40, inverti=True); p.att['tav'] = np.stack([U.ravel() * .5 + .5, W.ravel() * .5 + .5], 1); ritaglia(p, lim - np.abs(U.ravel())); L.append(mescola(doppio(p, .006), {'calf_l': 1}))
     # stinco: una lamiera scura e liscia al posto dello schiniero del Guerriero, che aveva la costa d'ottone e da lontano faceva due righe gialle
     L.append(lamina('pes_tibia_l', .440, .186, 1.62, 21, 9, lambda u, w: .0095 + .012 * max(0, 1 - abs(u) / .30) ** 1.2, lambda u, w: interp(w, [0, .2, 1], [.88, 1.02, .94]) - np.abs(u)))
