@@ -546,3 +546,25 @@ Persone: 6 corpi, 16 cadute per corpo; qui il minimo e il massimo, mai la media.
 **Armi** (`arma-a-terra.ts`, nuovo): due decimi dopo la morte, o prima se punge la terra, l'arma lascia la mano, cade col suo peso e si corica di piatto vicino al corpo, seguendo il pendio e mai di punta verso chi guarda. La forma (asse, faccia piatta, due appoggi) si legge dai vertici: vale per tutte le armi. **Cadute** (`crollo.ts`): il busto si china subito e senza soste; il collo tiene la testa finché il petto non smette di scendere. Fra le pose a terra si prende quella, e il verso, in cui busto e gambe fanno meno strada: prima certe gambe spazzavano l'erba per un quarto di giro dopo l'arrivo. Un braccio che deve passare dall'altra parte gira in piano, non sotto il corpo. Corretto un difetto vecchio: chi toccava prima col petto che col bacino finiva a terra in un fotogramma. **Pose a terra** (`pose_a_terra.py`): gambe rifatte con un ginocchio piegato e uno quasi disteso, e la piega si vede anche di fianco; il cinghiale colpito di fianco piega le zampe dietro. **Scia** (`scia.ts`): solo per le lame lunghe dura mezzo decimo in più e segue l'arco.
 
 La prova in `crollo.test.ts` guarda ogni caduta e ogni arma nelle quattro direzioni. Movimenti: librerie CC0 già scritte in CREDITS.md e ritocchi a mano; le cadute sono calcolate dal gioco. Nessuna ripresa di persone vere.
+
+### Ventiquattresimo giro (31/12/2026): prima di tutto visto di spalle
+
+Ogni correzione si guarda dalla camera di gioco, PRIMA e ORA nello stesso istante.
+
+| Misura | ventitreesimo giro | adesso |
+|---|---|---|
+| Scia dello spadone vista di spalle, 1,42-1,46 s: dove nasce | a circa un quarto della lama | sulla punta |
+| Pugnali, colpo 2: altezza della testa a 0,84 s | 112 cm | 83 cm |
+| Pugnali, colpo 2: spalla più bassa a 0,84 s | 93 cm | 60 cm |
+| Pugnali, colpo 2: giro delle spalle a 0,92 s | 74 gradi | 91 gradi |
+| Pugnali, uscita: distanza fra le mani da 1,62 a 1,76 s | 103-112 cm | 58-83 cm |
+| Cinghiale: zoccolo più alto a 0,55 s | 27 cm | 6 cm |
+| Cinghiale morto, a 2,00 s: zoccolo più alto | 13 cm | 2 cm |
+| Orso morto, a 2,00 s: zampa più alta | 26 cm | 12 cm (posata sull'altra) |
+| Persone colpite da davanti: mano sopra il collo a 0,45 s | fino a 43 cm | fino a 20 cm |
+| Persone supine: quanto gira ancora il petto dopo l'arrivo | 44-64 gradi | 26-53 gradi, sempre a pancia in su |
+| Arma che tocca il corpo, su 32 cadute | 19 | 0 (sei semi) |
+
+**Scia** (`scia.ts`): nasce sottile, si allarga dietro la lama e finisce a punta. A fine colpo la punta scivola di lato lungo il ferro e il nastro la seguiva con un gomito schiacciato contro la lama: l'ultimo metro e mezzo ora è una curva sola che arriva sulla punta. **Pugnali** (`vero_paio.py`): nel colpo 2 busto e testa giù e girati, gambe uguali; dopo il colpo 3 il braccio sinistro si chiude davanti al corpo e il destro torna in guardia vicino all'anca. **Bestie** (`crollo.ts`, `pose_a_terra.py`): le zampe di cinghiale e orso pesano e scendono una dopo l'altra, prima quelle di sotto; al cinghiale cede il gomito e lo zoccolo si distende. La zampa grigia dell'orso era la coscia entrata nella pancia, da cui usciva solo lo stinco; i bordi chiari erano il filo di luce che stacca i mostri vivi dal prato, quasi tolto ai morti (`fusa.ts`). **Cadute**: ogni mostro ha il suo momento in cui il braccio cede (0,20-0,27 s) e tre gesti a rotazione. **Armi** (`arma-a-terra.ts`): si scansano dal posto dove il corpo resterà, non da dove sta mentre cade.
+
+Tre prove nuove in `crollo.test.ts` (armi, braccia e pancia in su, zampe); nessun limite vecchio toccato. Movimenti: librerie CC0 già scritte in CREDITS.md e ritocchi a mano; le cadute sono calcolate dal gioco. Nessuna ripresa di persone vere.
