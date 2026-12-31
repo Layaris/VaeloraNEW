@@ -180,7 +180,8 @@ def _molla(d,schiena,muso,cosce,braccia,apre,cade=.5,curva=None,sotto=None):
             for n,x in zip(z,v): d[n+'_s']=(x,0,0)
     d.update(_schiena=schiena,_muso=muso,_cade=cade,_apre=dict(femore_s=apre[0],femore_d=apre[1],omero_s=apre[2],omero_d=apre[3]))
 MOLLI={
- 'orso':[(7,10,(-52,58,-24,18),(8,-62,48,34),(6,22,6,26)),(9,14,(-24,40,-20,22),(-34,-58,60,34),(6,26,6,18)),(6,8,(-60,46,-22,20),(-8,-70,56,34),(4,18,8,26))],
+ # (31/12, quindicesimo giro) la coscia di sopra era cosi' chiusa verso il muso che entrava nella pancia: ne usciva solo lo stinco, scuro, e pareva una zampa grigia staccata. Adesso scende davanti al ventre e si vede tutta, dall'anca al piede
+ 'orso':[(7,10,(-14,44,-26,18),(30,-36,12,30),(6,6,6,26)),(9,14,(4,34,-22,22),(8,-36,16,30),(6,8,6,18)),(6,8,(-22,40,-24,20),(34,-46,20,30),(4,5,8,26))],
  'lupo':[(13,8,(-26,60,-42,36),(8,-70,76,40),(8,26,10,28),.5,(7,7,6,15,9,-8),((0,16,-22,32),(-14,-34,42,34))),
          (15,12,(8,34,-40,40),(44,-98,84,46),(8,22,8,26),.5,(5,6,7,24,18,8),((30,0,-14,36),(20,-60,50,38))),
          (11,8,(-68,76,-44,36),(14,-62,72,40),(6,24,10,28),.5,(12,12,11,30,22,8),((-46,46,-30,32),(-4,-50,54,36)))],

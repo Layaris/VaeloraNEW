@@ -50,6 +50,11 @@ export class Adagia {
     const meta = (o: THREE.Object3D): THREE.Quaternion => { let m = this.meta.get(o); if (!m) { m = q(); this.meta.set(o, m); } return m; }, fine = (o: THREE.Object3D): THREE.Quaternion => (o === this.bacino ? meta(o) : meta(o).copy(o.parent ? fine(o.parent) : k3.identity()).multiply(this.finali.get(o) ?? o.quaternion));
     for (const o of this.ossa) { const p = this.peso(ora, o.parte), m = fine(o.o); if (!o.ora) { o.o.quaternion.copy(o.da!).slerp(o.a, p); o.o.updateMatrixWorld(true); continue; } if (o.asse) o.giro = posa(o.ora, m, o.asse, p, o.giro, o); else o.strada = verso(o.ora, m, p, o.strada); o.o.parent!.getWorldQuaternion(k3); o.o.quaternion.copy(k3.invert().multiply(o.ora)); o.o.updateMatrixWorld(true); }
   }
+  /** dove finisce ogni osso, in piano, visto dal bacino */
+  steso(scala: number) {
+    const r = new Map<string, THREE.Vector3>(), giu = (o: THREE.Object3D, w: THREE.Quaternion, p: THREE.Vector3) => { r.set(o.name, p); for (const c of o.children) giu(c, w.clone().multiply(this.finali.get(c) ?? c.quaternion), c.position.clone().multiplyScalar(scala).applyQuaternion(w).add(p)); };
+    giu(this.bacino, q().setFromAxisAngle(SU, (this.verso ? this.verso() : this.yaw) - this.dir).multiply(this.vuole), v()); return r;
+  }
   private persona = false; private finali = new Map<THREE.Object3D, THREE.Quaternion>();
 }
 

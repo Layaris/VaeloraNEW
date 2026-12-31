@@ -26,8 +26,9 @@ def dentro(p, **k):
 def riposo(p, u, t):
     """Fermo: immobile e dritto, respira appena. A metà alza la mano vuota col palmo in su, la guarda, chiude le dita e la lascia cadere."""
     w = 2 * math.pi * u; s = math.sin(2 * w); e = math.sin(2 * w - .9); f = float(liscio(.36, .50, u) * (1 - liscio(.66, .80, u))); g = float(liscio(.40, .52, u) * (1 - liscio(.64, .78, u)))
-    p['bac'] = p['bac'] + V(.010 * math.sin(w) + .030 * f, .004 * math.sin(w + 1.1), .003 * s); p['bacr'] = p['bacr'] + V(0, .6 * math.sin(w) - 3 * f, 1.0 * math.sin(w + .5) + 3 * f)
-    p['pet'] = p['pet'] + V(-1.4 * s, -.4 * math.sin(w + .4) + 2 * g, 1.0 * math.sin(w + .9) + 6 * g); p['tes'] = p['tes'] + V(.6 * e + 12 * g, .5 * math.sin(w + 2) + 3 * g, 1.8 * math.sin(w + 2.2) + 11 * g); p['sr'] = p['sr'] + V(1.8 * e, 0); p['sl'] = p['sl'] + V(1.8 * e, 0)
+    h = float(liscio(.02, .14, u) * (1 - liscio(.24, .36, u)))      # h: prima guarda dall'altra parte e sposta il peso (31/12)
+    p['bac'] = p['bac'] + V(.010 * math.sin(w) + .068 * f - .060 * h, .004 * math.sin(w + 1.1), .003 * s - .008 * (f + h)); p['bacr'] = p['bacr'] + V(0, .6 * math.sin(w) - 4.4 * f + 3.8 * h, 1.0 * math.sin(w + .5) + 5 * f - 4 * h)
+    p['pet'] = p['pet'] + V(-2.0 * s, -.4 * math.sin(w + .4) + 6 * g - 6 * h, 1.0 * math.sin(w + .9) + 18 * g - 15 * h); p['tes'] = p['tes'] + V(.6 * e + 12 * g, .5 * math.sin(w + 2) + 3 * g, 1.8 * math.sin(w + 2.2) + 14 * g - 18 * h); p['sr'] = p['sr'] + V(1.8 * e, 0); p['sl'] = p['sl'] + V(1.8 * e, 0)
     p['ml'] = p['ml'] + V(.03 * g + .003 * e, -.075 * g, .250 * g + .006 * e); p['lamas'] = norm(p['lamas'] * (1 - g) + V(-.80, -.35, -.10) * g); p['gol'] = p['gol'] + V(.45 * g, -.40 * g, -.25 * g); p['md'] = p['md'] + V(.004 * e, .004 * math.sin(w), .005 * e); p['lama'] = norm(p['lama'] + V(.03 * math.sin(w + 1), 0, .03 * math.sin(w + 2)))
 def allerta(p, u, t):
     """Guardia: ondeggia lento come un serpente, la mano ad artiglio segue il nemico, la punta della spada disegna un piccolo cerchio."""

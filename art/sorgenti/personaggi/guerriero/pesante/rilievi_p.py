@@ -50,14 +50,17 @@ def guardia(n=900):
     c.corda([(0, .36), (0, .60), (0, .86)], .050, .036, .26, .28, spig=.7, k=.02, spec=False); c.corda([(0, .78), (.14, .82), (.30, .78), (.46, .70)], .024, .018, .14, base=.12, rm=.030); c.corda([(0, .975), (.18, .945), (.34, .92), (.47, .84)], .026, .020, .14, base=.12)
     return dict(h=sfoca(c.h, .003 * c.p), m=sfoca(c.m, .004 * c.p), p=c.p)
 
+SCUDO = ([-1, -.80, -.56, -.30, .02, .32, .62, .86, 1], [.03, .24, .66, .92, .98, .88, .62, .28, .03])      # metà larghezza dello scudo del ginocchio, dalla punta alta a quella bassa
+PIASTRE = (-.22, .20, .60)      # dove finiscono la prima e la seconda piastra, in mezzo; ai lati l'orlo risale
+def chevron(x, y): return y + .62 * x      # x = distanza dal mezzo
 @functools.lru_cache(None)
 def ginocchio(n=640):
-    """Scudo del ginocchio: rombo a facce al centro, cornice a fiamma con la punta alta, riccioli ai lati."""
-    c = Creta(n, .86, 1.0); X, Y = np.meshgrid(c.x, c.y); q = np.maximum(np.abs(X) / .37 + np.abs(Y + .02) / .62 * .55, np.abs(Y + .02) / .62 + np.abs(X) * .22); c.h = .10 + .46 * np.clip(1 - q, 0, 1) + .08 * np.clip((1 - q) / .05, 0, 1); c.m[:] = 1
-    c.corda([(0, -.97), (.16, -.72), (.36, -.44), (.60, -.30), (.72, -.02), (.56, .30), (.34, .56), (.14, .80), (0, .96)], .075, .075, .42, base=.05, rm=.085, spig=.6)
-    for P, r in (([(.62, -.16), (.74, -.40), (.80, -.70)], .060), ([(.60, .20), (.78, .10), (.84, -.12)], .050), ([(.40, .54), (.62, .50), (.74, .32)], .046)): c.corda(P, r, .008, .34, .16, base=.05, spig=.6)
-    for P in ([(0, -.66), (0, -.94)], [(0, .62), (0, .92)]): c.corda(P, .060, .050, .40, .46, spig=.7, spec=False)
-    return dict(h=sfoca(c.h, .0035 * c.p), m=c.m, p=c.p)
+    """Scudo del ginocchio: quattro piastre d'acciaio a punta che si coprono dall'alto in basso, una costa in mezzo, cornice d'oro e quattro ribattini."""
+    c = Creta(n, .86, 1.0); X, Y = np.meshgrid(c.x, c.y); x = np.abs(X); t = chevron(x, Y); g = np.array([-1.3, *PIASTRE, 1.6]); k = np.clip(np.digitize(t, g) - 1, 0, len(g) - 2); u = np.clip((t - g[k]) / (g[k + 1] - g[k]), 0, 1)
+    e = np.interp(Y, *SCUDO) - x / .86; H = .20 + .22 * (1 - (x / .86) ** 2) + .20 * u ** 1.6 + .10 * np.clip(1 - x / .10, 0, 1)
+    for y0 in PIASTRE: H = np.maximum(H, (.56 + .10 * (1 - x)) * np.clip(1.5 - np.abs(t - y0 + .045) / .034, 0, 1))      # il filo d'oro sull'orlo di ogni piastra
+    for q, y0 in ((.56, -.44), (.60, -.02)): r = np.hypot(x - q, Y - y0) / .062; H = np.maximum(H, .74 * np.sqrt(np.clip(1 - r * r, 0, 1)))
+    H = np.maximum(H, .84 * np.sqrt(np.clip(1 - ((e - .085) / .10) ** 2, 0, 1))); c.m[:] = 1; return dict(h=sfoca(H, .0045 * c.p), m=c.m, p=c.p)
 
 @functools.lru_cache(None)
 def fermaglio(n=300):
