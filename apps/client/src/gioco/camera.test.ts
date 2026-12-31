@@ -46,6 +46,12 @@ describe('la camera non fa salti', () => {
   const valle = altezzaTerreno as (x: number, z: number) => number;
   for (const [nome, x, z, g] of [['il dosso a sud del Borgo', 52, -120, -0.9], ['il dosso, più a ponente', 52, -120, Math.PI * 1.5], ['il dosso, verso nord', 52, -120, Math.PI * 1.75], ['la conca a levante', 70, -60, Math.PI / 4], ['la conca, in giù', 70, -60, Math.PI]] as [string, number, number, number][])
     it(`si scende a 5 m/s, ${nome}: l’eroe resta in vista`, () => { const r = scende(x, z, g, valle); expect(r.vede).toBeGreaterThanOrEqual(0.9); expect(r.erba, 'anche con un palmo d’erba in mezzo').toBeGreaterThanOrEqual(0.9); expect(r.aria).toBeGreaterThan(0.29); expect(r.strappo).toBeLessThan(3); expect(r.alto).toBeLessThan(0.8); });
+  // 31/12: da 6 a 8 metri lo sguardo passava in un attimo dall'orizzonte a terra e il cielo spariva
+  for (const [nome, x, z, g] of [['scendendo dal dosso', 52, -120, -0.9], ['tornando su', 34, -106, Math.PI - 0.9], ['di traverso', 52, -120, -0.9 + Math.PI / 2], ['la conca a levante', 70, -60, Math.PI / 4]] as [string, number, number, number][])
+    it(`un filo di cielo e i piedi restano sempre nel quadro, ${nome}`, () => {
+      const c = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 500), v = new CameraGioco(c, aperto, valle); v.alza = 0.12; let cielo = -9, piedi = 9, svelta = 0, ieri: number | null = null;
+      for (let i = 0; i < 300; i++) { const d = Math.max(0, i / 60 - 0.5) * 5, px = x + Math.sin(g) * d, pz = z + Math.cos(g) * d, y = valle(px, pz); v.giro = g; v.aggiorna(1 / 60, px, y, pz, true); if (i < 60) continue; c.updateMatrixWorld(); const giu = -Math.asin(c.getWorldDirection(new THREE.Vector3()).y); cielo = Math.max(cielo, Math.tan(giu) / Math.tan((c.fov * Math.PI) / 360)); piedi = Math.min(piedi, new THREE.Vector3(px, y, pz).project(c).y); if (ieri !== null) svelta = Math.max(svelta, Math.abs(giu - ieri) * 60); ieri = giu; }
+      expect(cielo, 'l’orizzonte sta sotto il bordo di sopra').toBeLessThan(0.88); expect(piedi, 'i piedi stanno sopra il bordo di sotto').toBeGreaterThan(-0.98); expect(svelta, 'radianti al secondo').toBeLessThan(0.8); });
   it('in salita non ci si alza affatto, e sotto una parete non si finisce a picco sull’eroe', () => {
     const su = scende(0, 0, 0, (_x, z) => Math.max(0, z - 6) * 0.6); expect(su.alto).toBeLessThan(0.35); expect(su.vede).toBe(1);
     const parete = scende(0, 1, 0, (_x, z) => 14 / (1 + Math.exp((z + 3) * 3)), 4); expect(parete.alto).toBeLessThan(1.05); expect(parete.strappo).toBeLessThan(3); });
