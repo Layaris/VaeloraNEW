@@ -1,6 +1,6 @@
 """L'immagine dei fili: una sola per tutte le chiome a schede, disegnata qui un filo alla volta (30/12/2026). Uso: python fili.py <cartella>   -> fili.png, poi tinte.mjs fili <cartella>
 Dall'alto la radice, in basso la punta. Canali: R quanto è chiaro il filo, G chi è (un numero a caso per filo: sposta i riflessi), B quanto sta in alto nella scheda (0 = sotto, al buio), A dove c'è il filo.
-Le colonne (COLONNE) sono le schede che chiome.py può usare: fitte per gli strati (la prima è già al buio), fondo per la calotta, medie per i ciuffi, rade per i capelli che volano, corte per l'attaccatura."""
+Le colonne (COLONNE) sono le schede che chiome.py può usare: fitte per gli strati (la prima è già al buio), fondo per la calotta, medie per i ciuffi, rade per i capelli che volano, corte per l'attaccatura. Nelle rade ogni filo nasce a un'altezza sua: sull'attaccatura una riga di radici era un bordo a sega."""
 import sys
 import numpy as np
 from PIL import Image
@@ -15,7 +15,7 @@ def disegna(seme=5):
         x0, x1 = x0 * M + 3 * M, x1 * M - 3 * M; L = x1 - x0; centri = (np.arange(ciuffi) + .5 + r.uniform(-.22, .22, ciuffi)) / ciuffi; tono = r.uniform(-.06, .06, ciuffi); lung = r.uniform(.74, 1., ciuffi); lung[r.randint(ciuffi)] = 1.; onde = [onda(3, .012) for _ in range(ciuffi)]; ordine = np.sort(r.uniform(0, 1, quanti)); corta, rada = nome == 'corta', nome.startswith('rada')
         for z in ordine:
             s = r.uniform(); s = r.uniform(.06, .94) if nome != 'fondo' and min(s, 1 - s) < .09 and r.uniform() < .62 else s; k = int(np.argmin(np.abs(centri - s))); strada = s + (centri[k] - s) * stringe * np.clip((t - .18) / .82, 0, 1) ** 1.5 + onde[k] * np.clip(t * 4, 0, 1) + onda(2, .012 if not rada else .05) * np.clip(t * 3, 0, 1)
-            strada += r.normal(0, .035 if not rada else .14) * np.clip((t - .55) / .45, 0, 1) ** 2; dove = x0 + L * np.clip(strada, .0, 1.); q = r.uniform() ** 1.4; nasce = 0. if nome == 'fondo' else r.uniform(0, .34) ** 1.3 if corta else r.uniform(0, .10 if rada or corta else .05 if nome[0] == 'm' else .03); muore = min(lung[k], (1 - (1 - fine) * q)) * r.uniform(.97, 1.) if not corta else r.uniform(.40, .99)
+            strada += r.normal(0, .035 if not rada else .14) * np.clip((t - .55) / .45, 0, 1) ** 2; dove = x0 + L * np.clip(strada, .0, 1.); q = r.uniform() ** 1.4; nasce = 0. if nome == 'fondo' else r.uniform(0, .34) ** 1.3 if corta else r.uniform(0, .36 if rada else .10 if corta else .05 if nome[0] == 'm' else .03); muore = min(lung[k], (1 - (1 - fine) * q)) * r.uniform(.97, 1.) if not corta else r.uniform(.40, .99)
             grosso = (r.uniform(1.5, 3.0) if not rada else r.uniform(1.5, 2.2)) * (1.12 - .35 * z); w = grosso * np.clip((muore - t) / (.16 if not corta else .45), 0, 1) ** .55 * np.clip((t - nasce) / .02 + .35, 0, 1) * (t < muore) * (t >= nasce)
             chi = r.uniform(); base = .60 + tono[k] + r.normal(0, .10) + .20 * (z - .5) + .06 * np.sin(t * r.uniform(5, 16) + r.uniform(0, 6)); chiaro = np.clip(base * dict(fitta0=.86, fondo=.74).get(nome, 1.) * (.66 + .34 * np.clip(t / (.07 if not corta else .55), 0, 1)), .05, 1)
             i0 = np.floor(dove - 4).astype(int)
