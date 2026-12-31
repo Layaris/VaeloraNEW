@@ -97,7 +97,7 @@ float buioFili = 1., spostaFili = 0.;
   float labbra = 0., labbroSu = 0., labbroGiu = 0., fessura = 0., angolo = 0., tondoGiu = 0., ciglia = 0., pelame = .5; float carne0 = step(.5, uTesta) * smoothstep(-.05, -.02, vMt.z), suFronte = .022 * smoothstep(.062, .044, abs(vMt.x)) * smoothstep(.05, .08, vMt.z), carne = carne0 * smoothstep(1.50, 1.53, vMt.y) * (1. - smoothstep(1.768 + suFronte, 1.782 + 1.3 * suFronte, vMt.y)); // 1 = viso, orecchie e collo
   float visoNuovo = 0.; if (uTesta > 1.1 && uTesta < 1.4 && carne > 0.) { // il Guerriero: solo il viso è nuovo. Colletto, nuca, basette e orecchie restano dipinti come prima, e lì valgono ancora le sue regole
     float ax0 = abs(vMt.x), rg = c.r / max(c.g, 1e-3), carnosa = smoothstep(1.12, 1.25, rg) * smoothstep(2.9, 2.4, rg) * smoothstep(.80, .65, c.b / max(c.r, 1e-3)), sopra = smoothstep(1.655, 1.668, vMt.y) * step(ax0, .075);
-    visoNuovo = carne * max(sopra, carnosa * smoothstep(1.60, 1.625, vMt.y)) * smoothstep(.030, .055, vMt.z) * smoothstep(1.785, 1.772, vMt.y) * (1. - smoothstep(.056, .061, ax0) * smoothstep(1.728, 1.738, vMt.y) * smoothstep(.090, .078, vMt.z)); carne *= visoNuovo; carne0 *= visoNuovo; }
+    visoNuovo = carne * max(sopra, carnosa * smoothstep(1.565, 1.625, vMt.y)) * smoothstep(.026, .070, vMt.z) * smoothstep(1.785, 1.772, vMt.y) * (1. - smoothstep(.056, .061, ax0) * smoothstep(1.728, 1.738, vMt.y) * smoothstep(.090, .078, vMt.z)); carne *= visoNuovo; carne0 *= visoNuovo; }
   if (carne > 0.) { const vec3 W = vec3(.2126, .7152, .0722); vec2 gx = dFdx(vMapUv) * 2048., gy = dFdy(vMapUv) * 2048.; float lod = max(0., .5 * log2(max(dot(gx, gx), dot(gy, gy)))); vec3 m1 = textureLod(map, vMapUv, max(1.7, lod + .5)).rgb, m2 = textureLod(map, vMapUv, max(3.6, lod + 1.5)).rgb; float a = dot(c, W), b = dot(m1, W), d = dot(m2, W); c = mix(c, m1, carne * smoothstep(.45, .15, max(abs(a - b), .6 * length(c - m1)) / max(b, .01))); c = mix(c, m2, carne * max(.85 * smoothstep(.22, .08, max(abs(b - d), .8 * length(m1 / max(b, .01) - m2 / max(d, .01)) * d) / max(d, .01)), step(1.5 * d + .05, a)));
     if (visoNuovo > 0.) { vec3 pl = uVolto[5].rgb; float l0 = dot(pl, W); c = mix(c, pl * clamp(mix(dot(c, W) / l0, .92, .78), .80, 1.0) * (1. - .20 * bolla(vec2(abs(vMt.x) - .046, vMt.y - 1.6880), vec2(.013, .017))), visoNuovo); } // naso, guance e labbra dipinti per la testa di prima erano macchie: resta la pelle, con un quinto del suo chiaroscuro
     float lc = dot(c, W); vec4 q = uVolto[4], sk = uVolto[5]; float lp = dot(sk.rgb, W);
@@ -115,7 +115,7 @@ float buioFili = 1., spostaFili = 0.;
 #endif
   float somma = c.r + c.g + c.b, lume = dot(c, vec3(.2126, .7152, .0722)), passo = length(fwidth(vMt)), ax = abs(vMt.x), testa = step(.5, uTesta), eroe = step(1.1, uTesta) * step(uTesta, 1.4), faccia = eroe * step(1.60, vMt.y) * step(vMt.y, 1.785) * step(.045, vMt.z) * step(ax, .082);
 #ifdef VOLTO
-  if (visoNuovo > .3) { eroe = 0.; faccia = 0.; } // il viso nuovo del Guerriero (teste/ricetta.py) si disegna come gli altri, con i suoi segni; sul corpo e sui capelli valgono ancora le sue regole
+  { float su = 1. - smoothstep(.05, .95, visoNuovo); eroe *= su; faccia *= su; } // il viso nuovo del Guerriero (teste/ricetta.py) si disegna come gli altri, con i suoi segni; sul corpo e sui capelli valgono ancora le sue regole
 #endif
   if (!gl_FrontFacing) c += vec3(.024, .020, .021) * (1. - smoothstep(0., .02, lume));
 #if defined( DOUBLE_SIDED ) && ! defined( USE_ALPHATEST )
@@ -497,6 +497,9 @@ const OMBRA = `vec3 primaOmbra = reflectedLight.indirectDiffuse;
 reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, primaOmbra * (gl_FrontFacing ? .30 : .70));
 #ifdef VOLTO
 reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, primaOmbra * .85 * fronteNuda); // l'ombra cotta era quella dei capelli di prima
+#ifndef FILI
+if (uTesta > .5 && vMt.y > 1.74) reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(.94, 1.06, 1.12), vec3(.95, 1.13, 1.28), step(1.5, uTesta)), smoothstep(1.744, 1.764, vMt.y) * smoothstep(.02, .05, vMt.z) * smoothstep(1.35, 1.7, diffuseColor.r / max(diffuseColor.b, 1e-3)) * (1. - .7 * sOcchio)); // in ombra la fronte restava più arancione delle guance: misurata, verde .42 contro .51 del rosso
+#endif
 #endif
 `;
 
