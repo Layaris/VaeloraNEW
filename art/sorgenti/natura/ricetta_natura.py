@@ -30,7 +30,8 @@ def cresci(nuvole, tronco, r, punti=1400, passo=.38, influenza=4.5, ucci=.75):
         if not nuovi or not len(A): break
     return np.array(P), np.array(G)
 
-def tubi(m, P, G, r0, fine, esp=2.35, taglio=.035, lati=(12, 8, 6, 4), radici=True, lobi=.75):
+def tubi(m, P, G, r0, fine, esp=2.35, taglio=.035, lati=(12, 8, 6, 4), radici=True, lobi=.75, punte=None, oltre=0):
+    """`oltre`: nodi in più dopo il taglio, sempre più sottili: il ramo finisce ad ago tra le foglie. `punte`: ci scrive dove finisce ogni ramo e verso dove guarda."""
     n = len(P); R = np.zeros(n); figli = [[] for _ in range(n)]
     for i in range(1, n): figli[G[i]].append(i)
     for i in range(n-1, -1, -1): R[i] = (sum(R[c]**esp for c in figli[i]))**(1/esp) if figli[i] else fine
@@ -43,7 +44,10 @@ def tubi(m, P, G, r0, fine, esp=2.35, taglio=.035, lati=(12, 8, 6, 4), radici=Tr
         rr = R[cat].copy()
         if padre is not None: largo0, rr[0] = min(rr[0]*.92, rr[1]*1.9), min(rr[0], rr[1]*1.35)
         if rr.max() < taglio: continue
-        k = max(2, int((rr >= taglio).sum())); V = P[cat[:k]].copy(); rr = rr[:k].copy(); V[0] += (P[G[padre]]-P[padre])*.75 if padre is not None and G[padre] >= 0 else 0; rr[-1] *= .25                    # la punta si chiude: niente rami mozzati
+        k0 = int((rr >= taglio).sum()); k = min(len(cat), max(2, k0)+oltre); V = P[cat[:k]].copy(); rr = rr[:k].copy(); V[0] += (P[G[padre]]-P[padre])*.75 if padre is not None and G[padre] >= 0 else 0; 
+        if oltre: n_ = min(k-1, oltre+2); rr[-n_:] = np.minimum(rr[-n_:], rr[-n_-1]*np.linspace(1, 0, n_+1)[1:]**.85+.003)   # la punta va a morire: niente rami mozzati
+        else: rr[-1] *= .25
+        if punte is not None: punte.append((V[-1].copy(), unit(V[-1]-V[-2])))
         if k > 3 and rr.max() < .25: s = np.unique(np.r_[np.arange(0, k, 2), k-1]); V, rr = V[s], rr[s]; k = len(V)
         l = lati[0] if rr.max() > .35 else lati[1] if rr.max() > .15 else lati[2] if rr.max() > .07 else lati[3]
         a = np.linspace(0, 2*np.pi, l+1)[:-1]; giri = max(1, round(rr.max()*5))
@@ -167,16 +171,25 @@ def buio(P, C, R, quanti=22, forza=1.05):
         o = (P[:, None]-C[None])/R[None]; e = d/R; A = (e*e).sum(1); B = (o*e[None]).sum(2); K = (o*o).sum(2)-1; g = np.maximum(B*B-A*K, 0)**.5; t0 = np.maximum((-B-g)/A, 0); t1 = np.maximum((-B+g)/A, 0); L += w*np.exp(-forza*(t1-t0).sum(1))
     return L
 
-BUCHI = .56
+BUCHI = .60
 def bucato(X, C, seme, scala=1.35):
     """Quanto e' vuoto un punto della chioma, 0..1: onde larghe come un braccio, sfasate in tre versi. Dove e' vuoto non nasce nessun rametto: il cielo passa anche dentro le masse."""
     f = np.random.default_rng(seme+77).uniform(0, 6.283, 9); x, y, z = (X*A3(1, 1.25, 1)*(4.2/scala)).T
     n = np.sin(x+f[0]+1.3*np.sin(y*.61+f[1]))*np.sin(y+f[2]+1.1*np.sin(z*.57+f[3]))+np.sin(z+f[4]+1.2*np.sin(x*.66+f[5]))*np.sin((x+y)*.7+f[6])+.55*np.sin(x*2.3+f[7])*np.sin((z-y)*2.1+f[8])
     return np.clip((n+1.2)/2.4, 0, 1)
 
-def pieno(nome, gruppi, tronco, seme, r0, quante, dim, fine=.012, punti=1300, passo=.34, taglio=.030, tagli=(1, 2.7, 3.9, 7.), lontani=((330, 1.60), (165, 1.88), (48, 2.9)), rada=.27, gig=False):
+def liscia(P, G, giri, base):
+    """Nessun gomito: ogni nodo si avvicina alla media fra il padre e il figlio più lungo. Il tronco fino a `base` metri non si muove, e nemmeno le punte."""
+    n = len(P); lung = np.zeros(n); figlio = np.full(n, -1)
+    for i in range(n-1, 0, -1):
+        if lung[i]+1 > lung[G[i]]: lung[G[i]] = lung[i]+1; figlio[G[i]] = i
+    ok = (figlio >= 0) & (G >= 0); w = .5*np.clip((P[:, 1]-base)/1.2, 0, 1)*ok; P = P.copy()
+    for _ in range(giri): P += (np.where(ok[:, None], (P[G]+P[figlio])/2, P)-P)*w[:, None]
+    return P
+
+def pieno(nome, gruppi, tronco, seme, r0, quante, dim, fine=.012, punti=1300, passo=.34, taglio=.030, tagli=(1, 2.7, 3.9, 7.), lontani=((360, 1.70), (170, 2.05), (54, 2.9)), rada=.27, gig=False, vuoti=None, frangia=(.62, 1.22)):
     """Albero a gruppi pieni: grumi tondi coperti di mazzi di foglie piccole. La luce segue i grumi (normali a sfera), non la scheda; l'ombra e' cotta per profondita'; tra un gruppo e l'altro restano cielo e rami."""
-    r = np.random.default_rng(seme); C, R, di = grumi(gruppi, seme+3, 6 if gig else 5); G0 = np.array(gruppi); dentro = [(x, y-.12*b, z, a*.62, b*.62, c*.62) for x, y, z, a, b, c in gruppi]; P, G = cresci(dentro, tronco, r, punti, passo, ucci=.52); fatti = []; tutto = G0[:, :3].mean(0)
+    r = np.random.default_rng(seme); C, R, di = grumi(gruppi, seme+3, 6 if gig else 5); G0 = np.array(gruppi); dentro = [(x, y-.12*b, z, a*.62, b*.62, c*.62) for x, y, z, a, b, c in gruppi]; P, G = cresci(dentro, tronco, r, punti, passo, ucci=.52); P = liscia(P, G, 26, tronco[-1][1]*.8); fatti = []; tutto = G0[:, :3].mean(0)
     f3 = r.uniform(0, 6.283, (3, 3)); on = np.stack([np.sin(P@A3(1.9, 1.3, 2.3)+f3[0, 0])+.5*np.sin(P@A3(-3.1, 2.7, 1.7)+f3[0, 1]), .7*np.sin(P@A3(2.3, .9, -2.1)+f3[1, 0]), np.sin(P@A3(-1.7, 1.6, 2.6)+f3[2, 0])+.5*np.sin(P@A3(2.9, -2.2, 3.3)+f3[2, 1])], 1); P = P+on*(.13 if gig else .10)*np.clip((np.hypot(P[:, 0], P[:, 2])-.35)/1.2, 0, 1)[:, None]  # i rami non sono barre: serpeggiano
     # ogni punta di ramo che resterebbe nuda riceve il suo grumo di foglie
     for t in P[np.setdiff1d(np.arange(len(P)), G)]:
@@ -188,24 +201,29 @@ def pieno(nome, gruppi, tronco, seme, r0, quante, dim, fine=.012, punti=1300, pa
         for i in np.where(P[:, 1] > 11.5)[0]:
             if np.hypot(P[i, 0], P[i, 2]) > 1.1 and np.sqrt((((P[i]-C)/R)**2).sum(1)).min() > 1.12: C = np.vstack([C, P[i]+A3(0, .12, 0)]); R = np.vstack([R, A3(.80, .58, .80)]); di = np.r_[di, np.argmin(((P[i]-G0[:, :3])**2).sum(1))]
     for liv, (q, k) in enumerate(((quante, 1.),)+tuple(lontani)):
-        m = Maglia(seme); radici_vere(m, tronco[0], r0, (11, 8, 6)[liv] if gig else (7, 5, 3, 0)[liv], seme, liv, gig); tubi(m, P, G, r0, fine, taglio=taglio*tagli[liv], lobi=.75 if gig else 1.75, lati=((16, 12, 6, 3), (10, 6, 3, 3), (7, 4, 3, 3))[liv] if gig else ((14, 10, 6, 3), (10, 5, 3, 3), (4, 3, 3, 3), (3, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2', '_l3')[liv]
+        pt = []; m = Maglia(seme); radici_vere(m, tronco[0], r0, (11, 8, 6)[liv] if gig else (7, 5, 3, 0)[liv], seme, liv, gig); tubi(m, P, G, r0, fine, punte=pt, oltre=(3, 2, 1, 0)[liv], taglio=taglio*tagli[liv], lobi=.75 if gig else 1.75, lati=((16, 12, 6, 3), (10, 6, 3, 3), (7, 4, 3, 3))[liv] if gig else ((14, 10, 6, 3), (10, 5, 3, 3), (4, 3, 3, 3), (3, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2', '_l3')[liv]
         fatti.append(in_blender(m, nome+'_legno'+suf, ao_dist=1.5, campioni=24, minimo=.3))
         rr = np.random.default_rng(seme+7+liv); D = dim*k; area = (R[:, 0]*R[:, 1]+R[:, 0]*R[:, 2]+R[:, 1]*R[:, 2])/3; pr = area/area.sum(); X, N = [], []
         while len(X) < q and liv == 0:
             i = rr.choice(len(C), p=pr); d = rr.normal(size=3); d /= np.linalg.norm(d)
             if d[1] < -.15 and rr.random() < .45: continue                                    # sotto meno foglie: si vedono i rami
-            f = max(.30, 1-.42*D/2/R[i].mean()); p = C[i]+d*R[i]*f*rr.uniform(.62, 1.22)
+            f = max(.30, 1-.42*D/2/R[i].mean()); p = C[i]+d*R[i]*f*rr.uniform(*frangia)
             if (np.sqrt((((p-C)/R)**2).sum(1)) < min(.62, f*.75)).any(): continue                          # sepolta dentro un altro grumo: non la vede nessuno
-            if bucato(p[None], C, seme, 1.9 if gig else 1.35)[0] < (.46 if gig else BUCHI)*rr.uniform(.75, 1.2): continue                      # qui il cielo passa
+            if bucato(p[None], C, seme, 1.9 if gig else 1.35)[0] < (vuoti or (.46 if gig else BUCHI))*rr.uniform(.75, 1.2): continue                      # qui il cielo passa
             X.append(p); N.append((i, d))
         if liv == 0: X = np.array(X); di_ = np.array([n[0] for n in N]); d = np.array([n[1] for n in N]); vic = X, di_, d
         else:  # da lontano le stesse schede dell'albero vicino, scelte rade e tirate in dentro di quanto crescono: stessa sagoma, stessi gruppi, niente tende appese
             X, di_, d = vic; u = np.linalg.norm((X-G0[di[di_], :3])/G0[di[di_], 3:], axis=1); e = spargi(X, q, np.clip(u-.3, 0, 1)*np.where(d[:, 1] < -.3, .5, 1)); X, di_, d = X[e], di_[e], d[e]; X = X-d*np.minimum((D-dim)*.42, R[di_].mean(1)*.55)[:, None]
         # la scheda guarda in fuori, ma storta: di faccia riempie, di taglio non resta una riga. Da lontano si guarda sempre da terra: niente schede sdraiate
-        n = d+rr.normal(0, (.62, .5, .4, .35)[liv], (q, 3)); n[:, 1] *= (1, .75, .55, .4)[liv]; n /= np.linalg.norm(n, axis=1)[:, None]; a = np.cross(n, rr.normal(size=(q, 3))); a /= np.linalg.norm(a, axis=1)[:, None]; b = np.cross(n, a); s = D*rr.uniform(.80, 1.22, q)/2
+        n = d+rr.normal(0, (.62, .5, .4, .35)[liv], (q, 3)); n[:, 1] *= (1, .75, .55, .4)[liv]; n /= np.linalg.norm(n, axis=1)[:, None]; a = np.cross(n, rr.normal(size=(q, 3))); a /= np.linalg.norm(a, axis=1)[:, None]; b = np.cross(n, a); s = D*rr.uniform(.88, 1.12, q)/2
         v = np.stack([X-(a+b)*s[:, None], X+(a-b)*s[:, None], X+(a+b)*s[:, None], X+(b-a)*s[:, None]], 1); uq = np.array([[.004, .996], [.996, .996], [.996, .004], [.004, .004]])*.5; uv = np.repeat(uq[None], q, 0).copy()
-        ra = rr.random(q) < rada*(1, .5, 0, 0)[liv]                                                              # rametti singoli che escono dal bordo del gruppo
-        if ra.any(): e = d[ra]+rr.normal(0, .30, (ra.sum(), 3))+A3(0, .10, 0); e /= np.linalg.norm(e, axis=1)[:, None]; w = np.cross(e, rr.normal(size=(ra.sum(), 3))); w /= np.linalg.norm(w, axis=1)[:, None]; L = (D*rr.uniform(.62, .95, ra.sum()))[:, None]; b0 = X[ra]-e*L*.30; v[ra] = np.stack([b0-w*L*.5, b0+w*L*.5, b0+w*L*.5+e*L, b0-w*L*.5+e*L], 1); uv[ra] += A3(.5, 0)
+        ra = rr.random(q) < rada if liv == 0 else np.ones(q, bool)                                                # rametti interi che escono dal bordo del gruppo; da lontano sono tutti così, e la foglia resta della stessa misura
+        if ra.any(): e = d[ra]+rr.normal(0, .30, (ra.sum(), 3))+A3(0, .10, 0); e /= np.linalg.norm(e, axis=1)[:, None]; w = np.cross(e, rr.normal(size=(ra.sum(), 3))); w /= np.linalg.norm(w, axis=1)[:, None]; L = (D*(rr.uniform(1.15, 1.5, ra.sum()) if liv == 0 else rr.uniform(.92, 1.18, ra.sum())))[:, None]; b0 = X[ra]-e*L*(.52 if liv == 0 else .50); v[ra] = np.stack([b0-w*L*.5, b0+w*L*.5, b0+w*L*.5+e*L, b0-w*L*.5+e*L], 1); uv[ra] += A3(.5, 0)
+        # ogni ramo disegnato finisce dentro il suo rametto: mai una punta nuda
+        if pt and liv < 3:
+            Tp = np.array([p_ for p_, _ in pt]); Td = np.array([d_ for _, d_ in pt]); su = Tp[:, 1] > min(g_[1]-g_[4] for g_ in gruppi)-.8; Tp, Td = Tp[su], Td[su]; Tp, Td = np.repeat(Tp, 2 if liv == 0 else 1, 0), np.repeat(Td, 2 if liv == 0 else 1, 0); z_ = len(Tp); e = Td+rr.normal(0, .22, (z_, 3)); e /= np.linalg.norm(e, axis=1)[:, None]; w = np.cross(e, rr.normal(size=(z_, 3))); w /= np.linalg.norm(w, axis=1)[:, None]; L = (D*(rr.uniform(1.15, 1.45, z_) if liv == 0 else rr.uniform(.9, 1.1, z_)))[:, None]; b0 = Tp-e*L*.38
+            v = np.concatenate([v, np.stack([b0-w*L*.5, b0+w*L*.5, b0+w*L*.5+e*L, b0-w*L*.5+e*L], 1)]); uv = np.concatenate([uv, np.repeat((uq+A3(.5, 0))[None], z_, 0)]); vi = np.argmin(((Tp[:, None]-C[None])**2).sum(2), 1); di_ = np.r_[di_, vi]; X = np.vstack([X, Tp+e*L*.2]); print(nome, liv, 'punte', z_)
+        q = len(v)
         V = v.reshape(-1, 3); cg = np.repeat(C[di_], 4, 0); rg = np.repeat(np.maximum(R[di_], .30), 4, 0); gg = np.repeat(G0[di[di_]], 4, 0); u1 = (V-cg)/rg; u2 = (V-gg[:, :3])/gg[:, 3:]; u3 = V-tutto; un = lambda x: x/np.maximum(np.linalg.norm(x, axis=1)[:, None], .35)
         nn = un(u1)*.62+un(u2)*.46+un(u3)*.14+A3(0, .10, 0)+np.repeat(rr.normal(0, .13, (q, 3)), 4, 0); nn /= np.linalg.norm(nn, axis=1)[:, None]
         occ = buio(V+un(u2)*.10, C, R); occ = np.clip((occ-.06)/.62, 0, 1)**.85; tg_ = np.random.default_rng(seme+5).uniform(-.06, .06, len(G0)); tin = .5+np.repeat(rr.uniform(-.05, .05, q)+tg_[di[di_]], 4)+.06*np.clip(u2[:, 1], -1, 1)
@@ -231,9 +249,9 @@ def gigante():
         for j in range(k): g = g0+j/k*6.283+r.uniform(-.3, .3); q = r.uniform(.38, .60); u = r.uniform(.50, .86); M.append((x+np.cos(g)*a*u, y+(-.50+1.35*((j*2 % k)/(k-1)))*b*r.uniform(.8, 1.2), z+np.sin(g)*c*u, a*q, max(.62, b*q*1.25), c*q))
     N = M
     T = [(0, -.3, 0), (.05, .8, 0), (-.25, 2.2, .05), (-.05, 3.6, 0), (.35, 4.9, -.05), (.55, 5.8, 0)]
-    return pieno('albero_gigante', N, T, 11, .68, 2500, 1.0, punti=5000, passo=.42, taglio=.030, tagli=(1, 3.4, 5.6), lontani=((1300, 1.5), (640, 2.0)), rada=.44, gig=True)
-def medio_a(): return pieno('albero_a', palchi(8, [(20, .5, 9.5, 1.95), (80, 2.3, 8.0, 2.0), (205, 2.4, 7.8, 2.0), (320, 2.8, 6.8, 2.0), (145, 3.2, 6.0, 1.9), (30, 3.7, 5.2, 1.75), (260, 3.8, 5.2, 1.75), (180, .7, 6.6, 1.2)]), [(0, -.2, 0), (.1, 1.0, 0), (-.08, 1.9, .1), (.1, 2.6, 0)], 21, .32, 1150, .80, rada=.50)
-def medio_b(): return pieno('albero_b', palchi(15, [(60, .9, 8.8, 2.0), (185, 2.5, 7.7, 2.0), (305, 2.8, 7.1, 1.95), (95, 3.3, 6.4, 1.95), (235, 4.0, 5.7, 1.8), (0, 4.3, 5.4, 1.8), (150, 3.6, 5.2, 1.5)], 1.05), [(0, -.2, 0), (-.13, .9, .05), (.13, 1.8, 0), (.04, 2.5, -.1)], 33, .34, 1150, .80, rada=.50)
+    return pieno('albero_gigante', N, T, 11, .68, 2150, 1.0, punti=5000, passo=.42, taglio=.030, tagli=(1, 3.4, 5.6), lontani=((1220, 1.58), (600, 2.0)), rada=.40, gig=True)
+def medio_a(): return pieno('albero_a', palchi(8, [(20, .5, 9.5, 1.95), (80, 2.3, 8.0, 2.0), (205, 2.4, 7.8, 2.0), (320, 2.8, 6.8, 2.0), (145, 3.2, 6.0, 1.9), (30, 3.7, 5.2, 1.75), (260, 3.8, 5.2, 1.75), (180, .7, 6.6, 1.2)]), [(0, -.2, 0), (.1, 1.0, 0), (-.08, 1.9, .1), (.1, 2.6, 0)], 21, .32, 560, .82, rada=.62, vuoti=.80, frangia=(.60, 1.45), lontani=((250, 1.62), (130, 2.0), (46, 2.9)))
+def medio_b(): return pieno('albero_b', palchi(15, [(60, .9, 8.8, 2.0), (185, 2.5, 7.7, 2.0), (305, 2.8, 7.1, 1.95), (95, 3.3, 6.4, 1.95), (235, 4.0, 5.7, 1.8), (0, 4.3, 5.4, 1.8), (150, 3.6, 5.2, 1.5)], 1.05), [(0, -.2, 0), (-.13, .9, .05), (.13, 1.8, 0), (.04, 2.5, -.1)], 33, .34, 560, .82, rada=.62, vuoti=.80, frangia=(.60, 1.45), lontani=((250, 1.62), (130, 2.0), (46, 2.9)))
 def cespuglio():
     """Tre forme: a cespo irregolare, b basso e largo, c arbusto alto. Tutti fatti di verghe che partono da terra, ognuna con i suoi rametti: mai palle lisce."""
     fatti = []
