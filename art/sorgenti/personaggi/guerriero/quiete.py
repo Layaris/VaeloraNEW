@@ -16,11 +16,11 @@ def anche(p, tesa=.993, k='lr', sk=None):
 def peso(u, primo=1., altro=-1., via=(.13, .27), torna=(.66, .80)):
     """su quale gamba sta: 1 tutto sulla destra, -1 tutto sulla sinistra. Comincia e finisce su `primo`, in mezzo va su `altro`"""
     return primo + (altro - primo) * finestra(u, *via, *torna)
-def sta(p, u, w, sposta=.070, anca=5.5, gira=5., petto=-4.5, avanti=(0., 0.), tesa=.993, respiro=1.5, fermo=(0, 0, 0)):
-    """w: il peso (vedi sopra). sposta: metri del bacino verso la gamba che porta; anca, petto: gradi di lato di bacino e petto; avanti: gradi (bacino, petto); fermo: gradi con cui guarda il petto quando il peso è a metà"""
+def sta(p, u, w, sposta=.070, anca=5.5, gira=5., petto=-4.5, avanti=(0., 0.), tesa=.993, respiro=1.5, fermo=(0, 0, 0), guarda=.4):
+    """w: il peso (vedi sopra). sposta: metri del bacino verso la gamba che porta; anca, petto: gradi di lato di bacino e petto; avanti: gradi (bacino, petto); fermo: gradi con cui guarda il petto quando il peso è a metà; guarda: quanto lo segue la testa"""
     o = 2 * math.pi * u; s = math.sin(2 * o); e = math.sin(2 * o - .9); m = (np.array(p['pl'], float) + np.array(p['pr'], float)) / 2; d = math.sin(3 * o + .6) - math.sin(.6)
     p['bac'] = V(m[0] - sposta * w + .004 * d, m[1] + .012 + .003 * math.sin(o), 0.); p['bacr'] = V(avanti[0], anca * w, -gira * w); f = V(*fermo)
-    p['pet'] = V(avanti[1] - respiro * s, petto * w + .3 * d, 1.6 * w + .5 * d) + f; p['tes'] = V(2.5 + .7 * e, .8 * w, 2.0 * w + 1.2 * d) + f * .4
+    p['pet'] = V(avanti[1] - respiro * s, petto * w + .3 * d, 1.6 * w + .5 * d) + f; p['tes'] = V(2.5 + .7 * e, .8 * w, 2.0 * w + 1.2 * d) + f * guarda
     p['bac'][2] = anche(p, tesa) + .002 * s; p['tesa'] = (tesa + .002, .9985); p['sr'] = p['sr'] * 0 + V(1.6 * e, 0); p['sl'] = p['sl'] * 0 + V(1.6 * e, 0); return s, e
 def giro(p, u, k): return sta(p, u, peso(u, k['primo'], k['altro']), **{x: v for x, v in k.items() if x not in ('primo', 'altro')})
 def inizio(F, PF, **k):

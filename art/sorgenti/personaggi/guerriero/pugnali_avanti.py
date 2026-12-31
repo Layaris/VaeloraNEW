@@ -57,7 +57,7 @@ def _mondo(pet, r, l, **k):
     q = {}; lungo_i_fianchi(q, r, l, **k); R = eul(V(*pet)); return {x: tuple(R @ q[x]) for x in ('md', 'ml', 'lama', 'lamas')} | dict(gor=tuple(GOM[0]), gol=tuple(GOM[1]))
 # Fermo: in piedi, piedi larghi, braccia aperte in basso, punte in fuori e in basso
 FERMO = dict(bac=(.030, .010, -.040), bacr=(0, -2.5, 4), pet=(3, 2, 3), tes=(3, -1, -4), pugno=.9) | _mondo((3, 2, 3), (0, 14, 23), (4, 12, 23), apri=.42, lungo=.76)
-PF = dict(l=(.185, .020, 24), r=(-.200, -.080, -22)); STA = dict(primo=-.85, altro=.85, sposta=.066, anca=5., petto=-4., avanti=(0., 2.), fermo=(0, 0, 4))
+PF = dict(l=(.240, .020, 26), r=(-.255, -.080, -24)); STA = dict(primo=-.85, altro=.85, sposta=.105, anca=7., petto=-7., avanti=(0., 2.), fermo=(0, 0, 4))
 # Guardia: di fianco al nemico in affondo leggero. Davanti gamba e mano sinistra, basse e tese verso di lui; dietro gamba distesa e mano destra
 # Rifatta il 29/12/2026: prima le braccia erano due bastoni tesi, uno avanti e uno indietro. Adesso tutti e due i gomiti sono piegati: la mano davanti chiude la strada all'altezza dello stomaco con la punta verso la gola del nemico,
 # quella dietro sta raccolta al fianco, già carica, con la lama che guarda avanti

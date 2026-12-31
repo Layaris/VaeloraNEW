@@ -15,7 +15,7 @@ RITMI = dict(attacco1=(.50, .40), attacco2=(.50, .40), attacco3=(.56, .40), atta
 CODA = .42
 GO = dict(gor=(-.75, .35, -.55), gol=(.75, .35, -.55))
 FERMO = dict(bac=(.040, .010, -.018), bacr=(-1, -4, -8), tes=(3, -2, 4), pugno=.6, **posa(pet=(-1, 3, -14), r=(-.26, -.12, -.96, .95), rb=(-.30, -.80, .30), rk=.62, l=(.13, -.15, -.98, .955), lb=(.10, -.25, -1)), gor=(-.40, .95, -.05), gol=(.30, 1, -.05))
-PF = dict(l=(.110, -.055, 12), r=(-.110, .060, -26)); STA = dict(primo=-.9, altro=1., sposta=.060, anca=7.5, gira=6., petto=-5.5, avanti=(0., -1.), fermo=(0, 0, -4))      # i piedi vicini, il fianco che sporge: il peso passa da un'anca all'altra
+PF = dict(l=(.150, -.055, 14), r=(-.150, .060, -28)); STA = dict(primo=-.9, altro=1., sposta=.078, anca=8.5, gira=6., petto=-7., avanti=(0., -1.), fermo=(0, 0, -4))      # i piedi vicini, il fianco che sporge: il peso passa da un'anca all'altra
 GUARDIA = dict(bac=(-.01, .010, -.085), bacr=(4, 0, -30), tes=(2, 0, 6), pugno=.45, tr=4, tl=4, **posa(pet=(6, 0, -44), r=(-.40, .16, -.90, .97), rb=(-.40, -.70, .40), rk=.62, l=(.30, -.66, -.66, .90), lb=(.5, .0, -.85)), gor=(-.45, .85, -.15), gol=(.75, .35, -.55))
 PG = dict(l=(.12, -.26, 2), r=(-.15, .22, -48))
 pu_cammina, pu_corre, pu_ritocca = pu.cammina, pu.corre, pu.ritocca

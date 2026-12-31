@@ -267,8 +267,8 @@ def con(d, **k): return {**d, **k}
 
 # ------------------------------------------------------------------ pose di base
 FERMO = dict(bac=(-.062, .01, -.034), bacr=(-3, 5.0, -9), pet=(1, -3.5, -5), tes=(2, .5, 6), md=(-.345, -.17, -.485), lama=(-.52, -.46, .72), ml=(.305, -.05, -.570), gor=(-.42, 1, -.1), gol=(.40, 1, 0), pugno=.55)
-PF = dict(l=(.225, -.055, 18), r=(-.225, .050, -26))
-STA = dict(primo=.6, altro=-1., sposta=.090, anca=6., fermo=(-1., 0, 0))      # come sta fermo: vedi quiete.py. Ogni classe ha il suo
+PF = dict(l=(.280, -.105, 20), r=(-.280, .050, -28))
+STA = dict(primo=.7, altro=-1., sposta=.125, anca=7.5, petto=-7.5, fermo=(-1., 0, 0))      # come sta fermo: vedi quiete.py. Ogni classe ha il suo
 FRENO = (-13., 5.)      # frenando il petto: gradi indietro (negativo) o avanti, e quanto passa oltre tornando
 GUARDIA = dict(bac=(-.005, .0, -.115), bacr=(5, 0, -14), pet=(8, 0, -10), tes=(5, 0, 0), md=(-.33, -.30, -.40), lama=(-.46, -.52, .72), ml=(.24, -.31, -.28), gor=(-.30, .85, -.35), gol=(.4, .7, -.5), sr=(-6, -6), pugno=.75, tr=8)      # spalle quasi in linea e basse, gomiti vicini ai fianchi, mano davanti all'anca, lama in alto e un poco in fuori: da dietro si vedono tutte e due le braccia uguali e il ferro oltre la spalla
 PG = dict(l=(.21, -.30, -5), r=(-.30, .18, -44))
@@ -365,7 +365,7 @@ def tutte():
         lam = [(-.58, -.70, .42), (-.44, -.88, .08), (-.42, -.38, .84), (-.48, -.58, .66), F['lama']] if guardia else [(-.62, -.68, .42), (-.52, -.85, .08), (-.52, -.34, .80), (-.56, -.52, .64), F['lama']]      # la punta era avanti: alla frenata il peso la tira giù e in avanti, poi risale, passa oltre e si ferma
         m(nome, dur, [T(0, bac=(0, .0, -.11 if corsa else -.01), bacr=(13 if corsa else 2, 0, 0), pet=(22 if corsa else 3, 0, 0), tes=(12 if corsa else 2, 0, 0), md=V(*F['md']) + V(-.03, .04, .03), lama=lam[0], ml=(.30, -.16, -.44), gor=F['gor'], gol=F['gol'], pugno=F['pugno'], **{'t' + a: 0}),
             T(.095 / dur, bac=(0, .03 * q, zg - .020 if guardia else (-.125 if corsa else z0 - .024)), bacr=(4 * q, 0, seg * 5 * q), pet=(PI * .3 * q + 3, 0, -seg * 4 * q), tes=(7, 0, 0), lama=lam[0], md=V(*F['md']) + V(-.05, .04, .04), **{'t' + a: -14 if corsa else -7}),
-            T(u1, bac=(0, .05 * q, zg - .012 if guardia else (-.122 if corsa else z0 - .020)), **{'t' + a: -21 if corsa else -12}), T(u1 + .07, bacr=(-7 * q, 0, seg * 6 * q), pet=(PI * q, 0, -seg * 5 * q), tes=(5 - PI * .2 * q, 0, 0), md=V(*F['md']) + V(-.08, .04, .05), ml=(.44, -.30, -.34), **{'t' + a: -11 if corsa else -7}),
+            T(u1, bac=(0, .05 * q, zg - .012 if guardia else (-.122 if corsa else z0 - .020)), bacr=(-5 * q, 0, seg * 6 * q), pet=(PI * .92 * q, 0, -seg * 5 * q), **{'t' + a: -21 if corsa else -12}), T(u1 + .07, bacr=(-7 * q, 0, seg * 6 * q), pet=(PI * q, 0, -seg * 5 * q), tes=(5 - PI * .2 * q, 0, 0), md=V(*F['md']) + V(-.08, .04, .05), ml=(.44, -.30, -.34), **{'t' + a: -11 if corsa else -7}),
             T(u1 + .18, bac=(-.01, .045 * q, zg if guardia else z0 - .010), bacr=b * .5 + V(-3 * q, 0, seg * 2 * q), pet=(PI * .7 * q, 0, -seg * 2 * q), tes=(3, 0, 0), lama=lam[1], md=V(*F['md']) + V(-.07, .0, .03), ml=(.44, -.30, -.36), sr=(-3, 2), **{'t' + a: 0}),
             T(.66, bac=V(*F['bac']) * V(1, 1, 0) + V(0, .012 * q, z0), bacr=b + V(1.5, 0, 0) * q, pet=f + V(FRENO[1], 0, 0) * q, tes=(4, 0, 2), lama=lam[2], md=V(*F['md']) + V(-.02, -.06, .05), ml=V(*F['ml']) + V(.03, .0, -.02), sr=(0, 0)),
             T(.76, lama=lam[3], md=V(*F['md']) + V(0, .0, -.015)), T(.88, lama=lam[4], md=F['md']), T(1.0, bac=F['bac'], bacr=b, pet=f + V(FRENO[1] * .2, 0, 0) * q), T(1.36, **F)],
