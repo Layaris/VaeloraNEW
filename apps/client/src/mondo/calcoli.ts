@@ -1,6 +1,6 @@
 // I conti pesanti del mondo, un quadrato di 64 m alla volta: forma del terreno, carta del suolo, posizione di piante e sassi.
 // Funzioni pure e senza grafica: le usa l'operaio in disparte (lavorante.ts) mentre si cammina, e il gioco stesso quando serve subito.
-import { altezzaMaglia, altezzaTerreno, appoggio, balze, type Balza, baseOggetto, BASI, dalRuscello, NATURA_LUMERIA as A, pesiSuolo, PIEDI_GUGLIE, POSE, POSE_TERRE, QUIETO, TANE, zonaDi } from '@vaelora/mappe';
+import { altezzaMaglia, altezzaTerreno, appoggio, balze, type Balza, baseOggetto, BASI, dalRuscello, NATURA_LUMERIA as A, pesiSuolo, PIEDI_GUGLIE, POSE, POSE_TERRE, QUIETO, TANE, TUMULI, zonaDi } from '@vaelora/mappe';
 
 export const PEZZO = 64, FINESTRA = 512;
 /** Le piante e i sassi, tipo per tipo, nell'ordine in cui il quadrato li manda. */
@@ -32,6 +32,7 @@ function siepi(): { cespugli: Pianta[]; alti: Pianta[] } {
       for (let h = i % 2; h < 2; h++) { const w = g + (h - 0.5) * 1.1, e = 0.62 * s + 0.25; alti.push({ x: x + Math.cos(w) * e, z: z + Math.sin(w) * e, s: 1.15 + 0.35 * caso(x, z, 7 + h), giro: caso(x, z, 9 + h) * 360 }); } } }
   return { cespugli, alti };
 }
+/** Le forme di masso sono tre, ma se ne disegnano due: girate e di misura diversa non si riconoscono, e la terza costava tre disegni a fotogramma. */ const MASSO = (m: { m: string; x: number; z: number }) => (m.m === 'roccia_a' ? 5 : m.m === 'roccia_b' ? 6 : 5 + (Math.floor(Math.abs(m.x * 7.3 + m.z * 3.1)) % 2));
 /** Che cosa cade in ogni quadrato: si prepara una volta sola. */
 function prepara() {
   const q = (quadrati = new Map<number, Quadrato>()), di = (tx: number, tz: number) => { const k = chiave(tx, tz); let v = q.get(k); if (!v) q.set(k, (v = { segni: [], macchie: [], natura: TIPI.map(() => []) })); return v; };
@@ -46,9 +47,22 @@ function prepara() {
   for (const t of [...A.alberi, ...A.fondo]) if (Math.max(Math.abs(t.x), Math.abs(t.z)) > 240 && zonaDi(t.x, t.z).id === 'cedrombra') { const h = Math.abs(Math.sin(t.x * 7.31 + t.z * 3.17)) * 97 % 1; metti(CEDRI + t.v, { ...t, s: t.s * 0.74 * (0.86 + 0.30 * h), sy: t.s * 0.74 * (1.42 - 0.66 * h) }); } else if (t.s >= 0.5) metti(t.v, t); for (const b of balze()) metti(BALZE + b.v, b);
   // due forme di cespuglio (la terza costava tre disegni e di lontano non si distingueva), scelte dal posto: il basso e largo sta di preferenza nel prato, l'arbusto sul bordo del bosco
   for (const c of cespugli) metti(Math.floor((Math.abs(Math.sin(c.x * 12.9898 + c.z * 78.233)) * 437.5) % 2) ? 4 : 2, c);
-  for (const m of A.massi) metti(m.s <= 0.2 ? 8 : m.m === 'roccia_a' ? 5 : m.m === 'roccia_b' ? 6 : 7, m.s > 0.5 ? { ...m, giu: 0.09 * m.s } : m);
+  for (const m of A.massi) metti(m.s <= 0.2 ? 8 : MASSO(m), m.s > 0.5 ? { ...m, giu: 0.09 * m.s } : m);
   // un masso non sta mai solo: due o tre compagni più piccoli, quasi tutti sotto terra, contro il suo piede. Solo figura, bassi: ci si cammina sopra
-  for (const m of A.massi) if (m.s > 0.75 && dalRuscello(m.x, m.z) > 3 && Math.hypot(m.x, m.z + 6) > 62 /* nel Borgo i triangoli servono alla folla */) { const c = (k: number) => Math.abs(Math.sin(m.x * 17.13 + m.z * 53.7 + k * 9.17) * 7919.3) % 1, g0 = c(0) * 6.283, quanti = c(1) < 0.45 ? 2 : 3; for (let k = 0; k < quanti; k++) { const s = Math.min(0.62, m.s * (0.24 + 0.22 * c(k + 2))), g = g0 + (k ? (k === 1 ? 1 : -1) * (0.55 + 0.5 * c(k + 5)) : 0), r = m.s * (0.86 + 0.14 * c(k + 8)) + s * 0.55; metti(5 + Math.floor(c(k + 11) * 3), { x: m.x + Math.cos(g) * r, z: m.z + Math.sin(g) * r, s, giro: c(k + 14) * 360, giu: 0.42 * s }); } }
+  for (const m of A.massi) if (m.s > 0.75 && dalRuscello(m.x, m.z) > 3 && Math.hypot(m.x, m.z + 6) > 62 /* nel Borgo i triangoli servono alla folla */) { const c = (k: number) => Math.abs(Math.sin(m.x * 17.13 + m.z * 53.7 + k * 9.17) * 7919.3) % 1, g0 = c(0) * 6.283, quanti = c(1) < 0.45 ? 2 : 3; for (let k = 0; k < quanti; k++) { const s = Math.min(0.62, m.s * (0.24 + 0.22 * c(k + 2))), g = g0 + (k ? (k === 1 ? 1 : -1) * (0.55 + 0.5 * c(k + 5)) : 0), r = m.s * (0.86 + 0.14 * c(k + 8)) + s * 0.55; metti(5 + Math.floor(c(k + 11) * 2), { x: m.x + Math.cos(g) * r, z: m.z + Math.sin(g) * r, s, giro: c(k + 14) * 360, giu: 0.42 * s }); } }
+  // sui pendii e sui tumuli affiorano pietre vere, a gruppi: una grande piantata per metà, due medie contro, briciole a valle. Sotto hanno terra smossa e la loro ombra. Solo figura: mai più alte di un ginocchio, il server non le conosce
+  const passi = [...A.massi.filter((m) => m.s > 0.4), ...A.alberi, ...A.fondo], pieno = new Set(passi.map((m) => Math.floor(m.x / 5) * 4096 + Math.floor(m.z / 5)));
+  const pietra = (x: number, z: number, s: number, giro: number, sotto: number) => { if (s > 0.2) segna(x, z, s * 0.9, 0.24, 0.6); /* il buio al piede è quello di un sasso, non un buco */ metti(s <= 0.2 ? 8 : 5 + (Math.floor(giro * 7) % 2), { x, z, s, giro, giu: sotto * s }); };
+  const pende = (x: number, z: number) => { const a = (altezzaTerreno(x + 1.5, z) - altezzaTerreno(x - 1.5, z)) / 3, b = (altezzaTerreno(x, z + 1.5) - altezzaTerreno(x, z - 1.5)) / 3, l = Math.hypot(a, b); return { l, gx: l > 0.01 ? -a / l : 1, gz: l > 0.01 ? -b / l : 0 }; };
+  const affiora = (x: number, z: number, forza: number) => { const c = (k: number) => Math.abs(Math.sin(x * 19.7 + z * 41.3 + k * 7.77) * 6151.7) % 1, { gx, gz } = pende(x, z), s = (0.58 + 0.34 * c(0)) * forza; pietra(x, z, s, c(1) * 360, 0.06);
+    for (let k = 0; k < 2; k++) { const v = k ? 1 : -1, q = s * (0.46 + 0.2 * c(k + 2)), d = (s + q) * (0.82 + 0.2 * c(k + 4)), g = (c(k + 6) - 0.3) * 0.8; pietra(x - gz * v * d + gx * g * s, z + gx * v * d + gz * g * s, q, c(k + 8) * 360, 0.04); }
+    for (let k = 0; k < 3; k++) { const d = s * (1.3 + 1.8 * c(k + 10)), w = (c(k + 13) - 0.5) * s * 3.2; pietra(x + gx * d - gz * w, z + gz * d + gx * w, 0.12 + 0.08 * c(k + 16), c(k + 19) * 360, 0); } };
+  for (let a = -300; a < 300; a += 15) for (let b = -300; b < 300; b += 15) { const c = Math.abs(Math.sin(a * 3.17 + b * 5.71) * 4127.3) % 1, x = a + c * 13, z = b + ((c * 37.7) % 1) * 13; if ((c * 91.3) % 1 > 0.62 || Math.hypot(x, z + 6) < 40 || dalRuscello(x, z) < 6 || pieno.has(Math.floor(x / 5) * 4096 + Math.floor(z / 5))) continue; const { l } = pende(x, z); if (l > 0.23 && l < 0.7 && pesiSuolo(x, z)[0] > 0.4) affiora(x, z, 1); }
+  // un gradino: la terra ha ceduto e sul taglio resta una fila di pietre, più alta in mezzo. Rompe il profilo del tumulo, che era un uovo liscio
+  const gradino = (x: number, z: number, forza: number, n: number) => { const c = (k: number) => Math.abs(Math.sin(x * 23.1 + z * 31.9 + k * 5.43) * 5381.9) % 1, { gx, gz } = pende(x, z); let w = 0; macchia(x + gx * 0.9, z + gz * 0.9, 0.6 * forza, 2.6 * forza + 0.9, 0, 0.85);
+    for (let k = 0; k < n; k++) { const v = k % 2 ? 1 : -1, s = forza * (k < 1 ? 1 : k < 3 ? 0.72 : 0.5) * (0.85 + 0.3 * c(k)); if (k % 2) w += s * 1.35; pietra(x - gz * v * w - gx * w * w * 0.05, z + gx * v * w - gz * w * w * 0.05, s, c(k + 7) * 360, 0.16 * c(k + 14) - 0.16); }
+    for (let k = 0; k < 4; k++) { const d = forza * (1.2 + 1.6 * c(k + 20)), t = (c(k + 24) - 0.5) * forza * 4; pietra(x + gx * d - gz * t, z + gz * d + gx * t, k ? 0.13 + 0.06 * c(k + 28) : 0.3 * forza, c(k + 32) * 360, 0); } };
+  for (const [i, [a, b, r]] of TUMULI.entries()) { const n = r > 15 ? 7 : 4; for (let k = 0; k < n; k++) { const g = i * 1.7 + (k / n) * 6.283 + 0.5 * Math.sin(i * 5 + k * 3), d = r * [0.42, 0.66, 0.54, 0.74][(i + k) % 4]!; gradino(a + Math.cos(g) * d, b + Math.sin(g) * d, r > 15 ? 1.75 : 0.98 + r * 0.03, k % 2 ? 4 : 6); } }
   for (const c of A.canne) metti(9, c); for (const c of A.felci) metti(10, c);
   for (const c of A.ciuffi) if (dalRuscello(c.x, c.z) < 4.6 || pesiSuolo(c.x, c.z)[0] > (Math.hypot(c.x, c.z) < 30 ? 0.30 : 0.55)) metti(11, c); for (const c of alti) metti(11, c);
   return q;

@@ -51,7 +51,7 @@ describe('la camera non fa salti', () => {
     it(`un filo di cielo e i piedi restano sempre nel quadro, ${nome}`, () => {
       const c = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 500), v = new CameraGioco(c, aperto, valle); v.alza = 0.12; let cielo = -9, piedi = 9, svelta = 0, ieri: number | null = null;
       for (let i = 0; i < 300; i++) { const d = Math.max(0, i / 60 - 0.5) * 5, px = x + Math.sin(g) * d, pz = z + Math.cos(g) * d, y = valle(px, pz); v.giro = g; v.aggiorna(1 / 60, px, y, pz, true); if (i < 60) continue; c.updateMatrixWorld(); const giu = -Math.asin(c.getWorldDirection(new THREE.Vector3()).y); cielo = Math.max(cielo, Math.tan(giu) / Math.tan((c.fov * Math.PI) / 360)); piedi = Math.min(piedi, new THREE.Vector3(px, y, pz).project(c).y); if (ieri !== null) svelta = Math.max(svelta, Math.abs(giu - ieri) * 60); ieri = giu; }
-      expect(cielo, 'l’orizzonte sta sotto il bordo di sopra').toBeLessThan(0.88); expect(piedi, 'i piedi stanno sopra il bordo di sotto').toBeGreaterThan(-0.98); expect(svelta, 'radianti al secondo').toBeLessThan(0.8); });
+      expect(cielo, 'l’orizzonte sta sotto il bordo di sopra').toBeLessThan(0.88); expect(piedi, 'i piedi stanno sopra i quattro quinti del quadro').toBeGreaterThan(-0.6); expect(svelta, 'radianti al secondo').toBeLessThan(0.8); });
   it('in salita non ci si alza affatto, e sotto una parete non si finisce a picco sull’eroe', () => {
     const su = scende(0, 0, 0, (_x, z) => Math.max(0, z - 6) * 0.6); expect(su.alto).toBeLessThan(0.35); expect(su.vede).toBe(1);
     const parete = scende(0, 1, 0, (_x, z) => 14 / (1 + Math.exp((z + 3) * 3)), 4); expect(parete.alto).toBeLessThan(1.05); expect(parete.strappo).toBeLessThan(3); });
