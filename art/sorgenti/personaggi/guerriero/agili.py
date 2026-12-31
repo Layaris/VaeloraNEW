@@ -7,7 +7,7 @@ import numpy as np
 import movimenti as mv
 from movimenti import V, norm, liscio, eul
 from scheletro import asse, mescola, quat
-from vero import Vero, Posa, Fonte, leggi, fondi, misto, osso, A, TRAVERSO, torce, sciolto, gira_verso
+from vero import Vero, Posa, Fonte, leggi, fondi, misto, osso, A, TRAVERSO, torce, sciolto, gira_verso, muovi
 from vero_paio import Paio
 from vero_luna import Luna
 from vero_due import da_mossa, presa
@@ -20,9 +20,11 @@ def posa_di(sk, m, i=0):
 class _Botta:
     """prende il posto di `originale`: la guardia, spinta. spinta: gradi (indietro +, verso la sinistra, gira verso la sinistra) del petto; dbac: metri del bacino (x, y, z)"""
     def prepara(s, G, spinta, dbac, f, passo, lato, braccia, collo): s.G, s.spinta, s.dbac, s.ff, s.passino, s.lato, s.bracc, s.collo = G, spinta, dbac, f, passo, lato, braccia, collo; return s
+    tardi = .045      # secondi: le braccia seguono la schiena
+    ferro = None   # secondi: comincia a cadere, è giù, comincia a tornare, è di nuovo in guardia
     apre = {}      # {mano: verso}: col colpo il ferro va lì, fuori dalla sagoma: da dietro si continua a vedere
     def originale(s, sk, t):
-        g, f = s.G, s.ff; b, c, h, m = float(molla(t, f)), float(molla(t, f * .96, .48, .012)), float(molla(t, f * 1.12, .40, .034)), float(molla(t, f * .86, .46, .045)); fine = 1 - float(liscio(s.tot - .16, s.tot - .02, t)); b, c, h, m = (x * fine for x in (b, c, h, m)); q = Posa(); q.__dict__.update(g.__dict__); q.D = dict(g.D)
+        g, f = s.G, s.ff; b, c, h, m = float(molla(t, f)), float(molla(t, f * .96, .48, .012)), float(molla(t, f * 1.12, .40, .034)), float(molla(t, f * .86, .46, s.tardi)); fine = 1 - float(liscio(s.tot - .16, s.tot - .02, t)); b, c, h, m = (x * fine for x in (b, c, h, m)); q = Posa(); q.__dict__.update(g.__dict__); q.D = dict(g.D)
         i, l, y = s.spinta; Rp = eul(V(-i * .30 * b, l * .30 * b, y * .30 * b)); Rc = eul(V(-i * c, l * c, y * c)); ci, cl, cy = s.collo; Rh = eul(V(-i * .55 * c - ci * h, l * .6 * c + cl * h, y * .35 * c + cy * h))
         for n in list(q.D):
             r = n.split('_')[0]
@@ -35,7 +37,7 @@ class _Botta:
             else: q.D[n] = Rc @ g.D[n]
         for k, seg in (('l', 1), ('r', -1)):
             su, fu = s.bracc.get(k, (0, 0)); B = Rc @ asse(norm(Rc.T @ V(1, 0, 0)), math.radians(-su * m)) @ asse(V(0, 1, 0), math.radians(-seg * fu * m)); s.giri[k].append(B); q.D['upperarm_' + k] = B @ g.D['upperarm_' + k]; q.D['hand_' + k] = B @ g.D['hand_' + k]
-            u, v, p = getattr(g, 'braccio_' + k); setattr(q, 'braccio_' + k, (B @ u, B @ v, B @ p)); ap = s.apre.get(k); B = gira_verso(B @ getattr(g, 'lama_' + k)[0], norm(V(*ap)), max(0., min(1., m))) @ B if ap else B; q.D['hand_' + k] = B @ g.D['hand_' + k]; a, e = getattr(g, 'lama_' + k); setattr(q, 'lama_' + k, (B @ a, B @ e)); u, v, p = getattr(g, 'gamba_' + k); R = mescola(np.eye(3), Rp, .5); setattr(q, 'gamba_' + k, (R @ u, v, R @ p))
+            u, v, p = getattr(g, 'braccio_' + k); setattr(q, 'braccio_' + k, (B @ u, B @ v, B @ p)); ap = s.apre.get(k); B = gira_verso(B @ getattr(g, 'lama_' + k)[0], norm(V(*ap)), max(0., min(1., m)) if s.ferro is None else float(liscio(*s.ferro[:2], t)) * (1 - float(liscio(*s.ferro[2:], t)))) @ B if ap else B; q.D['hand_' + k] = B @ g.D['hand_' + k]; a, e = getattr(g, 'lama_' + k); setattr(q, 'lama_' + k, (B @ a, B @ e)); u, v, p = getattr(g, 'gamba_' + k); R = mescola(np.eye(3), Rp, .5); setattr(q, 'gamba_' + k, (R @ u, v, R @ p))
         d = V(*s.dbac); q.bac = g.bac + V(d[0] * b, d[1] * b, d[2] * float(molla(t, f * 1.05, .55, .02)) * fine)
         if s.passino:      # un colpo pesante sposta il piede dietro: fa mezzo passo per reggersi, poi torna
             k, x, y, t0, t1, t2, t3 = s.passino; w0, w1 = float(liscio(t0, t1, t)), float(liscio(t2, t3, t)); w = w0 * (1 - w1); z = .07 * math.sin(math.pi * np.clip((t - t0) / (t1 - t0), 0, 1)) + .05 * math.sin(math.pi * np.clip((t - t2) / (t3 - t2), 0, 1)); setattr(q, 'piede_' + k, getattr(g, 'piede_' + k) + V(x * w, y * w, z)); r = float(liscio(t0, t1 + .10, t)) * (1 - float(liscio(t2 - .05, t3 + .05, t))); q.bac = q.bac + V(x * .4 * r, y * .5 * r, -.035 * r)
@@ -52,13 +54,14 @@ def urti(sk, g, fine):
     """I colpi presi dal Guerriero con la spada (31/12). Di spalle prima si vedeva un uomo che si sedeva: il bacino scendeva di trenta centimetri, le braccia restavano lungo i fianchi e la spada spariva davanti al corpo; nel colpo forte il polso faceva mezzo giro in due fotogrammi.
     Adesso come per gli altri: si parte dalla guardia vera e il corpo cede come una molla. La spalla della spada va indietro, il braccio si spalanca col ferro fuori dalla sagoma, la mano libera sale a parare l'equilibrio."""
     M = {}
-    def fa(n, spinta, dbac, r, l, apre, d=.35, coda=.30, f=2.05, passo=None, collo=(9, 0, 0), eventi=()):
-        x = M[n] = BottaVera(n, d, [], coda=coda, eventi=list(eventi), fine=fine, colpo=.4 * d, tiene=d + coda - .12, polso=2, passo=1., strada=np.zeros(int((d + coda) * 240) + 4)); x.suolo = .05; x.apre = dict(r=apre); x.prepara(g, spinta, dbac, f, passo, 'l', dict(r=r, l=l), collo)
-    fa('colpito', (24, 5, -30), (-.03, .095, -.045), (-12, 36), (40, 30), (-.84, -.40, .36), collo=(13, 0, -5))
-    fa('colpito_dietro', (18, 0, -16), (0, -.12, -.055), (-20, 30), (-14, 40), (-.76, -.24, -.80), collo=(38, 0, 6), f=1.85)
+    def fa(n, spinta, dbac, r, l, apre, d=.35, coda=.30, f=2.05, passo=None, collo=(9, 0, 0), eventi=(), tardi=.045, ferro=None):
+        x = M[n] = BottaVera(n, d, [], coda=coda, eventi=list(eventi), fine=fine, colpo=.4 * d, tiene=d + coda - .12, polso=2, passo=1., strada=np.zeros(int((d + coda) * 240) + 4)); x.suolo = .05; x.tardi = tardi; x.ferro = ferro; x.apre = dict(r=apre); x.prepara(g, spinta, dbac, f, passo, 'l', dict(r=r, l=l), collo)
+    # leggero: cede la spalla e scatta la testa, il resto regge. Forte: prima il bacino e la schiena, con mezzo passo indietro; le braccia arrivano un decimo dopo, la mano libera resta sotto la spalla (alta sembrava un saluto) e il ferro fa un arco solo, giù e fuori
+    fa('colpito', (9, 3, -20), (-.01, .030, -.014), (-6, 9), (8, 7), (-.80, -.52, .28), collo=(17, 0, -8), f=2.2)
+    fa('colpito_dietro', (18, 0, -16), (0, -.12, -.055), (-20, 30), (-14, 40), (-.76, -.24, -.80), collo=(38, 0, 6), f=1.85, ferro=(.02, .14, .30, .58))
     fa('colpito_sinistra', (6, -21, -20), (-.080, .02, -.050), (4, 34), (14, 26), (-.80, -.46, .30), collo=(2, 10, 6))
     fa('colpito_destra', (6, 20, 20), (.080, .02, -.050), (14, 40), (0, 30), (-.74, -.60, .25), collo=(2, -10, -6))
-    fa('colpito_forte', (33, 7, -40), (-.04, .145, -.085), (-22, 54), (54, 40), (-.74, -.10, -.78), d=.60, coda=.50, f=1.50, passo=('r', -.07, .22, .05, .24, .62, .86), collo=(16, 0, -6), eventi=[(.24 / .6, 'passo')])
+    fa('colpito_forte', (34, 6, -34), (-.04, .175, -.070), (-10, 30), (2, 22), (-.78, -.12, -.74), d=.60, coda=.50, f=1.55, tardi=.095, ferro=(.01, .13, .40, .72), passo=('r', -.06, .24, .03, .20, .50, .74), collo=(16, 0, -6), eventi=[(.24 / .6, 'passo')])
     return M
 class BottaPaio(_Botta, Paio): pass
 class BottaLuna(_Botta, Luna): pass
@@ -78,7 +81,7 @@ def botte(sk, G, tipo, mia, piedi, avanti='l', terra=.05, lunga=None, corda=None
     # di lato: il busto si piega dalla parte opposta al colpo e gira con lui
     fa('colpito_sinistra', (5, -18, -18), (-.075, .02, -.060), collo=(2, 9, 6), braccia={'l': (6, 16), 'r': (0, 4)})
     fa('colpito_destra', (5, 18, 18), (.075, .02, -.060), collo=(2, -9, -6), braccia={'r': (6, 16), 'l': (0, 4)})
-    fa('colpito_forte', (33, 5 * a, 30 * a), (0, .14, -.12), d=.60, coda=.50, f=1.55, passo=(dietro, -.03 * a, .20, .05, .24, .62, .86), braccia={avanti: (22, 16), dietro: (-10, 18)}, collo=(15, 0, 4 * a), eventi=[(.24 / .6, 'passo')])
+    fa('colpito_forte', (33, 5 * a, 30 * a), (0, .14, -.12), d=.60, coda=.50, f=1.55, passo=(dietro, -.03 * a, .20, .05, .24, .62, .86), braccia={avanti: (-4, 14), dietro: (-10, 18)}, collo=(15, 0, 4 * a), eventi=[(.24 / .6, 'passo')])
     return M
 # ---- camminare e correre con un ferro per mano
 def scosta(q, D, k, lato):
@@ -259,13 +262,13 @@ def ruota_braccio(q, k, a, b, g=.55):
     l, e = getattr(q, 'lama_' + k); setattr(p, 'braccio_' + k, (u1, v1, .28 * (u1 - x * (u1 @ x)))); setattr(p, 'lama_' + k, (R @ l, R @ e)); p.D['hand_' + k] = R @ q.D['hand_' + k]; ax = np.cross(norm(u), u1)
     if np.linalg.norm(ax) > 1e-6: p.D['upperarm_' + k] = asse(ax, math.atan2(float(np.linalg.norm(ax)), float(norm(u) @ u1))) @ q.D['upperarm_' + k]
     return p
-def fianchi(m, gradi, sposta, largo):
-    """il bacino va sopra la gamba che porta e dall'altra parte scende; il petto fa il contrario, la testa resta ferma; i piedi quasi in fila. Le orme avanti e indietro non cambiano."""
+def fianchi(m, gradi, sposta, largo, gira=0.):
+    """il bacino va sopra la gamba che porta e dall'altra parte scende; il petto fa il contrario, la testa resta ferma; gira: gradi, le spalle girano contro il bacino; i piedi quasi in fila. Le orme avanti e indietro non cambiano."""
     prima = m.campiona
     def campiona(sk):
-        W, X = prima(sk); X = np.array(X, float); n = len(W) - 1; d = np.array([p['pl'][1] - p['pr'][1] for p in m.pose])[:n]; u = 2 * math.pi * np.arange(n + 1) / n; c = (d * np.exp(-1j * u[:n])).sum() * 2 / n; s_ = -np.sin(u + np.angle(c)); m.pose = [dict(p) for p in m.pose]      # +1 quando porta la sinistra
+        W, X = prima(sk); X = np.array(X, float); n = len(W) - 1; d = np.array([p['pl'][1] - p['pr'][1] for p in m.pose])[:n]; u = 2 * math.pi * np.arange(n + 1) / n; c = (d * np.exp(-1j * u[:n])).sum() * 2 / n; s_ = -np.sin(u + np.angle(c)); y_ = np.cos(u + np.angle(c)) * gira; m.pose = [dict(p) for p in m.pose]      # +1 quando porta la sinistra
         for i, D in enumerate(W):
-            P0 = _catena(sk, D, X[i]); R = lambda g: mv.ry(math.radians(-g * s_[i])); giri = {'pelvis': R(gradi), 'spine_01': R(gradi * .35), 'spine_02': R(-gradi * .15), 'spine_03': R(-gradi * .45), 'neck_01': R(-gradi * .15), 'head': np.eye(3)}; petto = giri['spine_03']; X[i] = X[i] + V(sposta * s_[i], 0, 0)
+            P0 = _catena(sk, D, X[i]); R = lambda g: mv.ry(math.radians(-g * s_[i])); giri = {'pelvis': R(gradi), 'spine_01': R(gradi * .35), 'spine_02': R(-gradi * .15), 'spine_03': R(-gradi * .45), 'neck_01': R(-gradi * .15), 'head': np.eye(3)}; giri = {b: mv.rz(math.radians(y_[i] * dict(pelvis=1., spine_01=.3, spine_02=-.4, spine_03=-1.1).get(b, 0.))) @ r for b, r in giri.items()}; petto = giri['spine_03']; X[i] = X[i] + V(sposta * s_[i], 0, 0)
             for b in D:
                 if b in giri: D[b] = giri[b] @ D[b]
                 elif b.split('_')[0] in VIA_: D[b] = petto @ D[b]
@@ -285,14 +288,14 @@ def portamento(sk, D, M):
     def braccia(t):
         k = round((t % n) * 240)
         if k not in cache:
-            t = k / 240; q = misto(leggi(sk, F, W, t), fondi(leggi(sk, F, W, t), leggi(sk, F, L, t), .45)); cache[k] = aperto(ruota_braccio(ruota_braccio(q, 'r', (.05, .02, 0), (-.06, -.16, -.75)), 'l', (.02, .04, 0), (.0, -.10, 0)), math.sin(2 * math.pi * t / n))
+            t = k / 240; q = misto(leggi(sk, F, W, t), fondi(leggi(sk, F, W, t), leggi(sk, F, L, t), .45)); o = float(np.interp(t / n * 48, np.arange(49), np.r_[e, e[0]])); q = ruota_braccio(ruota_braccio(q, 'r', (.13, .02, 0), (-.20, -.16, -.75)), 'l', (-.07, .04, 0), (.02, -.10, 0)); cache[k] = aperto(muovi(q, 'l', (-13 * o, 0), (-7 * o, 0)), math.sin(2 * math.pi * t / n))      # gomiti vicini ai fianchi (31/12), il ventaglio due dita fuori dalla gonna; il braccio libero va con la gamba opposta: o è -1 col piede sinistro avanti
         return cache[k]
-    e = np.array([(lambda q: q.piede_l[1] - q.piede_r[1])(leggi(sk, F, W, x * n)) for x in np.arange(48) / 48]); fasi = {}
+    e = np.array([(lambda q: q.piede_l[1] - q.piede_r[1])(leggi(sk, F, W, x * n)) for x in np.arange(48) / 48]); e = (e - e.mean()) / np.abs(e - e.mean()).max(); fasi = {}
     def fase(m): d = np.array([x['pl'][1] - x['pr'][1] for x in m.pose]); d = np.interp(np.arange(48) / 48, np.linspace(0, 1, len(d)), d); d = d - d.mean(); return n * int(np.argmax([(d * np.roll(e - e.mean(), -j)).sum() for j in range(48)])) / 48, d
     def passo(m, t):
         if m.nome not in fasi: fasi[m.nome] = fase(m)[0]
         return braccia(fasi[m.nome] + t / m.durata * n)
-    for c in ('cammina', 'cammina_su', 'cammina_giu'): porta2(M[c], passo, None, False, 'lr', 'l'); fianchi(M[c], 3.6, .016, .62)
+    for c in ('cammina', 'cammina_su', 'cammina_giu'): porta2(M[c], passo, None, False, 'lr', 'l'); fianchi(M[c], 5.2, .023, .62, 4.)
     for c in ('corre', 'corre_su', 'corre_giu'): fianchi(M[c], .5, .005, 1.)
     return {'l': braccia(n * int(np.argmin(e)) / 48), 'r': braccia(n * int(np.argmax(e)) / 48)}      # le braccia col piede sinistro (destro) tutto avanti: da qui partono le fermate
 # ---- morire a modo proprio (29/12)

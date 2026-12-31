@@ -3,7 +3,7 @@ La guardia è di fianco, la lama indietro e la mano vuota avanti verso il nemico
 import numpy as np
 import movimenti as mv
 from movimenti import V, liscio, norm, rz
-from vero import Vero, Posa, Fonte, leggi, fondi, passi as passi_, ricuci as ricuci_, finita, gira_verso, al_fianco, finestra, muovi, A, U1, U2
+from vero import Vero, Posa, Fonte, leggi, fondi, passi as passi_, ricuci as ricuci_, finita, gira_verso, al_fianco, finestra, muovi, braccio, A, U1, U2
 from vero_paio import Paio
 from vero_due import presa
 def tieni_spada(q, g):
@@ -76,8 +76,14 @@ def portamento(q, e, prima, c):
     u, v = S @ mv.rx(r(k * e + 14 * die)) @ u, S @ mv.rx(r(k * e * .5 + h * prima + 30 * die)) @ v; a, b, w = q.braccio_l; A1, B1 = gira_verso(a, u, 1), gira_verso(b, v, 1); d = norm(u + v * .9); x = u - d * (u @ d)
     p.D['upperarm_l'] = A1 @ q.D['upperarm_l']; p.D['hand_l'] = B1 @ q.D['hand_l']; p.lama_l = tuple(B1 @ z for z in q.lama_l); p.braccio_l = (u, v, x * .3)
     return p
+def in_piedi(q):
+    """L'Eclissario a riposo (31/12): la lama scende quasi dritta accanto alla gamba, un poco indietro e in fuori; la mano vuota pende davanti all'anca."""
+    return braccio(braccio(q, 'r', (-.24, .16, -.96), (-.18, -.20, -.96), (-.60, -.34, -.72), (-.1, .3, -.9)), 'l', (.22, .10, -.97), (.10, -.32, -.94))
 def gesto(q, u):
-    """L'Eclissario fermo (31/12): a metà la mano vuota sale col palmo in su in fuori, accanto alla spalla: la guarda, e ricade; prima il ferro si stacca piano dal fianco. Il gesto era scritto da sempre, ma le braccia copiate dal passo lo coprivano."""
-    w1, w2 = finestra(u, .02, .14, .24, .36), finestra(u, .38, .52, .64, .80); return muovi(muovi(q, 'r', (4 * w1, 18 * w1), (-10 * w1, 8 * w1), (-14 * w1, 14 * w1)), 'l', (-6 * w2, 34 * w2), (-58 * w2, 20 * w2), (-14 * w2, 0))
-def passi(sk, D, mosse): return passi_(sk, D, mosse, portamento, gesto)
+    """Una volta per giro la mano vuota sale all'altezza della cintura, in fuori, col palmo in su: guarda l'ombra che ci si raccoglie e la lascia cadere (31/12)."""
+    a = finestra(u, .33, .44, .53, .65); return muovi(q, 'l', (-4 * a, 24 * a), (-62 * a, 26 * a), (-10 * a, 0))
+def frenando(q, t, corsa):
+    """si ferma come chi ha un mantello: la mano vuota resta bassa e indietro, il palmo a terra; il ferro striscia in fuori e rientra"""
+    k = 1. if corsa else .45; a, b = finestra(t, .03, .17, .24, .56) * k, finestra(t, .10, .26, .32, .62) * k; return muovi(muovi(q, 'l', (24 * a, 15 * a), (10 * a, 0), (-16 * a, 0)), 'r', (0, 10 * b), (0, 4 * b), (8 * b, 10 * b))
+def passi(sk, D, mosse): return passi_(sk, D, mosse, portamento, gesto, in_piedi, frenando)
 def ricuci(sk, G, mosse): return ricuci_(sk, G, mosse, vola=(.03, .30, .20), avvita=(.03, .31, -360, .5))      # la schivata è un balzo radente con una piroetta: il ferro e il mantello restano indietro e disegnano il giro. Prima in aria era una posa ferma

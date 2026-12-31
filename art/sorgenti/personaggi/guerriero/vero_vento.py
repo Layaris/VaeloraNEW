@@ -5,7 +5,7 @@ import math
 import numpy as np
 import movimenti as mv
 from movimenti import V, liscio, eul, rx, rz
-from vero import Fonte, Posa, leggi, fondi, misto, porta, passi as passi_, sciolto, A, U1, U2, SOLO
+from vero import finestra, muovi, Fonte, Posa, leggi, fondi, misto, porta, passi as passi_, sciolto, A, U1, U2, SOLO
 from vero_luna import Luna
 from vero_due import presa
 from vero_paio import Ritocchi
@@ -75,8 +75,11 @@ def serie(sk, D):
     colpo('ardore_fenice', [(0, A, TS, .04), (.20, A, TS, .16), (.44, A, TS, .30), (.62, A, T2, .06), (.86, A, T2, .24), (1.06, A, T2, .36), (1.24, A, T2, .43), (1.46, A, T2, .52), (1.9, A, T2, .72), (2.6, A, T2, .90)], piega=(-10, 0, 0), **B)
     colpo('scudo_giada', [(0, A, D3, .12), (.24, A, D3, .24), (.50, A, D3, .34), (.70, A, T2, .32), (.94, A, T2, .38), (1.16, A, T2, .45), (1.44, A, T2, .55), (1.9, A, T2, .74), (2.6, A, T2, .90)], piega=(-10, 0, 0), **B)
     return M
+def frenando(q, t, corsa):
+    """la manica vuota va avanti con lo slancio, passa davanti alla vita e ricade; il ventaglio si allarga di lato e si richiude piano (31/12)"""
+    k = 1. if corsa else .45; a, b = finestra(t, .02, .17, .22, .56) * k, finestra(t, .08, .24, .32, .66) * k; return muovi(muovi(q, 'l', (-24 * a, 2 * a), (-34 * a, -22 * a)), 'r', (4 * b, 14 * b), (0, 8 * b), (-8 * b, 0))
 def passi(sk, D, mosse):
-    mosse = passi_(sk, D, mosse, lambda q, e, pr, c: sciolto(q, e, pr, 'r', 62, 14, (8, 6, 13)) if c == 'Sprint' else q); F = Fonte(D + A); riposo = misto(leggi(sk, F, 'Walk_F', .47), leggi(sk, F, 'Walk_F', .27))
+    mosse = passi_(sk, D, mosse, lambda q, e, pr, c: sciolto(q, e, pr, 'r', 62, 14, (8, 6, 13)) if c == 'Sprint' else q, sta=lambda q: q, frena=frenando); F = Fonte(D + A); riposo = misto(leggi(sk, F, 'Walk_F', .47), leggi(sk, F, 'Walk_F', .27))
     for m in mosse:
-        if m.nome == 'fermo': porta(m, lambda m, t: vive(riposo, t / m.durata, 0., .8))      # le braccia pendevano come attaccate al petto
+        if m.nome == 'fermo': porta(m, lambda m, t: vive(riposo, t / m.durata, 0., .55))      # le braccia pendevano come attaccate al petto
     return mosse

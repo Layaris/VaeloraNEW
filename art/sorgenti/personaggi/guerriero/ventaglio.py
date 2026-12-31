@@ -15,7 +15,7 @@ RITMI = dict(attacco1=(.50, .40), attacco2=(.50, .40), attacco3=(.56, .40), atta
 CODA = .42
 GO = dict(gor=(-.75, .35, -.55), gol=(.75, .35, -.55))
 FERMO = dict(bac=(.040, .010, -.018), bacr=(-1, -4, -8), tes=(3, -2, 4), pugno=.6, **posa(pet=(-1, 3, -14), r=(-.26, -.12, -.96, .95), rb=(-.30, -.80, .30), rk=.62, l=(.13, -.15, -.98, .955), lb=(.10, -.25, -1)), gor=(-.40, .95, -.05), gol=(.30, 1, -.05))
-PF = dict(l=(.150, -.070, 14), r=(-.150, .070, -34))
+PF = dict(l=(.110, -.055, 12), r=(-.110, .060, -26)); STA = dict(primo=-.9, altro=1., sposta=.060, anca=7.5, gira=6., petto=-5.5, avanti=(0., -1.), fermo=(0, 0, -4))      # i piedi vicini, il fianco che sporge: il peso passa da un'anca all'altra
 GUARDIA = dict(bac=(-.01, .010, -.085), bacr=(4, 0, -30), tes=(2, 0, 6), pugno=.45, tr=4, tl=4, **posa(pet=(6, 0, -44), r=(-.40, .16, -.90, .97), rb=(-.40, -.70, .40), rk=.62, l=(.30, -.66, -.66, .90), lb=(.5, .0, -.85)), gor=(-.45, .85, -.15), gol=(.75, .35, -.55))
 PG = dict(l=(.12, -.26, 2), r=(-.15, .22, -48))
 pu_cammina, pu_corre, pu_ritocca = pu.cammina, pu.corre, pu.ritocca
@@ -23,10 +23,8 @@ def dentro(p, **k):
     """Mani e ferro di una posa detta nello spazio del petto (le mosse a ciclo lavorano già lì)."""
     q = posa(pet=(0, 0, 0), **k); [p.__setitem__(x, norm(V(*q[x])) if x.startswith('lam') else V(*q[x])) for x in ('md', 'ml', 'lama', 'lamas') if x in q]
 def riposo(p, u, t):
-    """Ferma: respira alta, il peso scivola da un fianco all'altro. A metà apre il ventaglio di lato, lo guarda e lo riporta davanti alla vita."""
-    w = 2 * math.pi * u; s = math.sin(2 * w); e = math.sin(2 * w - .9); f = float(liscio(.36, .48, u) * (1 - liscio(.62, .76, u))); g = float(liscio(.40, .50, u) * (1 - liscio(.66, .80, u)))
-    p['bac'] = p['bac'] + V(.012 * math.sin(w) - .055 * f, .005 * math.sin(w + 1.1), .003 * s); p['bacr'] = p['bacr'] + V(0, .8 * math.sin(w) + 6 * f, 1.2 * math.sin(w + .5) - 5 * f)
-    p['pet'] = p['pet'] + V(-1.5 * s - 1.5 * g, -.5 * math.sin(w + .4) - 5 * g, 1.2 * math.sin(w + .9) - 7 * g); p['tes'] = p['tes'] + V(.8 * e + 5 * g, .6 * math.sin(w + 2) + 3 * g, 2.2 * math.sin(w + 2.2) - 24 * g); p['sr'] = p['sr'] + V(2.0 * e, 0); p['sl'] = p['sl'] + V(2.0 * e, 0)
+    """Ferma: respira alta, il peso scivola da un fianco all'altro. A metà apre il ventaglio di lato, lo guarda e lo riporta accanto alla gonna."""
+    import quiete; w = 2 * math.pi * u; g = quiete.finestra(u, .33, .43, .55, .65); s, e = quiete.giro(p, u, STA); p['tes'] = p['tes'] + V(4 * g, 2 * g, -20 * g); p['pet'] = p['pet'] + V(-1.5 * g, -2 * g, -5 * g)
     p['md'] = p['md'] + V(-.18 * g + .004 * e, -.03 * g + .006 * math.sin(w + 1), .11 * g + .006 * e); p['lama'] = norm(p['lama'] + V(-.95 * g, -.10 * g, .10 * g + .05 * math.sin(w + 1.4))); p['ml'] = p['ml'] + V(.004 * e, .005 * math.sin(w), .007 * e)
 def allerta(p, u, t):
     """Guardia: ondeggia come una canna, senza rimbalzi. Il ventaglio respira davanti al petto e la mano vuota disegna un otto lento."""
@@ -166,6 +164,6 @@ def ritocca(M):
             pu.braccia(m, [T(0, md=(-.40, .06, -.36), lama=(-.62, .30, -.50) if n.endswith('g') else (-.62, .45, .40), ml=(.34, -.24, -.30), lamas=(.55, -.1, -.80)), T(.32, md=V_('md', -.16, -.02, .08), lama=(-.80, -.20, -.20) if n.endswith('g') else (-.45, -.10, .85), ml=V_('ml', .14, .02, .06), lamas=(.6, .0, -.75)), T(.62, md=V_('md', -.05, -.02, .03), lama=norm(V(*F['lama']) + V(-.2, 0, .1)), ml=V_('ml', .05, -.02, .02), lamas=F['lamas']), T(1., md=F['md'], lama=F['lama'], ml=F['ml'], lamas=F['lamas'])], gor=F['gor'], gol=F['gol'])
         if hasattr(m, 'can'): m.can['pugno'] = ([0.], [V(.45)])
 def tutte():
-    for k in ('FERMO', 'GUARDIA', 'PF', 'PG', 'riposo', 'allerta', 'cammina', 'corre', 'colpi', 'ritocca', 'abilita'): setattr(pu, k, globals()[k])
+    for k in ('FERMO', 'GUARDIA', 'PF', 'STA', 'PG', 'riposo', 'allerta', 'cammina', 'corre', 'colpi', 'ritocca', 'abilita'): setattr(pu, k, globals()[k])
     pu.UNA_LAMA = True
     mv.SPOSTA = {k: (0, 0, 0) for k in mv.SPOSTA}; return pu.tutte()
