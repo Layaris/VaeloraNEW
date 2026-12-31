@@ -66,7 +66,7 @@ class Capo:
         if h[0] is None: return p
         D = h[0][1] + g * aria; return V(p[0], D if g * p[1] < g * D else p[1], p[2])
     def lungo(s, z, davanti=False):
-        k = float(liscio(1690, 1570, z)); a = .80 * float(liscio(1600, 1480, z)); return {'head': 1 - .9 * k, ('capelli_ciuffo' if davanti else 'capelli_nuca'): (.25 if davanti else .9) * k * (1 - a), 'spine_03': .9 * k * a + (.65 * k * (1 - a) if davanti else 0)}
+        k = float(liscio(1735, 1470, z) if davanti else liscio(1690, 1570, z)); a = .80 * float(liscio(1600, 1480, z)); return {'head': 1 - .9 * k, ('capelli_ciuffo' if davanti else 'capelli_nuca'): (.25 if davanti else .9) * k * (1 - a), 'spine_03': .9 * k * a + (.65 * k * (1 - a) if davanti else 0)}
     def rete(s, livello=0):
         """tutte le ciocche in una maglia sola"""
         O = dict(v=[], n=[], uv=[], p=[], f=[])
@@ -117,7 +117,7 @@ class Capo:
         if c['verso'] is None: k = liscio(s.C[2] - 62, s.C[2] - 25, P[:, 2])[:, None]; R = norm(R * (1 - k) + k * np.array([s.normale(p) if q > 0 else r for p, q, r in zip(P, k[:, 0], R)]))
         T = norm(np.gradient(P, axis=0)); B = norm(np.cross(T, R))
         for _ in range(4): B[1:-1] = norm(B[:-2] + 2 * B[1:-1] + B[2:])
-        N = norm(np.cross(B, T)); N = np.where((N * R).sum(1, keepdims=True) < 0, -N, N); K = c['colonne'] if liv < 2 else 2; n = max(3, int(round(c['righe'] * (1, s.righe1, .40)[liv]))); giro = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1) + 30. * np.linalg.norm(np.diff(T, axis=0), axis=1))]; tt = np.interp(np.linspace(0, 1, n), giro / giro[-1], T0) if c['righe'] != 16 else np.interp(np.linspace(0, 1, n), [0, .62, 1], [0, .36, 1]); I = lambda A: np.stack([np.interp(tt, T0, A[:, i]) for i in range(A.shape[1])], 1)
+        N = norm(np.cross(B, T)); N = np.where((N * R).sum(1, keepdims=True) < 0, -N, N); K = c['colonne'] if liv < 2 else 2; n = max(3, int(round(c['righe'] * (1, s.righe1, .40)[liv]))); giro = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1) + 30. * np.linalg.norm(np.diff(T, axis=0), axis=1))]; tt = np.interp(np.linspace(0, 1, n), giro / giro[-1], T0) if c['righe'] != 16 else np.interp(np.linspace(0, 1, n), [0, .62 if c['ossa'] == 'lungo' else .50, 1], [0, .36, 1]); I = lambda A: np.stack([np.interp(tt, T0, A[:, i]) for i in range(A.shape[1])], 1)
         P, B, N, R, w = I(P), norm(I(B)), norm(I(N)), norm(I(R)), np.interp(tt, T0, w); a = np.linspace(-1, 1, K); X = P[:, None] + B[:, None] * (a * w[:, None] / 2)[..., None] + N[:, None] * (w[:, None] * (c['arco'] * (1 - a * a) + c['piega'] * a) * np.clip(tt * 6, .15, 1)[:, None])[..., None]
         no = norm(R[:, None] * .85 + N[:, None] * .30 + B[:, None] * (a * .20)[None, :, None])      # la luce è quella della testa, non della striscia: le strisce vicine si fondono
         x0, x1 = POSTO[c['colonna']]; f = (a + 1) / 2; f = 1 - f if c['specchio'] else f; U = np.stack(np.broadcast_arrays((x0 + (x1 - x0) * (.02 + .96 * f))[None], np.interp(tt, (0, 1) if len(c['v']) == 2 else (0, .05, 1), np.clip(c['v'], .006, .994))[:, None]), -1)
