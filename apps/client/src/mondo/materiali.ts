@@ -26,10 +26,10 @@ export const GLSL_FOSCHIA = /* glsl */`
 #define MONDO
 uniform vec3 uCam; uniform vec3 uFoschia; uniform vec3 uFoschiaSole; uniform vec3 uSole; uniform float uDensita; uniform vec4 uBruma; uniform float uPiano; uniform vec3 uLuce; uniform vec4 uNebbia; uniform float uBagnato; uniform float uPioggia; uniform float uNotte; uniform float uCrep;
 vec3 foschia(vec3 c, vec3 p){
-  float bor=1.-smoothstep(34.,58.,length(uCam.xz+vec2(0.,6.))), lu=dot(c,vec3(.2126,.7152,.0722)); c*=mix(mix(mix(.66,.88,uNotte),1.,bor),1.,smoothstep(.0,.13,lu)); c+=bor*uLuce*vec3(.0108,.0088,.0074)*(1.-smoothstep(.0,.12,lu)); if(uNotte>.01){ float kb=uNotte*(1.-.75*bor); float dn=distance(p,uCam); c+=kb*vec3(.0040,.0086,.0170)*(1.-smoothstep(.0,.075,lu))*mix(.45,1.,smoothstep(9.,20.,dn)); /* di notte sotto le chiome, sulle pareti e attorno alla grotta è blu, non nero: sul telefono affondava tutto (31/12) */ float ln=dot(c,vec3(.2126,.7152,.0722)); c*=mix(vec3(1.),vec3(.86,.96,1.12)*(min(ln,.045)+.30*max(ln-.045,0.))/max(ln,.001),kb*smoothstep(.030,.080,ln)*(1.-smoothstep(.55,.95,ln)))*(1.-.26*kb*(1.-smoothstep(9.,20.,dn))*(1.-smoothstep(.10,.40,ln))); /* sotto i piedi resta più buio: le gambe si leggono */ } /* ponte, sentiero e sassi chiari non sono gelo bianco: più bassi e blu, così eroi e lupi restano la cosa più chiara. I fuochi no */ // valle: neri pieni; Borgo: ombre aperte come nella bozza. I mezzi toni restano dove sono
+  float bor=1.-smoothstep(34.,58.,length(uCam.xz+vec2(0.,6.))), lu=dot(c,vec3(.2126,.7152,.0722)); c*=mix(mix(mix(.66,.88,uNotte),1.,bor),1.,smoothstep(.0,.13,lu)); c+=bor*uLuce*vec3(.0108,.0088,.0074)*(1.-smoothstep(.0,.12,lu)); if(uNotte>.01){ float kb=uNotte*(1.-.75*bor); float dn=distance(p,uCam); c+=kb*vec3(.0034,.0074,.0148)*(1.-smoothstep(.0,.075,lu))*mix(.45,1.,smoothstep(9.,20.,dn)); /* di notte sotto le chiome, sulle pareti e attorno alla grotta è blu, non nero: sul telefono affondava tutto (31/12) */ float ln=dot(c,vec3(.2126,.7152,.0722)); c*=mix(vec3(1.),vec3(.86,.96,1.12)*(min(ln,.055)+.55*clamp(ln-.055,0.,.075)+.24*max(ln-.130,0.))/max(ln,.001),kb*smoothstep(.030,.080,ln)*(1.-smoothstep(.55,.95,ln)))*(1.-.26*kb*(1.-smoothstep(9.,20.,dn))*(1.-smoothstep(.10,.40,ln))); /* sotto i piedi resta più buio: le gambe si leggono */ } /* ponte, sentiero e sassi chiari non sono gelo bianco: più bassi e blu, così eroi e lupi restano la cosa più chiara. I fuochi no */ // valle: neri pieni; Borgo: ombre aperte come nella bozza. I mezzi toni restano dove sono
   vec3 v=p-uCam; float d=length(v); if(uNotte>.01){ float kn=uNotte*mix(.62,1.,smoothstep(8.,44.,d))*(1.-.6*bor); c=mix(c,dot(c,vec3(.2126,.7152,.0722))*vec3(.60,.96,1.60),.66*kn)*(1.-.12*smoothstep(12.,44.,d)*kn); } /* alla luna i colori si spengono ma non spariscono: tutto blu pareva gelato (30/12) */ float h=max(p.y,0.); vec3 r=v/max(d,.001);
   float q=max(0.,d-78.); float f=1.-exp(-pow(q*uDensita*(.46+.58*exp(-h*.024)),1.2)); f=min(f,.66); f=max(f,.46*(1.-exp(-max(0.,d-24.)*.028))*bor); // nel Borgo un velo azzurro che comincia prima del portale stacca i piani, come nella bozza
-  f=max(f,uNotte*(1.-.7*bor)*.25*(1.-exp(-max(0.,d-18.)*.030))); // di notte un velo blu fra un piano e l'altro: la parete dietro gli alberi si stacca, non è lo stesso nero
+  f=max(f,uNotte*(1.-.7*bor)*(1.-.8*min(1.,uBruma.a*2.))*.17*(1.-exp(-max(0.,d-18.)*.034))); // di notte un velo blu fra un piano e l'altro: la parete dietro gli alberi si stacca, non è lo stesso nero
  
   float s=max(0.,dot(normalize(vec3(r.x,0.,r.z)),normalize(vec3(uSole.x,0.,uSole.z)))); vec3 a=mix(uFoschia,uFoschiaSole,.25+.35*s*s);
   a=mix(a,a*vec3(1.28,1.18,1.06),exp(-h*.03)); a=mix(vec3(.135,.205,.300)*uLuce,a,smoothstep(30.,170.,d)); c=mix(c,vec3(.185,.190,.205)*uLuce,.05*smoothstep(70.,150.,d)); c=mix(c,a,f);
@@ -165,7 +165,7 @@ if(vD.b>.002&&vD.b<.006) cc=mix(cc,vec3(.235,.165,.095)*(.55+3.*dot(cc,vec3(.333
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*occ+diffuseColor.rgb*uLuce*vec3(.17,.23,.33)*(1.-vD.r)*smoothstep(.03,.30,vD.r)*ril.a; reflectedLight.indirectSpecular*=occ*occ; reflectedLight.directDiffuse*=mix(1.,occ,.35); if(vS==8) reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(.333)))*vec3(.98,1.,.98),.6)*.80; reflectedLight.directSpecular*=(vS==2||vS==12)?occ*.07:occ; if(vS!=5){ reflectedLight.directSpecular*=1.-.85*uNotte; reflectedLight.indirectSpecular*=1.-.70*uNotte; if(vS<2) reflectedLight.directDiffuse*=1.-.42*uNotte*smoothstep(.75,.98,(vec4(normalize(vNormal),0.)*viewMatrix).y); } /* di notte le assi in piano del ponte erano una lastra di ghiaccio */ if(vS==2||vS==12){ reflectedLight.indirectSpecular*=.15; reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*vec3(.98,.98,.94)+diffuseColor.rgb*uLuce*vec3(.62,.62,.66)*(.35+.65*occ); }')
       .replace('#include <opaque_fragment>', 'if(uNotte>.01) outgoingLight+=luna(normalize((vec4(normal,0.)*viewMatrix).xyz),vP,occ); outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'mondo14-' + q + sfuma + !!sciolto; return m;
+  m.customProgramCacheKey = () => 'mondo15-' + q + sfuma + !!sciolto; return m;
 }
 
 /** Foglie (addosso alla camera spariscono una per una, i cespugli si ritirano interi; alfa del vertice 1 = cespuglio, verde oliva): ritaglio netto, luce morbida dalle normali a guscio, sole che attraversa. */
@@ -198,7 +198,7 @@ if(vD.a>.5) tx.rgb=(1.+1.2*smoothstep(1.15,1.45,tx.r/max(tx.g,.001)))*mix(vec3(d
 { vec3 L=normalize((viewMatrix*vec4(uSole,0.)).xyz); float w=max(0.,-dot(normal,L)*.6+.25); reflectedLight.directDiffuse=reflectedLight.directDiffuse*mix(vD.a>.5?.55:.50,1.,o)+diffuseColor.rgb*uLuce*vec3(.98,1.,.70)*w*o*.46; float cv=max(0.,-dot(normalize(vViewPosition),L)); cv*=cv; reflectedLight.directDiffuse+=diffuseColor.rgb*uLuce*vec3(1.25,1.15,.50)*cv*cv*(.25+.75*o)*1.1; if(vD.a<.5){ float ss=smoothstep(.02,.60,normalize(vP-uCam).y); reflectedLight.directDiffuse+=diffuseColor.rgb*uLuce*vec3(1.30,1.34,.46)*ss*(.12+.88*o)*mix(.25,1.,vF)*(1.-uNotte)*.62; } } // guardando verso il sole le foglie si accendono; da sotto la luce le attraversa: giallo verde, chi più chi meno`)
       .replace('#include <opaque_fragment>', 'if(uNotte>.01) outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.2126,.7152,.0722))*vec3(.62,1.02,1.34),.64*uNotte)+uNotte*vec3(.010,.019,.036)*smoothstep(.55,.95,vD.r)*smoothstep(.05,.90,lu3); outgoingLight=foschia(outgoingLight,vP); /* il bordo alto delle chiome prende la luna. Di notte le chiome hanno una tinta di luna sola, a ogni distanza */\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'foglie11-' + q + !!sciolto; return m;
+  m.customProgramCacheKey = () => 'foglie12-' + q + !!sciolto; return m;
 }
 
 /** Ombre che seguono vento e ritaglio. */
@@ -302,5 +302,5 @@ diffuseColor.rgb=c; occ=ril.a*w.b;`)
       .replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*occ*vec3(.060,.074,.080)*uNotte; outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>'); // di notte il suolo tiene un filo di luce di cielo: mai un buco nero sotto i piedi
     if (campo) s.fragmentShader = senzaBorgo(s.fragmentShader);
   };
-  m.customProgramCacheKey = () => 'terreno20-' + q + (campo ? '-campo' : ''); return m;
+  m.customProgramCacheKey = () => 'terreno21-' + q + (campo ? '-campo' : ''); return m;
 }
