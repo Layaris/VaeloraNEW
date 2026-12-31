@@ -109,11 +109,12 @@ export class Molle {
   }
   private seduta = 0;
   /** di quanto una gamba sta più indietro dell'altra, liscio: dice da che parte si torcono i teli lunghi */ private passoGambe = 0;
+  /** l'ampiezza del passo, che cala piano: quando le gambe si incrociano il telo resta torto invece di tornare di taglio, un nastro ad ago */ private ampiezza = 0;
   /** seduti su un ceppo con la gonna lunga: i teli davanti si stendono in grembo */
   siede(si: boolean, dt: number) { this.seduta += ((si ? 1 : 0) - this.seduta) * (1 - Math.exp(-6 * dt)); if (!si && this.seduta < 0.01) this.seduta = 0; }
   private passo(soloMira = false) {
     if (!soloMira) this.t += PASSO; if (this.dietro.size || this.sulleCosce) this.indietro.setFromMatrixColumn(this.radice.matrixWorld, 2).setY(0).normalize().negate();
-    if (this.sulleCosce && !soloMira && this.capsule.length >= 4) { const g = (i: number) => s.copy(this.capsule[i]!.pb).sub(this.capsule[i - 1]!.pa).dot(this.indietro) * 0.4 + e.copy(this.capsule[i - 1]!.pb).sub(this.capsule[i - 1]!.pa).dot(this.indietro) * 0.6; this.passoGambe += (THREE.MathUtils.clamp((g(1) - g(3)) * 1.6, -0.6, 0.6) - this.passoGambe) * 0.16; }
+    if (this.sulleCosce && !soloMira && this.capsule.length >= 4) { const g = (i: number) => s.copy(this.capsule[i]!.pb).sub(this.capsule[i - 1]!.pa).dot(this.indietro) * 0.4 + e.copy(this.capsule[i - 1]!.pb).sub(this.capsule[i - 1]!.pa).dot(this.indietro) * 0.6; this.passoGambe += (THREE.MathUtils.clamp((g(1) - g(3)) * 1.6, -0.6, 0.6) - this.passoGambe) * 0.16; this.ampiezza = Math.max(Math.abs(this.passoGambe), this.ampiezza * 0.985); }
     const raffica = 0.55 + 0.45 * Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1);
     for (const k of this.punti) {
       // dove sta la testa dell'osso e dove punterebbe a riposo, dato il padre
@@ -148,7 +149,7 @@ export class Molle {
       e.copy(k.p).sub(testa).normalize(); k.p.copy(testa).addScaledVector(e, k.lung);
       if (CIOCCHE[k.osso.name] !== undefined) { if (!soloMira && k.prima) k.v.copy(k.p).sub(k.prima).clampLength(0, 0.22); (k.prima ??= new THREE.Vector3()).copy(k.p); } // la velocità è quella che ha fatto davvero: se no gli urti la caricavano a ogni passo
       const qw = (k.osso.userData.qw ??= new THREE.Quaternion()) as THREE.Quaternion, pw = (k.osso.userData.pw ??= new THREE.Vector3()) as THREE.Vector3;
-      qw.setFromUnitVectors(d, e).multiply(q1); if (panno) { const i = +k.osso.name.slice(-1) - 1, a = this.passoGambe * panno.torce[i]!; if (Math.abs(a) > 1e-4) qw.premultiply(q2.setFromAxisAngle(s.copy(e).negate(), a)); } pw.copy(testa); k.osso.quaternion.copy(q0.invert()).multiply(qw);
+      qw.setFromUnitVectors(d, e).multiply(q1); if (panno) { const i = +k.osso.name.slice(-1) - 1, a = (this.passoGambe * 0.45 + this.ampiezza * 0.92) * panno.torce[i]!; if (Math.abs(a) > 1e-4) qw.premultiply(q2.setFromAxisAngle(s.copy(e).negate(), a)); } pw.copy(testa); k.osso.quaternion.copy(q0.invert()).multiply(qw);
     }
     this.fermo = false;
   }

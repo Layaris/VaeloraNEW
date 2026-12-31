@@ -396,7 +396,11 @@ float buioFili = 1., spostaFili = 0.;
   if (eroe * uOro > .5) { // armatura pesante: oro caldo e vivo sui rilievi, sporco solo in fondo; le lamine blu e l'acciaio restano loro
     float oro = smoothstep(.12, .35, metalnessFactor) * smoothstep(1.9, 2.9, colore0.r / max(colore0.b, 1e-3)) * (1. - sPelle), g = nube(vMt * vec3(900., 90., 900.)) * .5 + nube(vMt * vec3(110., 1000., 300.)) * .5, su = smoothstep(.02, .17, lume0) * mix(1., .70 + .5 * g, vicino) * mix(.60, 1.05, smoothstep(.36, .58, nube(vMt * 38.) * .6 + nube(vMt * 120.) * .4)), orloBr = (1. - telo) * smoothstep(.72, .60, metalD); // orloBr: gli orli dipinti di bronzo (pittura_p.py, brunisci): lì niente oro chiaro, erano righe quasi bianche
     float logoro = smoothstep(.40, .62, nube(vMt * 30.) * .55 + nube(vMt * 85.) * .45), alto = smoothstep(-.35, .60, dot(normal, viewMatrix[1].xyz)), filoOro = smoothstep(.16, .34, lume0) * logoro * mix(.35, 1.15, alto) * mix(1., .6 + .7 * g, vicino);
-    c = mix(c, mix(mix(vec3(.034, .0175, .0078), vec3(.370, .205, .085) * (.55 + .8 * nube(vMt * 60.)) * mix(.60, 1.1, alto), su), mix(vec3(.64, .41, .185), vec3(.50, .305, .145), orloBr), min(1., filoOro * mix(.85, .55, orloBr))), oro); metalnessFactor = mix(metalnessFactor, mix(.86, .66, orloBr), oro); roughnessFactor = mix(roughnessFactor, mix(.66, .56, min(1., su * .4 + filoOro * .6)) + .12 * orloBr, oro); } // diciassettesimo giro: l'oro chiaro e liscio al sole diventava bianco
+    c = mix(c, mix(mix(vec3(.034, .0175, .0078), vec3(.370, .205, .085) * (.55 + .8 * nube(vMt * 60.)) * mix(.60, 1.1, alto), su), mix(vec3(.58, .37, .165), vec3(.50, .305, .145), orloBr), min(1., filoOro * mix(.85, .55, orloBr))), oro); metalnessFactor = mix(metalnessFactor, mix(.86, .66, orloBr), oro); roughnessFactor = mix(roughnessFactor, mix(.68, .60, min(1., su * .4 + filoOro * .6)) + .12 * orloBr, oro);
+#ifdef SENZA_GRANA
+    c *= mix(vec3(1.), vec3(.86, .76, .58), oro); // in bassa l'oro al sole era beige, come cartone (diciottesimo giro)
+#endif
+  } // diciassettesimo giro: l'oro chiaro e liscio al sole diventava bianco
 #endif
   float bulbo = eroe * (1. - uOro) * step(0.8590, vMapUv.x) * step(vMapUv.x, 0.8871) * step(0.9127, vMapUv.y) * step(vMapUv.y, 0.9408); if (bulbo > .5 && (length(vec2((ax - .0345) / .0200, (vMt.y - 1.7450) / .0085)) > 1. || vMt.y < 1.7395 + .16 * (ax - .0333))) discard; // dove l'occhio sbuca dalla palpebra non si disegna: dietro c'è la pelle
 ${VOLTO_IRIDE}  if (eroe > .5 && testa > .5 && vMt.y > 1.70) sOcchio = 0.; // sulle ciglia restava una scheggia di luce azzurra
@@ -472,6 +476,7 @@ const SOLE = `#include <lights_fragment_end>
   }
   { float gola = step(.5, uTesta) * (1. - step(1.1, uTesta) * step(uTesta, 1.4)) * sPelle * smoothstep(1.672, 1.640, vMt.y) * smoothstep(1.48, 1.54, vMt.y) * step(abs(vMt.x), .10); // sul collo l'ombra della mandibola cadeva a triangoli netti: lì la luce arriva sempre a metà, più scura sotto il mento
     if (gola > .01) reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, BRDF_Lambert(diffuseColor.rgb) * directionalLights[NUM_DIR_LIGHTS - 1].color * saturate(nl * .85 + .15) * mix(.62, .26, smoothstep(1.56, 1.655, vMt.y)), .82 * gola); }
+  if (step(1.1, uTesta) * step(uTesta, 1.4) * uOro > .5) { float l = dot(reflectedLight.directSpecular, vec3(.2126, .7152, .0722)); reflectedLight.directSpecular *= mix(1., (min(l, .45) + .30 * log(1. + max(0., l - .45) / .30)) / max(l, 1e-4), smoothstep(.25, .45, metalnessFactor)); } // l'oro battuto al sole resta oro: il riflesso si piega invece di diventare un punto bianco (diciottesimo giro)
   reflectedLight.directDiffuse *= 1. - .60 * sCapo * eroeCapo * neroCapo;
 #ifdef FILI
   if (sFili > .5) { reflectedLight.indirectSpecular *= mix(1., .22, eroeCapo); reflectedLight.directSpecular *= mix(1., .3, eroeCapo); /* sui capelli neri il cielo riflesso era una macchia grigia */ // due riflessi lungo il filo: il primo, una fascia sola e quasi bianca, spinto verso la radice, il secondo largo e del colore del capello, spinto verso la punta; ogni filo e ogni ciuffo li sposta un poco

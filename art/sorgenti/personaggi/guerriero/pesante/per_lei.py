@@ -92,7 +92,15 @@ if __name__ == '__main__':
         fi, tb = [next(p for p in pz if p.nome == n) for n in ('pes_fibbia', 'pes_tabarro')]; z0 = tb.v[:, 2].max(); g = np.array([tb.v[np.argsort(((tb.v[:, [0, 2]] - x[[0, 2]]) ** 2).sum(1))[:4], 1].max() for x in fi.v]); w = np.clip((z0 + .008 - fi.v[:, 2]) / .008, 0, 1); print('coda', np.round([fi.v[w > .9, 1].min(), g[w > .9].min(), g[w > .9].max()], 3)); fi.v[:, 1] = fi.v[:, 1] * (1 - w) + np.maximum(fi.v[:, 1], g + .014) * w      # la coda della rondine s'infila sotto il telo, come su di lui
     for p in pz:
         if p.nome.startswith(('pes_fianco', 'pes_gonna', 'pes_lembo', 'pes_tabarro', 'pes_dietro', 'pes_sotto', 'pes_striscia')): sbuca(p, cal, .016 if p.nome.startswith(('pes_gonna', 'pes_dietro', 'pes_fianco')) else .006, lambda P: liscio(1.13, 1.08, P[:, 2]))
-        if p.nome.startswith(('pes_ala', 'pes_tibia', 'pes_caviglia', 'pes_rombo', 'pes_coscia', 'pes_cinghia')) and not (p.nome.startswith('pes_cinghia') and not NINJA): sbuca(p, cal, .003, lambda P: np.ones(len(P)))
+        if p.nome.startswith(('pes_ala', 'pes_tibia', 'pes_caviglia', 'pes_legac', 'pes_perno', 'pes_coscia', 'pes_cinghia')) and not (p.nome.startswith('pes_cinghia') and not NINJA): sbuca(p, cal, .003, lambda P: np.ones(len(P)))
+        if not NINJA and p.nome.startswith('pes_rombo'):      # la coppa resta intera e viene avanti tutta insieme finché sta fuori dal calzone: spinta punto per punto si piegava, lasciata lì affogava nella stoffa (diciottesimo giro)
+            g = [x[1] - h[0].y for x in p.v for h in [cal.ray_cast(Vector((x[0], -.6, x[2])), Vector((0, 1, 0)))] if h[0] is not None]; q = float(np.clip(np.percentile(g, 72), 0, .022)); p.v = p.v - V(0, q, 0); print('coppa', p.nome, 'avanti di', round(q, 4))
+    if not NINJA:      # lo sbuffo del calzone di lei è più gonfio della coppa: dietro alla coppa la stoffa si schiaccia, come se la cinghia la stringesse
+        for l in ('_l', '_r'):
+            co, sb = [next(p for p in pz if p.nome == n + l) for n in ('pes_rombo', 'pes_sbuffo')]; n0 = 0
+            for _ in range(2):
+                X = sb.v; av = X[:, 1] < co.v[:, 1].mean() + .05; D2 = np.hypot(X[:, None, 0] - co.v[None, :, 0], X[:, None, 2] - co.v[None, :, 2]); k = np.argsort(D2, 1)[:, :6]; y = co.v[:, 1][k].max(1); e = np.clip(y + .013 - X[:, 1], 0, .08) * liscio(.050, .014, D2.min(1)) * av; X = X.copy(); X[:, 1] += e; sb.v = X; n0 = max(n0, e.max())
+            print('sbuffo', l, 'schiacciato di', round(float(n0), 4))
     if not NINJA: adatta.SEGUE = {'pes_dietro_': lambda z: liscio(.74, .92, z)}; adatta.segue(pz, [p for p in vestito if p.nome.startswith('calzone')])      # i teli dietro seguono la coscia: la gamba indietro non li buca
     P, K = [], []
     for p in vestito + pelle: ce = np.array([p.v[list(q)].mean(0) for q in p.f]); P.append(ce); K.append(np.full(len(ce), p in pelle or forma.resta(p.nome)))
