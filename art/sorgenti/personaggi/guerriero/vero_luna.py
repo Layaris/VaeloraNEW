@@ -67,11 +67,13 @@ def serie(sk, D):
     # il salto: raccolto come un gatto, la mano vuota aperta di lato e la spada come in guardia
     JS, JL = 'NinjaJump_Start', 'NinjaJump_Land'; colpo('salto', [(0, U1, SI, 0), (.05, U2, JS, .11), (.17, U2, JS, .29), (.42, U2, JS, .60), (.62, U2, JS, .92), (.72, U2, JL, .0), (.79, U2, JL, .10), (.90, U2, JL, .24), (1.10, U2, JL, .50), (1.356, U2, JL, .88)], ritmo=(.90, .5), coda=.32, esce=.36, tiene=.98, scia=None, sfuma_s=.10, alto=1., magia=True); M['salto'].eventi = [(.02, 'passo'), (.73, 'passo')]
     return M
+DIETRO = 1.
 def portamento(q, e, prima, c):
     """L'Eclissario non cammina come il Guerriero: la mano vuota sta davanti all'anca, aperta, pronta a prendere l'ombra, e il ferro va basso e in fuori; correndo il braccio vuoto pompa contro la gamba, più basso e aperto di quello del Guerriero, e l'avambraccio arriva dopo (30/12: restava largo e fermo per tutta la corsa). e: da -1 (sinistro avanti) a 1."""
     q = al_fianco(q, e, prima, c, (56, 40), (9, -24), -.55); p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); S = q.D['spine_03']; r = np.radians; corsa = c == 'Sprint'      # il ferro dondola col braccio e arriva dopo, basso e largo (30/12): prima il pugno era fermo all'anca
     u, v = (norm(V(.30, .20, -.93)), norm(V(.10, -.66, -.52))) if corsa else (norm(V(.34, .16, -.93)), norm(V(.10, -.86, -.50))); k, h = (-38., -26.) if corsa else (-6., -7.)
-    u, v = S @ mv.rx(r(k * e)) @ u, S @ mv.rx(r(k * e * .5 + h * prima)) @ v; a, b, w = q.braccio_l; A1, B1 = gira_verso(a, u, 1), gira_verso(b, v, 1); d = norm(u + v * .9); x = u - d * (u @ d)
+    die = max(0., -DIETRO * e) if corsa else 0.      # correndo il gomito tira indietro davvero e l'avambraccio si apre: la mano passa oltre l'anca, prima ci si fermava accanto (30/12, quattordicesimo giro)
+    u, v = S @ mv.rx(r(k * e + 14 * die)) @ u, S @ mv.rx(r(k * e * .5 + h * prima + 30 * die)) @ v; a, b, w = q.braccio_l; A1, B1 = gira_verso(a, u, 1), gira_verso(b, v, 1); d = norm(u + v * .9); x = u - d * (u @ d)
     p.D['upperarm_l'] = A1 @ q.D['upperarm_l']; p.D['hand_l'] = B1 @ q.D['hand_l']; p.lama_l = tuple(B1 @ z for z in q.lama_l); p.braccio_l = (u, v, x * .3)
     return p
 def passi(sk, D, mosse): return passi_(sk, D, mosse, portamento)

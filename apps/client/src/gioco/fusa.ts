@@ -1,5 +1,6 @@
 // Un mostro in un disegno solo. Il corpo e i pezzi che la specie porta davvero diventano una maglia unica per ogni livello di dettaglio, fatta una volta per specie e condivisa da tutto il branco.
 // I pezzi hanno trame diverse: ogni vertice sa di quale materiale è, e un materiale solo legge fino a tre serie di trame. I modelli non si toccano: si leggono com'erano.
+import { ARMI } from './arma-a-terra.ts';
 import * as THREE from 'three';
 import { CHI_GIOCA, DIRADA } from './dirada.ts';
 import { ORECCHIE, orecchie } from './orecchie.ts';
@@ -30,7 +31,7 @@ function posto(p: Pezzo, rif: Rif): { q: THREE.Matrix4; osso: (k: number) => num
     const nomi = B.map((b, i) => { const k = rif.ossa.indexOf(b.name); return k >= 0 ? k : (rif.inversi.push(V[i].clone().multiply(s.bindMatrix).multiply(torna)), rif.ossa.push(b.name) - 1); }); return { q, osso: (i) => nomi[i] };
   }
   // un pezzo rigido segue l'osso (o il nodo animato) a cui è appeso
-  let a: THREE.Object3D | null = p.maglia.parent; while (a && !(a as THREE.Bone).isBone && !rif.animati.has(a.name)) a = a.parent; const nome = a?.name ?? rif.ossa[0]; let k = rif.ossa.indexOf(nome); if (k < 0) { k = rif.ossa.push(nome) - 1; rif.inversi.push(new THREE.Matrix4()); }
+  /* un'arma ha un posto suo: chi muore la lascia cadere */ let a: THREE.Object3D | null = ARMI.test(p.maglia.name) ? p.maglia : p.maglia.parent; while (a && !(a as THREE.Bone).isBone && !rif.animati.has(a.name) && !ARMI.test(a.name)) a = a.parent; const nome = a?.name ?? rif.ossa[0]; let k = rif.ossa.indexOf(nome); if (k < 0) { k = rif.ossa.push(nome) - 1; rif.inversi.push(new THREE.Matrix4()); }
   const base = a ?? p.maglia; return { q: rif.inversi[k].clone().invert().multiply(base.matrixWorld.clone().invert()).multiply(p.maglia.matrixWorld), osso: () => k };
 }
 
