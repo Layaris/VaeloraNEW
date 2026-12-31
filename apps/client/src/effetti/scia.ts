@@ -44,7 +44,8 @@ export class Scia {
   /** colore e forza per la prossima mossa */
   tinta(colore: THREE.Color, coda: THREE.Color, forza = 1, durata = 0.24, lunga = 1.12, grado = 0) { this.stretta = 1; this.acciaio.value = 0; tingi(grado, colore, coda, this.colore.value, this.coda.value); vestiUniformi(this.veste, grado); this.forza.value = forza * (0.85 + 0.15 * VESTI[grado].forza); this.durata = durata; this.lunga = this.uLunga.value = lunga + grado * 0.05; }
   /** colpi normali: solo il ferro che corre, senza colore (Daniele, 27/12: "sembra una roba da fumetto") */
-  ferro(forte: boolean, quanto = 1) { this.stretta = 1; this.acciaio.value = 1; this.forza.value = (forte ? 1.2 : 1) * quanto; this.durata = (forte ? 0.1 : 0.08) * (0.5 + 0.5 * quanto); this.lunga = this.uLunga.value = 1; }
+  /** `tonda`: una lama lunga che gira attorno al corpo. La scia resta mezzo decimo in più e si liscia una volta sola: sei punti lisciati tre volte diventavano la corda dell'arco, un bastone dritto (30/12, revisore) */ private tonda = false;
+  ferro(forte: boolean, quanto = 1, tonda = false) { this.tonda = tonda; this.stretta = 1; this.acciaio.value = 1; this.forza.value = (forte ? 1.2 : 1) * quanto; this.durata = (forte ? 0.1 : 0.08) * (0.5 + 0.5 * quanto) * (tonda ? 1.5 : 1); this.lunga = this.uLunga.value = 1; }
   /** distanza in metri fra la testa del nastro e la lama: la prova automatica pretende che non si stacchi mai */
   distacco(punta: THREE.Vector3) { return this.mesh.visible ? this.punti[0].b.distanceTo(A.copy(punta).sub(this.punti[0].a).multiplyScalar(this.uLunga.value).add(this.punti[0].a)) : 0; }
   spegni() { if (this.lampo) this.lampo.mesh.visible = false; this.attiva = this.prima = this.chiusa = false; this.viva = 0; this.punti.length = 0; this.mesh.visible = false; }
@@ -54,7 +55,7 @@ export class Scia {
   /** passate leggere: gli spigoli tra una posa e l'altra diventano una curva, testa e coda restano al loro posto */
   private liscia() {
     const n = this.punti.length, L = this.lisci; for (let i = 0; i < n; i++) { L[i].a.copy(this.punti[i].a); L[i].b.copy(this.punti[i].b); L[i].t = this.punti[i].t; }
-    const passate = Math.min(9, 3 + (n >> 3)); for (let k = 0; k < passate; k++) for (let i = 1; i < n - 1; i++) for (const q of ['a', 'b'] as const) { const l = q === 'b' ? L[i].b.distanceTo(L[i].a) : 0; L[i][q].multiplyScalar(0.5).addScaledVector(L[i - 1][q], 0.25).addScaledVector(L[i + 1][q], 0.25); if (l) L[i].b.sub(L[i].a).normalize().multiplyScalar(l).add(L[i].a); }
+    const passate = this.tonda && this.acciaio.value ? 1 : Math.min(9, 3 + (n >> 3)); for (let k = 0; k < passate; k++) for (let i = 1; i < n - 1; i++) for (const q of ['a', 'b'] as const) { const l = q === 'b' ? L[i].b.distanceTo(L[i].a) : 0; L[i][q].multiplyScalar(0.5).addScaledVector(L[i - 1][q], 0.25).addScaledVector(L[i + 1][q], 0.25); if (l) L[i].b.sub(L[i].a).normalize().multiplyScalar(l).add(L[i].a); }
     return L.slice(0, n);
   }
   /** due armi corte: la seconda lama ha la sua scia, uguale di colore; tutte e due corte e sottili */
