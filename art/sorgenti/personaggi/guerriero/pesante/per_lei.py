@@ -97,10 +97,12 @@ if __name__ == '__main__':
             g = [x[1] - h[0].y for x in p.v for h in [cal.ray_cast(Vector((x[0], -.6, x[2])), Vector((0, 1, 0)))] if h[0] is not None]; q = float(np.clip(np.percentile(g, 72), 0, .022)); p.v = p.v - V(0, q, 0); print('coppa', p.nome, 'avanti di', round(q, 4))
     if not NINJA:      # lo sbuffo del calzone di lei è più gonfio della coppa: dietro alla coppa la stoffa si schiaccia, come se la cinghia la stringesse
         for l in ('_l', '_r'):
-            co, sb = [next(p for p in pz if p.nome == n + l) for n in ('pes_rombo', 'pes_sbuffo')]; n0 = 0
-            for _ in range(2):
-                X = sb.v; av = X[:, 1] < co.v[:, 1].mean() + .05; D2 = np.hypot(X[:, None, 0] - co.v[None, :, 0], X[:, None, 2] - co.v[None, :, 2]); k = np.argsort(D2, 1)[:, :6]; y = co.v[:, 1][k].max(1); e = np.clip(y + .013 - X[:, 1], 0, .08) * liscio(.050, .014, D2.min(1)) * av; X = X.copy(); X[:, 1] += e; sb.v = X; n0 = max(n0, e.max())
-            print('sbuffo', l, 'schiacciato di', round(float(n0), 4))
+            co = next(p for p in pz if p.nome == 'pes_rombo' + l)
+            for n, marg, giu, su_ in (('pes_sbuffo', .013, .050, .014), ('pes_alaa', .005, .022, .006), ('pes_alab', .007, .022, .006), ('pes_legac0', .004, .018, .004), ('pes_legac1', .004, .018, .004)):      # anche le ali: allargate sul calzone di lei passavano davanti alla coppa e ne coprivano la lama
+                p = next(p for p in pz if p.nome == n + l); n0 = 0
+                for _ in range(2):
+                    X = p.v.copy(); av = X[:, 1] < co.v[:, 1].mean() + .05; D2 = np.hypot(X[:, None, 0] - co.v[None, :, 0], X[:, None, 2] - co.v[None, :, 2]); k = np.argsort(D2, 1)[:, :6]; e = np.clip(co.v[:, 1][k].max(1) + marg - X[:, 1], 0, .08) * liscio(giu, su_, D2.min(1)) * av; X[:, 1] += e; p.v = X; n0 = max(n0, e.max())
+                print('dietro la coppa', n + l, round(float(n0), 4))
     if not NINJA: adatta.SEGUE = {'pes_dietro_': lambda z: liscio(.74, .92, z)}; adatta.segue(pz, [p for p in vestito if p.nome.startswith('calzone')])      # i teli dietro seguono la coscia: la gamba indietro non li buca
     P, K = [], []
     for p in vestito + pelle: ce = np.array([p.v[list(q)].mean(0) for q in p.f]); P.append(ce); K.append(np.full(len(ce), p in pelle or forma.resta(p.nome)))
