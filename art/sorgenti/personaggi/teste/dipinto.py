@@ -38,10 +38,10 @@ def trapianta(lav, corpo, da, lato):
         l0 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / de; l1 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / de; w = np.stack([l0, l1, 1 - l0 - l1], -1); ok = w.min(-1) > -.02; yy, xx = Y[ok].astype(int), X[ok].astype(int); Pos[yy, xx] = w[ok] @ q[t]; Uv[yy, xx] = w[ok] @ u2
     from scipy.ndimage import label, binary_dilation      # solo il pezzo grande: in altri angoli dell'immagine stanno l'interno delle palpebre e della bocca
     k, _ = label(binary_dilation(~np.isnan(Uv[..., 0]), iterations=3)); via = k != np.argmax(np.bincount(k.ravel())[1:]) + 1; Pos[via] = np.nan; Uv[via] = np.nan; return Pos, Uv
-def zona(lav, corpo, lato, occhi):
+def zona(lav, corpo, lato, occhi, da=1.42):
     """i pezzi d'immagine di testa, collo e mani: solo lì la pelle cambia tinta. I globi degli occhi no"""
     from PIL import ImageDraw
-    q, uv, f, _ = rete(lav, corpo); M = Image.new('L', (lato, lato)); d = ImageDraw.Draw(M); Q = q[f]; si = (Q[:, :, 2] > 1.42).all(1) & (np.abs(Q[:, :, 0]) < .16).all(1) | (np.abs(Q[:, :, 0]) > .50).all(1)
+    q, uv, f, _ = rete(lav, corpo); M = Image.new('L', (lato, lato)); d = ImageDraw.Draw(M); Q = q[f]; si = (Q[:, :, 2] > da).all(1) & (np.abs(Q[:, :, 0]) < .16).all(1) | (np.abs(Q[:, :, 0]) > .50).all(1)
     for t in f[si]: d.polygon([tuple(x) for x in (uv[t] * lato)], fill=255, outline=255)
     if occhi: d.rectangle([x * lato for x in occhi], fill=0)
     return sfuma(grey_dilation(np.asarray(M), 21).astype(np.float32) / 255, 1.5)
@@ -54,6 +54,14 @@ def attaccatura(I, Z, carne, largo=(-20, 26), seme=3):
     a, ia = distance_transform_edt(~capelli, return_indices=True); b, ib = distance_transform_edt(~pelle, return_indices=True); d = b - a; r = np.random.default_rng(seme).normal(size=d.shape); peli = sfuma(r, (7, .8)); peli /= peli.std(); d = d + 7 * peli
     vicino = (a < 30) & (b < 40); lisciaC = lambda m, idx: (lambda n: np.stack([sfuma(n[..., k], 5) for k in range(3)], -1))(I[idx[0], idx[1]])
     m = liscio(largo[0], largo[1], d)[..., None]; fatto = np.where(pelle[..., None], I, lisciaC(pelle, ib)) * (1 - m) + lisciaC(capelli, ia) * m; su = sfuma((vicino & casa & (Z > .5)).astype(np.float32), 2)[..., None]; return I * (1 - su) + fatto * su
+def angoli(I, ok, P):
+    """agli angoli della bocca il rosso finiva di colpo e accanto restava un puntino chiaro: lì il colore si sfuma, un poco più scuro"""
+    from scipy.ndimage import label
+    k, n = label(binary_fill_holes(ok) & ~ok); lb = [j for j in range(1, n + 1) if np.median(P[..., 2][k == j]) < 1.695]
+    if not lb: return I
+    y, x = np.where(k == max(lb, key=lambda j: (k == j).sum())); Y, X = np.mgrid[:I.shape[0], :I.shape[1]]
+    for e, l in ((x.argmin(), -1), (x.argmax(), 1)): u, v = X - x[e] - 5 * l, Y - y[e]; m = np.exp(-(u / 15.) ** 2 - (v / 8.) ** 2)[..., None]; largo = np.stack([sfuma(I[..., c], 6) for c in range(3)], -1); I = I * (1 - m) + largo * (.86, .82, .80) * m
+    return I
 if __name__ == '__main__':
     lav, corpo, L, D = sys.argv[1:5]; da = ric['NASCE'][corpo]; donna = corpo.endswith('_f'); T = ric['TINTE'][corpo]; bc, n, bc2, n2 = immagine(L + '/bc.png'), immagine(L + '/n.png') * 2 - 1, lin(immagine(D + '/bc.png')), immagine(D + '/n.png') * 2 - 1; lato = bc.shape[0]; c = lin(bc); f = f'{L}/trapianto.npz'
     if not os.path.exists(f) or os.path.getmtime(f) < os.path.getmtime(f'{lav}/partenza_{da}.npz'): P, U = trapianta(lav, corpo, da, lato); np.savez(f, P=P, U=U)
@@ -61,11 +69,11 @@ if __name__ == '__main__':
     alto = (1.774, 1.788) if donna else (1.766, 1.777); w = np.maximum(dentro, vicino * (z < 1.765) * (x < .05) * (z > 1.65)) * liscio(alto[1], alto[0], z) * liscio(1.606, 1.628, z) * np.where(z > 1.70, liscio(.060, .076, av), liscio(.040, .062, av)) * (1 - liscio(.052, .060, x) * liscio(1.728, 1.742, z))
     nuovo = leggi(bc2, U); guancia = ok & (x > .022) & (x < .040) & (z > 1.690) & (z < 1.712) & (av > .10) & (c @ W > .06); era, src = np.median(c[guancia], 0), np.median(nuovo[guancia], 0); vuole = np.array(T['pelle']); print(corpo, 'pelle era', era.round(3), 'di', da, src.round(3), 'ora', vuole)
     # quanto un punto è pelle: vicino di tinta alla sua
-    tinta = lambda k: k / np.maximum(k.sum(-1, keepdims=True), 1e-4); carne = liscio(.085, .035, np.linalg.norm(tinta(c) - era / era.sum(), axis=-1)) * liscio(.25, .5, c @ W / (era @ W)); segni = f'{lav}/segni_{corpo}.json'; occhi = json.load(open(segni))[12:16] if os.path.exists(segni) else None; Z = zona(lav, corpo, lato, occhi); fatto = c * (1 + (vuole / era - 1) * (sfuma(carne.astype(np.float32), 1.) * Z)[..., None])
+    tinta = lambda k: k / np.maximum(k.sum(-1, keepdims=True), 1e-4); carne = liscio(.13, .06, np.linalg.norm(tinta(c) - era / era.sum(), axis=-1)) * liscio(.12, .3, c @ W / (era @ W)); segni = f'{lav}/segni_{corpo}.json'; occhi = json.load(open(segni))[12:16] if os.path.exists(segni) else None; Z = zona(lav, corpo, lato, occhi); fatto = c * (1 + (vuole / era - 1) * (sfuma(carne.astype(np.float32), 1.) * Z)[..., None])
     s = nuovo / src; l = np.maximum(s @ W, 1e-3)[..., None]; q = np.clip(s / l, .4, 2.2); piena = (w > 0).astype(np.float32); q = np.stack([sfuma(q[..., k] * piena, 9) for k in range(3)], -1) / np.maximum(sfuma(piena, 9), 1e-3)[..., None]; g = sfuma(l[..., 0] * piena, 22) / np.maximum(sfuma(piena, 22), 1e-3); fianco = liscio(.030, .044, x) * liscio(1.742, 1.728, z) * T.get('guancia', .6); l = l * (np.maximum(g, .05) ** -fianco)[..., None]; dip = vuole * (1 + (q - 1) * T.get('tinta', 1.)) * l ** T.get('forza', 1.)      # il chiaroscuro com'è, ma la conca della guancia più leggera (su una pelle chiara era una macchia); i colori larghi: le chiazze piccole erano della compressione
     lab = ok * liscio(1.25, 1.55, (nuovo[..., 0] / np.maximum(nuovo[..., 1], 1e-4)) / (src[0] / src[1])) * liscio(.030, .024, x) * liscio(1.655, 1.660, z) * liscio(1.695, 1.689, z) * (av > .10); lab = sfuma(lab.astype(np.float32), 1.2); lr = np.median((nuovo @ W)[lab > .8]) if (lab > .8).any() else 1; dip = dip * (1 - lab[..., None]) + np.array(T['labbra']) * np.clip((nuovo @ W) / lr, .15, 1.7)[..., None] * lab[..., None]
     if 'peli' in T: k = liscio(.42, .25, (dip @ W) / (vuole @ W)) * liscio(1.742, 1.747, z) * liscio(.012, .018, x); dip = dip * (1 - .8 * k[..., None]) + np.array(T['peli']) * (dip @ W)[..., None] * .8 * k[..., None]
-    fatto = fatto * (1 - w[..., None]) + dip * w[..., None]; fatto = attaccatura(fatto, Z, carne); Image.fromarray((np.clip(srgb(fatto), 0, 1) * 255 + .5).astype(np.uint8)).save(L + '/bc_nuovo.png')
+    fatto = fatto * (1 - w[..., None]) + dip * w[..., None]; fatto = attaccatura(fatto, zona(lav, corpo, lato, occhi, 1.66), carne); fatto = angoli(fatto, ok, P); Image.fromarray((np.clip(srgb(fatto), 0, 1) * 255 + .5).astype(np.uint8)).save(L + '/bc_nuovo.png')
     # il rilievo: la pendenza si gira quanto è girato il pezzo d'immagine
     Ux, Uy = np.gradient(U[..., 0], axis=1), np.gradient(U[..., 1], axis=1); Vx, Vy = np.gradient(U[..., 0], axis=0), np.gradient(U[..., 1], axis=0); a, b = sfuma(Ux + Vy, 3), sfuma(Uy - Vx, 3); r = np.hypot(a, b) + 1e-12; a, b = a / r, b / r; m = leggi(n2, U); nx = a * m[..., 0] - b * m[..., 1]; ny = b * m[..., 0] + a * m[..., 1]; m = np.stack([nx, ny, m[..., 2]], -1); k = w[..., None]; q = n * (1 - k) + m * k; q /= np.linalg.norm(q, axis=-1, keepdims=True) + 1e-9
     Image.fromarray(((q * .5 + .5) * 255 + .5).astype(np.uint8)).save(L + '/n_nuovo.png'); print('giro medio', np.degrees(np.arctan2(np.median(b[ok]), np.median(a[ok]))).round(2), 'labbra', int((lab > .8).sum()), 'viso', int((w > .5).sum()))

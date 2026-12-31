@@ -504,6 +504,9 @@ const SOLE = `#include <lights_fragment_end>
 #define CALDO 1.
 #endif
 #if NUM_DIR_LIGHTS > 0
+#ifdef VOLTO
+reflectedLight.directDiffuse *= mix(vec3(1.), vec3(.975, 1., 1.14), sViso); // il sole è giallo e la luce del ritratto no: sulla guancia il confine era una macchia gialla
+#endif
 { float nl = dot(geometryNormal, directLight.direction), giro = (nl - .06) / .30; reflectedLight.directDiffuse += sPelle * CALDO * diffuseColor.rgb * directLight.color * mix(mix(vec3(.085, .022, .010), vec3(.048, .021, .012), step(.5, uTesta) * (1. - step(1.1, uTesta) * step(uTesta, 1.4))), vec3(.054, .022, .012), step(1.1, uTesta) * step(uTesta, 1.4) * smoothstep(.12, .16, abs(vMt.x))) * exp(-giro * giro);
   { float fronte = step(1.1, uTesta) * step(uTesta, 1.4) * sPelle * step(.045, vMt.z) * smoothstep(1.760, 1.782, vMt.y); // sotto la frangia la luce arriva smorzata: un raggio fra due ciocche faceva un triangolo chiaro
     if (fronte > .01) reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, BRDF_Lambert(diffuseColor.rgb) * directionalLights[NUM_DIR_LIGHTS - 1].color * saturate(nl) * mix(.62, .34, smoothstep(1.775, 1.800, vMt.y)), fronte); // l'ombra vera delle ciocche lì è a spigoli: al suo posto una penombra che scurisce verso l'attaccatura

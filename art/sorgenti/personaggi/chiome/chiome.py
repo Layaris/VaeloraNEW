@@ -10,6 +10,11 @@ def bordo(c, da, a, f0, verso=4., passo=2.6, giri=2, lungo=.24, nomi=('rada0', '
         for g in range(giri):
             for p in np.arange(da, a, passo) + g * passo / giri:
                 q = s * (p + c.j(1.2)); f = f0(q) + c.u(-.045, .050) - .03 * g; L = lungo * c.u(.8, 1.15); vv = verso * float(liscio(0, 25, p)); c.scheda([c.su(q, f, .1), c.su(q + s * vv * .7, f - L * .25, .5), c.su(q + s * vv * 1.7, f - L * .6, 1.0), c.su(q + s * vv * 2.8, f - L, .5)], [2.5, 7, 11, 10], nomi[c.rs.randint(2)], 0 if g else 1, 6, 'testa', agio=.15, v=(0., .72), colonne=2)      # nasce da un punto, non da una riga
+def lanugine(c, f0):
+    """alle tempie e sulla fronte, fuori dall'orlo: capelli fini uno per uno, sempre più radi verso il viso. Da soli i ciuffi finivano a sega"""
+    for s in (-1, 1):
+        for p in np.arange(6., 96., 2.9):
+            q = s * (p + c.j(1.4)); f = f0(q) + .012 + .075 * c.u(0, 1) ** 1.6; L = c.u(.09, .16); vv = s * (2. + 5. * float(liscio(20, 60, p))); c.scheda([c.su(q, f, .1), c.su(q + vv * .5, f - L * .5, .7), c.su(q + vv, f - L, .9)], [1.4, 4.5, 5.], ('rada1', 'rada0')[c.rs.randint(2)], 0, 4, 'testa', agio=.15, v=(0., .60), colonne=2)
 def nuca(c):
     """dietro le orecchie e sulla nuca i capelli non finiscono a filo: un centimetro di peli radi, ognuno nato a un'altezza sua, sempre più pochi verso il collo"""
     for s in (-1, 1):
@@ -52,7 +57,7 @@ def eclissario():
     for s, z in ((1, 1674), (-1, 1694)):
         k = lambda p, f, h=0.: c.su(s * p, f, h)
         for d, w, col, h in ((0, 17, 'media1', 0), (4, 13, 'media0', 1.8), (-3, 12, 'rada0', 3.)): c.scheda([k(35 + d, .84, -3), k(40 + d, .92, 1. + h * .5), k(47 + d, 1.0, 3.5 + h), k(57 + d, 1.10, 6 + h), V(s * (69 + h), 104, 1728), V(s * (65 + d), 103, z + 5 * d)], [w * .7, w * .8, w * .85, w * .85, w * .8, w * .7], col, 1 if d == 0 else 0, 14, 'ciuffo', agio=.5, v=(.08, 1.))
-    bordo(c, 0., 100., lambda p: .965 + EMME(p), 5., 2.4, 3); nuca(c)
+    bordo(c, 0., 100., lambda p: .965 + EMME(p), 5., 2.4, 3); nuca(c); lanugine(c, lambda p: .985 + EMME(p))
     c.pezzi = {1: 'via', 0: 'posa'}; return c
 def strade(c, x0, K, gonfio=7.):
     """Capelli sciolti con la riga: ogni scheda nasce dalla riga, gira morbida sulla testa e cade. K: chiavi per lato, (gradi dove scende, angolo sulla riga, punti sulla testa, punti nell'aria)"""
@@ -120,7 +125,7 @@ def tirati(c, N, alza=.10, stretto=9., orlo=lambda p: 0.):
     via = verso_nodo(c, N, alza, stretto); forma = np.array([1., 1.05, 1.05, 1., .86, .62, .42, .30]); quale = lambda n: n[c.rs.randint(len(n))]
     for quante, h, w, nomi, liv, arco, lato in ((22, -2.6, 33, ('fitta0',), lambda i: 2 if i % 2 else 1, .02, 2), (30, -.3, 26, ('fitta1', 'fitta2'), lambda i: 2 if i % 4 == 1 else 1 if i % 2 == 0 else 0, .03, 3), (30, .9, 20, ('fitta1', 'fitta2', 'media1'), lambda i: 1 if i % 3 == 1 else 0, .05, 3), (18, 1.7, 16, ('media0', 'media1', 'media2'), 0, .06, 3), (8, 2.6, 13, ('rada0', 'rada1'), 0, .05, 2)):
         for i in range(quante + 2): p = -180 + 360 * (i + .5 + c.j(.3)) / quante if i < quante else (-2.5, 3.)[i - quante] + c.j(1.); o = .905 + orlo(p) + c.j(.03) - .015 * float(liscio(100, 116, abs(p))) + .012 * math.sin(p * .33 + .6) + .010 * math.sin(p * .83); st = c.j(.04 + .02 * max(0, h)); c.scheda(via(p, h + c.j(.15), st, o), forma * w * c.u(.9, 1.12), quale(nomi), liv(i) if callable(liv) else liv, 11, 'testa', agio=h, arco=w / 640, piega=.015 * (1 if p > 0 else -1), v=RADICE, colonne=lato, liscia=3)
-    bordo(c, 0., 100., lambda p: .965 + orlo(p), 5., 2.8, 3); nuca(c)
+    bordo(c, 0., 100., lambda p: .965 + orlo(p), 5., 2.8, 3); nuca(c); lanugine(c, lambda p: .985 + orlo(p))
 def cadente(c, A, ossa, giro, larga, punte, strati, piatto=.7, base=.45):
     """una coda di fili attorno alla curva A. giro: raggio in millimetri; larga: quanto si apre; punte: i ciuffi in cui finisce (di lato, in fuori, quanto è lungo); strati: (quante, raggio, larghezza, colonne, livello)"""
     A = np.array(A, float); FA = fila(A, np.linspace(0, 1, 60)); q = np.linspace(0, 1, 9)
@@ -180,7 +185,7 @@ def sciamana_f():
         for i in range(quante):
             k = -1 + 2 * (i + .5) / quante + c.j(.05); D = D0 - 7 * k * k; px, z = min(punte, key=lambda u: abs(u[0] - 48 * k) + c.u(0, 6)); z = z + c.u(-12, 26); apre = 50; xx = lambda t: 48 * k * (1 - t) + (px + 4 * k) * t; onda = c.j(4.)
             c.scheda([V(k * 14, 6, 1874), V(k * 24, -26 - D, 1863), V(k * 40, -62 - D, 1800), V(k * 46, -79 - D, 1725), V(48 * k + onda, -90 - D, 1640), V(xx(.45) - onda, -113 - D, 1500), V(xx(1.), -121 - D, z)], w * np.array([.5, .75, .95, 1, 1, .85, .62]) * c.u(.92, 1.1), nomi[c.rs.randint(len(nomi))], liv(i) if callable(liv) else liv, 16, 'lungo', agio=1.5 + j, aria=3. + 2.5 * j, arco=.05, v=(.05, 1.), colonne=2 if j == 0 else 3)
-    mossa(c, [(-6, 11, 1.20, 22, 1.), (-2, 30, 1.34, 25, 1.), (6, 47, 1.54, 23, .85), (16, 61, 1.70, 17, .65), (-13, -22, 1.24, 21, 1.05), (-18, -42, 1.46, 23, .9), (-28, -59, 1.66, 17, .7)], 8.)
+    mossa(c, [(-9, -5, 1.13, 17, .9), (-6, 11, 1.20, 22, 1.), (-2, 30, 1.34, 25, 1.), (6, 47, 1.54, 23, .85), (16, 61, 1.70, 17, .65), (-13, -22, 1.24, 21, 1.05), (-18, -42, 1.46, 23, .9), (-28, -59, 1.66, 17, .7)], 8.)
     ciuffi_lati(c, [(s, w, ((44, .84), (58, .99), (68, 1.14), (74, 86, 1738), (75, 80, 1688), (70, 82, 1636), (64, 86, z))) for s, w, z in ((1, 13, 1586), (-1, 12, 1604))]); return c
 def ninja():
     c = testa('ninja', (124, 8, 564, 496)); N = V(0, -39, 1834); tirati(c, N, alza=.12, stretto=8, orlo=EMME)
