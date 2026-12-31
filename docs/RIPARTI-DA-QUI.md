@@ -5,6 +5,10 @@ Daniele ha chiesto di fermarsi dopo i lavori già avviati: "ti dico io quando pr
 ## Dove sta il lavoro
 Tutto è nella richiesta 6 (`claude/project-thread-gla908-giro4`). **Non è unita: serve il sì di Daniele.**
 
+Controlli del 31/12 sul lavoro unito, tutti verdi: 1.320 prove del server e dei pacchetti, 833 del client, 16 delle formule, tabelle e bilanciamento; prove giocate di guerra, sala e incarichi nelle due posizioni del telefono. Peso all'ingresso: da 10,0 a 11,7 MB (tetto 12, la più pesante è la Guerriera di livello 26 in alta). Folla di 125 giocatori: tutte e sei le scene nei limiti (la più vicina è la caccia in media: 536.598 triangoli su 550.000).
+
+Filmati da giudicare: `ninja-arco-56`, `eclissario-spada-56`, `sciamana-fuoco-56`, `guerriero-pesante-57`. **Il giudizio su movimenti e suoni è di Daniele.**
+
 ## Che cosa manca, in ordine
 La soglia del revisore è 85. Le voci promosse non si toccano: spada, spadone, pugnali, scia, bestie, cadute, corsa dell'Eclissario, lago, Borgo.
 
