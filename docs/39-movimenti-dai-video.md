@@ -528,11 +528,12 @@ Persone: 6 corpi, 16 cadute per corpo; qui il minimo e il massimo, mai la media.
 | Arma di chi cade, posata: distanza dall'erba | fino a 38 cm in aria | 0 cm in aria, meno di 3 sotto |
 | Punta che entra in terra mentre si cade (la lancia, la più lunga) | fino a 114 cm | fino a 31 cm, per un decimo |
 | Busto a 0,30 s dalla morte | 9-61 gradi | 42-58 gradi |
-| Petto a terra | 0,45-0,75 s | 0,53-0,75 s |
-| Testa dopo il petto | 0,03-0,28 s | 0,07-0,28 s |
+| Petto a terra | 0,45-0,75 s | 0,53-0,77 s |
+| Testa dopo il petto | 0,03-0,28 s | 0,02-0,27 s (sotto il decimo solo gobbi e bruti) |
 | Ginocchio più piegato, a terra | 12-103 gradi | 54-68 gradi |
-| L'altro ginocchio | 6-81 gradi | 14-22 gradi |
-| Cosce aperte | 5-82 gradi | 32-33 gradi |
+| L'altro ginocchio | 6-81 gradi | 12-22 gradi |
+| Cosce aperte | 5-82 gradi | 29-33 gradi |
+| Strada dei piedi in piano, da corpo a terra alla fine | in media 66-109 cm, a seconda del corpo | in media 48-97 cm; la peggiore resta 155 (chi arriva giù in ginocchio) |
 | Ginocchio piegato, quanto si vede dai fianchi alla camera bassa | da 1 grado in su | da 19 gradi in su |
 | Cadute con le gambe fuori misura | 96 su 96 | 0 su 96 |
 | Spadone, colpo 3: bacino da 1,28 a 1,44 s | scende di 11 cm | scende di 21 cm |
@@ -542,6 +543,6 @@ Persone: 6 corpi, 16 cadute per corpo; qui il minimo e il massimo, mai la media.
 | Pugnali, dopo il colpo 3: mano destra fra 1,46 e 1,65 s | ferma in alto | scende di 42 cm fino all'anca |
 | Eclissario in corsa: mano sinistra dietro l'anca | 22 cm | 35 cm |
 
-**Armi** (`arma-a-terra.ts`, nuovo): due decimi dopo la morte, o prima se punge la terra, l'arma lascia la mano, cade col suo peso e si corica di piatto vicino al corpo, seguendo il pendio e mai di punta verso chi guarda. La forma (asse, faccia piatta, due appoggi) si legge dai vertici: vale per tutte le armi. **Cadute** (`crollo.ts`): il busto si china subito e senza soste; il collo tiene la testa finché il petto non smette di scendere. Corretto un difetto vecchio: chi toccava prima col petto che col bacino finiva a terra in un fotogramma. **Pose a terra** (`pose_a_terra.py`): gambe rifatte con un ginocchio piegato e uno quasi disteso, e la piega si vede anche di fianco; il cinghiale colpito di fianco piega le zampe dietro. **Scia** (`scia.ts`): solo per le lame lunghe dura mezzo decimo in più e segue l'arco.
+**Armi** (`arma-a-terra.ts`, nuovo): due decimi dopo la morte, o prima se punge la terra, l'arma lascia la mano, cade col suo peso e si corica di piatto vicino al corpo, seguendo il pendio e mai di punta verso chi guarda. La forma (asse, faccia piatta, due appoggi) si legge dai vertici: vale per tutte le armi. **Cadute** (`crollo.ts`): il busto si china subito e senza soste; il collo tiene la testa finché il petto non smette di scendere. Fra le pose a terra si prende quella, e il verso, in cui busto e gambe fanno meno strada: prima certe gambe spazzavano l'erba per un quarto di giro dopo l'arrivo. Un braccio che deve passare dall'altra parte gira in piano, non sotto il corpo. Corretto un difetto vecchio: chi toccava prima col petto che col bacino finiva a terra in un fotogramma. **Pose a terra** (`pose_a_terra.py`): gambe rifatte con un ginocchio piegato e uno quasi disteso, e la piega si vede anche di fianco; il cinghiale colpito di fianco piega le zampe dietro. **Scia** (`scia.ts`): solo per le lame lunghe dura mezzo decimo in più e segue l'arco.
 
 La prova in `crollo.test.ts` guarda ogni caduta e ogni arma nelle quattro direzioni. Movimenti: librerie CC0 già scritte in CREDITS.md e ritocchi a mano; le cadute sono calcolate dal gioco. Nessuna ripresa di persone vere.
