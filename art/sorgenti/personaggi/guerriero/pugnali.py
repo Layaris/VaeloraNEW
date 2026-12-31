@@ -32,7 +32,7 @@ def lungo_i_fianchi(p, r, l, **k):
 def _mondo(pet, r, l, **k):
     q = {}; lungo_i_fianchi(q, r, l, **k); R = eul(V(*pet)); return {x: tuple(R @ q[x]) for x in ('md', 'ml', 'lama', 'lamas')} | dict(gor=(-.30, .95, -.05), gol=(.30, .95, -.05))
 FERMO = dict(bac=(.050, .010, -.022), bacr=(-2, -4.5, 5), pet=(1, 3.5, 3), tes=(3, -1.5, -4), pugno=.9) | _mondo((1, 3.5, 3), (-1, 13, 9), (3, 11, 9))
-PF = dict(l=(.150, .020, 24), r=(-.185, -.130, -20))
+PF = dict(l=(.150, .020, 24), r=(-.185, -.130, -20)); STA = dict(primo=-.9, altro=.8)
 GUARDIA = dict(bac=(-.005, .020, -.105), bacr=(7, 0, -22), pet=(13, 0, -26), tes=(3, 0, -3), pugno=.9, tr=6, tl=6) | _mondo((13, 0, -26), (-14, 38, 20), (16, 46, 18), apri=.26, lungo=.50)      # pronto ma sciolto: gambe appena piegate, mani basse ai lati, lame che escono dalla sagoma
 PG = dict(l=(.13, -.31, -2), r=(-.17, .19, -48))
 def riposo(p, u, t):
@@ -199,7 +199,7 @@ def tutte():
         if UNA_LAMA and nome in ('caduta', 'morte'): k['mondo']['lama'] = lama0      # chi ha un'arma sola la tiene come il Guerriero
         return R0(nome, *a, **k)
     mv.Registrata = registrata
-    for k in ('FERMO', 'GUARDIA', 'PG', 'PF', 'riposo', 'allerta'): setattr(mv, k, globals()[k])
+    for k in ('FERMO', 'GUARDIA', 'PG', 'PF', 'STA', 'riposo', 'allerta'): setattr(mv, k, globals()[k])
     mv.passo = lambda p, u, t, **k: cammina(lambda *a: passo(*a, **k))(p, u, t); mv.corsa = lambda p, u, t, **k: corre(lambda *a: corsa(*a, **k))(p, u, t); M = {m.nome: m for m in mv.tutte() if m.nome not in VIA}; colpi(M); ritocca(M); abilita(M); mv.Registrata = R0; return list(M.values())
 def ritocca(M):
     A = lambda F, **k: {x: F[x] for x in ('md', 'ml', 'lama', 'lamas')} | k

@@ -14,6 +14,7 @@ SPALLA = dict(md=(-.285, -.270, -.375), lama=(-.52, -.44, .73), gor=(-.55, .85, 
 FERMO = dict(ml=(.10, -.40, -.35), bac=(-.060, .012, -.055), bacr=(-1, 4.0, -12), pet=(3, -3.0, -10), tes=(2, 1.0, 10), due=1, pugno=.8, **SPALLA)
 GUARDIA = dict(ml=(-.23, -.41, -.45), bac=(-.098, .04, -.165), bacr=(5, -3, -3), pet=(7, -2, 9), tes=(5, 2, -5), md=(-.283, -.37, -.27), lama=(-.30, .22, .92), gor=(-.10, .40, -1), gol=(1, .10, -.10), sr=(-5, -7), sl=(-2, 8), due=1, pugno=1, tr=8)      # lama alta accanto alla spalla destra, gomito destro giù vicino al fianco, spalla destra un poco avanti: da dietro le due braccia si vedono uguali (misurate nel gioco, docs/26)
 PG = dict(l=(.24, -.375, -4), r=(-.335, .28, -52))
+PF = dict(l=(.245, -.080, 20), r=(-.245, .060, -32)); STA = dict(primo=.9, altro=-.75, sposta=.095, anca=6., petto=-3.5, avanti=(-1., 0.), fermo=(0, 0, -6)); FRENO = (15., -3.)      # largo e piantato, il peso dalla parte del ferro. Frenando il busto va avanti con lo slancio della lama
 def porta(f, svolta=.62, alzo=46., fuori=50., pompa=.065, corre=False):
     """Camminata e corsa: gambe e bacino sono quelli di sempre; le due mani tengono l'elsa al fianco destro e la lama guarda avanti e in alto. Le spalle girano insieme alle mani, la punta arriva tardi e a ogni appoggio il peso la fa scendere e risalire.
     Al passo (30/12, dodicesimo giro) il peso si sente nel corpo: il bacino va sopra la gamba che porta e a ogni appoggio cede; il petto sta inclinato dalla parte opposta al ferro e un attimo dopo si china; le spalle scendono, poi le mani, per ultima la punta. Sul piede destro, dalla parte del ferro, tutto cede di più."""
@@ -28,11 +29,10 @@ def porta(f, svolta=.62, alzo=46., fuori=50., pompa=.065, corre=False):
         for c in ('ml', 'rollio'): p[c] = p[c] * 0
     return g
 def riposo(p, u, t):
-    """Fermo: respira sotto il peso. A metà lo solleva appena, lo rimette comodo sulla spalla e si guarda intorno."""
-    w = 2 * math.pi * u; s = math.sin(2 * w); e = math.sin(2 * w - .9); f = float(liscio(.40, .50, u) * (1 - liscio(.56, .66, u))); g = float(liscio(.44, .58, u) * (1 - liscio(.72, .90, u))); c = float(liscio(.60, .645, u) * (1 - liscio(.66, .76, u))); h = float(liscio(.03, .15, u) * (1 - liscio(.25, .38, u)))      # h: prima sposta il peso e guarda a destra, poi solleva davvero il ferro (31/12): con quattro centimetri, di spalle, era una statua
-    p['bac'] = p['bac'] + V(.010 * math.sin(w) + .060 * f - .058 * h, .007 * math.sin(w + 1.1), .004 * s + .010 * f - .014 * c); p['bacr'] = p['bacr'] + V(0, .8 * math.sin(w) - 4.5 * f + 4 * h, 1.0 * math.sin(w + .5) + 5 * f - 5 * h)
-    p['pet'] = p['pet'] + V(-2.4 * s - 4 * f + 4 * c, -.6 * math.sin(w + .4) + 7 * f - 6 * h, 1.2 * math.sin(w + .9) + 16 * g - 14 * h); p['tes'] = p['tes'] + V(1.0 * e + 2.0 * c, .6 * math.sin(w + 2), 2.0 * math.sin(w + 2.2) + 32 * g - 22 * h)
-    p['sr'] = p['sr'] + V(2.2 * e + 7 * f - 3 * c, 0); p['sl'] = p['sl'] + V(2.2 * e, 0); p['md'] = p['md'] + V(.0, .004 * e, .005 * e + .085 * f - .012 * c); p['lama'] = p['lama'] + V(.0, -.01 * s, .02 * s + .16 * f - .05 * c); p['pugno'] = p['pugno'] + .15 * f
+    """Fermo: dritto sotto il peso. Quando la spalla è stanca passa sull'altra gamba, solleva il ferro dalle ginocchia, lo riappoggia più comodo e la spalla cede sotto il colpo (31/12: prima stava piegato anche a riposo)."""
+    import quiete; w = 2 * math.pi * u; f = quiete.finestra(u, .33, .43, .47, .54); c = quiete.finestra(u, .49, .545, .565, .68); s, e = quiete.giro(p, u, STA)
+    p['bac'] = p['bac'] + V(0, 0, -.022 * quiete.finestra(u, .28, .34, .35, .42) - .020 * c); p['pet'] = p['pet'] + V(-4 * f + 5 * c, 3 * f, 6 * f); p['tes'] = p['tes'] + V(2.5 * c, 0, -14 * f - 4 * c)
+    p['sr'] = p['sr'] + V(8 * f - 5 * c, 0); p['sl'] = p['sl'] + V(4 * f - 2 * c, 0); p['md'] = p['md'] + V(.0, .004 * e, .005 * e + .075 * f - .016 * c); p['lama'] = p['lama'] + V(.0, -.01 * s, .02 * s + .16 * f - .07 * c); p['pugno'] = p['pugno'] + .15 * f
 def allerta(p, u, t):
     """Guardia: ginocchia molli, il peso del ferro tira indietro la punta e lui la raddrizza; niente guizzi, è un'arma lenta."""
     w = 2 * math.pi * u; b = math.sin(2 * w); r = math.sin(2 * w - .8); q = math.sin(2 * w - 1.5); a = math.sin(w)
@@ -104,7 +104,7 @@ def colpi(M):
 def tutte():
     """Tutte le mosse del Guerriero rifatte per lo spadone, con gli stessi nomi."""
     import presa_vera; presa_vera.Presa.CHIUDE = (4., 26., 60.); passo, corsa = mv.passo, mv.corsa          # si cambia il modulo una volta per tutte: camminata e corsa sui pendii lo rileggono mentre si calcolano
-    for k in ('FERMO', 'GUARDIA', 'PG', 'riposo', 'allerta'): setattr(mv, k, globals()[k])
+    for k in ('FERMO', 'GUARDIA', 'PG', 'PF', 'STA', 'FRENO', 'riposo', 'allerta'): setattr(mv, k, globals()[k])
     mv.passo = lambda p, u, t, **k: porta(lambda *a: passo(*a, **k))(p, u, t); mv.corsa = lambda p, u, t, largo=0., **k: porta(lambda *a: corsa(*a, **k), .7, 36., 46., .10, True)(p, u, t); M = {m.nome: m for m in mv.tutte()}; colpi(M)
     for n, m in M.items():
         if not isinstance(m, (mv.Registrata, mv.Ciclo)): m.can['due'] = ([0.], [V(1)])

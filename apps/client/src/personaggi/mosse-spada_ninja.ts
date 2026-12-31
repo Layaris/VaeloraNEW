@@ -1,7 +1,7 @@
 // Generato da art/sorgenti/personaggi/guerriero/mosse.mjs con ARMA=spada_ninja. Stessi nomi e stesse voci di mosse-guerriero.ts.
 import type { DatiMossa } from './mosse-guerriero';
 export const MOSSE_SPADA_NINJA: Record<string, DatiMossa> = {
-  fermo: {"durata":7,"ciclo":true,"eventi":[]},
+  fermo: {"durata":9,"ciclo":true,"eventi":[]},
   guardia: {"durata":4,"ciclo":true,"eventi":[]},
   cammina: {"durata":1,"ciclo":true,"eventi":[[0,"passo"],[0.5,"passo"]],"vel":1.55,"terra":[-0.04,0.57]},
   corre: {"durata":0.6666666666666666,"ciclo":true,"eventi":[[0,"passo"],[0.5,"passo"]],"vel":6.2,"terra":[-0.012,0.272]},
