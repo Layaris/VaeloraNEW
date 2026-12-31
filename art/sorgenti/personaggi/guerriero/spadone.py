@@ -11,10 +11,11 @@ ELSA, LAMA = .195, 1.405          # distanza fra i pugni e lunghezza dal pugno d
 RITMI = dict(attacco1=(.55, .40), attacco2=(.55, .40), attacco3=(.75, .40), attacco4=(.65, .40), attacco5=(.95, .45))
 CODA = .55
 SPALLA = dict(md=(-.285, -.270, -.375), lama=(-.52, -.44, .73), gor=(-.55, .85, -.35), gol=(.55, .35, -.75))      # come lo porta: tutte e due le mani al fianco destro, la lama davanti alla spalla, in alto e in fuori
-FERMO = dict(ml=(.10, -.40, -.35), bac=(-.060, .012, -.055), bacr=(-1, 4.0, -12), pet=(3, -3.0, -10), tes=(2, 1.0, 10), due=1, pugno=.8, **SPALLA)
+ELSA_FUORI = dict(md=(-.445, -.300, -.215), lama=(-.62, -.16, .77), gor=(-.15, .75, -.65), gol=(.55, .20, -.80))      # da fermo l'elsa sta fuori dal fianco destro: di spalle si vede il pugno chiuso sotto la guardia, prima le mani restavano nascoste davanti alla pancia (31/12)
+FERMO = dict(ml=(.10, -.40, -.35), bac=(-.060, .012, -.055), bacr=(-1, 4.0, -12), pet=(3, -3.0, -10), tes=(2, 1.0, 10), due=1, pugno=1., pugnor=1., **ELSA_FUORI)
 GUARDIA = dict(ml=(-.23, -.41, -.45), bac=(-.098, .04, -.165), bacr=(5, -3, -3), pet=(7, -2, 9), tes=(5, 2, -5), md=(-.283, -.37, -.27), lama=(-.30, .22, .92), gor=(-.10, .40, -1), gol=(1, .10, -.10), sr=(-5, -7), sl=(-2, 8), due=1, pugno=1, tr=8)      # lama alta accanto alla spalla destra, gomito destro giù vicino al fianco, spalla destra un poco avanti: da dietro le due braccia si vedono uguali (misurate nel gioco, docs/26)
 PG = dict(l=(.24, -.375, -4), r=(-.335, .28, -52))
-PF = dict(l=(.245, -.080, 20), r=(-.245, .060, -32)); STA = dict(primo=.9, altro=-.75, sposta=.095, anca=6., petto=-3.5, avanti=(-1., 0.), fermo=(0, 0, -6)); FRENO = (15., -3.)      # largo e piantato, il peso dalla parte del ferro. Frenando il busto va avanti con lo slancio della lama
+PF = dict(l=(.290, -.080, 22), r=(-.290, .060, -34)); STA = dict(primo=.9, altro=-.75, sposta=.125, anca=7.5, petto=-6., avanti=(-1., 0.), fermo=(0, 0, -24), guarda=-.85); FRENO = (15., -3.)      # largo e piantato, il peso dalla parte del ferro. Frenando il busto va avanti con lo slancio della lama
 def porta(f, svolta=.62, alzo=46., fuori=50., pompa=.065, corre=False):
     """Camminata e corsa: gambe e bacino sono quelli di sempre; le due mani tengono l'elsa al fianco destro e la lama guarda avanti e in alto. Le spalle girano insieme alle mani, la punta arriva tardi e a ogni appoggio il peso la fa scendere e risalire.
     Al passo (30/12, dodicesimo giro) il peso si sente nel corpo: il bacino va sopra la gamba che porta e a ogni appoggio cede; il petto sta inclinato dalla parte opposta al ferro e un attimo dopo si china; le spalle scendono, poi le mani, per ultima la punta. Sul piede destro, dalla parte del ferro, tutto cede di più."""

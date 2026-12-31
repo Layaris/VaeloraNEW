@@ -6,7 +6,7 @@ import movimenti as mv
 from movimenti import V, T, Passo, Mossa, Registrata, con, eul, norm, liscio
 ELSA, LAMA, COPPIA = .108, 0., None
 FERMO = dict(mv.FERMO, lama=mv.FERMO['lama'])
-PF = dict(mv.PF)
+PF = dict(l=(.225, -.055, 18), r=(-.225, .050, -26))      # i mestieri tengono la loro larghezza: da fermi, dal 31/12, i piedi sono più larghi
 class Con(Mossa):
     """Una mossa con l'attrezzo in mano. presa: distanza fra i pugni, lunghezza oltre il pugno destro, raggio del manico. Senza presa le mani sono vuote."""
     presa = None; ferma = False      # ferma: in sella, una mano sola sull'arma

@@ -507,11 +507,18 @@ def in_piedi(q):
     """Il Guerriero a riposo come nella tavola di Daniele (31/12): braccia sciolte appena staccate dai fianchi, la spada bassa in diagonale fuori dal fianco destro. Di spalle si vede tutta."""
     return braccio(braccio(q, 'r', (-.30, .10, -.95), (-.20, -.26, -.94), (-.72, -.42, -.55), (-.1, .3, -.9)), 'l', (.27, .12, -.95), (.12, -.26, -.95))
 def gesto(q, u):
-    """Una volta per giro, col peso sull'altra gamba: solleva il ferro, lo volta nel pugno per guardarne il filo e lo lascia tornare giù. Per il resto è quieto (31/12)."""
-    a, b = finestra(u, .33, .42, .52, .63), finestra(u, .38, .47, .50, .60); return muovi(q, 'r', (-5 * a, 2 * a), (-40 * a, -4 * a), (-8 * a, -22 * b))
+    """Una volta per giro, col peso sull'altra gamba: scioglie la spalla della spada, il ferro dondola avanti e torna, la mano libera si chiude. La lama resta sempre bassa, fuori dal fianco: alzata a gomito piegato non era riposo (31/12)."""
+    a, b = finestra(u, .33, .42, .46, .58), finestra(u, .40, .50, .54, .68); return muovi(muovi(q, 'r', (-7 * a + 3 * b, 3 * a), (-5 * a, 0), (-5 * a + 4 * b, 4 * b)), 'l', (-5 * b, 4 * b), (-16 * b, 0))
 def frenando(q, t, corsa):
-    """le braccia del Guerriero che si ferma: il pugno libero va avanti con lo slancio e torna; il ferro pesa, scende e risale per ultimo"""
-    k = 1. if corsa else .45; a, b = finestra(t, .02, .15, .19, .46) * k, finestra(t, .14, .30, .34, .62) * k; return muovi(muovi(q, 'l', (-20 * a, 9 * a), (-30 * a, 0)), 'r', (-6 * a, 7 * a), (-6 * a, 0), (13 * b, 7 * b))
+    """le braccia del Guerriero che si ferma: il pugno libero cade subito lungo il fianco (vedi presto), il ferro pesa: scende e torna per ultimo"""
+    k = 1. if corsa else .45; a, b = finestra(t, .02, .13, .19, .46) * k, finestra(t, .16, .31, .36, .64) * k; return muovi(muovi(q, 'l', (3 * a, 7 * a), (6 * a, 0)), 'r', (-5 * a, 7 * a), (-4 * a, 0), (12 * b, 7 * b))
+frenando.presto = .17      # secondi: la mano libera è giù prima che il piede si pianti (31/12)
+def arto(q, y, k):
+    """la stessa posa con un braccio preso da un'altra, attaccato al petto di questa"""
+    p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); R = q.D['spine_03'] @ y.D['spine_03'].T
+    for n in ('clavicle_', 'upperarm_', 'lowerarm_', 'hand_'):
+        if n + k in y.D: p.D[n + k] = R @ y.D[n + k]
+    setattr(p, 'braccio_' + k, tuple(R @ v for v in getattr(y, 'braccio_' + k))); setattr(p, 'lama_' + k, tuple(R @ v for v in getattr(y, 'lama_' + k))); return p
 def finestra(u, a, b, c, d): return float(liscio(a, b, u) * (1 - liscio(c, d, u)))
 def muovi(q, k, omero, avanti, mano=(0, 0)):
     """gira un braccio dalla spalla, dal gomito e dal polso: (gradi in avanti e in su se negativi, gradi in fuori), rispetto al petto"""
@@ -534,6 +541,8 @@ def passi(sk, D, mosse, vezzo=None, gesto=gesto, sta=in_piedi, frena=frenando):
             if m.nome not in tempi: tempi[m.nome] = fase(m, c)
             o, n = tempi[m.nome]; y = lambda j: posa(c, o + t / m.durata * n + j / 48); x = fondi(fondi(y(-1), y(1), .5), y(0), .4); x = fondi(x, posa(c, o + (t / m.durata + .5) * n), .09) if c == 'Sprint' else x; e, pr = onda(m, t / m.durata), onda(m, t / m.durata - .09); x = x if c == 'Sprint' else dondola(x, e, pr, ferma=quieta); return vezzo(x, e, pr, c) if vezzo else x
         return q
+    def cala(a, b, m, t):
+        q = fondi(a, b, float(liscio(0, m.durata * .8, t))); r = getattr(frena, 'presto', 0); return arto(q, fondi(a, b, float(liscio(0, r, t))), 'l') if r else q
     for n, m in M.items():
         scorre(m)
         if n.startswith('cammina'): porta(m, passo('Walk_F'))
@@ -541,7 +550,7 @@ def passi(sk, D, mosse, vezzo=None, gesto=gesto, sta=in_piedi, frena=frenando):
         elif n == 'fermo': from vero_vento import vive; porta(m, lambda m, t: gesto(vive(riposo, t / m.durata, 0., .55), t / m.durata))
         elif n.startswith(('arresto', 'ferma_')):
             c = 'Sprint' if n.startswith('arresto') else 'Walk_F'; g = n.endswith('g'); si = n.split('_')[1].startswith('l'); da = posa(c, .23 if si else 0.); da = da if c == 'Sprint' else dondola(da, -.4 if si else .4, -.4 if si else .4, ferma=quieta); da = vezzo(da, -.4 if si else .4, -.4 if si else .4, c) if vezzo else da
-            porta(m, lambda m, t, da=da, g=g, c=c: frena(fondi(da, posa('Idle', 0) if g else riposo, float(liscio(0, m.durata * .8, t))), t, c == 'Sprint'), 6. if c == 'Sprint' else None)
+            porta(m, lambda m, t, da=da, g=g, c=c: frena(cala(da, posa('Idle', 0) if g else riposo, m, t), t, c == 'Sprint'), 6. if c == 'Sprint' else None)
     return mosse
 SOLO = [x for x in os.environ.get('SOLO', '').split(',') if x]      # per provare: solo questi colpi (con quelli da cui partono), senza rifare tutto il resto
 A, U1, U2 = 'anime.json', 'ual1.json', 'ual2.json'

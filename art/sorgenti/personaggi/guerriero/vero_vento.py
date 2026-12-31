@@ -76,10 +76,13 @@ def serie(sk, D):
     colpo('scudo_giada', [(0, A, D3, .12), (.24, A, D3, .24), (.50, A, D3, .34), (.70, A, T2, .32), (.94, A, T2, .38), (1.16, A, T2, .45), (1.44, A, T2, .55), (1.9, A, T2, .74), (2.6, A, T2, .90)], piega=(-10, 0, 0), **B)
     return M
 def frenando(q, t, corsa):
-    """la manica vuota va avanti con lo slancio, passa davanti alla vita e ricade; il ventaglio si allarga di lato e si richiude piano (31/12)"""
-    k = 1. if corsa else .45; a, b = finestra(t, .02, .17, .22, .56) * k, finestra(t, .08, .24, .32, .66) * k; return muovi(muovi(q, 'l', (-24 * a, 2 * a), (-34 * a, -22 * a)), 'r', (4 * b, 14 * b), (0, 8 * b), (-8 * b, 0))
+    """il braccio libero si distende e scende lungo il fianco con un arco solo, un palmo in fuori, così la mano esce dalla manica; il ventaglio si allarga appena dalla spalla e il polso sta fermo (31/12: il gomito piegato faceva della manica un moncherino)"""
+    k = 1. if corsa else .45; a, b = finestra(t, .0, .14, .22, .60) * k, finestra(t, .08, .22, .30, .60) * k; return muovi(muovi(q, 'l', (4 * a, 9 * a), (30 * a, 6 * a)), 'r', (2 * b, 9 * b), (0, 0), (0, 0))
+def raccolta(q):
+    """i gomiti vicini ai fianchi, le mani appena fuori dalla gonna: larghi, di spalle, facevano una tenda (31/12)"""
+    return muovi(muovi(q, 'l', (0, -7), (8, 5)), 'r', (0, -6), (0, 6))
 def passi(sk, D, mosse):
-    mosse = passi_(sk, D, mosse, lambda q, e, pr, c: sciolto(q, e, pr, 'r', 62, 14, (8, 6, 13)) if c == 'Sprint' else q, sta=lambda q: q, frena=frenando); F = Fonte(D + A); riposo = misto(leggi(sk, F, 'Walk_F', .47), leggi(sk, F, 'Walk_F', .27))
+    mosse = passi_(sk, D, mosse, lambda q, e, pr, c: sciolto(q, e, pr, 'r', 62, 14, (8, 6, 13)) if c == 'Sprint' else q, sta=raccolta, frena=frenando); F = Fonte(D + A); riposo = raccolta(misto(leggi(sk, F, 'Walk_F', .47), leggi(sk, F, 'Walk_F', .27)))
     for m in mosse:
         if m.nome == 'fermo': porta(m, lambda m, t: vive(riposo, t / m.durata, 0., .55))      # le braccia pendevano come attaccate al petto
     return mosse
