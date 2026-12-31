@@ -2,6 +2,8 @@
 
 Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in due minuti.
 
+**Fermi dal 31/12/2026 per volere di Daniele, fino al suo via: leggi prima `docs/RIPARTI-DA-QUI.md`.**
+
 **Tappa attuale**: 1, prima mappa completa per i livelli 1-26 (25/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
 **Prossimo passo**: il 26/12 Daniele ha bocciato pugnali, Sciamana e abilità di Sciamana ed Eclissario. Sono stati rifatti da capo dai video di Metin2 al rallentatore: mosse (docs/39), poi gli effetti delle undici abilità di Ninja, Sciamana ed Eclissario, una sagoma per ognuna. I video sono stati mandati il 26/12 (colpi alle 04:08 UTC, abilità alle 06:17 UTC): si aspetta il suo giudizio, che per il movimento è l'unico che conta. Ogni commento diventa una riga in docs/26. Le pull request 1, 2 e 3 sono unite: un lavoro nuovo vuole una pull request nuova e un sì nuovo di Daniele.
 **26/12, dopo le 09:15 UTC (parte A)**: fatti giorno, notte e tempo (`mondo/atmosfera.ts`, orologio in `packages/mappe/src/ora.ts`), l'interno della Cripta (`mondo/cripta.ts`, `?mappa=cripta`), la musica con strumenti veri. In corso: colpi normali di Guerriero e Ninja al rallentatore, aspetto di armi e armature per serie. Non ancora provati su un telefono vero. Fatti anche i sigilli della Cripta che si aprono (con il suono), un brano per ogni terra e le frasi dei momenti importanti, la pioggia più fitta. Video mandati a Daniele: `giorno-notte-temporale-01`, `cripta-01`, `musica-01`. Dopo: il revisore su Cripta e notte.
@@ -208,6 +210,7 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 26/12/2026 | **Daniele: pugnali, Sciamana, abilità di Sciamana ed Eclissario** | **bocciati** | i voti del revisore (85-87) non contano: si rifanno dai video al rallentatore |
 | 26/12/2026 | Pugnali, Sciamana, Eclissario rifatti dai video; effetti delle tre classi rifatti | li giudica Daniele | video mandati; gonna della Sciamana che copre le gambe, testa ferma nel terzo colpo dei pugnali, terzo colpo con scia corta; provati solo nel cloud, mai su un telefono |
 | 26/12/2026 | Scelta al fuoco e campo delle Tre Torri, ultimo giro | 86 e 85,9, approvati | bordi delle pietre troppo puliti, frecce semplici, braccia di Valdric scure |
+| 31/12/2026 | Ultimi giri prima della pausa | spada 85, spadone 85, pugnali 86, scia 87, bestie 85, cadute 85, corsa dell'Eclissario 86, lago 86, Borgo 85: **passano**; alberi, prato, tumuli, notte 84 (poi rifatti l'albero del Borgo e l'erba, non rivotati), arco 83, colpo leggero 83, colpo forte, fermi, fermata, Sciamana al passo 84; volti da 70 a 83 | elenco in `RIPARTI-DA-QUI.md` |
 | 30/12/2026 | Guerriero (undicesimo giro), volti (undicesimo), movimenti (ottavo) | respinti: spada 78, spadone 82, mostri che cadono 76, predoni 80, viso 79, dietro 81, gambe 76, pesante 78, bassa 70, Eclissario 72, Eclissaria 69, Sciamana 80, Ninja donna 81 | mondo 78 al terzo giro. Voto più severo di quello del mattino: molte tavole "prima" e "ora" si distinguevano a fatica. Si torna alla forma in grigio (Guerriero) e a un'altra tecnica (capelli) |
 
 ## Misure
