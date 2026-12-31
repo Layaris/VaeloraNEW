@@ -15,7 +15,11 @@ La soglia del revisore è 85. Le voci promosse non si toccano: spada, spadone, p
    - Sciamano: sopracciglia a peli, mandibola più stretta.
    - Qualità bassa: capelli della Guerriera troppo rossi, facce a spigoli.
    - Guerriera pesante: capelli grigi e sgranati sulla tempia.
-2. **Armatura pesante del Guerriero**: vedi l'ultimo voto in `STATO.md`.
+2. **Armatura pesante** (drago 85 e bassa 85 passano; davanti, dietro, spallacci e Guerriera 84; stoffe in corsa 83).
+   - In corsa, visto da dietro, il calzone gonfio copre ancora un pezzo dell'orlo della falda sinistra. Un buco è chiuso solo se lo è in tutti gli otto fotogrammi della corsa.
+   - Schinieri scuri con l'oro anche dietro; ginocchiera a scudo dorata; pieghe vere nei calzoni; piastre blu delle spalle più larghe e meno pezzi piccoli.
+   - Macchia scura sul fianco destro sotto il braccio (Guerriera, forse anche lui): capire se è un'ombra o un buco.
+   - Braccio sinistro un po' largo da fermo, per non toccare la falda.
 3. **Movimenti** (arco 83, colpo leggero 83, colpo forte 84, fermi 84, fermata 84, Sciamana al passo 84).
    - Arco: dopo lo scocco un rinculo di 5-10 cm sulla linea della freccia, gomito alto. Guardarlo anche di fianco.
    - Colpo leggero: un piccolo ritorno oltre la guardia; spadone meno piegato, per distinguerlo dal forte.
