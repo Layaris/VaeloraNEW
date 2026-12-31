@@ -26,7 +26,7 @@ interface Capsula { a: THREE.Bone; b: THREE.Bone; ra: number; rb: number; pa: TH
 /** Un telo della pesante del Guerriero: da che parte sta (1 dietro, -1 davanti), quanto è lungo il tratto di ogni osso, quanto è grosso il calzone che lo spinge, quanto conta lo stinco, fin dove si alza ogni tratto, quanto ogni tratto ricade a piombo invece di seguire quello che lo regge, e quanto lo tira l'aria della corsa. */
 interface Panno { verso: number; lungo: number[]; largo: number; cede: number; tetto: number[]; piombo: number[]; aria: number[]; /** quanto ogni tratto si torce mentre si cammina e si corre: di profilo un telo che non si torce mai è un nastro di taglio (diciottesimo giro) */ torce: number[] }
 const PANNI: Record<string, Panno> = {
-  rosso: { verso: 1, lungo: [0.18, 0.21, 0.36], largo: 0.115, cede: 0.6, tetto: [0.75, 0.95, 0.9], piombo: [0, 0.55, 0.75], aria: [0.1, 0.25, 0.45], torce: [0.25, 0.75, 0.70] },
+  rosso: { verso: 1, lungo: [0.18, 0.21, 0.36], largo: 0.150, cede: 0.6, tetto: [0.75, 0.95, 0.9], piombo: [0, 0.55, 0.75], aria: [0.1, 0.25, 0.45], torce: [0.25, 0.75, 0.70] },
   tab_a: { verso: -1, lungo: [0.15, 0.19, 0.19, 0.24], largo: 0.115, cede: 0.5, tetto: [0.55, 0.7, 0.6, 0.5], piombo: [0, 0.5, 0.7, 0.8], aria: [0, -0.15, -0.3, -0.45], torce: [0.2, 0.45, 0.45, 0.35] },
 };
 const SECONDARIE = /^(falda|tab_|str_|blu_|rosso|strac|capo|capelli)/;

@@ -93,8 +93,9 @@ if __name__ == '__main__':
     if not NINJA:      # la lama dietro la ginocchiera finisce più in basso: sul calzone gonfio di lei faceva un gradino che copriva mezza piastra (diciannovesimo giro)
         for p in pz:
             if p.nome.startswith('pes_alaa'): z0, h_ = p.v[:, 2].min(), np.ptp(p.v[:, 2]); t = (p.v[:, 2] - z0) / h_; p.v = np.column_stack([p.v[:, 0], p.v[:, 1], z0 + h_ * (np.minimum(t, .40) + .90 * np.maximum(t - .40, 0))])
+    STRATI = (('pes_lembo', .008), ('pes_gonna', .015), ('pes_dietro_', .021), ('pes_fiancob', .025), ('pes_fiancoc', .032), ('pes_fiancoa', .038)); falde = None if NINJA else bvh_pezzi(*[p for p in vestito if p.nome.startswith(('calzone', 'gambale'))], *[p for p in pz if p.nome.startswith('pes_sbuffo')])      # ogni strato sta sopra quello di prima: tutti alla stessa distanza si tagliavano, e dell'orlo delle piastre restavano pezzetti d'oro isolati (chiusura del diciannovesimo giro)
     for p in pz:
-        if p.nome.startswith(('pes_fianco', 'pes_gonna', 'pes_lembo', 'pes_tabarro', 'pes_dietro', 'pes_sotto', 'pes_striscia')): sbuca(p, cal, .016 if p.nome.startswith(('pes_gonna', 'pes_dietro', 'pes_fianco')) else .006, lambda P: liscio(1.13, 1.08, P[:, 2]))
+        if p.nome.startswith(('pes_fianco', 'pes_gonna', 'pes_lembo', 'pes_tabarro', 'pes_dietro', 'pes_sotto', 'pes_striscia')): sbuca(p, cal if NINJA else falde, next((m for n, m in STRATI if p.nome.startswith(n)), .006) if not NINJA else .016 if p.nome.startswith(('pes_gonna', 'pes_dietro', 'pes_fianco')) else .006, lambda P: liscio(1.13, 1.08, P[:, 2]))
         if p.nome.startswith(('pes_ala', 'pes_tibia', 'pes_caviglia', 'pes_legac', 'pes_perno', 'pes_coscia', 'pes_cinghia')) and not (p.nome.startswith('pes_cinghia') and not NINJA): sbuca(p, cal, .003, lambda P: np.ones(len(P)))
         if not NINJA and p.nome.startswith('pes_rombo'):      # la coppa resta intera e viene avanti tutta insieme finché sta fuori dal calzone: spinta punto per punto si piegava, lasciata lì affogava nella stoffa (diciottesimo giro)
             g = [x[1] - h[0].y for x in p.v for h in [cal.ray_cast(Vector((x[0], -.6, x[2])), Vector((0, 1, 0)))] if h[0] is not None]; q = float(np.clip(np.percentile(g, 72), 0, .022)); p.v = p.v - V(0, q, 0); print('coppa', p.nome, 'avanti di', round(q, 4)); ce = p.v.mean(0); ce[1] = p.v[:, 1].max(); h_ = (p.v[:, 2] - p.v[:, 2].min()) / np.ptp(p.v[:, 2]); p.v = ce + (p.v - ce) * np.stack([.88 + 0 * h_, 1 + .08 * liscio(.10, .50, h_), .88 + 0 * h_], 1)      # su di lei più piccola e più alta di cresta: l'orlo di dietro resta dov'è, la punta esce dal calzone (diciannovesimo giro)
@@ -106,7 +107,7 @@ if __name__ == '__main__':
                 for _ in range(2):
                     X = p.v.copy(); av = X[:, 1] < co.v[:, 1].mean() + .05; D2 = np.hypot(X[:, None, 0] - co.v[None, :, 0], X[:, None, 2] - co.v[None, :, 2]); k = np.argsort(D2, 1)[:, :6]; e = np.clip(co.v[:, 1][k].max(1) + marg - X[:, 1], 0, .08) * liscio(giu, su_, D2.min(1)) * av; X[:, 1] += e; p.v = X; n0 = max(n0, e.max())
                 print('dietro la coppa', n + l, round(float(n0), 4))
-    if not NINJA: adatta.SEGUE = {'pes_dietro_': lambda z: liscio(.74, .92, z)}; adatta.segue(pz, [p for p in vestito if p.nome.startswith('calzone')])      # i teli dietro seguono la coscia: la gamba indietro non li buca
+    # i teli dietro seguono la coscia con la stessa regola delle piastre che li coprono (forma.SEGUE_COSCIA): con pesi diversi correndo si scambiavano di posto
     P, K = [], []
     for p in vestito + pelle: ce = np.array([p.v[list(q)].mean(0) for q in p.f]); P.append(ce); K.append(np.full(len(ce), p in pelle or forma.resta(p.nome)))
     P, K = np.vstack(P).astype(np.float32), np.concatenate(K).astype(np.uint8); open(f'{lav}/corpo{F}.bin', 'wb').write(np.uint32(len(P)).tobytes() + (P[:, [0, 2, 1]] * np.float32([1, 1, -1])).astype(np.float32).tobytes() + K.tobytes())
