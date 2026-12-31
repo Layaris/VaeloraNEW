@@ -588,3 +588,24 @@ Uscita dei pugnali, ritocchi alle cadute, due prove che fallivano a caso e poi l
 **Fermate** (`movimenti.py`, `personaggi/index.ts`): il ginocchio cede ma non ci si siede; in pendenza il gioco aggiungeva altri quindici centimetri, ora sette e mezzo. **Guerriero colpito** (`agili.py`, `urti`): non è più una mossa a sé scritta per una guardia vecchia, è la guardia vera spinta da una molla, come per gli altri; il ferro va fuori dalla sagoma. **Colpo alle spalle**: per Ninja e Sciamana la testa si chinava in avanti per un segno sbagliato, ora frusta indietro. **Fermi**: le braccia copiate dal passo coprivano il gesto già disegnato; ora il Guerriero solleva e gira la spada, quello con lo spadone la rimette comoda, l'Eclissario alza la mano vuota. **Passo della Sciamana**: la mano scende accanto al fianco e il ventaglio dondola aperto. **Arco**: scoccata la freccia il braccio della corda si apre in fuori e il petto con lui.
 
 Tempi, numeri e limiti delle prove non sono cambiati. Le due prove a caso ora hanno il caso fissato e provano dodici cadute; una mostrava un difetto vero (il bruto a volte finiva con la testa lontana da chi guarda) ed è corretto. Restano: in guardia, di spalle, la spada del Guerriero è davanti al corpo e non si vede; l'Eclissario e il Ninja colpiti forte si abbassano ancora di venticinque o trenta centimetri rispetto a quando sono in piedi; il braccio dell'arciere si apre per meno di un decimo di secondo. Movimenti: librerie CC0 già scritte in CREDITS.md e ritocchi a mano; colpi presi e cadute sono calcolati. Nessuna ripresa di persone vere.
+
+### Ventiseiesimo giro (31/12/2026): fermi, fermate, arco e colpo preso, di spalle
+
+| Misura, di spalle in gioco | prima | adesso |
+|---|---|---|
+| Fermarsi dalla corsa: bacino più basso (Guerriero, spadone, Eclissario) | 75-76 cm | 80-81 cm |
+| Fermarsi dalla corsa: quando è di nuovo alla sua altezza | 0,77-0,83 s | 0,35-0,47 s |
+| Fermarsi, Sciamana e Ninja: istante del cedimento | 0,37-0,40 s | 0,07-0,08 s |
+| Fermi: quanto si sposta il bacino da una gamba all'altra | non misurato | 10-17 cm |
+| Fermi: ginocchio della gamba che porta | non misurato | 11-19 gradi |
+| Guerriero colpito forte: mano libera rispetto alla spalla | 18 cm sopra | 34 cm sotto |
+| Guerriero colpito forte: giro più brusco del polso | 20 gradi | 14 gradi |
+| Guerriero colpito leggero: quanto sale la mano libera | 126 cm da terra | 92 cm |
+| Arco: braccio aperto dopo lo scocco, in vista di spalle | 2-3 foto (meno di 0,1 s) | 4 foto (0,13 s) |
+| Arco: giro più brusco del braccio | 44 gradi | 45 gradi |
+| Semi 2 e 99, il cinghiale che risale cadendo | 2,5 e 1,3 cm | sotto 0,6 cm |
+| Seme 4, predone: le ginocchia nei primi tre decimi | 26,6 gradi | 35,5 gradi |
+
+**Fermi** (`quiete.py`, nuovo): nove secondi, il peso passa davvero da una gamba all'altra, l'anca sale e il ginocchio opposto si ammorbidisce; la posa di riposo è una per classe (`in_piedi` in `vero.py` e `vero_luna.py`, `riposo` negli altri). La guardia resta piegata. **Fermate** (`frenata` in `movimenti.py`): un cedimento solo e le gambe si tendono da 0,18 a 0,42 s; il braccio aperto dal gioco è la metà, il gesto è quello della classe. Lo spadone porta il busto avanti e la lama arriva dopo. **Arco** (`apre` e `prende` in `arco.py`): la corda alla guancia, il petto si apre, il braccio resta fuori, scende sotto la spalla, prende la freccia di lato e torna sulla corda; primo tiro in piedi, secondo seduto di lato con l'arco sdraiato, terzo un passo indietro. L'istante dello scocco è lo stesso. **Guerriero colpito** (`urti` in `agili.py`): il ferro cade fuori dal fianco e torna con un arco solo; la guardia nuova tiene la spada fuori dal fianco destro. **Sciamana al passo**: gomiti stretti, braccio libero opposto alla gamba, spalle contro il bacino. **Cadute** (`crollo.ts`): la scapola delle bestie gira al massimo di 5,5 radianti al secondo; chi muore a gambe già piegate cede subito e più giù; se la stessa posa a terra torna due volte di fila, le braccia si aprono e si chiudono al contrario.
+
+Tempi, numeri e limiti delle prove non sono cambiati. Restano: tornando dalla faretra alla corda la mano dell'arciere fa più di dieci metri al secondo per un decimo, perché fra due tiri c'è poco più di mezzo secondo; Eclissario, Ninja e spadone colpiti si piegano ancora molto, perché tornano nella loro guardia bassa; la mezza pedata indietro del Guerriero di spalle si vede poco. Movimenti fatti a mano e calcolati, sopra le librerie CC0 già scritte in CREDITS.md: nessuna aveva un tiro con l'arco. Nessuna ripresa di persone vere.
