@@ -240,6 +240,10 @@ def teli(c, pz):
     # il telo di mezzo dietro è una stoffa sola, larga quasi uguale da cima a fondo, appesa solo alle sue ossa: legata alle cosce si tendeva come una tenda (giro 14), aperta in due diventava due stracci (giro 15). Sta tre dita dietro i calzoni, così la gamba gli passa accanto
     q = telo(c, 'pes_dietroc', 'pes_dietroc', [(-.099, .110, 1.150), (-.051, .125, 1.150), (0, .129, 1.150), (.051, .125, 1.150), (.099, .110, 1.150)], .780, 21, 19, .028, lambda u, v: interp(u, [0, .10, .22, .36, .50, .62, .76, .88, 1], [.80, .83, .87, .93, 1.0, .945, .885, .84, .81]) - v + .008, 'rosso', 3, urto=c.t_cal, marg=.040, svasa=.24, pieghe=(1.6, .011), dens=1.1, ossa=False); trapezio(q, .780); lega(q, 'rosso', 3, 1.15, .55)
     q.v[:, 1] += .068 * np.clip((1.09 - q.v[:, 2]) / .3, 0, 1); pz.append(q)
+    # le due punte a scaglie poggiano sul loro telo e si muovono con lui: legate al bacino, quando la stoffa si alzava sulla coscia le bucava e correndo sparivano
+    for punta, sotto in (('pes_scudetto', 'pes_tabarro'), ('pes_scudettod', 'pes_dietroc')):
+        s, g = (next(p for p in pz if p.nome == n) for n in (punta, sotto)); D2 = ((s.v[:, None, [0, 2]] - g.v[None][:, :, [0, 2]]) ** 2).sum(-1); i = np.argsort(D2, 1)[:, :4]; w = 1 / (np.take_along_axis(D2, i, 1) + 1e-6); w /= w.sum(1, keepdims=True); s.pesi = {n: (np.asarray(k)[i] * w).sum(1) for n, k in g.pesi.items()}
+        seg = 1 if punta.endswith('d') else -1; D3 = ((s.v[:, None, [0, 2]] - s.v[None][:, :, [0, 2]]) ** 2).sum(-1); j = np.argsort(D3, 1)[:, :6]; fuori = (seg * g.v[:, 1])[i].max(1); mia = (seg * s.v[:, 1])[j].min(1); su = np.maximum(0, fuori + .011 - mia); su = su[j].max(1); s.v[:, 1] += seg * su; print('punta', punta, 'staccata di', su.min().round(4), su.max().round(4))
 
 # ------------------------------------------------------------------ braccia e gambe
 def bracciali(c, pz):
