@@ -48,16 +48,32 @@ def guardia(n=900):
     c.corda([(0, .36), (0, .60), (0, .86)], .050, .036, .26, .28, spig=.7, k=.02, spec=False); c.corda([(0, .78), (.14, .82), (.30, .78), (.46, .70)], .024, .018, .14, base=.12, rm=.030); c.corda([(0, .975), (.18, .945), (.34, .92), (.47, .84)], .026, .020, .14, base=.12)
     return dict(h=sfoca(c.h, .003 * c.p), m=sfoca(c.m, .004 * c.p), p=c.p)
 
-SCUDO = ([-1, -.86, -.58, -.22, .14, .44, .70, .90, 1], [.05, .40, .80, .98, 1.0, .95, .78, .40, .05])      # metà larghezza della coppa del ginocchio, dall'alto in basso
-PIASTRE = (.40,)      # dove finisce la coppa e comincia la lama di sotto, in mezzo; ai lati l'orlo risale appena
-def chevron(x, y): return y + .22 * x      # x = distanza dal mezzo
+def linee(modo):
+    """Le pieghe dei teli: da dove partono sulla cintura, dove arrivano (frazione di larghezza), a che altezza muoiono (frazione), larghezza in metri, forza."""
+    if modo == 'v': return [(.015, .43, .47, .0060, 1.0), (.13, .47, .345, .0046, .75), (.30, .49, .23, .0040, .6), (.99, .56, .54, .0066, 1.0), (.84, .525, .31, .0048, .8)]      # a V: tre da una parte e due dall'altra, mai alla stessa altezza
+    return [(.12, .07, .44, .0062, .65), (.27, .33, .68, .0052, 1.0), (.56, .52, .40, .0074, .75), (.79, .87, .60, .0056, .9)]
+def solchi(u, v, la, modo, seme=1, largo=1.0):
+    """Altezza 0..1 delle pieghe in un punto del telo: ognuna è una cresta stretta con un fianco ripido e uno lungo, nasce larga sotto la cintura e finisce a punta. Le legge la luce: il colore non le aiuta (diciannovesimo giro)."""
+    H = np.zeros_like(u); q = np.random.RandomState(seme)
+    for a, b, fine, w, f in linee(modo):
+        a, b, fine = a + q.uniform(-.02, .02), b + q.uniform(-.015, .015), fine * q.uniform(.92, 1.08); t = np.clip(v / fine, 0, 1); c = a + (b - a) * (t ** .70 if modo == 'v' else t); e = (u - c) * la; s = np.sign(.5 - a) if modo == 'v' else 1; e = e * s; w = w * largo * (.85 + 1.3 * t)
+        H = np.maximum(H, f * np.where(e > 0, np.exp(-(e / (.62 * w)) ** 2), np.exp(-(e / (1.9 * w)) ** 2)) * (1 - liscio_(.30, 1.0, v / fine)) * liscio_(-.01, .03, v))
+    return H
+SCUDO = ([-1, -.62, -.50, -.10, .30, .62, 1], [.03, .66, .82, .98, .84, .56, .03])      # metà larghezza della piastra del ginocchio: a punta sopra e sotto, spigoli veri
+VU = (.20, .52)      # dove cominciano, in mezzo, la prima e la seconda V sotto la piastra
+def chevron(x, y): return y + .52 * x      # x = distanza dal mezzo
+FACCE = ((0, -1.02), (.66, -.60), (.80, -.12), (0, .24))      # gli spigoli della piastra di sopra, mezza; la cima sta più su del centro
 @functools.lru_cache(None)
 def ginocchio(n=640):
-    """Coppa del ginocchio: una calotta d'acciaio tonda con una costola in mezzo, una lama più bassa che ci scorre sotto e due perni ai lati, dove si aggancia la cinghia. Le quattro piastre a V parevano i gradi di un sergente (diciottesimo giro)."""
-    c = Creta(n, .86, 1.0); X, Y = np.meshgrid(c.x, c.y); x = np.abs(X); t = chevron(x, Y); y0 = PIASTRE[0]; sopra = t < y0; e = np.interp(Y, *SCUDO) - x / .86
-    cupola = np.sqrt(np.clip(1 - (x / .95) ** 2 - ((Y + .20) / .98) ** 2, 0, 1)); H = np.where(sopra, .22 + .46 * cupola + .14 * np.clip(1 - x / .085, 0, 1) * liscio_(-.80, -.45, Y), .20 + .20 * np.clip((t - y0) / .5, 0, 1) + .10 * (1 - x))
-    H = np.maximum(H, np.where(sopra, .62 * np.clip(1.5 - np.abs(t - y0 + .045) / .036, 0, 1), 0)); r = np.hypot(x - .66, Y - .06) / .085; H = np.maximum(H, .84 * np.sqrt(np.clip(1 - r * r, 0, 1)))
-    H = np.maximum(H, .84 * np.sqrt(np.clip(1 - ((e - .085) / .10) ** 2, 0, 1))); c.m[:] = 1; return dict(h=sfoca(H, .0045 * c.p), m=c.m, p=c.p)
+    """Ginocchiera di ferro: una piastra a punta sfaccettata come una pietra tagliata, tre facce per parte che salgono a uno spigolo solo, e sotto due V in rilievo, una dentro l'altra. L'uovo liscio del giro prima non diceva niente (diciannovesimo giro).
+    faccia: quanta luce prende di suo ogni faccia, per chi la guarda da lontano; spigolo: dove il ferro è lucidato dall'uso."""
+    c = Creta(n, .86, 1.0); X, Y = np.meshgrid(c.x, c.y); x = np.abs(X); t = chevron(x, Y); cima = np.array([0., -.26]); K = [np.array(p, float) for p in FACCE]; dist = []
+    for a, b in zip(K, K[1:]): d = b - a; m = np.array([-d[1], d[0]]) / np.hypot(*d); m = m * np.sign(m @ (cima - a)); dist.append(((x - a[0]) * m[0] + (Y - a[1]) * m[1]) / (m @ (cima - a)))
+    D = np.stack(dist); q = D.min(0); chi = D.argmin(0); sopra = q > 0; due = np.partition(D, 1, axis=0); sp = np.clip(1.4 - (due[1] - due[0]) / .034, 0, 1) * sopra; mez = np.clip(1.4 - x / .018, 0, 1) * sopra * (Y > -.98); sp = np.maximum(sp, np.where(chi == 1, 0, mez)); orlo = np.clip(1.5 - np.abs(q - .075) / .055, 0, 1) * sopra
+    H = np.where(sopra, np.maximum(.42 + .54 * np.clip(q, 0, 1) ** .9, .60 * orlo), .06); faccia = np.where(sopra, np.array([1.28, .88, .58])[chi], .55); e = np.interp(Y, *SCUDO) - x / .86; spig = np.maximum(sp * (.30 + .60 * mez) * np.clip(q * 1.6, .25, 1), orlo * .60); oro_ = np.zeros_like(H)
+    for k, y0 in enumerate(VU): 
+        a = VU[k + 1] if k == 0 else 1.05; dentro = (t > y0) & (t <= a) & ~sopra; r = (t - y0) / (a - y0); H = np.where(dentro, .46 - .12 * k - .22 * r, H); lab = np.clip(1.5 - np.abs(t - a + .075) / .050, 0, 1) * (~sopra) * (t > y0); lab = lab if k == 0 else np.clip(1.5 - np.abs(e - .10) / .075, 0, 1) * (t > y0) * (~sopra); H = np.maximum(H, (.56 - .10 * k) * np.sqrt(np.clip(lab, 0, 1))); oro_ = np.maximum(oro_, np.clip(lab * 1.5, 0, 1)); faccia = np.where(dentro, .85 - .30 * np.clip(1 - r * 3, 0, 1), faccia)
+    H = np.maximum(H, .50 * np.clip(1.5 - np.abs(e - .055) / .05, 0, 1) * (~sopra)); oro_ = np.maximum(oro_, np.clip(1.6 - np.abs(e - .055) / .055, 0, 1) * (~sopra)); c.m[:] = 1; z = lambda M, k=.003: sfoca(M.astype(float), k * c.p); return dict(h=z(H), m=c.m, p=c.p, faccia=z(faccia, .0022), spigolo=z(spig, .002), oro=z(oro_, .002), sopra=z(sopra, .002))
 def liscio_(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 def _profilo(n=620):
@@ -84,6 +100,9 @@ def _profilo(n=620):
     for P, r in (([(-.60, .17), (-.585, .26), (-.555, .335)], .040), ([(-.30, .19), (-.29, .27)], .030), ([(-.17, .21), (-.165, .28)], .028)): co(P, r, .005, .66, .40, base=.10, spig=.3, k=.004, n=12)
     for P, r in (([(-.50, .43), (-.495, .345), (-.47, .27)], .036), ([(-.24, .46), (-.235, .385)], .026)): co(P, r, .005, .62, .38, base=.10, spig=.3, k=.004, n=12)
     for P, r, h in (([(-.34, .54), (-.36, .70), (-.52, .84)], .070, .34), ([(-.14, .53), (-.12, .74), (-.24, .94)], .080, .36), ([(.04, .46), (.10, .68), (.04, .88)], .070, .30)): lingua(P, r, h, .14)
+    # squame a embrice su cranio, guancia e canna, più fitte verso il muso, e le grinze del naso: liscio pareva di plastica (diciannovesimo giro)
+    X, Y = np.meshgrid(c.x, c.y); pz_ = .062 + .030 * np.clip((X + .55) / .8, 0, 1); j_ = np.floor((X + .12 * Y) / (pz_ * .62)); yy = ((Y / pz_ + .5 * (j_ % 2)) % 1 - .5); xx = ((X + .12 * Y) / (pz_ * .62)) % 1; sq = np.sqrt(np.clip(1 - (yy / .56) ** 2 - ((1 - xx) / 1.05) ** 2, 0, 1)); dove = np.clip(1.5 - np.hypot((X - .06) / .36, (Y - .06) / .30), 0, 1) + np.clip(1.4 - np.hypot((X + .30) / .30, (Y - .02) / .13), 0, 1); dove = np.clip(dove, 0, 1) * np.clip(np.hypot((X + .02) / .16, (Y + .05) / .11) - .9, 0, 1) * (c.h > .30) * (Y < .30); c.h += .10 * (sq - .55) * dove
+    for x0 in (-.52, -.46, -.39): so([(x0 - .02, -.10), (x0 + .015, -.02), (x0 - .01, .10)], .013, .005, .12)
     co([(-.62, .10), (-.86, .16), (-.94, .40), (-.80, .54)], .030, .008, .34, .22, base=.24, rm=.024, k=.006)      # il baffo
     return c
 @functools.lru_cache(None)
@@ -91,11 +110,11 @@ def drago(n=760):
     """Il drago della schiena: uno solo, di traverso. La testa di profilo sta a sinistra del mezzo e guarda in basso; dal collo il corpo sale a destra, gira in tondo sopra le corna e scende a sinistra, passa SOTTO la barba, risale a destra e taglia il collo passandogli DAVANTI, con la coda a fiamma che esce in alto. Niente specchio (diciottesimo giro: prima era uno stemma simmetrico).
     Fra testa, corna e spire si vede il cuoio cremisi."""
     from scipy import ndimage as nd; from scultura import serpe
-    c = Creta(n, 1.16, 1.08); K = dict(spec=False); co = lambda *a, **k: c.corda(*a, **{**K, **k}); so = lambda *a, **k: c.solco(*a, **{**K, **k})
+    c = Creta(n, 1.16, 1.08); X, Y = np.meshgrid(c.x, c.y); K = dict(spec=False); co = lambda *a, **k: c.corda(*a, **{**K, **k}); so = lambda *a, **k: c.solco(*a, **{**K, **k})
     def fiamma(b, g, L, w, h, piega=.22, base=.02):
         d = np.array([math.cos(g), math.sin(g)]); q = np.array([-d[1], d[0]]); b = np.asarray(b, float); P = [b, b + d * L * .40 + q * piega * L * .55, b + d * L * .78 + q * piega * L * .25, b + d * L - q * piega * L * .55]; co(P, w, .006, h, h * .45, base=base, rm=w * .72, spig=.45, n=22); so([P[0] + d * L * .1, P[1], P[2]], w * .20, .004, h * .22, n=18)
-    C = np.array([(.20, .14), (.52, .22), (.82, .02), (.78, -.36), (.44, -.52), (.16, -.76), (-.28, -.88), (-.62, -.62), (-.70, -.26), (-.92, .06), (-.80, .42), (-.44, .60), (-.12, .84), (.30, .86), (.62, .64), (.76, .32), (.60, .04), (.42, -.20), (.50, -.46)])
-    ra = [.120, .145, .160, .160, .154, .148, .144, .140, .136, .132, .126, .120, .112, .104, .094, .082, .068, .050, .030]; al = [.34, .38, .40, .40, .40, .38, .36, .36, .36, .36, .36, .36, .34, .32, .34, .38, .38, .32, .24]
+    C = np.array([(.20, .14), (.52, .22), (.82, .02), (.78, -.36), (.44, -.52), (.16, -.76), (-.28, -.88), (-.62, -.62), (-.70, -.26), (-.92, .06), (-.80, .42), (-.44, .60), (-.12, .84), (.28, .88), (.60, .80), (.86, .62), (1.00, .40)])
+    ra = [.120, .145, .160, .160, .154, .148, .144, .140, .136, .132, .126, .120, .112, .102, .088, .068, .042]; al = [.34, .38, .40, .40, .40, .38, .36, .36, .36, .36, .36, .36, .34, .32, .30, .28, .24]
     def spire(a, b, fondo, passo=6, dal=8):
         P_, N_, r_ = serpe(c, C[a:b], ra[a:b], al[a:b], .072, -1, fondo)
         for i in range(dal, len(P_) - 6, passo):
@@ -103,16 +122,19 @@ def drago(n=760):
                 e = P_[i] + N_[i] * r_[i] * .82 * v; d = e - P_[i]
                 if v * (N_[i] @ P_[i]) > 0: fiamma(e, math.atan2(d[1], d[0]) - .75 * v, r_[i] * (1.75 + .5 * math.sin(i * 1.3)), r_[i] * .50, .24, -.5 * v, fondo * .6)      # cresta solo sul dorso, verso fuori, inclinata verso la coda
         return P_
-    spire(0, 7, .10); spire(6, 15, .08)
+    P_ = spire(0, 17, .09, 6, 14)
     # fiamme sciolte e una zampa ad artigli che esce dalla spira di sinistra, solo da quella parte
     for (x, y), g, L, w, p in (((.70, -.62), -48, .30, .075, .5), ((-.10, -.92), -100, .22, .070, -.5), ((-.98, -.20), 178, .20, .060, .5), ((.36, .90), 62, .24, .066, -.5)): fiamma((x, y), math.radians(g), L, w, .28, p)
     co([(-.70, .44), (-.90, .62), (-.78, .82)], .090, .060, .40, .44, base=.16, rm=.070, k=.02)
     for g, L in ((150, .26), (112, .28), (72, .26)): fiamma((-.76, .82), math.radians(g), L, .046, .40, .5, .18)
-    # la coda taglia il collo passandogli davanti
-    om = np.zeros_like(c.h); X, Y = np.meshgrid(c.x, c.y); Q = curva2(C[14:], 60)
-    for q in Q: om = np.maximum(om, np.clip(1.6 - np.hypot(X - q[0], Y - q[1]) / .085, 0, 1))
-    c.h *= 1 - .45 * om * (c.m > .5); P_ = spire(14, 19, .34, 9, 12)
-    for g, L in ((-118, .34), (-84, .40), (-46, .32), (-8, .22)): fiamma(P_[-3], math.radians(g), L, .062, .36, .35 * (1 if g > -90 else -1), .34)
+    # la coda finisce fuori dall'anello in un ciuffo di fiamme: il corpo è uno solo, senza giunte (diciannovesimo giro: prima ne restavano due monconi)
+    for g, L in ((-104, .24), (-78, .36), (-50, .38), (-20, .26)): fiamma(P_[-5], math.radians(g), L, .062, .32, .30, .16)
+    # nuvole a voluta nel vuoto fra corna e spire: del cremisi se ne vede un terzo, a spicchi
+    def nuvola(p, a, ro, verso, w=.050, h=.20, giri=1.35):
+        th, L = a, [np.array(p, float)]
+        for t in np.linspace(0, 1, 30): th += verso * giri * 2 * math.pi / 30; L.append(L[-1] + np.array([math.cos(th), math.sin(th)]) * ro * (1.3 - 1.05 * t) * giri * 2 * math.pi / 30)
+        co(L, w, w * .55, h, h * 1.1, base=.05, rm=w * .8, spig=.35, k=.006, n=40); c.massa(*L[-1], w * .9, w * .9, h * .7, base=.10, k=.006, spec=False)
+    for p, a, ro, v in (((-.40, -.30), -1.9, .110, 1), ((-.50, -.60), .3, .100, 1), ((-.20, -.80), .6, .095, 1), ((-.30, -.52), -.6, .095, -1), ((-.02, -.70), 1.5, .080, -1), ((-.56, -.20), -1.2, .070, -1), ((.10, -.44), -1.2, .080, 1), ((.34, -.42), -.4, .070, 1), ((-.14, -.44), -1.6, .070, 1), ((.52, -.20), -1.4, .070, 1)): nuvola(p, a, ro, v)
     # la testa sopra a tutto, girata e china
     t = _profilo(); k, x0, y0, a = .90, -.10, .02, math.radians(-16); xx, yy = (X - x0) / k, (Y - y0) / k; u_, v_ = xx * math.cos(a) + yy * math.sin(a), -xx * math.sin(a) + yy * math.cos(a); fx, fy = (u_ + t.sx) * t.p - .5, (v_ + t.sy) * t.p - .5
     pr = lambda M: nd.map_coordinates(M, [fy, fx], order=1, cval=0.0); d = pr(t.m) > .5; om = np.clip(sfoca(d.astype(float), .030 * c.p) * 1.5, 0, 1); c.h = np.where(d, .34 + .80 * pr(t.h), c.h * (1 - .55 * om)); c.m = np.maximum(c.m, d)

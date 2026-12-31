@@ -408,6 +408,9 @@ float buioFili = 1., spostaFili = 0.;
     c *= mix(vec3(1.), vec3(.86, .76, .58), oro); // in bassa l'oro al sole era beige, come cartone (diciottesimo giro)
 #endif
   } // diciassettesimo giro: l'oro chiaro e liscio al sole diventava bianco
+#ifdef USE_ALPHATEST
+  if (eroe * uOro > .5) { float o = smoothstep(.12, .35, metal0) * smoothstep(1.7, 2.5, colore0.r / max(colore0.b, 1e-3)) * (1. - sPelle); c = mix(c, vec3(.285, .168, .075) * mix(.30, 1.20, smoothstep(.03, .24, lume0)), o); metalnessFactor = mix(metalnessFactor, .62, o); roughnessFactor = mix(roughnessFactor, .74, o); } // l'orlo dei teli è una lamina battuta sulla stoffa: tinta sola, e un poco d'oro anche in ombra. Con le macchie delle piastre pareva legno (diciannovesimo giro)
+#endif
 #endif
   float bulbo = eroe * (1. - uOro) * step(0.8590, vMapUv.x) * step(vMapUv.x, 0.8871) * step(0.9127, vMapUv.y) * step(vMapUv.y, 0.9408); if (bulbo > .5 && (length(vec2((ax - .0345) / .0200, (vMt.y - 1.7450) / .0085)) > 1. || vMt.y < 1.7395 + .16 * (ax - .0333))) discard; // dove l'occhio sbuca dalla palpebra non si disegna: dietro c'è la pelle
 ${VOLTO_IRIDE}  if (eroe > .5 && testa > .5 && vMt.y > 1.70) sOcchio = 0.; // sulle ciglia restava una scheggia di luce azzurra
