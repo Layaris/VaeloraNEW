@@ -5,7 +5,7 @@ import type { TrasportoRete } from '../../../packages/sim/src/rete.ts';
 import type { AzioneGioco } from './contratti.ts';
 import { mappaViva } from './cripta/passaggio.ts';
 import { creaPassaggi } from './guerra/passaggio.ts';
-import { avversario, miaSquadra } from './guerra/squadra.ts';
+import { avversario, haFiaccola, miaSquadra } from './guerra/squadra.ts';
 import { Motore } from './grafica/motore.ts';
 import { caricaModello, lascia, preparaCaricatore, trattieni } from './grafica/carica.ts';
 import { qualitaIniziale, LIVELLI, type Qualita } from './grafica/qualita.ts';
@@ -185,7 +185,7 @@ async function avvia() {
       // chi adesso si può colpire tra i giocatori: lo mostra il client, decide comunque la simulazione
       ostile: (s, x, z, miHaColpito) => avversario(s) ?? sfidabile(partita?.stato as Parameters<typeof sfidabile>[0], s, { io: moto, lui: { x, z }, mappa, regole: regole.pvp, miHaColpito }),
       creaGiocatore: (s) => (comparse ? new Presenza(comparse, s) : new AltroGiocatore(crea(), s.regno).luccica(potenziamenti)), tetto: FOLLA[qualita], folla: (dt, t) => comparse?.aggiorna(dt, t), acqua: (x, z) => (!passaggio.dentro && dalLago(x, z) < 6 ? LAGO.quota : null) });
-    if (mPers && parametri.get('comparse') !== '0') { const folla = new Folla(qualita, () => mondo.sole.position.clone().sub(mondo.sole.target.position), mappa.altezza, mPers.CORPI); comparse = new Comparse(folla, { scena, camera, eroe: () => eroe, crea: (s) => (corpi.ha(s.modello, s.corpo) ? new AltroGiocatore(crea(s.modello, s.corpo, s.fattezze)).luccica(potenziamenti).mestieri((f, x, y, z, k) => effetti.lavoro(f, x, y, z, k)) : (void corpi.carica(s.modello, s.corpo), null)), conta: (id) => regista.conta(id), prepara: (o) => motore.prepara(o), disegnati: () => [renderer.info.render.frame, renderer.info.render.triangles] }); comparse.serve = () => { if (!folla.pronta) void folla.carica(async () => { await corpi.carica(); return manichino(crea()); }, (o) => motore.prepara(o)); }; } // la folla, docs/36
+    if (mPers && parametri.get('comparse') !== '0') { const folla = new Folla(qualita, () => mondo.sole.position.clone().sub(mondo.sole.target.position), mappa.altezza, mPers.CORPI); comparse = new Comparse(folla, { scena, camera, eroe: () => eroe, crea: (s) => (corpi.ha(s.modello, s.corpo) ? new AltroGiocatore(crea(s.modello, s.corpo, s.fattezze)).luccica(potenziamenti).mestieri((f, x, y, z, k) => effetti.lavoro(f, x, y, z, k)) : (void corpi.carica(s.modello, s.corpo), null)), conta: (id) => Math.max(regista.conta(id), haFiaccola(id) ? 1 : 0) /* chi porta la fiaccola ha sempre il corpo vero: la figura della folla la fiaccola in mano non ce l'ha */, prepara: (o) => motore.prepara(o), disegnati: () => [renderer.info.render.frame, renderer.info.render.triangles] }); comparse.serve = () => { if (!folla.pronta) void folla.carica(async () => { await corpi.carica(); return manichino(crea()); }, (o) => motore.prepara(o)); }; } // la folla, docs/36
     effetti.canti.avvisa = (id, dove, vol, tono) => partita?.audio?.suona(id, dove, vol, 0, tono);
     partita = new Partita(filo, regista, moto, { mappa: (id) => passaggio.mappa(id), cripta: (e) => passaggio.evento(e), guerra: (e) => passaggio.evento(e),
       arriva(x, z, dir) { passato.azzera(); Object.assign(moto, nuovoMoto(x, z, dir, mappa)); Object.assign(prima, moto); scartoX.azzera(); scartoZ.azzera(); pos.set(moto.x, moto.y, moto.z); voltato.metti(moto.dir); vista.giro = numero('giro', dir); vista.taglia(); },
