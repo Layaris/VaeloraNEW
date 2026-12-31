@@ -378,6 +378,7 @@ def finita(sk, W, x):
     for n in sk.ordine: p = sk.o[n][0]; P[n] = sk.H('pelvis') + x if n == 'pelvis' else P[p] + W[p] @ (sk.H(n) - sk.H(p)) if p in P else sk.H(n)
     q = da_mossa(sk, W, P); q.lama_l = tuple(W['hand_l'] @ np.asarray(v) for v in sk.mano['l']); return q
 class Cucita(Vero):
+    cala_ = None      # ((omero), (avambraccio), fino a): gradi in giù e in fuori della mano libera, e fino a quando. Colpito, la mano che sale accanto alla testa di spalle è un saluto
     vola = None      # (da, a, metri): secondi in cui tutto il corpo è staccato da terra, piedi compresi
     avvita = None      # (da, a, gradi, raccolto): secondi in cui, in aria, il corpo gira su sé stesso; raccolto = quanto si raddrizza verso la guardia mentre gira, perché piegato in avanti il giro diventa un mulinello
     """Una mossa scritta a mano per un'altra guardia, attaccata a quella vera: parte dalla posa giusta, i piedi ci vanno e ci tornano mentre sono in aria. entra, esce: secondi.
@@ -390,7 +391,7 @@ class Cucita(Vero):
     def originale(s, sk, t):
         q = s.righe_[min(len(s.righe_) - 1, int(round(t * s.fps)))]; g = s.guardia
         if s.sopra:
-            a = s.righe_[0]; k, kb = s.sopra; q = somma(g, a, q, k, s.bracc); z = s.righe_[min(len(s.righe_) - 1, int(round(t * s.fps)))]; q.bac = g.bac + (z.bac - a.bac) * kb; q.piede_l, q.piede_r = g.piede_l.copy(), g.piede_r.copy(); return q
+            a = s.righe_[0]; k, kb = s.sopra; q = somma(g, a, q, k, s.bracc); z = s.righe_[min(len(s.righe_) - 1, int(round(t * s.fps)))]; q.bac = g.bac + (z.bac - a.bac) * kb; q.piede_l, q.piede_r = g.piede_l.copy(), g.piede_r.copy(); return q if not s.cala_ else muovi(q, 'l', *((x * w, y * w) for w in [float(liscio(0, .07, t) * (1 - liscio(s.cala_[2], s.cala_[2] + .18, t)))] for x, y in s.cala_[:2]))
         if s.vola: a, b, h = s.vola; u = min(1., max(0., (t - a) / (b - a))); z = V(0, 0, h * max(0., math.sin(math.pi * u)) ** .8); q = porta_a(q, (0., 0.)); q.bac = q.bac + z; q.piede_l = q.piede_l + z; q.piede_r = q.piede_r + z
         if s.avvita:
             a, b, gr, k = s.avvita[:4]; u = min(1., max(0., (t - a) / (b - a)))

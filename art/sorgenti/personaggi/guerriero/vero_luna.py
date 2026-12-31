@@ -86,4 +86,8 @@ def frenando(q, t, corsa):
     """si ferma come chi ha un mantello: la mano vuota resta bassa e indietro, il palmo a terra; il ferro striscia in fuori e rientra"""
     k = 1. if corsa else .45; a, b = finestra(t, .03, .17, .24, .56) * k, finestra(t, .10, .26, .32, .62) * k; return muovi(muovi(q, 'l', (24 * a, 15 * a), (10 * a, 0), (-16 * a, 0)), 'r', (0, 10 * b), (0, 4 * b), (8 * b, 10 * b))
 def passi(sk, D, mosse): return passi_(sk, D, mosse, portamento, gesto, in_piedi, frenando)
-def ricuci(sk, G, mosse): return ricuci_(sk, G, mosse, vola=(.03, .30, .20), avvita=(.03, .31, -360, .5))      # la schivata è un balzo radente con una piroetta: il ferro e il mantello restano indietro e disegnano il giro. Prima in aria era una posa ferma
+def ricuci(sk, G, mosse):      # la schivata è un balzo radente con una piroetta: il ferro e il mantello restano indietro e disegnano il giro. Prima in aria era una posa ferma
+    M = ricuci_(sk, G, mosse, vola=(.03, .30, .20), avvita=(.03, .31, -360, .5))
+    if 'colpito_forte' in M: M['colpito_forte'].cala_ = (46, -16), (44, -14), .26
+    if 'colpito' in M: M['colpito'].cala_ = (24, -8), (20, -6), .14
+    return M
