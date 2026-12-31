@@ -344,10 +344,14 @@ float buioFili = 1., spostaFili = 0.;
   float metalD = metal0;
 #ifdef USE_METALNESSMAP
   metalD = texture2D(metalnessMap, vMetalnessMapUv).b;
+  float metalL = mix(metal0, smoothstep(.08, .58, texture2D(metalnessMap, vMetalnessMapUv, 4.).b), eroe * uOro);
+#else
+  float metalL = metal0;
 #endif
   float arti = eroe * (1. - uOro) * max(step(.27, ax), step(vMt.y, .66) * smoothstep(.001, .008, vMt.y)) * (1. - sPelle) * (1. - sCapo), zona = arti * max(smoothstep(.26, .38, metalD), filoBr);
-  { float l = dot(c, vec3(.2126, .7152, .0722)), oliva = eroe * (1. - sPelle) * (1. - sCapo) * (1. - metal0) * smoothstep(.40, .44, vMt.y) * mix(step(ax, .27) * smoothstep(.86, .80, vMt.y) * smoothstep(1.75, 1.50, c.r / max(c.g, 1e-4)) * smoothstep(2.8, 2.1, rb) * smoothstep(1.05, .95, c.b / max(c.r, 1e-4)), smoothstep(1.06, .98, vMt.y) * smoothstep(1.15, .85, largo.b / max(largo.r, 1e-4)) * smoothstep(.55, .42, 1. - min(largo.r, min(largo.g, largo.b)) / max(max(largo.r, max(largo.g, largo.b)), 1e-4)), uOro); // con la pesante i calzoni sono gonfi e passano i 27 cm: lì si riconoscono dal grigio caldo, non dal posto; la seta blu no: vi faceva chiazze grigie
-    /* la stoffa rossa no: vi faceva chiazze bianche */ c = mix(c, mix(l, dot(texture2D(map, vMapUv, 3.).rgb, vec3(.2126, .7152, .0722)), mix(.4, .85, uOro)) * .88 * mix(vec3(1.22, .95, .84), vec3(1.12, .98, .93), uOro), oliva); 
+  { float l = dot(c, vec3(.2126, .7152, .0722)), oliva = eroe * (1. - uOro * telo) * (1. - sPelle) * (1. - sCapo) * (1. - metalL) * smoothstep(.40, .44, vMt.y) * mix(step(ax, .27) * smoothstep(.86, .80, vMt.y) * smoothstep(1.75, 1.50, c.r / max(c.g, 1e-4)) * smoothstep(2.8, 2.1, rb) * smoothstep(1.05, .95, c.b / max(c.r, 1e-4)), smoothstep(1.06, .98, vMt.y) * smoothstep(1.15, .85, largo.b / max(largo.r, 1e-4)) * smoothstep(.55, .42, 1. - min(largo.r, min(largo.g, largo.b)) / max(max(largo.r, max(largo.g, largo.b)), 1e-4)), uOro); // con la pesante i calzoni sono gonfi e passano i 27 cm: lì si riconoscono dal grigio caldo, non dal posto; i teli mai: da lontano, vicino alle bande, oro e blu mescolati passavano per grigio caldo e la seta diventava grigia
+    /* la stoffa rossa no: vi faceva chiazze bianche */ c = mix(c, mix(l, dot(texture2D(map, vMapUv, 3.).rgb, vec3(.2126, .7152, .0722)), mix(.4, .95, uOro)) * .88 * mix(vec3(1.22, .95, .84), vec3(1.12, .98, .93), uOro), oliva);
+    { float stoffa = eroe * uOro * max(oliva, telo * (1. - sCapo) * smoothstep(1.15, 1.45, c.b / max(c.r, 1e-4))); metalnessFactor *= 1. - stoffa; roughnessFactor = mix(roughnessFactor, .95, stoffa); } // sedicesimo giro: i quadretti chiari sui calzoni erano l'immagine del metallo compressa, non il colore; e la seta blu con un velo di metallo pareva grigia
 #ifdef SENZA_GRANA
     float alto_ = .52, piatto = .9; // in bassa anche lo stinco: l'immagine compressa vi faceva quadretti (quattordicesimo giro)
 #else
@@ -445,7 +449,7 @@ const SOLE = `#include <lights_fragment_end>
     reflectedLight.directSpecular += directLight.color * luce * piena * (s1 * mix(diffuseColor.rgb, mix(vec3(1., .99, .97), vec3(1., .86, .77), eroeCapo), mix(.16, .55, chiara)) * mix(.13, .22, chiara) * mix(1., .30, eroeCapo) * mix(.45 + .9 * filo.r, 2.6 * filo.r * filo.r, eroeCapo) + s2 * diffuseColor.rgb * mix(.50, .34, chiara));
     reflectedLight.directDiffuse += .5 * diffuseColor.rgb * RECIPROCAL_PI * directLight.color * (saturate((nl + .35) / 1.35) - saturate(nl)); // la luce gira morbida attorno alla massa
     { vec3 d = reflectedLight.indirectDiffuse, w = vec3(.2126, .7152, .0722); reflectedLight.indirectDiffuse = mix(d, diffuseColor.rgb * dot(d, w) / max(dot(diffuseColor.rgb, w), 1e-4), .75); } // l'argento in ombra è grigio, non lilla
-    float c1 = dot(T2, normalize(geometryViewDir + viewMatrix[1].xyz * 1.2)); reflectedLight.indirectSpecular += irradiance * diffuseColor.rgb * pow(max(0., 1. - c1 * c1), 8.) * .05 * buioFili;
+    float c1 = dot(T2, normalize(geometryViewDir + viewMatrix[1].xyz * 1.2)); float nuca = eroeCapo * smoothstep(.03, -.05, vMt.z) * (1. - .55 * smoothstep(1.83, 1.88, vMt.y)); reflectedLight.indirectSpecular += irradiance * mix(diffuseColor.rgb, vec3(.074, .059, .050), .7 * nuca) * pow(max(0., 1. - c1 * c1), mix(8., 3., nuca)) * mix(.05, .125 * (.45 + 1.1 * smoothstep(.3, .75, nube(vMt * vec3(30., 17., 30.) + 7.))), nuca) * buioFili; // dietro la testa del Guerriero sta quasi sempre in ombra: un riflesso largo e a chiazze del cielo, se no la nuca era una massa nera
   } else
 #endif
   if (sCapo > .01) { vec3 H = normalize(directLight.direction + geometryViewDir); float a = dot(filoCapo, H), s = sqrt(max(0., 1. - a * a)), luce = smoothstep(-.15, .45, nl); reflectedLight.directSpecular += sCapo * directLight.color * luce * mix(1., filoLuce, eroeCapo) * (pow(s, 90.) * mix(vec3(.020, .021, .024), diffuseColor.rgb * .55, (1. - eroeCapo) * smoothstep(.05, .30, diffuseColor.g)) * (1. - .75 * eroeCapo) + pow(s, 14.) * diffuseColor.rgb * .30);
