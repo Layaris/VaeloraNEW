@@ -57,7 +57,7 @@ def _mondo(pet, r, l, **k):
     q = {}; lungo_i_fianchi(q, r, l, **k); R = eul(V(*pet)); return {x: tuple(R @ q[x]) for x in ('md', 'ml', 'lama', 'lamas')} | dict(gor=tuple(GOM[0]), gol=tuple(GOM[1]))
 # Fermo: in piedi, piedi larghi, braccia aperte in basso, punte in fuori e in basso
 FERMO = dict(bac=(.030, .010, -.040), bacr=(0, -2.5, 4), pet=(3, 2, 3), tes=(3, -1, -4), pugno=.9) | _mondo((3, 2, 3), (0, 14, 23), (4, 12, 23), apri=.42, lungo=.76)
-PF = dict(l=(.225, .010, 26), r=(-.245, -.100, -24))
+PF = dict(l=(.240, .020, 26), r=(-.255, -.080, -24)); STA = dict(primo=-.85, altro=.85, sposta=.105, anca=7., petto=-7., avanti=(0., 2.), fermo=(0, 0, 4))
 # Guardia: di fianco al nemico in affondo leggero. Davanti gamba e mano sinistra, basse e tese verso di lui; dietro gamba distesa e mano destra
 # Rifatta il 29/12/2026: prima le braccia erano due bastoni tesi, uno avanti e uno indietro. Adesso tutti e due i gomiti sono piegati: la mano davanti chiude la strada all'altezza dello stomaco con la punta verso la gola del nemico,
 # quella dietro sta raccolta al fianco, già carica, con la lama che guarda avanti
@@ -65,10 +65,8 @@ MANI = dict(l=(-.10, -.86, -.50, .66), r=(-.42, -.10, -.90, .60))
 GUARDIA = dict(posa(bac=(-.01, -.045, -.215), bacr=(8, 0, -38), pet=(20, 2, -44), tes=(3, 0, -7), **MANI), lamas=tuple(norm(V(-.30, -.82, .48))), lama=tuple(norm(V(-.12, -.96, .10))), gol=(.75, .25, -.60), gor=(-.55, .80, -.15), pugno=.9)
 PG = dict(l=(.09, -.46, 2), r=(-.13, .44, -62))
 def riposo(p, u, t):
-    """Fermo: respira, sposta il peso, a metà si guarda alle spalle. Le punte oscillano appena."""
-    w = 2 * math.pi * u; s = math.sin(2 * w); e = math.sin(2 * w - .9); f = float(liscio(.34, .46, u) * (1 - liscio(.60, .74, u))); g = float(liscio(.40, .48, u) * (1 - liscio(.64, .77, u)))
-    p['bac'] = p['bac'] + V(.010 * math.sin(w) - .045 * f, .006 * math.sin(w + 1.1), .003 * s); p['bacr'] = p['bacr'] + V(0, .8 * math.sin(w) + 3 * f, 1.2 * math.sin(w + .5) + 4 * f)
-    p['pet'] = p['pet'] + V(-1.6 * s, -.6 * math.sin(w + .4) - 3 * g, 1.2 * math.sin(w + .9) + 9 * g); p['tes'] = p['tes'] + V(.8 * e, .6 * math.sin(w + 2), 2.4 * math.sin(w + 2.2) + 30 * g); p['sr'] = p['sr'] + V(2.0 * e, 0); p['sl'] = p['sl'] + V(2.0 * e, 0)
+    """Fermo: dritto e leggero, il peso su una gamba; passa sull'altra e intanto si guarda alle spalle, le punte oscillano appena."""
+    import quiete; w = 2 * math.pi * u; f = g = quiete.finestra(u, .32, .39, .50, .59); s, e = quiete.giro(p, u, STA); p['pet'] = p['pet'] + V(0, -1.5 * g, 9 * g); p['tes'] = p['tes'] + V(0, 0, 30 * g)
     lungo_i_fianchi(p, (1.5 * math.sin(w + 1) + 5 * g, 14 + 1.5 * e + 12 * g, 23 + .8 * e), (4 + 1.5 * math.sin(w + .4) - 3 * g, 12 + 1.5 * e, 23 + .8 * e), apri=.42, lungo=.76)
 def allerta(p, u, t):
     """Guardia: come un gatto pronto. Molleggia sulle gambe larghe, il peso va avanti e indietro, la mano davanti cerca il nemico."""
@@ -219,7 +217,7 @@ def ritocca(M):
         A_ = {3: (1, .75, .2), 5: (.7, 1, .8, .4, .1)}[len(tempi)]; B_ = {3: (.8, 1, .35), 5: (.5, 1, 1, .6, .2)}[len(tempi)]
         braccia(m, [T(0, **A(GUARDIA)), *(q(t, a * k, b * k) for t, a, b in zip(tempi, A_, B_)), T(f, **A(GUARDIA))], gor=GUARDIA['gor'], gol=GUARDIA['gol'], pugno=1)
 def tutte():
-    passo, corsa, R0 = mv.passo, mv.corsa, mv.Registrata; tenuti = {k: getattr(mv, k) for k in ('FERMO', 'GUARDIA', 'PG', 'PF', 'riposo', 'allerta')}
+    passo, corsa, R0 = mv.passo, mv.corsa, mv.Registrata; tenuti = {k: getattr(mv, k) for k in ('FERMO', 'GUARDIA', 'PG', 'PF', 'STA', 'riposo', 'allerta')}
     def registrata(nome, *a, **k):      # a terra le due lame si stendono lungo il suolo, o le punte ci finirebbero dentro
         if nome == 'caduta': k['mondo'] = {**k['mondo'], 'lamas': [(.12, None), (.20, (.45, -.84, .30)), (.28, (.46, -.84, .26)), (.32, (.48, -.84, .22)), (.45, (.55, -.82, .14)), (.50, (.60, -.76, .24)), (.60, (.56, -.66, .50)), (.72, (.50, -.58, .64)), (.80, (.50, -.80, .35)), (.93, None)]}
         if nome == 'morte': S_ = lambda L: [(t, v and (-v[0], *v[1:])) for t, v in L]; w = k['mondo']; k['mondo'] = {**w, 'lamas': S_(w['lama']), 'ml': S_(w['md']), 'gol': S_(w['gor'])}      # il braccio sinistro fa lo stesso del destro

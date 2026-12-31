@@ -42,7 +42,7 @@ def spallacci(c, pz):
     QA = 1.42; Ta, Tb, AP, nu, nv = -.36, .40, 1.72, 33, 19
     U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv)); cc = np.array([b.telaio(Ta + (Tb - Ta) * w)[0] for w in W[:, 0]]); GU = np.zeros((nv, nu, 3))
     for j in range(nv):
-        for i in range(nu): u, w = U[j, i], W[j, 0]; T = Ta + (Tb - Ta) * w; GU[j, i] = b.punto(T, QA + u * AP, .020 + .020 * math.exp(-((T - .06) / .22) ** 2) + .026 * float(liscio(.16, .42, T)) ** 1.4)
+        for i in range(nu): u, w = U[j, i], W[j, 0]; T = Ta + (Tb - Ta) * w - .16 * float(liscio(.15, .7, u)) * (1 - w); GU[j, i] = b.punto(T, QA + u * AP, .020 + .020 * math.exp(-((T - .06) / .22) ** 2) + .026 * float(liscio(.16, .42, T)) ** 1.4 + .010 * float(liscio(.25, .7, u)))
     for _ in range(7):
         P = GU.copy(); GU[1:-1] = (GU[:-2] + 2 * GU[1:-1] + GU[2:]) / 4; GU[:, 1:-1] = (GU[:, :-2] + 2 * GU[:, 1:-1] + GU[:, 2:]) / 4; o = norm(P - cc[:, None]); GU += o * np.maximum(0, ((P - GU) * o).sum(-1, keepdims=True)) * .55      # liscia i muscoli, senza rientrare
     NG = norm(np.cross(np.gradient(GU, axis=1), np.gradient(GU, axis=0))); NG *= np.sign((NG * norm(GU - cc[:, None])).sum(-1, keepdims=True))
@@ -50,7 +50,9 @@ def spallacci(c, pz):
         """un punto sopra il guscio e la sua direzione in fuori"""
         y = np.clip((T - Ta) / (Tb - Ta), 0, 1) * 18; x = np.clip((q - QA) / AP * .5 + .5, 0, 1) * 32; j, i = min(int(y), 17), min(int(x), 31); r, s = y - j, x - i; I = lambda M: (M[j, i] * (1 - s) + M[j, i + 1] * s) * (1 - r) + (M[j + 1, i] * (1 - s) + M[j + 1, i + 1] * s) * r; n = norm(I(NG)); return I(GU) + n * h, n
     p = griglia('pes_cupola_l', GU, 'piastra_spalla', dens=1.5, angolo=45); p.att['uw'] = np.stack([U.ravel(), W.ravel()], 1); orienta(p, (GU - cc[:, None]).reshape(-1, 3)); au = np.abs(U.ravel())
-    ritaglia(p, np.minimum(interp(au, [0, .10, .30, .55, .80, 1], [.86, .80, .74, .79, .77, .70]) - W.ravel(), W.ravel() - interp(au, [0, .5, .8, 1], [-.02, .0, .07, .26]))); L.append(mescola(doppio(p, .009), SPALLA))
+    # dietro (u > 0) la piastra è più lunga: scende verso la schiena e abbraccia la spalla; vista di spalle, corta com'era, restava un listello (diciottesimo giro)
+    di = liscio(.0, .35, U.ravel()); giu_ = interp(au, [0, .10, .30, .55, .80, 1], [.86, .80, .74, .79, .77, .70]) * (1 - di) + interp(au, [0, .10, .30, .55, .80, 1], [.86, .84, .84, .86, .82, .82]) * di; tondo = liscio(.62, 1.0, au) ** 1.5 * di; giu_ = giu_ - .34 * tondo; su_ = interp(au, [0, .5, .8, 1], [-.02, .0, .07, .26]) * (1 - di) + interp(au, [0, .5, .8, 1], [-.02, -.02, .0, .06]) * di + .34 * tondo; e_ = np.minimum(giu_ - W.ravel(), W.ravel() - su_); p.v = p.v - norm((GU - cc[:, None]).reshape(-1, 3)) * (.013 * di * np.clip(1 - e_ / .22, 0, 1) ** 2)[:, None]      # tagliata dritta pareva una scatola (diciannovesimo giro)
+    ritaglia(p, np.minimum(giu_ - W.ravel(), W.ravel() - su_)); L.append(mescola(doppio(p, .006), SPALLA))
     def lama(nome, T0, T1, ap, nu, nv, fuori, sotto, pesi, dens=1.5, sp=.008, ang=45):
         """sotto(u): dove finisce (0..1) lungo il braccio."""
         U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv)); G = np.array([[b.punto(T0 + (T1 - T0) * W[j, 0], QA + U[j, i] * ap, fuori(U[j, i], W[j, 0])) for i in range(nu)] for j in range(nv)])
@@ -62,11 +64,11 @@ def spallacci(c, pz):
     L.append(lama('pes_lamaa_l', .10, .43, 1.80, 29, 7, f1(.020, .030), punta, {'clavicle_l': .52, 'upperarm_l': .48}))
     L.append(lama('pes_lamab_l', .29, .60, 1.66, 27, 7, f1(.015, .028), punta, {'clavicle_l': .26, 'upperarm_l': .74}))
     # ---- la belva: piccola, in rilievo vero, sul lato di fuori un poco in avanti. Attorno resta il blu del guscio
-    D = rilievi_p.testa(); nu, nv = 43, 43; U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv)); H, M = disegni.sfoca(disegni.campiona(D['h'], nv, nu), .7), disegni.campiona(D['m'], nv, nu); G = np.zeros((nv, nu, 3)); T0, q0 = .085, QA - .30; a0, av, fu, dd = b.telaio(T0); o0, ne = sul(T0, q0); la = -av * math.sin(q0) + fu * math.cos(q0); alt, larg = .076, .070; R0 = float(np.linalg.norm(o0 - a0))
+    D = rilievi_p.testa(); nu, nv = 43, 43; U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv)); H, M = disegni.sfoca(disegni.campiona(D['h'], nv, nu), .7), disegni.campiona(D['m'], nv, nu); G = np.zeros((nv, nu, 3)); T0, q0 = .085, QA - .30; a0, av, fu, dd = b.telaio(T0); o0, ne = sul(T0, q0); la = -av * math.sin(q0) + fu * math.cos(q0); alt, larg = .080, .070; R0 = float(np.linalg.norm(o0 - a0))
     dome = lambda u, v, h: sul(T0 + v * alt / .283, q0 + u * larg / R0, h)[0]
     for j in range(nv):
         for i in range(nu):
-            u, v = U[j, i], W[j, i]; muso = .034 * math.exp(-(u / .30) ** 2 - ((v - .10) / .22) ** 2) + .018 * math.exp(-(u / .42) ** 2 - ((v - .76) / .16) ** 2) + .010 * math.exp(-(u / .5) ** 2 - (v / .5) ** 2); G[j, i] = dome(u, v, .003) + ne * (.004 * (1 - H[j, i]) + .030 * H[j, i] + muso * float(M[j, i]) - .006 * (1 - M[j, i])) + dd * (.012 * math.exp(-(u / .30) ** 2 - ((v - .10) / .22) ** 2) * H[j, i])
+            u, v = U[j, i], W[j, i]; muso = .046 * math.exp(-(u / .27) ** 2 - ((v - .22) / .26) ** 2) + .018 * math.exp(-(u / .42) ** 2 - ((v - .74) / .15) ** 2) + .010 * math.exp(-(u / .5) ** 2 - (v / .5) ** 2); G[j, i] = dome(u, v, .003) + ne * (.004 * (1 - H[j, i]) + .030 * H[j, i] + muso * float(M[j, i]) - .006 * (1 - M[j, i])) + dd * (.020 * math.exp(-(u / .30) ** 2 - ((v - .24) / .24) ** 2) * H[j, i])
     p = griglia('pes_drago_l', G, 'pes_drago', uv=np.stack([(U + 1) * larg, (W + 1) * alt], -1), dens=2.2, angolo=70); p.att['tav'] = np.stack([U.ravel() * .5 + .5, W.ravel() * .5 + .5], 1); orienta(p, np.tile(ne, (len(p.v), 1))); ritaglia(p, M.ravel() - .5); bordo_giu(p, -ne * .012); L.append(mescola(p, SPALLA))
     # ---- la cresta: nasce sopra la belva, passa in cima al guscio e gira fin dietro: una costola d'oro liscia che si assottiglia. A lingue, da dietro, era una scaletta che sbiancava in corsa
     nu, nv = 45, 7; U, W = np.meshgrid(np.linspace(0, 1, nu), np.linspace(-1, 1, nv)); G = np.zeros((nv, nu, 3)); NC = np.zeros_like(G); q1, q2 = QA - .42, QA + 1.40
@@ -77,11 +79,11 @@ def spallacci(c, pz):
     # ---- punte: tre lame triangolari larghe e piatte in cima al guscio, davanti, in mezzo e dietro; due cornetti corti della belva
     def corno(nome, P, r, lato, piatto=.34): P = curva(P, 11); s = np.linspace(0, 1, 11); return mescola(tubo(nome, P, r * (1 - s) ** .92 * (1 + .25 * np.exp(-(s / .22) ** 2)) + .0007, 'pes_corno', ns=6, schiaccia=piatto, su=lato, dens=1.2, angolo=38), SPALLA)
     U_ = V(0, 0, 1)
-    # le corna escono dal filo della cresta, larghe alla radice, vanno in fuori e poi si piegano in su e indietro: coni dritti parevano appoggiati (diciassettesimo giro)
-    for k, (u, L_, r_) in enumerate(((.16, .074, .0250), (.46, .098, .0300), (.78, .068, .0240))):
+    # le corna escono dal filo della cresta, corte e larghe alla radice come lame (lunghe e sottili parevano spine, diciottesimo giro), vanno in fuori e poi si piegano in su e indietro: coni dritti parevano appoggiati (diciassettesimo giro)
+    for k, (u, L_, r_) in enumerate(((.14, .056, .0330), (.44, .072, .0400), (.76, .050, .0320))):
         o, n = sul(.015 + .055 * u, q1 + (q2 - q1) * u, .012); o2 = sul(.015 + .055 * u, q1 + (q2 - q1) * u + .12, .012)[0]; via = norm(o2 - o); fo = norm(n * V(1, 1, .35))
         P = curva([o - n * .022, o + n * L_ * .10, o + fo * L_ * .30 + U_ * L_ * .26, o + fo * L_ * .40 + U_ * L_ * .62 + via * L_ * .10, o + fo * L_ * .30 + U_ * L_ * 1.0 + via * L_ * .30], 10); s = np.linspace(0, 1, 10)
-        L.append(mescola(tubo(f'pes_spina{k}_l', P, r_ * ((1 - s) ** .92 + .30 * np.exp(-(s / .14) ** 2)) + .0006, 'pes_corno', ns=7, schiaccia=.50, su=via, dens=1.3, angolo=55), SPALLA))
+        L.append(mescola(tubo(f'pes_spina{k}_l', P, r_ * ((1 - s) ** .92 + .30 * np.exp(-(s / .14) ** 2)) + .0006, 'pes_corno', ns=7, schiaccia=.40, su=via, dens=1.3, angolo=55), SPALLA))
     for k, (u, s) in enumerate(((-.50, -1), (.50, 1))): o = dome(u, -.62, .014); L.append(corno(f'pes_corno{k}_l', [o - ne * .010, o + ne * .016 + U_ * .010 + la * s * .006, o + ne * .024 + U_ * .017 + la * s * .012, o + ne * .024 + U_ * .028 + la * s * .012], .0150, la, .6))
     # ---- borchie sulla cupola e sulla cresta, fascia di cuoio a mezzo braccio
     TT = np.array([.80] * 25); QQ = np.linspace(-math.pi, math.pi, 25)[:-1]; ta = bvh_pezzi(*[p for p in pz if p.nome == 'braccio_l']); aa, vv, ff, dd_ = b.telaio(.74); P = np.array([aa + (vv * math.cos(q) + ff * math.sin(q)) * ((raggio(ta, aa, vv * math.cos(q) + ff * math.sin(q), maxd=.13) or .06)) for q in QQ])
@@ -168,11 +170,11 @@ def bavero(c, pz):
         g = o + la * (U * w2)[..., None] + du * (T * h2)[..., None] + nn * (.0085 + .009 * H)[..., None]; p = griglia(nome, g, 'pes_fibbietta', uv=np.stack([(U + 1) * w2, (T + 1) * h2], -1), dens=1.8, angolo=60); p.att['tav'] = np.stack([U.ravel() * .5 + .5, T.ravel() * .5 + .5], 1); orienta(p, np.tile(nn, (len(p.v), 1))); ritaglia(p, M.ravel() - .5); bordo_giu(p, -nn * .008); W(p); pz += [p, p.specchia(nome[:-2] + '_r')]
     # emblema del drago sulla schiena, sopra le scapole
     import scultura
-    D = scultura.emblema(); nx, nz = 74, 70; U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); X, Z = (U - .5) * .262, 1.556 - T * .240; Y = np.zeros_like(X)
+    D = rilievi_p.drago(); nx, nz = 74, 70; U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); X, Z = (U - .5) * .262, 1.556 - T * .240; Y = np.zeros_like(X)
     for j in range(nz):
         for i in range(nx): x = X[j, i]; a = math.pi - math.atan2(x, .13); r_ = float(c.r_gus(a, Z[j, i])); r_ = float(c.r_gus(math.pi - math.asin(np.clip(x / max(r_, .1), -.95, .95)), Z[j, i])); Y[j, i] = math.sqrt(max(r_ * r_ - x * x, 1e-4)) - .02
     for _ in range(3): Y[1:-1, 1:-1] = (Y[:-2, 1:-1] + Y[2:, 1:-1] + Y[1:-1, :-2] + Y[1:-1, 2:]) / 4
-    e = griglia('pes_emblema', np.stack([X, Y + .011 + H * .032, Z], -1), 'pes_emblema', dens=1.8, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); orienta(e, np.tile(V(0, 1, 0), (len(e.v), 1))); ritaglia(e, M.ravel() - .5); bordo_giu(e, V(0, -.024, 0)); pz.append(W(e))
+    e = griglia('pes_emblema', np.stack([X, Y + .011 + np.maximum(H * .032, .0065), Z], -1), 'pes_emblema', dens=1.8, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); orienta(e, np.tile(V(0, 1, 0), (len(e.v), 1))); ritaglia(e, M.ravel() - .5); bordo_giu(e, V(0, -.024, 0)); pz.append(W(e))
 
 def vita(c, pz):
     """Le cinture restano quelle del Guerriero: sopra, la belva d'oro davanti e dietro e un riparo di cuoio bordato."""
@@ -210,20 +212,23 @@ def fianchi(c, pz):
     a_ = gradino(pann('pes_fiancoa_l', 'falda_pesa', .80, 2.36, .225, .034, lambda u, v: np.minimum(interp(u, [0, .10, .34, .62, .88, 1], [.60, .66, .84, .98, .92, .84]) - v + .002, (u - .10 * np.clip(v - .1, 0, 1) + .004) * 2), .034, (1, .0), .48, 8, 17), .032)
     b_ = gradino(pann('pes_fiancoc_l', 'falda_pesa', .84, 2.16, .365, .026, lambda u, v: np.minimum(np.minimum(interp(u, [0, .16, .30, .44, .60, .76, .88, 1], [.72, .84, .78, .96, .88, 1.0, .90, .84]) - v + .002, v - .42), (u - .08 * np.clip(v - .1, 0, 1) + .004) * 2), .024, (1, .0), .45, 11, 17), .032)
     # piastre e stoffe del fianco hanno la stessa regola dei pesi: con ossa diverse, correndo la stoffa di sotto bucava la piastra di sopra
-    def fianco(q): q.pesi = {}; pesi_catena(q, 'strac_l', 3, np.clip((1.09 - q.v[:, 2]) / .60, 0, 1)); coscia(q, .80, .48)
+    def fianco(q): q.pesi = {}; pesi_catena(q, 'strac_l', 3, np.clip((1.09 - q.v[:, 2]) / .60, 0, 1)); coscia(q, .80, .48, True)
     for q in (a_, b_): fianco(q); pz += [q, q.specchia(q.nome[:-2] + '_r')]
     c.t_f1 = bvh_pezzi(*[p for p in pz if p.nome.startswith('calzone')])
     # sotto le due piastre due strati di stoffa: uno strappato a lingue, che fa il terzo scalino, e la gonna con l'orlo d'oro. Destra e sinistra non sono uguali
     OR = dict(l=([.86, .88, .90, .93, .945, .965, .98, 1.0, .97], [.76, .88, .80, .95, .84, .98, .88, 1.0, .90]), r=([.90, .905, .92, .925, .95, .96, .975, 1.0, .98], [.84, .78, .93, .83, .97, .86, 1.0, .90, .96]))
     for lato, s in (('l', 1), ('r', -1)):
-        for nome, mat, z0, giu, a0, a1, r, ap, nv, osso, dens, or_, su_, sc in (('pes_fiancob_', 'pes_strato', 1.112, .500, .88, 1.96, .166, .50, 13, 'strac_', 1.1, OR[lato][1], .50, .028), ('pes_gonna_', 'pes_gonna', 1.100, .625, .84, 1.74, .146, .47, 17, 'strac_', 1.1, OR[lato][0], .0, .012), ('pes_lembo_', 'pes_fodera', 1.090, .770, 1.02, 1.92, .138, .39, 17, 'strac_', .8, [.80, .88, .86, .90, .93, .97, 1.0, .92, .84], .70, .0)):
-            q = telo(c, nome + lato, mat, arco(z0, a0, a1, r, 9, -.004, r - .022), giu, nv, 17, .012, lambda u, v: np.minimum(interp(u, np.linspace(0, 1, 9), or_ if s > 0 or nome != 'pes_lembo_' else or_[::-1]) - v + .01, v - su_ + .001), osso + 'l', 3, urto=c.t_cal, marg=.008, svasa=.30, pieghe=(2.2, .016), dens=dens, apre=ap, ossa=False)
+        for nome, mat, z0, giu, a0, a1, r, ap, nv, osso, dens, or_, su_, sc in (('pes_fiancob_', 'pes_strato', 1.112, .450, .88, 1.96, .166, .50, 11, 'strac_', 1.0, OR[lato][1], .56, .040), ('pes_gonna_', 'pes_gonna', 1.100, .625, .84, 1.74, .146, .47, 17, 'strac_', 1.1, OR[lato][0], .0, .012), ('pes_lembo_', 'pes_fodera', 1.090, .770, 1.02, 1.92, .138, .39, 17, 'strac_', .8, [.80, .88, .86, .90, .93, .97, 1.0, .92, .84], .70, .0)):
+            q = telo(c, nome + lato, mat, arco(z0, a0, a1, r, 9, -.004, r - .022), giu, nv, 17, .012, lambda u, v: np.minimum(interp(u, np.linspace(0, 1, 9), or_ if s > 0 or nome != 'pes_lembo_' else or_[::-1]) - v + .01, v - su_ + .001), osso + 'l', 3, urto=c.t_cal, marg=.008, svasa=.30, pieghe=(1.3, .012), dens=dens, apre=ap, ossa=False)
             gradino(q, sc); t = liscio(.735, .800, q.v[:, 2]) * liscio(1.06, .98, q.v[:, 2]); q.v -= norm(q.v * V(1, 1, 0)) * (.013 * t)[:, None]      # dove sta sotto la piastra la stoffa rientra di un dito: a gamba indietro la tagliava
             trapezio(q, giu); stretta(q); fianco(q)
             pz.append(q if s > 0 else ribalta(q, nome + 'r'))
-def coscia(p, quanto, dietro=.28):
-    """dietro: quanto segue la coscia la parte verso la schiena. Per gli strati del fianco è alto: con troppa differenza fra davanti e dietro, a gamba indietro gli strati si accorciavano a fisarmonica e quello di sotto tagliava la piastra"""
-    z = p.v[:, 2]; av = liscio(2.15, 1.05, np.arctan2(np.abs(p.v[:, 0]), -p.v[:, 1])); k = (dietro + (.92 - dietro) * av) * (1 - liscio(.86, 1.05, z)) * quanto; p.pesi = {n: w * (1 - k) for n, w in p.pesi.items() if w.max() > 0}; p.pesi['thigh_l'] = k
+def increspa(p, modo, seme, alto=.0065):
+    """Le pieghe della cintura nella maglia: le stesse dell'immagine, più larghe (diciannovesimo giro)."""
+    N = normali_unite(p.v, p.f); u, v = p.att['uv'][:, 0], p.att['uv'][:, 1]; la = p.att['lar'].ravel() if 'lar' in p.att else np.full(len(u), .18); fu = np.sign((N * (p.v * V(1, 1, 0))).sum(1).mean()); p.v = p.v + N * (fu * alto * rilievi_p.solchi(u, v, la, modo, seme, 1.7))[:, None]; return p
+def coscia(p, quanto, dietro=.28, fila=False):
+    """dietro: quanto segue la coscia la parte verso la schiena. Per gli strati del fianco è alto: con troppa differenza fra davanti e dietro, a gamba indietro gli strati si accorciavano a fisarmonica e quello di sotto tagliava la piastra. fila: il peso dipende solo da quanto si è avanti o indietro, non dall'angolo: due strati uno sull'altro, alla stessa altezza, si muovono uguali e non si scambiano mai di posto"""
+    z = p.v[:, 2]; av = liscio(2.15, 1.05, np.arctan2(np.abs(p.v[:, 0]), -p.v[:, 1])) if not fila else liscio(.13, -.13, p.v[:, 1]); k = (dietro + (.92 - dietro) * av) * (1 - liscio(.86, 1.05, z)) * quanto; p.pesi = {n: w * (1 - k) for n, w in p.pesi.items() if w.max() > 0}; p.pesi['thigh_l'] = k
 def ribalta(p, nome): q = p.specchia(nome); q.gemello = None; return q      # come specchia, ma con la sua immagine
 def stretta(p, k=.30, gira=.02):
     """la campana si apre di lato, davanti e dietro resta vicina alle gambe; l'orlo di dentro scende in diagonale verso il fianco. La svolta è graduale: di scatto, a cavallo del fianco, una colonna si ripiegava a rovescio e il nero di dietro bucava il telo a schegge"""
@@ -234,7 +239,7 @@ def teli(c, pz):
         """il secondo telo, blu notte e strappato: nasce nascosto a metà di quello buono, spostato di lato, e sotto ne esce una punta"""
         q = telo(c, nome, 'pes_fodera', cima, giu, 19, 13, .026, lambda u, v: np.minimum(interp(u, np.linspace(0, 1, 9), orlo) - v + .008, v - da - .16 * liscio(.42, 0, u)), osso, n, urto=c.t_cal, marg=marg, svasa=.30, pieghe=(1.4, .008), dens=.85, ossa=False); trapezio(q, giu); lega(q, osso, n, z0, z1); q.v[:, 1] += dietro * np.clip((1.09 - q.v[:, 2]) / .3, 0, 1); pz.append(q)
     # davanti: un pannello blu largo fra due bande d'oro, la punta un poco fuori centro
-    p = telo(c, 'pes_tabarro', 'pes_tabarro', [(-.080, -.154, 1.130), (-.041, -.165, 1.130), (.0, -.169, 1.130), (.041, -.165, 1.130), (.080, -.154, 1.130)], .775, 23, 19, .034, lambda u, v: interp(u, [0, .10, .24, .38, .48, .60, .76, .90, 1], [.86, .90, .915, .960, 1.0, .950, .925, .885, .90]) - v + .012, 'tab_a', 4, urto=c.t_cal, svasa=.78, pieghe=(1.9, .013), dens=1.62, ossa=False); trapezio(p, .775); pz.append(lega(p, 'tab_a', 4, 1.13, .455))
+    p = telo(c, 'pes_tabarro', 'pes_tabarro', [(-.080, -.154, 1.130), (-.041, -.165, 1.130), (.0, -.169, 1.130), (.041, -.165, 1.130), (.080, -.154, 1.130)], .775, 23, 19, .034, lambda u, v: interp(u, [0, .10, .24, .38, .48, .60, .76, .90, 1], [.86, .90, .915, .960, 1.0, .950, .925, .885, .90]) - v + .012, 'tab_a', 4, urto=c.t_cal, svasa=.78, pieghe=(1.3, .009), dens=1.62, ossa=False); trapezio(p, .775); increspa(p, 'v', 3); pz.append(lega(p, 'tab_a', 4, 1.13, .455))
     sotto_telo('pes_sottoa', [(-.112, -.146, 1.130), (-.072, -.155, 1.130), (-.030, -.159, 1.130), (.012, -.158, 1.130), (.050, -.150, 1.130)], .860, .62, [.80, .84, .93, 1.0, .90, .95, .86, .80, .76], 'tab_a', 4, 1.13, .455, .001, 0)
     # strisce rosse ai lati, corte: le nappe della corda ci cadono sopra
     tf = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'pes_fianco', 'pes_gonna'))])
@@ -242,13 +247,13 @@ def teli(c, pz):
         q = telo(c, 'pes_striscia_' + lato, 'pes_striscia', [(s * .112, -.146, 1.140), (s * .127, -.138, 1.140), (s * .143, -.128, 1.140)], g, 12, 6, .026, lambda u, v: np.ones_like(u), osso, n, urto=tf, marg=.010, pieghe=(1, .006), dens=1.0, ossa=False); lega(q, osso, n, 1.13, z1)
         if s > 0: q.gemello = [p for p in pz if p.nome == 'pes_striscia_r'][0]; q.uv = q.uv / q.uv.max(0) * q.gemello.uv.max(0)
         pz.append(q)
-    # dietro, per lato: un telo largo che dal gluteo gira sul fianco e copre l'orlo della gonna davanti. L'oro sta solo sull'orlo di dentro e in basso
+    # dietro, per lato: un telo largo che dal gluteo gira sul fianco e copre l'orlo della gonna davanti. Sul fianco, sotto le piastre, ha gli stessi pesi delle piastre: con le ossa sue, a gamba indietro ci passava sopra (diciottesimo giro). L'oro sta solo sull'orlo di dentro e in basso
     for lato, s in (('l', 1), ('r', -1)):
-        q = telo(c, 'pes_dietro_l', 'pes_lato', arco(1.105, math.pi - .86, math.pi - 1.98, .158, 11, .0, .126), .655, 19, 21, .014, lambda u, v: interp(u, np.linspace(0, 1, 9), [.84, .86, .89, .91, .94, .955, .985, 1.0, .97] if s > 0 else [.88, .885, .90, .93, .935, .965, .97, 1.0, .98]) - v + .006, 'blu_l', 3, urto=c.t_cal, svasa=.34, pieghe=(2.0, .013), dens=1.05, apre=.53, marg=.012, ossa=False); trapezio(q, .655); stretta(q, .22, .14); q.pesi = {}; pesi_catena(q, 'blu_l', 3, np.clip((1.105 - q.v[:, 2]) / .505, 0, 1)); coscia(q, .72); pz.append(q if s > 0 else ribalta(q, 'pes_dietro_r'))
+        q = telo(c, 'pes_dietro_l', 'pes_lato', arco(1.105, math.pi - .86, math.pi - 1.98, .158, 11, .0, .126), .655, 19, 21, .014, lambda u, v: interp(u, np.linspace(0, 1, 9), [.84, .86, .89, .91, .94, .955, .985, 1.0, .97] if s > 0 else [.88, .885, .90, .93, .935, .965, .97, 1.0, .98]) - v + .006, 'blu_l', 3, urto=c.t_cal, svasa=.34, pieghe=(2.0, .013), dens=1.05, apre=.53, marg=.012, ossa=False); trapezio(q, .655); increspa(q, 'l', 7); stretta(q, .22, .14); q.pesi = {}; pesi_catena(q, 'blu_l', 3, np.clip((1.105 - q.v[:, 2]) / .505, 0, 1)); B = q.pesi; q.pesi = {}; pesi_catena(q, 'strac_l', 3, np.clip((1.09 - q.v[:, 2]) / .60, 0, 1)); m = liscio(.115, .035, q.v[:, 1]); q.pesi = {**{n: w * (1 - m) for n, w in B.items()}, **{n: w * m for n, w in q.pesi.items()}}; coscia(q, .80, .48, True); pz.append(q if s > 0 else ribalta(q, 'pes_dietro_r'))
     # il capo della corda che pende dietro, sul fianco sinistro
     td = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'pes_fianco', 'pes_dietro'))]); q = telo(c, 'pes_striscia_d', 'pes_striscia', [(.112, .136, 1.140), (.126, .130, 1.140), (.140, .122, 1.140)], .33, 12, 6, .030, lambda u, v: np.ones_like(u), 'blu_l', 3, urto=td, marg=.016, pieghe=(1, .006), dens=1.0, ossa=False); lega(q, 'blu_l', 3, 1.13, .60); q.gemello = [p for p in pz if p.nome == 'pes_striscia_r'][0]; q.uv = q.uv / q.uv.max(0) * q.gemello.uv.max(0); pz.append(q)
     # il telo di mezzo dietro è una stoffa sola, larga quasi uguale da cima a fondo, appesa solo alle sue ossa: legata alle cosce si tendeva come una tenda (giro 14), aperta in due diventava due stracci (giro 15). Sta tre dita dietro i calzoni, così la gamba gli passa accanto
-    q = telo(c, 'pes_dietroc', 'pes_dietroc', [(-.099, .110, 1.150), (-.051, .125, 1.150), (0, .129, 1.150), (.051, .125, 1.150), (.099, .110, 1.150)], .780, 21, 19, .028, lambda u, v: interp(u, [0, .10, .22, .36, .50, .62, .76, .88, 1], [.80, .83, .87, .93, 1.0, .945, .885, .84, .81]) - v + .008, 'rosso', 3, urto=c.t_cal, marg=.040, svasa=.24, pieghe=(2.1, .016), dens=1.55, ossa=False); trapezio(q, .780); lega(q, 'rosso', 3, 1.15, .55)
+    q = telo(c, 'pes_dietroc', 'pes_dietroc', [(-.099, .110, 1.150), (-.051, .125, 1.150), (0, .129, 1.150), (.051, .125, 1.150), (.099, .110, 1.150)], .780, 21, 19, .028, lambda u, v: interp(u, [0, .10, .22, .36, .50, .62, .76, .88, 1], [.80, .83, .87, .93, 1.0, .945, .885, .84, .81]) - v + .008, 'rosso', 3, urto=c.t_cal, marg=.040, svasa=.24, pieghe=(1.4, .010), dens=1.55, ossa=False); trapezio(q, .780); increspa(q, 'v', 5); lega(q, 'rosso', 3, 1.15, .55)
     q.v[:, 1] += .068 * np.clip((1.09 - q.v[:, 2]) / .3, 0, 1); pz.append(q)
     sotto_telo('pes_sottod', [(-.128, .092, 1.150), (-.084, .106, 1.150), (-.040, .112, 1.150), (.004, .112, 1.150), (.048, .106, 1.150)], .880, .60, [.78, .82, .86, .92, 1.0, .90, .94, .84, .80], 'rosso', 3, 1.15, .55, .024, .068)
     # la nappa rossa davanti al telo: un nastro che scende dalla corda, un anello d'oro e il fiocco intero, appoggiati sul telo e mossi con lui (diciassettesimo giro)
@@ -290,9 +295,15 @@ def ginocchia(c, pz):
     ali = lambda k: (lambda u, w: np.minimum(interp(np.abs(u), [0, .18, .45, .75, .92, 1], k) - w, w - interp(np.abs(u), [0, .5, .85, 1], [.10, .02, .0, .10]) + .01))
     L.append(lamina('pes_alab_l', .500, .300, 1.50, 23, 11, lambda u, w: .020 + .030 * max(0, 1 - abs(u) * 1.3) * w + .016 * abs(u) ** 2 * (1 - w), ali([1.0, .84, .52, .46, .40, .26])))
     L.append(lamina('pes_alaa_l', .572, .400, 1.42, 23, 9, lambda u, w: .034 + .030 * max(0, 1 - abs(u) * 1.3) + .022 * abs(u) ** 2 * (1 - w), ali([1.0, .84, .58, .54, .46, .30])))
-    # scudo di metallo con la punta alta: piastre una sull'altra, in rilievo vero. Il rombo liscio pareva una gemma (diciassettesimo giro)
-    D = rilievi_p.ginocchio(); nu, nv = 25, 31; U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv)); H = disegni.sfoca(disegni.campiona(D['h'], nv, nu), .5); cc = cen(.505); w2, h2 = .083, .107; X = U * w2; G = np.stack([cc[0] + .014 + X, cc[1] - .1425 + X ** 2 * 7.5 - H * .036 + .020 * np.clip(-W - .3, 0, 1) + .036 * np.clip(W, 0, 1), .5305 - W * h2], -1)
+    # la coppa: calotta tonda d'acciaio, più bassa e più larga dello scudo di prima, con la lama che le scorre sotto. Una cinghia la aggancia allo schiniere, con un perno per parte (diciottesimo giro)
+    D = rilievi_p.ginocchio(); nu, nv = 21, 37; U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv)); H = disegni.sfoca(disegni.campiona(D['h'], nv, nu), .4); cc = cen(.505); w2, h2 = .073, .092; X = U * w2; G = np.stack([cc[0] + .014 + X, cc[1] - .1445 + X ** 2 * 11.0 - H * .034 + .024 * np.clip(-W - .35, 0, 1) + .044 * np.clip(W - .25, 0, 1), .520 - W * h2], -1)
     lim = interp(W.ravel(), *rilievi_p.SCUDO); p = griglia('pes_rombo_l', G, 'piastra_rombo', dens=1.9, angolo=40, inverti=True); p.att['tav'] = np.stack([U.ravel() * .5 + .5, W.ravel() * .5 + .5], 1); ritaglia(p, lim - np.abs(U.ravel())); L.append(mescola(doppio(p, .006), {'calf_l': 1}))
+    # sopra le ali, se no non si vedevano: una per parte dalla coppa al polpaccio, e una intera di traverso allo stinco con la sua borchia
+    L.append(lamina('pes_legacc_l', .398, .370, 1.70, 21, 3, lambda u, w: .0170 + .0235 * max(0, 1 - abs(u) * 1.35), lambda u, w: np.ones_like(u), 'pes_cinghia', 1.0, .004, .0))
+    n_ = V(math.sin(-.62), -math.cos(-.62), 0); L.append(mescola(tubo('pes_pernoc_l', cen(.384) + n_ * (rad(.384, -.62) + .030) + n_ * np.array([0, .007, .012, .014])[:, None], np.array([.0190, .0182, .0110, .0006]), 'pes_corno', ns=9, dens=1.2, angolo=50), {'calf_l': 1}))
+    for k, g in ((0, .98), (1, -.98)):
+        L.append(lamina(f'pes_legac{k}_l', .503, .469, .46, 7, 3, lambda u, w, g=g: .042 + .022 * ((g + .46 * u) / 1.42) ** 2 * .6 - .020 * max(0, abs(g + .46 * u) - 1.25), lambda u, w: np.ones_like(u), 'pes_cinghia', 1.0, .004, g))
+        t = g + .20 * np.sign(g); o = cen(.484) + V(math.sin(t), -math.cos(t), 0) * (rad(.484, t) + .049); n_ = V(math.sin(t), -math.cos(t), 0); L.append(mescola(tubo(f'pes_perno{k}_l', o + n_ * np.array([0, .008, .013, .015])[:, None], np.array([.0180, .0172, .0105, .0006]), 'pes_corno', ns=9, dens=1.2, angolo=50), {'calf_l': 1}))
     # stinco: una lamiera scura e liscia al posto dello schiniero del Guerriero, che aveva la costa d'ottone e da lontano faceva due righe gialle
     L.append(lamina('pes_tibia_l', .440, .186, 1.62, 21, 9, lambda u, w: .0095 + .012 * max(0, 1 - abs(u) / .30) ** 1.2, lambda u, w: interp(w, [0, .2, 1], [.88, 1.02, .94]) - np.abs(u)))
     # caviglia: polsino a punta

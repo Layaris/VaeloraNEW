@@ -1,7 +1,7 @@
 // Generato da art/sorgenti/personaggi/guerriero/mosse.mjs con ARMA=pugnali. Stessi nomi e stesse voci di mosse-guerriero.ts.
 import type { DatiMossa } from './mosse-guerriero';
 export const MOSSE_PUGNALI: Record<string, DatiMossa> = {
-  fermo: {"durata":7,"ciclo":true,"eventi":[]},
+  fermo: {"durata":9,"ciclo":true,"eventi":[]},
   guardia: {"durata":4,"ciclo":true,"eventi":[]},
   cammina: {"durata":1,"ciclo":true,"eventi":[[0,"passo"],[0.5,"passo"]],"vel":1.55,"terra":[-0.04,0.57]},
   corre: {"durata":0.6666666666666666,"ciclo":true,"eventi":[[0,"passo"],[0.5,"passo"]],"vel":6.2,"terra":[-0.012,0.272]},
@@ -27,7 +27,7 @@ export const MOSSE_PUGNALI: Record<string, DatiMossa> = {
   colpito_dietro: {"durata":0.35,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0,0.65]],"r":[[0,0.65]]}},
   colpito_sinistra: {"durata":0.35,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0,0.65]],"r":[[0,0.65]]}},
   colpito_destra: {"durata":0.35,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0,0.65]],"r":[[0,0.65]]}},
-  colpito_forte: {"durata":0.6,"ciclo":false,"eventi":[[0.4,"passo"]],"coda":0.5,"appoggi":{"l":[[0,1.1]],"r":[[0,0.05],[0.233,0.417],[0.85,1.1]]}},
+  colpito_forte: {"durata":0.6,"ciclo":false,"eventi":[[0.4,"passo"]],"coda":0.5,"appoggi":{"l":[[0,1.1]],"r":[[0,0.033],[0.217,0.35],[0.85,1.1]]}},
   caduta: {"durata":2,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0.733,0.867],[1.417,1.95],[2.117,2.3]],"r":[[0.633,0.7],[1.083,1.55],[1.817,2.1],[2.233,2.3]]}},
   morte: {"durata":1.4,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,0.033],[0.2,0.567],[1.05,1.4]],"r":[[0,0.167],[0.383,0.583],[1.083,1.4]]}},
   salto: {"durata":0.9,"ciclo":false,"eventi":[[0.02,"passo"],[0.73,"passo"]],"coda":0.32,"appoggi":{"l":[[0.65,1.217]],"r":[[0,0.033],[0.667,1.217]]}},

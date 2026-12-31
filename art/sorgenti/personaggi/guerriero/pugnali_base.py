@@ -11,16 +11,14 @@ ELSA, LAMA, COPPIA = .0, 0., -1      # niente presa a due mani; -1: a sinistra l
 RITMI = dict(attacco1=(.38, .40), attacco2=(.38, .40), attacco3=(.50, .40), attacco4=(.45, .40), attacco5=(.70, .40))
 CODA = .42
 FERMO = dict(bac=(.045, .012, -.045), bacr=(-2, -5, 6), pet=(4, 4, 3), tes=(4, -1.5, -5), md=(-.262, -.07, -.560), lama=(-.12, -.64, -.76), ml=(.175, -.270, -.365), lamas=(.58, .70, -.42), gor=(-.18, .98, -.1), gol=(.38, .90, -.25), pugno=.9)
-PF = dict(l=(.125, .035, 26), r=(-.190, -.150, -22))
+PF = dict(l=(.150, .030, 24), r=(-.170, -.080, -20)); STA = dict(primo=-.9, altro=.8, sposta=.060, anca=5.5, petto=-4., avanti=(-1., 1.), fermo=(0, 0, 4))
 GUARDIA = dict(bac=(-.015, .055, -.225), bacr=(15, 0, -30), pet=(31, 0, -36), tes=(-3, 0, -4), md=(-.455, -.18, -.19), lama=(-.81, -.37, .45), ml=(.31, -.42, -.13), lamas=(.93, -.06, -.36), gor=(-.80, .62, -.30), gol=(.80, .35, -.62), pugno=.9, tr=4, tl=26)      # il peso è sul piede dietro, quello davanti sfiora terra con la punta. Mani larghe: da dietro le due lame escono dalla sagoma
 PG = dict(l=(.12, -.33, -4), r=(-.15, .20, -58))
 VIA = ('ruota_tempesta', 'carica_leone', 'fendente_sole', 'furia', 'colpo_spaccaguardia', 'urlo_guerra', 'pestone_sismico', 'lama_ardente', 'pelle_bronzo', 'spirito_indomito', 'affondo_ruggente')      # le abilità del Guerriero non servono a lui
 def riposo(p, u, t):
-    """Fermo: peso su una gamba, spalle morbide, le lame basse. Respira corto; a metà si guarda alle spalle e il pugnale destro fa un mezzo giro nella mano."""
-    w = 2 * math.pi * u; s = math.sin(3 * w); e = math.sin(3 * w - .9); f = float(liscio(.36, .46, u) * (1 - liscio(.60, .72, u))); g = float(liscio(.40, .47, u) * (1 - liscio(.66, .78, u)))
-    p['bac'] = p['bac'] + V(.012 * math.sin(w) - .030 * f, .006 * math.sin(w + 1.1), .003 * s); p['bacr'] = p['bacr'] + V(0, .8 * math.sin(w) + 2.5 * f, 1.2 * math.sin(w + .5) + 5 * f)
-    p['pet'] = p['pet'] + V(-1.4 * s, -.6 * math.sin(w + .4) - 2 * g, 1.2 * math.sin(w + .9) + 13 * g); p['tes'] = p['tes'] + V(.8 * e, .6 * math.sin(w + 2), 2.4 * math.sin(w + 2.2) + 38 * g)
-    p['sr'] = p['sr'] + V(2.0 * e, 0); p['sl'] = p['sl'] + V(2.0 * e, 0); p['md'] = p['md'] + V(-.004 * e, .010 * math.sin(w + 1), .006 * e); p['ml'] = p['ml'] + V(.005 * e, .010 * math.sin(w + .4), .006 * e); p['lama'] = p['lama'] + V(-.10 * g, .05 * math.sin(w + 1.6), .22 * g)
+    """Fermo: dritto e leggero, il peso su una gamba; passa sull'altra e intanto si guarda alle spalle e la lama destra fa mezzo giro nella mano."""
+    import quiete; w = 2 * math.pi * u; f = g = quiete.finestra(u, .32, .39, .50, .59); s, e = quiete.giro(p, u, STA); p['pet'] = p['pet'] + V(0, -1.5 * g, 11 * g); p['tes'] = p['tes'] + V(0, 0, 34 * g)
+    p['md'] = p['md'] + V(-.004 * e, .010 * math.sin(w + 1), .006 * e); p['ml'] = p['ml'] + V(.005 * e, .010 * math.sin(w + .4), .006 * e); p['lama'] = p['lama'] + V(-.10 * g, .05 * math.sin(w + 1.6), .22 * g)
 def allerta(p, u, t):
     """Guardia: mai fermo. Rimbalza sugli avampiedi, il peso va da un piede all'altro, le punte disegnano piccoli cerchi."""
     w = 2 * math.pi * u; m = 6 * w; b = math.sin(m); r = math.sin(m - .9); a = math.sin(w); c = math.sin(2 * w + .6)
@@ -114,7 +112,7 @@ def tutte():
         if nome == 'morte': k['mondo'] = {**k['mondo'], 'lamas': [(.40, None), (.58, (.70, .40, .55)), (.72, (.80, .55, .16)), (1, (.80, .55, .16))]}
         return R0(nome, *a, **k)
     mv.Registrata = registrata
-    for k in ('FERMO', 'GUARDIA', 'PG', 'PF', 'riposo', 'allerta'): setattr(mv, k, globals()[k])
+    for k in ('FERMO', 'GUARDIA', 'PG', 'PF', 'STA', 'riposo', 'allerta'): setattr(mv, k, globals()[k])
     mv.passo = lambda p, u, t, **k: cammina(lambda *a: passo(*a, **k))(p, u, t); mv.corsa = lambda p, u, t, **k: corre(lambda *a: corsa(*a, **k))(p, u, t); M = {m.nome: m for m in mv.tutte() if m.nome not in VIA}; colpi(M); ritocca(M); mv.Registrata = R0; return list(M.values())
 def ritocca(M):
     A = lambda F, **k: {x: F[x] for x in ('md', 'ml', 'lama', 'lamas')} | k

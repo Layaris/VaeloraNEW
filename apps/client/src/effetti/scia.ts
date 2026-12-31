@@ -14,7 +14,7 @@ const ACQUA = new THREE.Color(0.5, 1.5, 1.28), NOTTE = new THREE.Color(0.03, 0.3
 /** profilo del nastro: 0 = testa sulla lama, 1 = coda. Zero ai due capi in ogni istante, il più largo nel mezzo */
 const falce = (q: number) => { return Math.max(0, Math.sin(Math.PI * q ** 0.9)) ** 1.8; };
 /** colpi normali con un'arma sola: il nastro nasce a punta dalla PUNTA della lama, si allarga poco dietro di lei e finisce a punta sulla sua strada. Largo già in testa finiva tagliato contro la lama, e pareva partire da mezzo ferro (31/12, revisore) */
-const punge = (q: number) => { const s = Math.min(1, q / 0.3), g = Math.max(0, (q - 0.3) / 0.7); return s * (2 - s) * (1 - g) ** 1.4; };
+const punge = (q: number) => { const s = Math.min(1, q / 0.3), g = Math.min(1, Math.max(0, (q - 0.3) / 0.7)); /* in fondo q supera 1 di un soffio per l'arrotondamento: senza il tetto la coda diventava «non un numero» */ return s * (2 - s) * (1 - g) ** 1.4; };
 /** il punto da cui parte il nastro di una lama corta: più indietro dell'elsa, verso il gomito */
 const gomito = (punta: THREE.Vector3, base: THREE.Vector3, su: THREE.Vector3) => su.copy(base).sub(punta).normalize().multiplyScalar(BRACCIO).add(base);
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
