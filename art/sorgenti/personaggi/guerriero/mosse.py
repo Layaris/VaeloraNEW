@@ -74,7 +74,7 @@ if __name__ == '__main__':
     SOLO = os.environ.get('SOLO')
     if SOLO:      # per provare qualche colpo in pochi secondi: solo quelli, il resto non si calcola
         import vero; mosse = list((importlib.import_module({'spadone': 'vero_due', 'pugnali': 'vero_paio', 'ventaglio': 'vero_vento', 'eclissario': 'vero_luna'}[arma]).serie(sk, mv.DATI, *([next(m for m in mosse if m.nome == 'guardia')] if arma in ('spadone', 'pugnali') else [])) if arma else vero.serie(sk, mv.DATI)).values())
-    elif not arma: import vero; nuove = vero.serie(sk, mv.DATI); vecchie = vero.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); nuove.update(vero.ricuci(sk, nuove['guardia'], vecchie)); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
+    elif not arma: import vero; nuove = vero.serie(sk, mv.DATI); vecchie = vero.passi(sk, mv.DATI, [m for m in mosse if m.nome not in nuove]); nuove.update(vero.ricuci(sk, nuove['guardia'], vecchie)); import agili; nuove.update(agili.urti(sk, nuove['guardia'].finale, nuove['guardia'].dove(0))); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
     if arma == 'spadone' and not SOLO: import vero_due; nuove = vero_due.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
     if arma == 'pugnali' and not SOLO: import vero_paio; nuove = vero_paio.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
     if arma == 'spada_ninja' and not SOLO: import vero_lampo; nuove = vero_lampo.serie(sk, mv.DATI, next(m for m in mosse if m.nome == 'guardia')); mosse = [nuove.pop(m.nome, m) for m in mosse] + list(nuove.values())
