@@ -21,8 +21,9 @@ class Capo:
     def __init__(s, lav, corpo, seme=7):
         d = json.load(open(f'{lav}/corpo.json')); s.corpo, s.lav = corpo, lav; k = max(range(1, len(d['via'])), key=lambda i: d['via'][i][2] - d['via'][i][0]); d['via'].append(d['via'].pop(k)); s.via = d['via']; s.fili = None; s.righe1 = .52; pelle, panni = [], []; s.rs = np.random.RandomState(seme); s.u = s.rs.uniform; s.j = lambda a: s.rs.uniform(-a, a)
         sta = lambda U, q: (U[:, 0] >= q[0]) & (U[:, 0] <= q[2]) & (U[:, 1] >= q[1]) & (U[:, 1] <= q[3])
+        # anche le schede già cucite sono capelli, non vestiti: finché contavano come vestiti, a ogni giro la chioma nuova si posava sopra quella di prima e davanti e dietro si allargava a tenda (31/12)
         for p in d['pezzi']:
-            v = np.array(p['v']).reshape(-1, 3)[:, [0, 2, 1]] * 1e3; U = np.array(p['uv']).reshape(-1, 2); f = np.array(p['f']).reshape(-1, 3); T, B = np.array(p['capo']), np.array(p['braccio']); chi = [sta(U, q) for q in s.via]; capelli = chi[0] | chi[-1]; lega = np.any(chi[1:-1], 0) if len(chi) > 2 else np.zeros(len(U), bool)
+            v = np.array(p['v']).reshape(-1, 3)[:, [0, 2, 1]] * 1e3; U = np.array(p['uv']).reshape(-1, 2); f = np.array(p['f']).reshape(-1, 3); T, B = np.array(p['capo']), np.array(p['braccio']); chi = [sta(U, q) for q in s.via]; capelli = chi[0] | chi[-1] | (sta(U, d['fili']) if d.get('fili') else False); lega = np.any(chi[1:-1], 0) if len(chi) > 2 else np.zeros(len(U), bool)
             k = ~(capelli | lega)[f].all(1)
             if not p['nome'].startswith('guerriero'): continue
             if p['opaco']: pelle.append((v, f[k & (T[f].min(1) > .5)])); panni.append((v, f[k & (T[f].min(1) <= .5) & (B[f].max(1) < .5)]))

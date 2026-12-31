@@ -106,7 +106,7 @@ float buioFili = 1., spostaFili = 0.;
       angolo = carne * exp(-pow((abs(vVero.x) - q.x * LARGA) / .0034, 2.) - pow((e + .0008) / .0032, 2.)); float campo = carne * smoothstep(hs + .0095, hs + .0050, e) * smoothstep(hg + .0085, hg + .0045, -e) * smoothstep(1.45, 1.12, a) * (1. - visoNuovo); c = mix(c, sk.rgb * mix(.93, .84, smoothstep(hg - .001, hg + .003, -e) * smoothstep(hg + .0075, hg + .004, -e) * smoothstep(.8, .3, a)), campo); labbra = carne * max(labbroSu, labbroGiu); } // le labbra si disegnano qui, sulla forma di ogni volto (volti.mjs, TRATTI): riconosciute dal colore erano a chiazze
     { vec4 s = uVolto[6]; float x = abs(vVero.x), l = (x - uVolto[7].x) / (uVolto[7].y - uVolto[7].x), k = clamp(l, 0., 1.) * 3., y = dot(s, vec4(-(k - 1.) * (k - 2.) * (k - 3.) / 6., k * (k - 2.) * (k - 3.) * .5, -k * (k - 1.) * (k - 3.) * .5, k * (k - 1.) * (k - 2.) / 6.));
       float e = vVero.y - y, m = sk.w * mix(smoothstep(-.12, .30, l), .28, smoothstep(.45, 1.02, l)) + .0002, zona = carne0 * step(.05, vMt.z) * smoothstep(-.10, -.02, l) * smoothstep(1.10, 1.02, l); if (zona > 0. && abs(e) < .012) {
-        c = mix(c, sk.rgb * .86, zona * smoothstep(.0095, .0060, abs(e)) * smoothstep(-.0052, -.0040, e) * smoothstep(.86, .62, lc / lp) * (uVolto[7].w < .01 ? smoothstep(1.0, .93, l) : 1.)); // via i resti di quelle dell'immagine, a quadretti
+        c = mix(c, sk.rgb * .86, zona * smoothstep(.0095, .0060, abs(e)) * smoothstep(-.0052, -.0040, e) * smoothstep(.86, .62, lc / lp) * (uVolto[7].w < .01 ? smoothstep(1.0, .93, l) * (1. - step(1.5, uTesta) * step(.001, uVolto[4].x) * step(vVero.x, 0.) * smoothstep(.76, .82, l)) : 1.)); // via i resti di quelle dell'immagine, a quadretti; non dove passa la ciocca della Guerriera
         float pende = mix(.25, 2.1, smoothstep(-.05, .55, l)), u = (x - e * pende) * 1e3 + (vVero.x > 0. ? 0. : 71.), sf = smoothstep(.0009, .00025, fwidth(e)), pelo = mix(.5, .60 * nube(vec3(u * 1.15, e * 160., 3.)) + .40 * nube(vec3(u * 2.6, e * 260., 8.)), sf);
         ciglia = zona * smoothstep(1.38, .72, abs(e) / m + (.5 - pelo) * .95) * smoothstep(-.02, .15, l + (pelo - .5) * .14) * smoothstep(1.03, .80, l + (pelo - .5) * .12) * mix(.72, 1., smoothstep(0., .25, l)); pelame = pelo; } } } // la pelle si legge più larga: da vicino i quadretti della compressione sembravano tela
 #endif
@@ -438,7 +438,11 @@ ${VOLTO_OCCHIO}  if (orlo > .01) { c *= 1. - .72 * orlo; roughnessFactor = mix(r
 #endif
     c = mix(c, pelo * (.55 + .9 * pelame), .96 * ciglia); roughnessFactor = mix(roughnessFactor, .8, ciglia); metalnessFactor *= 1. - ciglia; normal = normalize(mix(normal, nonPerturbedNormal, ciglia)); }
 #else
-  { float ciglio = testa * (1. - eroe) * step(uTesta, 1.5) * step(.05, vMt.z) * nudo * smoothstep(1.2, .8, length(vec2((ax - .036) / .030, (vMt.y - 1.7665) / .0125))); if (ciglio > .01) { float folto = dot(texture2D(map, vMapUv, 2.6).rgb, vec3(.2126, .7152, .0722)); c *= mix(1., mix(.30, 1., smoothstep(.10, .24, folto)), ciglio); } } // sopracciglia folte: dove la pittura è già scura si allargano
+  { float ciglio = testa * (1. - eroe) * step(uTesta, 1.5) * step(.05, vMt.z) * nudo * smoothstep(1.2, .8, length(vec2((ax - .036) / .030, (vMt.y - 1.7665) / .0125)));
+#ifdef FILI
+    ciglio *= 1. - sFili; // le sopracciglia sono pelle: la stessa regola anneriva le punte della frangia che ci passano davanti
+#endif
+    if (ciglio > .01) { float folto = dot(texture2D(map, vMapUv, 2.6).rgb, vec3(.2126, .7152, .0722)); c *= mix(1., mix(.30, 1., smoothstep(.10, .24, folto)), ciglio); } } // sopracciglia folte: dove la pittura è già scura si allargano
 #endif
   { float sotto = sPelle * (1. - eroe) * step(uTesta, 1.5) * testa * smoothstep(1.672, 1.655, vMt.y) * smoothstep(1.585, 1.60, vMt.y) * smoothstep(.028, .036, ax); normal = normalize(mix(normal, nonPerturbedNormal, .85 * sotto)); } // lungo la mandibola il rilievo cotto faceva una riga chiara
   { float labbro = eroe * step(uTesta, 1.5) * step(.045, vMt.z) * smoothstep(.026, .021, abs(vMt.x)) * smoothstep(1.6640, 1.6670, vMt.y) * smoothstep(1.6845, 1.6820, vMt.y); normal = normalize(mix(normal, nonPerturbedNormal, .92 * labbro)); roughnessFactor = mix(roughnessFactor, .85, labbro); metalnessFactor *= 1. - labbro; // labbro di sotto del Guerriero: il rilievo compresso faceva una scheggia lucida
@@ -466,7 +470,13 @@ const LUCI = `#include <lights_physical_fragment>
 float opaco = smoothstep(.50, .80, roughnessFactor) * (1. - metalnessFactor); opaco = max(opaco * (1. - .9 * sPelle), sCapo);
 material.specularColor *= (1. - .95 * opaco) * mix(1., .75, sPelle); material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor); material.specularF90 = mix(material.specularF90, .01, sqrt(opaco)); material.specularF90 *= (1. - .55 * sPelle) * (1. - .75 * sOcchio); material.specularColor *= 1. - .5 * sOcchio; { float k = mix(1., filoLuce, sCapo * eroeCapo * neroCapo); material.specularColor *= k; material.specularColorBlended *= k; material.specularF90 *= k; }`;
 // La luce d'ambiente è arancio dalla terra e viola dal cielo: su un volto in ombra faceva macchie di due colori. Sul personaggio resta la sua forza, con un terzo della tinta. In basso ne arriva meno: il corpo pesa a terra.
-const AMBIENTE = `#include <lights_fragment_maps>
+const AMBIENTE = `
+#ifdef SENZA_GRANA
+#define FORZA .60 // in bassa la forma ha pochi punti: a luce piena si vedevano le facce attorno alla bocca
+#else
+#define FORZA 1.
+#endif
+#include <lights_fragment_maps>
 #if defined( LAME ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
 // Le lame (30/12, coordinatore): dalla camera di gioco, tenuta alta, il piatto di una spada specchia il prato in ombra e spariva davanti al corpo. Tutta chiara spariva invece sull'erba chiara: il piatto resta scuro e non specchia più del cielo, il taglio affilato prende sempre la luce del cielo, un filo chiaro. Misurato sulle ventitré lame: il piatto ha la normale girata di meno di un decimo, il tagliente da .14 in su. Oro, cuoio e corda restano com'erano.
 if (uTesta < .5 && metalnessFactor > .2) { vec3 su = viewMatrix[1].xyz; float freddo = metalnessFactor * smoothstep(1.75, 1.3, diffuseColor.r / max(diffuseColor.b, 1e-3)); if (freddo > .02) { vec3 cielo = getIBLRadiance(geometryViewDir, normalize(geometryNormal * .3 + su), .5); cielo = mix(vec3(dot(cielo, vec3(.2126, .7152, .0722))) * vec3(.97, 1., 1.05), cielo, .3);
@@ -478,7 +488,7 @@ irradiance = mix(dot(irradiance, vec3(.2126, .7152, .0722)) * vec3(1.05, .99, .9
 if (sViso > .01) { // la luce del ritratto (31/12): lo stesso modello in grigio era scolpito e a colori piatto, perché qui sopra l'ambiente perde la tinta e la sua forza è uguale da ogni parte. Sul viso arriva di più dall'alto e dal lato del sole: naso, zigomi, palpebre e mandibola li disegna la forma vera
   vec3 su = viewMatrix[1].xyz, sole = directionalLights[NUM_DIR_LIGHTS - 1].direction, K = normalize(su * .62 + vec3(0., 0., .34) + normalize(sole - su * dot(sole, su) + 1e-4) * vec3(.55, .55, .19)); float lei = step(1.5, uTesta);
   vec3 forma = normalize(mix(geometryNormal, nonPerturbedNormal, .65)); /* i pori non fanno ombre grandi: la pelle sembrava martellata */ float fronte = max(smoothstep(1.740, 1.750, vMt.y) * smoothstep(.019, .006, abs(vMt.x)), 1.15 * bolla(vec2(abs(vMt.x) - .034, vMt.y - 1.7335), vec2(.0190, .0075))); // fra le sopracciglia l'ombra era una mensola, e sotto gli occhi un velo stanco
-  irradiance *= mix(1., mix(mix(.46, .56, lei) + .40 * fronte, mix(1.56, 1.42, lei) - .12 * fronte, smoothstep(-.16, .96, dot(forma, K))) * (1. - .30 * smoothstep(1.768, 1.796, vMt.y) * smoothstep(.75, .4, uVolto[7].w)) * mix(.66, 1., smoothstep(-.75, -.05, dot(forma, su))), sViso); /* la luce che risale dal prato rigava la mandibola */ irradiance *= 1. - .40 * sGola; /* il collo sta dietro: più scuro, e la mandibola si stacca */ }
+  irradiance *= mix(1., mix(mix(.46, .56, lei) + .40 * fronte, mix(1.56, 1.42, lei) - .12 * fronte, smoothstep(-.16, .96, dot(forma, K))) * (1. - .30 * smoothstep(1.768, 1.796, vMt.y) * smoothstep(.75, .4, uVolto[7].w)) * mix(.66, 1., smoothstep(-.75, -.05, dot(forma, su))), sViso * FORZA); /* la luce che risale dal prato rigava la mandibola */ irradiance *= 1. - .40 * sGola; /* il collo sta dietro: più scuro, e la mandibola si stacca */ }
 #endif
 irradiance = mix(irradiance, dot(irradiance, vec3(.2126, .7152, .0722)) * vec3(1.02, 1., .95), sCapo * (1. - eroeCapo)); // sui capelli d'argento il viola del cielo si vedeva a strisce
 { float scuro = smoothstep(.13, .015, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), orlo = 1. - saturate(dot(geometryNormal, geometryViewDir)), piedi = uTesta > .5 ? mix(.72, 1., smoothstep(.05, .95, vMt.y)) : 1.; irradiance *= mix(1., mix(.45, 1.30, smoothstep(-.55, .85, dot(geometryNormal, viewMatrix[1].xyz))), sCapo * eroeCapo); irradiance *= piedi * mix(vec3(1.0), vec3(1.75, 1.68, 1.62), scuro) * mix(1., 2.35, sCapo * eroeCapo * neroCapo) * (1. + 1.3 * orlo * orlo * (1. - .7 * sPelle)); } // panni neri e scuri: in ombra e da dietro restano leggibili, con un filo di luce sul contorno, non un buco nero
@@ -522,7 +532,7 @@ const OMBRA = `vec3 primaOmbra = reflectedLight.indirectDiffuse;
 #include <aomap_fragment>
 reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, primaOmbra * (gl_FrontFacing ? .30 : .70));
 #ifdef VOLTO
-reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, primaOmbra * .85 * fronteNuda); // l'ombra cotta era quella dei capelli di prima
+reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, primaOmbra * .85 * fronteNuda); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, primaOmbra, step(.75, uVolto[7].w) * sViso * smoothstep(1.750, 1.768, vMt.y)); // l'ombra cotta era quella dei capelli di prima; chi ha la fronte scoperta (l'argento) la teneva a chiazze rosse
 #ifndef FILI
 if (uTesta > .5 && vMt.y > 1.74) reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(.94, 1.06, 1.12), vec3(.95, 1.13, 1.28), step(1.5, uTesta)), smoothstep(1.744, 1.764, vMt.y) * smoothstep(.02, .05, vMt.z) * smoothstep(1.35, 1.7, diffuseColor.r / max(diffuseColor.b, 1e-3)) * (1. - .7 * sOcchio)); // in ombra la fronte restava più arancione delle guance: misurata, verde .42 contro .51 del rosso
 #endif

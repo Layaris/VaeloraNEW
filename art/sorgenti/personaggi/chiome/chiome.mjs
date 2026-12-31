@@ -24,7 +24,7 @@ function pezzi(d, p, C) {
   p.setExtras({ ...e, chioma: gia }); p.getIndices().setArray(new (p.getIndices().getArray().constructor)(I));
 }
 if (fare === 'estrai') {
-  mkdirSync(lav, { recursive: true }); const d = await io.read(`${P}/${corpo}_l0.glb`), o = { via, pezzi: [] };
+  mkdirSync(lav, { recursive: true }); const d = await io.read(`${P}/${corpo}_l0.glb`), o = { via, fili: FILI, pezzi: [] };
   for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
     const { M, J } = metri(d, p), A = p.getAttribute('POSITION'), U = p.getAttribute('TEXCOORD_0'), W = p.getAttribute('WEIGHTS_0'), Jn = p.getAttribute('JOINTS_0'), I = Array.from(p.getIndices().getArray()), v = [], uv = [], capo = [], braccio = [];
     for (let i = 0; i < A.getCount(); i++) { v.push(...per(M, A.getElement(i, [])).map((x) => +x.toFixed(6))); uv.push(...U.getElement(i, []).map((x) => +x.toFixed(5))); const w = W.getElement(i, []), j = Jn.getElement(i, []); let t = 0, b = 0; for (let k = 0; k < 4; k++) { if (J[j[k]] === 'head' || J[j[k]] === 'neck_01') t += w[k]; if (/^(hand|lowerarm|index|middle|ring|pinky|thumb)/.test(J[j[k]])) b += w[k]; } capo.push(+t.toFixed(3)); braccio.push(+b.toFixed(3)); }
