@@ -74,7 +74,7 @@ TESTE = {
      'chin/chin-bones-incr': 0.6, 'chin/chin-prominent-incr': 0.45, 'chin/chin-triangle': 0.25,
      'ears/*-ear-scale-decr': 0.1, 'ears/*-ear-wing-decr': 0.4,
      'eyebrows/eyebrows-angle-down': 0.68, 'eyebrows/eyebrows-trans-down': 0.55, 'eyebrows/eyebrows-trans-forward': 0.14,
-     'eyes/*-eye-corner2-up': 0.4, 'eyes/*-eye-height1-decr': 0.42, 'eyes/*-eye-height2-decr': 0.42, 'eyes/*-eye-height3-decr': 0.3, 'eyes/*-eye-scale-incr': 0.85,
+     'eyes/*-eye-corner2-up': 0.4, 'eyes/*-eye-height1-decr': 0.08, 'eyes/*-eye-height2-decr': 0.05, 'eyes/*-eye-height3-decr': 0.1, 'eyes/*-eye-scale-incr': 0.85,
      'head/head-fat-decr': 0.65, 'head/head-invertedtriangular': 0.25, 'head/head-scale-depth-incr': 0.15, 'head/head-scale-horiz-decr': 0.25, 'head/head-square': 0.22,
      'mouth/mouth-angles-down': 0.15, 'mouth/mouth-cupidsbow-incr': 0.25, 'mouth/mouth-laugh-lines-out': 0.25, 'mouth/mouth-lowerlip-height-decr': 0, 'mouth/mouth-lowerlip-volume-incr': 0.3, 'mouth/mouth-upperlip-height-decr': 0, 'mouth/mouth-upperlip-volume-incr': 0.15,
      'neck/measure-neck-circ-decr': 0.2, 'neck/neck-scale-horiz-decr': 0.6,
@@ -94,7 +94,7 @@ GRANDE = {'eclissario': (1.23, 1.05, 1.14), 'sciamana': (1.22, 1.06, 1.1), 'ninj
 # Le proporzioni volute, misurate sulla tavola del volto a pupille uguali (P = distanza fra le pupille): larghezze a metà, quote sotto la pupilla. Un viso vero ma con la mascella lunga o la bocca larga resta brutto: queste si decidono prima di dipingere.
 # fondo = metà del piano del mento; sopracciglia = quanto scendono o salgono dentro, in mezzo e fuori
 MISURE = {
-  'guerriero': dict(pupille=.0340, zigomi=.96, mandibola=0.865, naso=.23, naso_z=.77, bocca=.35, bocca_z=1.05, mento_z=1.69, fondo=.25, sopracciglia=(-0.075, 0.02, 0.08), arcata=(0.045, 0.04, 0.03), conca=.04, zig_fuori=.03, punta_su=.05, gonio_giu=0.03, dorso_largo=-0.015, angoli_su=0.012),
+  'guerriero': dict(pupille=.0340, zigomi=.96, mandibola=0.835, naso=.23, naso_z=.77, bocca=.35, bocca_z=1.05, mento_z=1.69, fondo=.25, sopracciglia=(-0.1, 0.0, 0.06), arcata=(0.045, 0.04, 0.03), conca=0.06, zig_fuori=.03, punta_su=.05, gonio_giu=0.03, dorso_largo=-0.015, angoli_su=0.012, scala=0.95),
   'guerriera': dict(pupille=.0328, zigomi=.94, mandibola=0.77, naso=.20, naso_z=.71, bocca=.32, bocca_z=.96, mento_z=1.53, fondo=0.19, sopracciglia=(-.04, .0, .06), conca=.02, zig_fuori=.03, punta_su=.04, angoli_su=0.024),
   'eclissario': dict(pupille=.0335, zigomi=.95, mandibola=0.79, naso=0.2, naso_z=0.86, bocca=.345, bocca_z=1.12, mento_z=1.76, fondo=.22, sopracciglia=(-.11, .0, .07), arcata=(.05, .04, .02), conca=0.05, zig_fuori=0.04, punta_su=.03, gonio_giu=.03, angoli_su=0.014, zig_su=0.05, dorso_largo=-0.03),
   'sciamana': dict(pupille=.0340, zigomi=.97, mandibola=0.78, naso=.23, naso_z=.77, bocca=.35, bocca_z=1.05, mento_z=1.68, fondo=0.25, sopracciglia=(-.045, .0, .045), arcata=(.025, .03, .02), conca=.03, zig_fuori=.03, punta_su=.03, gonio_giu=0.02, dorso_largo=-0.035, angoli_su=0.016),
