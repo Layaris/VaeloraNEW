@@ -29,16 +29,16 @@ uniform float uPiede[1];
 `;
 // La luna sta da una parte sola: il bordo si accende solo da quel lato. Sotto il ginocchio cala ma non si spegne: tutto acceso faceva gesso, tutto spento faceva sparire le gambe nell'erba, soprattutto sul telefono (30/12).
 THREE.ShaderChunk.opaque_fragment = `#if defined(STANDARD) && !defined(MONDO)
-{ float nt=max(0.,ambientLightColor.b-1.5*ambientLightColor.r); if(nt>.001){ float fr=saturate(dot(nonPerturbedNormal,normalize(vViewPosition))), orl=pow(1.-fr,2.7), vic=1.-smoothstep(26.,64.,length(vViewPosition)), al=dot(diffuseColor.rgb,vec3(.3,.5,.2)); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float hp=cameraPosition.y-dot(su,vViewPosition)-uPiede[0], gin=mix(1.,mix(.85,1.,smoothstep(.15,.70,hp)),vic), luna=.5;
+{ float nt=1.22*max(0.,ambientLightColor.b-1.5*ambientLightColor.r); if(nt>.001){ float fr=saturate(dot(nonPerturbedNormal,normalize(vViewPosition))), orl=pow(1.-fr,2.7), vic=1.-smoothstep(26.,64.,length(vViewPosition)), al=dot(diffuseColor.rgb,vec3(.3,.5,.2)); vec3 su=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float hp=cameraPosition.y-dot(su,vViewPosition)-uPiede[0], gin=mix(1.,mix(.85,1.,smoothstep(.15,.70,hp)),vic), luna=.5;
 #if NUM_DIR_LIGHTS > 0
 luna=smoothstep(-.10,.65,dot(nonPerturbedNormal,directionalLights[0].direction));
 #endif
-outgoingLight+=nt*(vec3(.24,.38,.64)*(mix(.18,.40,vic)+.42*sqrt(al))*orl*luna*mix(.5,1.,gin)+gin*(diffuseColor.rgb*vec3(.30,.36,.49)*mix(.85,1.6,luna)+vic*sqrt(fr)*(.40+.75*luna)*(diffuseColor.rgb*vec3(.52,.62,.82)/(1.+3.*al)+vec3(.0125,.0180,.0285)))); } }
+outgoingLight+=nt*(vec3(.24,.38,.64)*(mix(.20,.50,vic)+.46*sqrt(al))*orl*luna*mix(.5,1.,gin)+gin*(diffuseColor.rgb*vec3(.30,.36,.49)*mix(.85,1.6,luna)+vic*sqrt(fr)*(.54+.90*luna)*(diffuseColor.rgb*vec3(.52,.62,.82)/(1.+3.*al)+vec3(.0125,.0180,.0285)))); float lu=dot(outgoingLight,vec3(.2126,.7152,.0722)); outgoingLight=mix(outgoingLight,lu*vec3(.74,1.,1.36),.50*min(1.,nt*2.2)*(1.-smoothstep(.12,.50,lu))); /* la luna raffredda anche pelle e stoffa: a colori pieni gli eroi parevano illuminati di giorno. Chi sta accanto a un fuoco resta caldo */ } }
 #endif
 ` + THREE.ShaderChunk.opaque_fragment;
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b), lis = THREE.MathUtils.smoothstep, mix = THREE.MathUtils.lerp;
-const NOTTE = { alto: C(0.0070, 0.0165, 0.054), mezzo: C(0.016, 0.038, 0.104), basso: C(0.050, 0.096, 0.190), luce: C(0.215, 0.325, 0.56), foschia: C(0.0140, 0.0350, 0.0890), verso: C(0.032, 0.064, 0.130), sole: C(0.26, 0.50, 1), ambiente: C(0.16, 0.34, 1) };
+const NOTTE = { alto: C(0.0070, 0.0165, 0.054), mezzo: C(0.016, 0.038, 0.104), basso: C(0.050, 0.096, 0.190), luce: C(0.245, 0.340, 0.50), foschia: C(0.0140, 0.0350, 0.0890), verso: C(0.032, 0.064, 0.130), sole: C(0.31, 0.53, 0.95), ambiente: C(0.20, 0.38, 0.92) };
 const SERA = { alto: C(0.060, 0.095, 0.28), mezzo: C(0.255, 0.215, 0.37), basso: C(0.92, 0.47, 0.27), luce: C(0.86, 0.66, 0.60), foschia: C(0.215, 0.15, 0.20), verso: C(0.62, 0.29, 0.15), sole: C(1, 0.44, 0.17), ambiente: C(1, 0.66, 0.62) };
 /** dove sta la luna: fissa, a nord-ovest sopra il portale, così si vede uscendo dal Borgo; bassa, perché la luce radente disegna le forme */ const LUNA = new THREE.Vector3(-0.42, 0.46, -0.68).normalize(), GIRO0 = Math.atan2(DIR_SOLE.x, DIR_SOLE.z), ALTO0 = Math.asin(DIR_SOLE.y);
 
