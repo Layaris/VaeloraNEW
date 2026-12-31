@@ -6,7 +6,7 @@ import { Morbido } from './continuo.ts';
 
 /** l'occhio sta almeno tanti metri sopra la terra; la strada fra lui e l'eroe si tiene un poco più alta, così quando la terra sale c'è il tempo di alzarsi */ const SOPRA = 0.35, SOPRA_STRADA = 0.6;
 /** oltre questa pendenza (radianti) la camera non si alza più: davanti a una parete si avvicina */ const ALZATA = 0.95;
-/** chi scende da un dosso resta intero nel quadro: la vista dall'occhio alla caviglia sta sopra la terra, e quella dall'occhio al petto le passa sopra di trenta centimetri (metri: quota sull'eroe, aria sotto la vista) */ const VISTE = [[0.14, 0.04], [1.3, 0.3]] as const;
+/** chi scende da un dosso resta intero nel quadro: la vista dall'occhio alla caviglia sta sopra la terra, e quella dall'occhio al petto le passa sopra di trenta centimetri (metri: quota sull'eroe, aria sotto la vista, e quanta in più per ogni metro di distanza fino a due: l'erba è alta un palmo e il terreno disegnato taglia le curve) */ const VISTE = [[0.14, 0.04, 0.12], [1.3, 0.3, 0]] as const;
 /** per non perdere di vista l'eroe ci si alza al massimo fin qui (radianti): oltre si guarderebbe a picco */ const ALZATA_VISTA = 0.86, /** e si guarda dove l'eroe sarà fra tanti secondi, così ci si alza prima che la terra lo copra */ ANTEPRIMA = [0, 0.16, 0.32];
 /** di quanti radianti si guarda ai lati per accorgersi in anticipo di un muro, e quanti metri di spazio in più si lasciano per ogni radiante che manca ad arrivarci */ const LATI = [0.1, 0.2, 0.3, 0.42, 0.55, 0.68], ANTICIPO = 13, /** entro tanti radianti il muro conta come se fosse già qui: la camera ha il tempo di arrivare */ SUBITO = 0.28;
 /** Fin dove è libera la strada da `da` ad `a`, in metri: si cerca a passi e poi si stringe sul punto preciso. Fermarsi al passo intero farebbe andare la camera a gradini. */
@@ -47,7 +47,7 @@ export class CameraGioco {
     let m = -9; const n = 11, sx = Math.sin(this.giro), sz = Math.cos(this.giro), qy = this.da.y - y;
     for (const s of ANTEPRIMA) { const px = x + this.andaX * s, pz = z + this.andaZ * s, py = s ? this.suolo(px, pz) : y;
       let vx = this.da.x - x - sx * lungo, vz = this.da.z - z - sz * lungo; const D = Math.hypot(vx, vz); if (D < 1) continue; vx /= D; vz /= D;
-      for (let i = 1; i <= n; i++) { const d = (D * i) / n, h = this.suolo(px + vx * d, pz + vz * d); for (const [q, aria] of VISTE) m = Math.max(m, (h + aria - py - q) / d - (qy - q) / D); } }
+      for (let i = 1; i <= n; i++) { const d = (D * i) / n, h = this.suolo(px + vx * d, pz + vz * d); for (const [q, aria, erba] of VISTE) m = Math.max(m, (h + aria + erba * Math.min(d, 2) - py - q) / d - (qy - q) / D); } }
     return Math.atan(m); }
   /** muri e terra insieme. `libera` conosce solo i muri: alla terra si pensa qui */
   private strada(da: THREE.Vector3, a: THREE.Vector3) { return Math.min(this.libera(da, a), Math.max(1.2, this.terra(da, a))); }
