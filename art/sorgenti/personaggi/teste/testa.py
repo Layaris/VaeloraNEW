@@ -54,10 +54,11 @@ def diversa(N, oc, dove, us, V, cen):
     from scipy.spatial import cKDTree
     R0 = Rete.ultima.V[us]; spec = cKDTree(R0).query(R0 * [-1, 1, 1])[1]; C = {l: cen(oc[l])[0] for l in 'lr'}; m = (C['l'][0] - C['r'][0]) / 2; P = 2 * m; ez = C['l'][2]; I = lambda n: [dove[k] for k in np.atleast_1d(SEGNI[n])]; larg = lambda i: (abs(N[i, 0]) + abs(N[spec[i], 0])) / 2 / P; quota = lambda i: (ez - (N[i, 2] + N[spec[i], 2]) / 2) / P; u = lambda n: I(n)[0]
     M = dict(pupille=m, zigomi=max(larg(i) for i in I('zig')), mandibola=np.mean([larg(i) for i in I('gonio')]), naso=larg(u('ala')), naso_z=quota(u('sottonaso')), bocca=larg(u('angolo')), bocca_z=quota(u('angolo')), mento_z=max(quota(u('fondo')), quota(u('sotto')) - .004 / P), fondo=larg(u('spigolo')), sopracciglia=(0, 0, 0), cranio=0)
-    print('  com\'è:', {k: round(float(x), 4) for k, x in M.items() if k != 'sopracciglia'}); V = dict(V); largo, alto, giro = V.pop('occhi', (1, 1, 0))
+    print('  com\'è:', {k: round(float(x), 4) for k, x in M.items() if k != 'sopracciglia'}); V = dict(V); largo, alto, giro = V.pop('occhi', (1, 1, 0)); pari = V.pop('pari', 0)
+    if pari: b = np.array([N[i] for i in (dove[k] for k in ANGOLI)]).mean(0); w = pari * liscio(.046, .026, np.linalg.norm((N - [0, b[1], b[2]]) * [1, .6, 1], axis=1))[:, None]; N = N * (1 - w) + (N + N[spec] * [-1, 1, 1]) / 2 * w
     for k, x in V.items(): M[k] = M[k] + x if k in M and k not in ('sopracciglia', 'cranio') else x
-    for l, seg in (('l', 1), ('r', -1)):      # la palpebra si allarga, si chiude e gira attorno al centro dell'occhio; il globo segue la larghezza
-        c, r = cen(oc[l]); q = N - c; d = np.hypot(q[:, 0], q[:, 2] * 1.35); w = (liscio(.030, .017, d) * (q[:, 1] < .012))[:, None]; g = np.radians(giro) * seg; e = q * [largo, 1, alto]; e = np.stack([e[:, 0] * np.cos(g) - e[:, 2] * np.sin(g), e[:, 1], e[:, 0] * np.sin(g) + e[:, 2] * np.cos(g)], 1); N = N + (e - q) * w; oc[l] = c + (oc[l] - c) * (1 + (largo - 1) * .5)
+    for l, seg in (('l', 1), ('r', -1)):      # la palpebra si allarga, si chiude e gira attorno al centro dell'occhio; il globo resta il suo, mezzo millimetro più indietro: ingrandito bucava la palpebra di sotto
+        c, r = cen(oc[l]); q = N - c; d = np.hypot(q[:, 0], q[:, 2] * 1.35); w = (liscio(.030, .017, d) * (q[:, 1] < .012))[:, None]; g = np.radians(giro) * seg; e = q * [largo, 1, alto]; e = np.stack([e[:, 0] * np.cos(g) - e[:, 2] * np.sin(g), e[:, 1], e[:, 0] * np.sin(g) + e[:, 2] * np.cos(g)], 1); N = N + (e - q) * w; oc[l] = c + (oc[l] - c) * (1 + (largo - 1) * .1) + [0, .0005, 0]
     return scolpisci(N, oc, dove, us, M, cen)
 def scolpisci(N, oc, dove, us, M, cen):
     """porta la testa alle proporzioni di M senza rompere l'anatomia: pochi punti vanno dove devono, il resto li segue in modo morbido, cranio e nuca restano fermi. Larghezze a metà, quote dalla pupilla in giù, tutto in distanze fra le pupille"""
