@@ -527,7 +527,7 @@ Persone: 6 corpi, 16 cadute per corpo; qui il minimo e il massimo, mai la media.
 | Arma di chi cade, un decimo e mezzo dopo il corpo: pendenza | fino a 90 gradi | 0-8 gradi |
 | Arma di chi cade, posata: distanza dall'erba | fino a 38 cm in aria | 0 cm in aria, meno di 3 sotto |
 | Punta che entra in terra mentre si cade (la lancia, la più lunga) | fino a 114 cm | fino a 31 cm, per un decimo |
-| Busto a 0,30 s dalla morte | 9-61 gradi | 42-58 gradi |
+| Busto a 0,30 s dalla morte | 9-61 gradi | 39-60 gradi |
 | Petto a terra | 0,45-0,75 s | 0,53-0,77 s |
 | Testa dopo il petto | 0,03-0,28 s | 0,02-0,27 s (sotto il decimo solo gobbi e bruti) |
 | Ginocchio più piegato, a terra | 12-103 gradi | 54-68 gradi |
