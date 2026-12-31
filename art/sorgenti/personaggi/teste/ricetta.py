@@ -15,7 +15,7 @@ TINTE = {
   'eclissario': dict(pelle=(.640, .460, .385), labbra=(.360, .190, .165), tinta=.12, forza=.95, guancia=.9, peli=(1.16, .97, .90)),
   'sciamana': dict(pelle=(.620, .385, .275), labbra=(.430, .190, .150), tinta=.2, forza=.68, guancia=.9),
   'ninja': dict(pelle=(.400, .215, .135), labbra=(.300, .130, .095), tinta=.3, forza=1.0, guancia=.8),
-  'eclissario_f': dict(pelle=(.600, .400, .320), labbra=(.190, .050, .066), tinta=.12, guancia=.9, peli=(1.16, .97, .90)),
+  'eclissario_f': dict(pelle=(.600, .400, .320), labbra=(.135, .030, .042), labbro=.45, tinta=.12, guancia=.9, peli=(1.16, .97, .90)),
   'sciamana_f': dict(pelle=(.640, .405, .295), labbra=(.560, .190, .180), tinta=.12, guancia=.9),
   'ninja_f': dict(pelle=(.460, .255, .165), labbra=(.360, .140, .110), tinta=.3, guancia=.9),
 }
