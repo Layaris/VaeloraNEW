@@ -23,7 +23,12 @@ const STOFFA = /^(falda|tab_|str_|blu_|rosso|strac)/;
 interface Punto { osso: THREE.Bone; padre: number; /** angolo massimo dal riposo, radianti; 0 = libero */ apre: number; /** osso del corpo che regge la catena, e direzione di riposo vista da lui */ reggi: THREE.Bone; fila: THREE.Quaternion; dritto: THREE.Vector3; tar: Taratura; asse: THREE.Vector3; lung: number; /** seduti: quanto segue la coscia e quanto il polpaccio, e di quale gamba (0 tutte e due) */ stesa: [number, number, number]; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; prima?: THREE.Vector3; fase: number; lim: number[] }
 /** un telo lungo di dietro: quanto scende la stoffa, le gambe che lo spingono o i teli che segue, e l'angolo di adesso */ interface Telo { lungo: number; gambe: number[]; di?: Telo[]; quota: number; su: number }
 interface Capsula { a: THREE.Bone; b: THREE.Bone; ra: number; rb: number; pa: THREE.Vector3; pb: THREE.Vector3 }
-/** fin dove la coscia avanti porta con sé il telo davanti della pesante del Guerriero, radianti: basta da fermi e camminando; in corsa ci pensano già gli urti */ const DAVANTI = 0.42;
+/** Un telo della pesante del Guerriero: da che parte sta (1 dietro, -1 davanti), quanto è lungo il tratto di ogni osso, quanto è grosso il calzone che lo spinge, quanto conta lo stinco, fin dove si alza ogni tratto, quanto ogni tratto ricade a piombo invece di seguire quello che lo regge, e quanto lo tira l'aria della corsa. */
+interface Panno { verso: number; lungo: number[]; largo: number; cede: number; tetto: number[]; piombo: number[]; aria: number[] }
+const PANNI: Record<string, Panno> = {
+  rosso: { verso: 1, lungo: [0.18, 0.21, 0.36], largo: 0.115, cede: 0.6, tetto: [0.75, 0.95, 0.9], piombo: [0, 0.55, 0.75], aria: [0.1, 0.25, 0.45] },
+  tab_a: { verso: -1, lungo: [0.15, 0.19, 0.19, 0.24], largo: 0.115, cede: 0.5, tetto: [0.55, 0.7, 0.6, 0.5], piombo: [0, 0.5, 0.7, 0.8], aria: [0, -0.15, -0.3, -0.45] },
+};
 const SECONDARIE = /^(falda|tab_|str_|blu_|rosso|strac|capo|capelli)/;
 const PASSO = 1 / 60;
 /** quanta parte della capsula è gamba vera (il resto è aria per la stoffa), e fin dove il tallone può alzare il telo di dietro, radianti */ const PELLE = 0.55, ALZA = 1.35;
@@ -79,12 +84,13 @@ export class Molle {
     else for (const i of telo.gambe) { const c = this.capsule[i]; if (!c) continue; for (let j = 0; j <= 6; j++) { const u = j / 6; s.copy(c.pb).sub(c.pa).multiplyScalar(u).add(c.pa).sub(testa); const b = s.dot(f), g = -s.y, l = Math.hypot(b, g); if (l < 0.05 || l > telo.lungo) continue; su = Math.max(su, Math.atan2(b, g) + Math.asin(Math.min(0.9, ((c.ra + (c.rb - c.ra) * u) * PELLE) / l))); } }
     telo.su = su = Math.min(su, ALZA); su = ora + (su - ora) * this.alza; if (su <= ora) return; e.addScaledVector(f, -b0); e.y = 0; k.p.copy(testa).add(e).addScaledVector(f, Math.sin(su) * lungo); k.p.y -= Math.cos(su) * lungo;
   }
-  /** il telo di mezzo della pesante del Guerriero è una stoffa sola, larga, appesa dietro: correndo si posa sulla coscia che va indietro. Quello davanti fa lo stesso, a piccolo angolo, sulla coscia che va avanti */ sulleCosce = false;
-  /** Di profilo il suo angolo non è mai minore di quello della coscia più indietro (davanti: più avanti): se no il calzone gonfio lo attraversava e la stoffa si vedeva a metà. */
-  private posa(k: Punto, /** 1 dietro, -1 davanti */ verso: number, tetto: number) {
-    const f = d2.copy(this.indietro).multiplyScalar(verso); let su = 0; for (const i of [0, 2]) { const c = this.capsule[i]; if (c) { s.copy(c.pb).sub(c.pa); su = Math.max(su, Math.atan2(s.dot(f), -s.y)); } } su = Math.min(su + 0.03, tetto);
-    e.copy(k.p).sub(testa); const b = e.dot(f), g = -e.y, lungo = Math.hypot(b, g); if (su <= Math.atan2(b, g)) return;
-    e.addScaledVector(f, -b); e.y = 0; k.p.copy(testa).add(e).addScaledVector(f, Math.sin(su) * lungo); k.p.y -= Math.cos(su) * lungo;
+  /** I due teli lunghi della pesante del Guerriero, davanti e dietro: panno appeso che si posa sulla gamba che lo spinge, osso per osso, e oltre il ginocchio ricade. Prima tutte le ossa prendevano l'angolo della coscia e di lato il telo era un'asse. */ sulleCosce = false;
+  /** Di profilo il tratto di telo retto da questo osso non entra nella coscia né nello stinco: si alza dell'angolo che basta a passarci sopra. Più in basso cede: la stoffa è larga e la gamba la prende da un lato. */
+  private posa(k: Punto, c: Panno) {
+    const i = +k.osso.name.slice(-1) - 1, f = d2.copy(this.indietro).multiplyScalar(c.verso), lungo = c.lungo[i]!; let su = -9;
+    for (let g = 0; g < 4; g++) { const q = this.capsule[g]; if (!q) continue; const stinco = g % 2, r0 = stinco ? 0.085 : c.largo * 0.8, r1 = stinco ? 0.06 : c.largo; for (let j = 0; j <= 5; j++) { const u = j / 5; s.copy(q.pb).sub(q.pa).multiplyScalar(u).add(q.pa).sub(testa); const b = s.dot(f), v = -s.y, l = Math.hypot(b, v), r = r0 + (r1 - r0) * u; if (l < 0.06 || l > lungo + r * 0.5) continue; su = Math.max(su, (Math.atan2(b, v) + Math.asin(Math.min(0.9, r / l))) * (stinco ? c.cede : 1)); } }
+    su = Math.min(su, c.tetto[i]!); e.copy(k.p).sub(testa); const b = e.dot(f), v = -e.y, l = Math.hypot(b, v), ora = Math.atan2(b, v); if (su <= ora) return;
+    e.addScaledVector(f, -b); e.y = 0; k.p.copy(testa).add(e).addScaledVector(f, Math.sin(su) * l); k.p.y -= Math.cos(su) * l;
   }
   /** Rimette tutto a riposo: dopo un teletrasporto o quando il personaggio torna vicino. */
   azzera() { this.fermo = true; for (const p of this.punti) p.osso.quaternion.copy(p.riposoQ); }
@@ -114,6 +120,8 @@ export class Molle {
       q1.copy(q0).multiply(k.riposoQ); d.copy(k.asse).applyQuaternion(q1); dir.copy(d);
       if (this.seduta > 0 && k.stesa[0] + k.stesa[1] > 0) { // capsule 0 e 2: cosce, 1 e 3: polpacci, sinistra e destra
         dir.multiplyScalar(1 - k.stesa[0] - k.stesa[1]); for (const [i, lato] of [[0, 1], [2, -1]] as const) { if (k.stesa[2] && k.stesa[2] !== lato) continue; const peso = k.stesa[2] ? 1 : 0.5; for (const j of [0, 1] as const) { const c = this.capsule[i + j]; if (c) dir.addScaledVector(gamba.copy(c.pb).sub(c.pa).normalize(), k.stesa[j] * peso); } } dir.normalize().lerp(d, 1 - this.seduta).normalize(); }
+      const panno = this.sulleCosce && this.seduta < 0.01 ? PANNI[k.osso.name.slice(0, 5)] : undefined;
+      if (panno) { const i = +k.osso.name.slice(-1) - 1, v = Math.min(1, this.corsa.length() / 0.085); e.copy(this.indietro).multiplyScalar(panno.aria[i]! * v); e.y = -1; dir.lerp(e.normalize(), Math.max(panno.piombo[i]!, 0.35 * v)).normalize(); }
       meta.copy(dir).multiplyScalar(k.lung).add(testa);
       if (this.fermo || k.p.distanceToSquared(testa) > 4) { k.p.copy(meta); k.v.set(0, 0, 0); }
       else if (!soloMira) {
@@ -134,7 +142,7 @@ export class Molle {
         if (l < r) { e.copy(meta).sub(e).normalize().multiplyScalar(0.35 * r).add(s); const h = e.length() || 1; k.p.addScaledVector(e, (r - l) / h); }
       }
       if (this.ciocca?.k === k) this.pettina(k, this.ciocca);
-      const telo = this.dietro.get(k); if (telo && this.seduta < 0.01) this.solleva(k, telo); if (this.sulleCosce && this.seduta < 0.01) { if (k.osso.name.startsWith('rosso_')) this.posa(k, 1, 0.87); else if (k.osso.name.startsWith('tab_a_')) this.posa(k, -1, DAVANTI); }
+      const telo = this.dietro.get(k); if (telo && this.seduta < 0.01) this.solleva(k, telo); if (panno) this.posa(k, panno);
       e.copy(k.p).sub(testa).normalize(); k.p.copy(testa).addScaledVector(e, k.lung);
       if (CIOCCHE[k.osso.name] !== undefined) { if (!soloMira && k.prima) k.v.copy(k.p).sub(k.prima).clampLength(0, 0.22); (k.prima ??= new THREE.Vector3()).copy(k.p); } // la velocità è quella che ha fatto davvero: se no gli urti la caricavano a ogni passo
       const qw = (k.osso.userData.qw ??= new THREE.Quaternion()) as THREE.Quaternion, pw = (k.osso.userData.pw ??= new THREE.Vector3()) as THREE.Vector3;
