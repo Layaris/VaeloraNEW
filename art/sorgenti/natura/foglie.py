@@ -53,6 +53,37 @@ def mazzo(quante=1150, lung=62, larg=30, seme=17):
         if fine.min() < 12 or fine.max() > Q-12: continue
         foglia(d, *p, an, L, larg*q.uniform(.8, 1.15)*.5, C[q.integers(len(C))], .50+.60*t+q.uniform(-.12, .12))
     return im
+def foglia_vera(d, x, y, a, l, w, c, k, q):
+    """Foglia grande che si legge da sola: punta lunga, orlo a denti larghi, mezza in luce e mezza in ombra, nervatura chiara."""
+    t = np.linspace(0, 1, 13); f = np.sin(np.pi*t**.72)**.9*w*(1-.30*t)*(1+.13*np.where(np.arange(13) % 2, 1, -1)*(t > .1)*(t < .95)); u = np.array([np.cos(a), np.sin(a)]); n = np.array([-u[1], u[0]]); b = q.normal(0, .14); pr = q.uniform(.45, 1.)
+    m = np.array([x, y])+np.outer(t*l, u)+np.outer(np.sin(t*np.pi)*l*b, n); A = m+np.outer(f*pr, n); B = m-np.outer(f, n); s = q.random() < .5
+    d.polygon([tuple(p) for p in np.vstack([m, A[::-1]])], fill=col(c, k*(1.16 if s else .74))); d.polygon([tuple(p) for p in np.vstack([m, B[::-1]])], fill=col(c, k*(.74 if s else 1.16))); d.line([tuple(p) for p in m], fill=col(c, k*1.30), width=3)
+def fronda(seme, rami=9, lung=150, larg=46, gambo=False, passo=62):
+    """Fronda aperta di foglie grandi: rametti veri con le foglie alterne lungo il gambo e una in punta. Tra una foglia e l'altra passa il cielo, sull'orlo ogni foglia sporge da sola."""
+    q = np.random.default_rng(seme); im = Image.new('RGBA', (Q, Q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); C = [hexa(c) for c in V+['#7e8d44']]; via = []
+    if gambo:
+        g = [np.array([Q*(.5+.05*np.sin(t*4.2)), Q*(1-.84*t)]) for t in np.linspace(0, 1, 14)]; via.append(g)
+        for i in range(rami): t = .24+.66*i/(rami-1); p = g[int(t*13)]; a = -np.pi/2+(1 if i % 2 else -1)*q.uniform(.6, 1.05); l = Q*(.40*np.sin(np.pi*(.20+.68*t))+.02)*q.uniform(.8, 1.1); via.append([p+np.array([np.cos(a+.25*s*(1 if i % 2 else -1)), np.sin(a+.25*s)])*l*s for s in np.linspace(0, 1, 6)])
+    else:
+        c0 = np.array([Q*.5, Q*.5])
+        for i in range(rami):
+            a = i/rami*6.283+q.uniform(-.28, .28); l = Q*q.uniform(.26, .43); st = q.uniform(-.5, .5); e = [c0+np.array([np.cos(a+st*s), np.sin(a+st*s)])*l*s for s in np.linspace(0, 1, 7)]; via.append(e)
+            if q.random() < .75: b = a+q.choice([-1, 1])*q.uniform(.5, .9); f = e[3]; via.append([f+np.array([np.cos(b), np.sin(b)])*l*.55*s for s in np.linspace(0, 1, 4)])
+    fo = []
+    for e in via:
+        for u, v in zip(e[:-1], e[1:]): ramo(d, u, v, 6)
+        e = np.array(e); se = np.linalg.norm(np.diff(e, axis=0), axis=1); tot = se.sum(); cu = np.r_[0, np.cumsum(se)]; k = max(1, int(tot/passo)); dirz = e[-1]-e[-2]; fo.append((e[-1]-dirz*.2, np.arctan2(dirz[1], dirz[0]), 1.))
+        for j in range(k):
+            s = tot*(j+.7)/k; m = np.array([np.interp(s, cu, e[:, 0]), np.interp(s, cu, e[:, 1])]); i = min(len(se)-1, np.searchsorted(cu, s)-1); w = e[i+1]-e[i]; an = np.arctan2(w[1], w[0])
+            for la in (-1, 1): fo.append((m, an+la*q.uniform(.55, 1.15), s/tot))
+    q.shuffle(fo)
+    for giro in (0, 1):                                                 # prima quelle dietro, scure, poi quelle davanti
+        for i, (p, an, t) in enumerate(fo):
+            if (i % 5 < 2) != (giro == 0): continue
+            L = lung*q.uniform(.72, 1.18)*(1-.12*t); an = an+q.normal(0, .22); fine = p+np.array([np.cos(an), np.sin(an)])*L
+            if fine.min() < 10 or fine.max() > Q-10: continue
+            foglia_vera(d, *p, an, L, larg*q.uniform(.8, 1.15)*L/lung, C[q.integers(len(C))], (.62 if giro == 0 else 1.0)+.10*t+q.uniform(-.12, .14), q)
+    return im
 def felce():
     """Fronda di felce con il gambo in basso al centro: foglioline a coppie che si accorciano verso la punta."""
     im = Image.new('RGBA', (Q, Q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); C = [hexa(c) for c in ('#56602b', '#686f34', '#474f26', '#7c803f')]; d.line([(Q*.5, Q*.995), (Q*.5, Q*.04)], fill=(92, 78, 40, 255), width=9)
@@ -85,5 +116,5 @@ if len(sys.argv) > 2:
     o = [finisci(aghi(2, 92, 8, 9, 1.2)), finisci(aghi(2, 74, 6, 11)), finisci(felce()), finisci(aghi(2, 80, 7, 10))]
     o = np.vstack([np.hstack(o[:2]), np.hstack(o[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1]); sys.exit()
 c = [finisci(rametto(84, 168, 60, V+['#7e8d44'])), finisci(rametto(300, 74, 27, V+['#7e8d44'])), finisci(felce()), finisci(grappolo(330, 92, 30, ['#5d6528', '#6d722b', '#7b7f36', '#4c5423'], .42))]
-c[0] = finisci(mazzo())                                              # fatto per ultimo: le altre caselle restano identiche
+c[1] = finisci(fronda(23, 9, 172, 52, gambo=True, passo=96)); c[0] = finisci(fronda(17, 9, 172, 52, passo=96))                                              # fatto per ultimo: le altre caselle restano identiche
 o = np.vstack([np.hstack(c[:2]), np.hstack(c[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1])

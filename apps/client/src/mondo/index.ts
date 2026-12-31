@@ -1,6 +1,7 @@
 // Il mondo visibile: Valle di Lumeria con il suo Borgo. Da fuori si usa solo creaMondo (contratto in docs/CONTRATTI.md).
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer';
+import { pini, ripiani } from './pini.ts';
 import { ALBERO_GIGANTE, altezzaFuori, altezzaTerreno, appoggio, baseOggetto, type Posato, FORGIA, LAGO, PINNACOLI, POSE, POSE_TERRE, puntoDi } from '@vaelora/mappe';
 import { FINESTRA, PEZZO, svolgi, TIPI } from './calcoli.ts';
 import { creaCantiere } from './cantiere.ts';
@@ -209,14 +210,25 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
 
   // --- pinnacoli: sempre presenti a ogni qualità
   const settori = new Map<number, { r: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[]; v: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[] }>(); // a spicchi: pochi disegni e fuori campo non costano
-  const raccogli = () => { settori.clear(); for (const p of PINNACOLI) {
+  /** i due massi dentro la valle: da vicino la versione scolpita, oltre quaranta metri quella con le cenge e i ciuffi, che di lontano si legge meglio (e pesa un terzo) */ const valle: { m: THREE.Matrix4; n: string; x: number; z: number; r: number; b: ReturnType<typeof pini> }[] = [];
+  // pini sulle creste: solo dove non si arriva, fusi nel pinnacolo (in bassa niente: lì i triangoli sono contati)
+  const boschetti = new Map<number, ReturnType<typeof pini>>(), uno = new THREE.Matrix4(), quantiPini = per({ bassa: 0, media: 3, alta: 7, ultra: 9 });
+  const raccogli = () => { settori.clear(); valle.length = 0; for (const p of PINNACOLI) {
     const N1 = (n: string) => N.get(n) ?? N.prendi(n.replace(/^parete_/, 'pinnacolo_').replace(/(_l1)?$/, '_l1'));
     let terra = 20; for (let k = 0; k < 16; k++) { const rr = 40 * p.s * (k < 8 ? 1 : 0.6), x = p.x + Math.cos(k * 0.785) * rr, z = p.z + Math.sin(k * 0.785) * rr; if (Math.max(Math.abs(x), Math.abs(z)) < 256) terra = Math.min(terra, altezzaTerreno(x, z) - 1); } if (p.oltre) { terra = 1e3; for (let k = 0; k < 16; k++) terra = Math.min(terra, altezzaFuori(p.x + Math.cos(k * 0.785) * 38 * p.s * (k < 8 ? 1 : 0.5), p.z + Math.sin(k * 0.785) * 38 * p.s * (k < 8 ? 1 : 0.5)) - 1); } else if (p.z < -290) terra = altezzaTerreno(-42, -254) - 9; const m = matrice(p.x, terra, p.z, p.giro, p.s, (p.sy ?? 1) * p.s), vic = Math.max(Math.abs(p.x), Math.abs(p.z)) < 130, scolpito = vic && (q === 'alta' || q === 'ultra'), primo = p.pagoda && p.z < 0 /* le due guglie davanti al portale: solo loro hanno la pietra più fitta */, dett = p.oltre ? (q === 'ultra' ? '_l1' : q === 'alta' ? '_l2' : '_l3') : q === 'ultra' || q === 'alta' ? (primo ? '' : p.z > -350 ? '_l1' : '_l2') : q === 'media' ? (primo ? '_l1' : vic || p.z > -350 && p.z < 0 ? '_l2' : '_l3') : primo ? '_l2' : '_l3', g0 = N1(scolpito ? 'parete_' + p.m : 'pinnacolo_' + p.m + dett), v = [{ g: q === 'bassa' && Math.hypot(p.x, p.z) > 200 ? lieve(g0) : g0, m }]; // i due dentro la valle si toccano con mano: versione scolpita
+    const i = PINNACOLI.indexOf(p); let b = boschetti.get(i); if (!b) boschetti.set(i, b = pini(quantiPini ? ripiani(N.prendi('pinnacolo_' + p.m + '_l1'), m, quantiPini, i, !!p.pagoda) : [], i, N.prendi('albero_b_legno_l3'), N.prendi('albero_b_foglie_l3')));
+    if (scolpito) { valle.push({ b, m, n: p.m, x: p.x, z: p.z, r: (p.m === 'c' ? 24 : 38) * p.s * 0.9 }); continue; }
     if (p.pagoda) { const g = N.prendi('pinnacolo_' + p.m + '_l1'), cima = cimaDi(g).applyMatrix4(m); v.push({ g: q === 'bassa' ? lieve(E1.prendi('pagoda')) : E1.prendi('pagoda'), m: matrice(cima.x, cima.y - 0.8, cima.z, 20, 1.45, 1.25) }); }
-    const k = p.oltre ? 100 + Math.floor((p.x + 700) / 350) * 8 + Math.floor((p.z + 700) / 350) : Math.floor((Math.atan2(p.x, -p.z) + 0.52) / 1.0472), s = settori.get(k) ?? { r: [], v: [] }; settori.set(k, s); s.r.push(...v); const fo = N1(scolpito ? 'parete_' + p.m + '_foglie' : 'pinnacolo_' + p.m + '_foglie' + (p.oltre ? '_l2' : q === 'alta' || q === 'ultra' ? (p.z < -350 ? '_l1' : '') : q === 'media' && vic ? '' : q === 'media' && primo ? '_l1' : '_l2')); s.v.push({ g: q === 'bassa' ? unaSuDue(fo, Math.hypot(p.x, p.z) > 200 ? 3 : 2) : fo, m });
+    const k = p.oltre ? 100 + Math.floor((p.x + 700) / 350) * 8 + Math.floor((p.z + 700) / 350) : Math.floor((Math.atan2(p.x, -p.z) + 0.52) / 1.0472), s = settori.get(k) ?? { r: [], v: [] }; settori.set(k, s); s.r.push(...v); { if (quantiPini) { s.r.push({ g: b.legno, m: uno }); s.v.push({ g: b.chioma, m: uno }); } } const fo = N1(scolpito ? 'parete_' + p.m + '_foglie' : 'pinnacolo_' + p.m + '_foglie' + (p.oltre ? '_l2' : q === 'alta' || q === 'ultra' ? (p.z < -350 ? '_l1' : '') : q === 'media' && vic ? '' : q === 'media' && primo ? '_l1' : '_l2')); s.v.push({ g: q === 'bassa' ? unaSuDue(fo, Math.hypot(p.x, p.z) > 200 ? 3 : 2) : fo, m });
   } };
   raccogli(); const pinnacoli = new Map<number, THREE.Mesh[]>();
   const sfondo: THREE.Mesh[] = []; for (const [k, s] of settori) { const a = fermo(unisci(s.r), solido, false), b = fermo(unisci(s.v), verde, false); a.name = 'pinnacolo'; b.name = 'pinnacolo_verde'; pinnacoli.set(k, [a, b]); if (k >= 100) sfondo.push(a, b); }
+  type Massi = { x: number; z: number; r: number; vicino: THREE.Mesh[]; lontano: THREE.Mesh[]; f: { value: number }; g: { value: number } }; let massi: Massi[] = [];
+  const creaMassi = () => { for (const s of massi) [...s.vicino, ...s.lontano].forEach(via); massi = valle.map((v, i) => { const { f, g } = massi[i] ?? { f: { value: 0 }, g: { value: -1 } }, vecchi = massi[i], pezzo = (n: string, mat: THREE.Material, pino: THREE.BufferGeometry) => { const o = fermo(unisci([{ g: N.get(n) ?? N.prendi(n.replace(/(_l1)?$/, '_l1')), m: v.m }, { g: pino, m: uno }]), mat, false); o.name = 'pinnacolo'; o.visible = false; return o; };
+    const mv = vecchi?.vicino.map((o) => o.material as THREE.Material) ?? [materialeMondo(q, false, f), materialeFoglie(q, foglie, false, f)], ml = vecchi?.lontano.map((o) => o.material as THREE.Material) ?? [materialeMondo(q, false, g), materialeFoglie(q, foglie, false, g)];
+    const c = N.get('parete_' + v.n) ? 'parete_' + v.n : 'pinnacolo_' + v.n + '_l1', cf = N.get('parete_' + v.n + '_foglie') ? 'parete_' + v.n + '_foglie' : 'pinnacolo_' + v.n + '_foglie';
+    return { x: v.x, z: v.z, r: v.r, f, g, vicino: [pezzo(c, mv[0], v.b.legno), pezzo(cf, mv[1], v.b.chioma)], lontano: [pezzo('pinnacolo_' + v.n + '_l1', ml[0], v.b.legno), pezzo('pinnacolo_' + v.n + '_foglie', ml[1], v.b.chioma)] }; }); };
+  creaMassi();
 
   // --- fuoco vero nella forgia, luce calda che trema
   const focolare = puntoDi(FORGIA, 1.25, 1.75), fuoco = new THREE.Vector3(focolare.x, altezzaTerreno(focolare.x, focolare.z) + 1.28 * FORGIA.s, focolare.z), fuochi = creaFuochi([fuoco], q); radice.add(fuochi.gruppo);
@@ -234,7 +246,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
     for (const nome of grandi) rifiniture.push(() => { const i = statici.findIndex((s) => s.m.name === nome); if (i < 0) return; const [s] = statici.splice(i, 1); componi(nome, gruppi.get(nome)!); statici.at(-1)!.m.visible = s.m.visible; via(s.m); });
     if (q !== 'media') { const M = await scomponiPiano((await caricaModello('/modelli/natura/natura_vicina.glb')).scene, 'natura_vicina.glb'); if (!vivo) return; for (const [k, g] of M) N.set(k, g);
       rifiniture.push(() => { via(gigL); gigL = gigante('albero_gigante_legno', solido); }, () => { via(gigF); gigF = gigante('albero_gigante_foglie', verde); gigF.customDepthMaterial = ombraV; }, raccogli);
-      for (const k of pinnacoli.keys()) if (k < 100) rifiniture.push(() => { const s = settori.get(k)!; pinnacoli.get(k)!.forEach(via); const a = fermo(unisci(s.r), solido, false), b = fermo(unisci(s.v), verde, false); a.name = 'pinnacolo'; b.name = 'pinnacolo_verde'; pinnacoli.set(k, [a, b]); }); }
+      for (const k of pinnacoli.keys()) if (k < 100) rifiniture.push(() => { const s = settori.get(k)!; pinnacoli.get(k)!.forEach(via); const a = fermo(unisci(s.r), solido, false), b = fermo(unisci(s.v), verde, false); a.name = 'pinnacolo'; b.name = 'pinnacolo_verde'; pinnacoli.set(k, [a, b]); }); rifiniture.push(creaMassi); }
     await rilieviFini(filtro, () => vivo);
   })().catch((e) => { console.warn('dettagli del mondo', e); }));
   return {
@@ -252,6 +264,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
       pv.multiplyMatrices((camera as THREE.PerspectiveCamera).projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pv);
       terreno.aggiorna(g.x, g.z, fr); for (const e of erba) e.aggiorna(fr, g); for (const s of boschi.values()) s.aggiorna(fr, cam, proietta);
       for (const s of statici) { const d = s.c.center.distanceTo(cam) - s.c.radius * 0.6; s.m.userData.ora = d > (q === 'bassa' && s.piccolo ? 0 : soglia2) ? s.lieve : d > soglia ? s.rado : s.pieno; s.m.geometry.setDrawRange(...(s.m.userData.ora as [number, number])); s.m.castShadow = s.ombra && proietta(s.c.center, s.c.radius); }
+      for (const s of massi) { const k = 1 - THREE.MathUtils.smoothstep(Math.hypot(cam.x - s.x, cam.z - s.z) - s.r, 34, 44); s.f.value = k; s.g.value = -1 - k; for (const o of s.vicino) o.visible = k > 0; for (const o of s.lontano) o.visible = k < 1; }
       for (const m of sfondo) { const s = m.geometry.boundingSphere!; m.visible = s.center.distanceTo(cam) - s.radius < orizzonte; }
       acqua.visible = Math.hypot(cam.x, cam.z + 72) - 90 < orizzonte * 0.62; lago.visible = Math.hypot(cam.x - LAGO.x, cam.z - LAGO.z) - 80 < orizzonte * 0.62;
       for (const s of statici) if (!s.piccolo && !s.terre) s.m.visible = s.c.center.distanceTo(cam) - s.c.radius < orizzonte; else s.m.visible = s.c.center.distanceTo(cam) - s.c.radius < vista * (s.terre || 1); const vicinoG = Math.hypot(cam.x - ALBERO_GIGANTE.x, cam.z - ALBERO_GIGANTE.z) > 4; gigL.visible = gigF.visible = vicinoG && Math.hypot(cam.x, cam.z) < orizzonte + 30; fuochi.aggiorna(tempo, cam);
