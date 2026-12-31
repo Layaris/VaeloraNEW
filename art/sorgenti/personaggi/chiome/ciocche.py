@@ -30,7 +30,7 @@ class Capo:
         bvh = lambda L: BVHTree.FromPolygons(np.vstack([v for v, _ in L]).tolist(), [tuple(int(x) + o for x in q) for (v, f), o in zip(L, np.cumsum([0] + [len(v) for v, _ in L[:-1]])) for q in f])
         s.pelle_, s.panni_ = bvh(pelle), bvh(panni); s.V, s.F = pelle[0]; q = s.V[np.unique(np.vstack([f for _, f in pelle[:1]]))]; q = q[q[:, 2] > 1700]; s.cima = q[:, 2].max(); s.C = V(0, (q[:, 1].max() + q[:, 1].min()) / 2 - 12, s.cima - 88)
         T = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'attaccature.json')))[corpo]; s.AT = (np.linspace(-math.pi, math.pi, 73), np.array(T[:0:-1] + T))      # l'attaccatura che la pittura della pelle conosce già
-        s.spesso, s.alza = (11., 4.), None; s.SC = []; s.nodo, s.fino, s.fondo, s.pezzi = None, .93, 1.2, {}; s.padiglione = None
+        s.spesso, s.alza = (11., 4.), None; s.SC = []; s.nodo, s.fino, s.fondo, s.pezzi = None, .93, 1.2, {}; s.padiglione = None; s.ciglia = []
     def verso(s, phi, th): return np.stack(np.broadcast_arrays(np.sin(th) * np.sin(phi), np.sin(th) * np.cos(phi), np.cos(th)), -1)
     def raggio(s, d, bvh=None, da=230.):
         """quanto dista la pelle dal centro in quella direzione. L'orecchio non conta: i capelli gli passano dietro, dritti dalla tempia alla nuca; prima lo scavalcavano e la fascia sopra faceva due gomiti"""
@@ -59,10 +59,10 @@ class Capo:
         d = p - s.C; l = np.linalg.norm(d); d = d / l
         if p[2] < s.C[2] - 95: return p
         th = math.acos(max(-1, min(1, d[2]))); f = th / s.orlo(math.atan2(d[0], d[1])); r = s.raggio(d) + (s.pieno(d) if f < 1 else 0) * .9 + agio; return s.C + d * r if l < r else p
-    def sopra(s, p, aria):
+    def sopra(s, p, aria, g=None):
         """i capelli lunghi si posano sui vestiti, davanti e dietro"""
         if p[2] > s.C[2] - 85: return p
-        g = 1 if p[1] > 30 else -1; h = s.panni_.ray_cast(Vector((p[0], g * 400., p[2])), Vector((0, -g, 0)), 400.)
+        g = g or (1 if p[1] > 30 else -1); h = s.panni_.ray_cast(Vector((p[0], g * 400., p[2])), Vector((0, -g, 0)), 400.)
         if h[0] is None: return p
         D = h[0][1] + g * aria; return V(p[0], D if g * p[1] < g * D else p[1], p[2])
     def lungo(s, z, davanti=False):
@@ -71,7 +71,9 @@ class Capo:
         """tutte le ciocche in una maglia sola"""
         O = dict(v=[], n=[], uv=[], p=[], f=[])
         for c in s.SC:
-            if c['livello'] >= livello: s._scheda(c, livello, O)
+            if c['livello'] >= livello and not (livello == 0 and c.get('lontano')): s._scheda(c, livello, O)
+        for X, N, U, l in s.ciglia:
+            if l >= livello: s._posa(X, N, U, [{'head': 1.}] * len(X), O, False)
         if s.corpo != 'eclissario_f': O['v'] = [s.dietro(np.asarray(p, float)) for p in O['v']]
         return O
     def dietro(s, p):
@@ -107,8 +109,9 @@ class Capo:
     def _scheda(s, c, liv, O):
         from fili import POSTO
         T0 = np.linspace(0, 1, 40); alti = np.array([p[3] if len(p) > 3 else np.nan for p in c['via']]); via = np.array([np.asarray(p, float)[:3] for p in c['via']]); w = np.full(len(via), float(c['w'])) if np.isscalar(c['w']) else np.array(c['w'], float); Q = fila(np.c_[via, w], T0); P, w = s._adagia(Q[:, :3], via, alti), Q[:, 3] * (1, 1.25, 1.9)[liv]
+        giu = P[P[:, 2] < s.C[2] - 85, 1]; lato = None if not len(giu) else 1 if giu.mean() > 30 else -1      # ogni ciocca cade tutta davanti o tutta dietro la spalla: metà e metà si piegava di traverso, a pettine
         for giro in range(2):
-            P = np.array([(lambda q: q if c['ossa'] == 'testa' else s.sopra(q, c['aria']))(s.fuori(p, c['agio'] * min(1, .15 + 4 * t))) if i > 1 else p for i, (t, p) in enumerate(zip(T0, P))])
+            P = np.array([(lambda q: q if c['ossa'] == 'testa' else s.sopra(q, c['aria'], lato))(s.fuori(p, c['agio'] * min(1, .15 + 4 * t))) if i > 1 else p for i, (t, p) in enumerate(zip(T0, P))])
             for _ in range(c['liscia']): P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4
         ax = np.stack([0 * P[:, 0], np.full(len(P), s.C[1]), np.minimum(P[:, 2], s.C[2])], 1); R = norm(P - ax) if c['verso'] is None else norm(c['verso'](P) if callable(c['verso']) else np.tile(c['verso'], (len(P), 1)))
         if c['verso'] is None: k = liscio(s.C[2] - 62, s.C[2] - 25, P[:, 2])[:, None]; R = norm(R * (1 - k) + k * np.array([s.normale(p) if q > 0 else r for p, q, r in zip(P, k[:, 0], R)]))

@@ -11,7 +11,7 @@ ORLO_SU, ORLO_GIU = (455,), (492,)      # dove finisce il rosso del labbro di so
 # ---------------------------------------------------------------- la persona
 class Rete:
     def __init__(s, dati, lav):
-        s.dati, s.lav = dati, lav; c = f'{lav}/rete.npz'
+        s.dati, s.lav = dati, lav; Rete.ultima = s; c = f'{lav}/rete.npz'
         if not os.path.exists(c):
             sys.path.insert(0, QUI + '/../../../../strumenti/blender'); import base_umana as bu
             v, f, g, _, _ = bu.leggi_obj(dati + '/3dobjs/base.obj'); np.savez(c, v=np.array(v), f=np.array(f), g=np.array(g))
@@ -42,7 +42,10 @@ def fai_partenza(chi, usc, dati):
     import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); q = f'{QUI}/../{CARTELLA.get(chi, chi)}'; sys.path.insert(0, q); os.chdir(q); sys.argv = sys.argv[:1]
     import corpo
     v, f, g, uv, fuv = corpo.bu.leggi_obj(dati + '/3dobjs/base.obj'); us = sorted({i for k, F in enumerate(f) if g[k] == 'body' for i in F}); ob, ao, parti = corpo.crea_corpo(dati); m = {i: k for k, i in enumerate(us)}
-    np.savez(usc, P=np.array([x.co[:] for x in ob.data.vertices]), us=np.array(us), F=np.array([[m[i] for i in F] for k, F in enumerate(f) if g[k] == 'body']), occhi={k: (np.array(a), b) for k, (a, b) in parti.items()})
+    P, F = np.array([x.co[:] for x in ob.data.vertices]), np.array([[m[i] for i in F] for k, F in enumerate(f) if g[k] == 'body'])
+    if chi == 'guerriero':      # la sua testa si piega ancora dopo (fisionomia.py): si parte da come sta nel gioco
+        import fisionomia; T = [tuple(q) for q in F if P[q, 2].min() > 1.50 and np.abs(P[q, 0]).max() < .13]; fisionomia.prepara(P, T); Q = fisionomia.deforma(P, None, 'testa'); k = (P[:, 2] > 1.55) & (np.abs(P[:, 0]) < .13); P = np.where(k[:, None], Q, P)
+    np.savez(usc, P=P, us=np.array(us), F=F, occhi={k: (np.array(a), b) for k, (a, b) in parti.items()})
 
 # ---------------------------------------------------------------- la bocca chiusa
 def linea_bocca(V, T, zm, quanto=.0035):
@@ -63,6 +66,12 @@ def linea_bocca(V, T, zm, quanto=.0035):
         lo[i], hi[i], fr[i] = zs[a] - 2.5e-4, zs[c] + 2.5e-4, f[j]
     return xs, lo, hi, fr
 ONDA = lambda x: .0007 * (1 - np.exp(-(x / .0035) ** 2)) + .00035 * np.exp(-((np.abs(x) - .0085) / .004) ** 2)      # la linea delle labbra: al centro scende un poco, poi sale (la stessa di opaco.ts)
+def spiana(V, F, bocca, quanto=8):
+    """gli angoli della bocca: chiudendo le labbra i punti vicini finivano a zig zag, qui si distendono come pelle"""
+    meta, c, k = bocca; e = np.unique(np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 3]], F[:, [3, 0]]], 1), axis=0); m = (np.abs(np.abs(V[e][:, :, 0]) - meta) < .014).all(1) & (np.abs(V[e][:, :, 2] - c) < .016).all(1) & (V[e][:, :, 1] < -.07).all(1); e = e[m]; u = np.unique(e); V = V.copy()
+    for _ in range(quanto):
+        S, n = np.zeros_like(V), np.zeros(len(V)); np.add.at(S, e[:, 0], V[e[:, 1]]); np.add.at(S, e[:, 1], V[e[:, 0]]); np.add.at(n, e.ravel(), 1); w = np.exp(-((np.abs(V[u, 0]) - meta - .0005) / .0042) ** 2 - ((V[u, 2] - c - k) / .0040) ** 2); V[u] += (S[u] / np.maximum(n[u], 1)[:, None] - V[u]) * w[:, None] * .6
+    return V
 def chiudi(V, T, zm, sormonto=.00035, linea=None):
     """i due bordi delle labbra si incontrano sulla stessa linea e si sormontano di poco; agli angoli una fossetta. Restituisce anche metà bocca, quota al centro e quanto salgono gli angoli"""
     V = V.copy(); xs, lo, hi, fr = linea_bocca(V, T, zm); ok = ~np.isnan(lo)
@@ -74,27 +83,54 @@ def chiudi(V, T, zm, sormonto=.00035, linea=None):
     if linea: return V
     V[:, 1] += .0011 * np.exp(-((fuori_x - .0008) / .0032) ** 2 - ((V[:, 2] - c - k) / .0032) ** 2) * liscio(.02, .012, y - Fr); return V, (meta, c - .0004, k)
 
+# ---------------------------------------------------------------- le proporzioni volute, in distanze fra le pupille
+SEGNI = dict(ala=11669, punta=294, sottonaso=343, dorso=5063, angolo=10404, arco=455, labbro=492, solco=491, mento=5162, bordo=5211, fondo=5296, sotto=732, spigolo=11832, spigolo2=11780, lato=11834, zig=(11790, 11791, 11792), gonio=(7597, 7596, 11850), sega=(7594, 7617, 11902), zigsu=(7603, 11787), conca=(11907, 11765), sopD=7006, sopM=6996, sopF=6982, orecchio=(7038, 11845, 7572), dorsoL=6940)      # punti della rete MPFB2 (lato sinistro; il destro si trova per specchio)
+def scolpisci(N, oc, dove, us, M, cen):
+    """porta la testa alle proporzioni di M senza rompere l'anatomia: pochi punti vanno dove devono, il resto li segue in modo morbido, cranio e nuca restano fermi. Larghezze a metà, quote dalla pupilla in giù, tutto in distanze fra le pupille"""
+    from scipy.spatial import cKDTree
+    R0 = Rete.ultima.V[us]; spec = cKDTree(R0).query(R0 * [-1, 1, 1])[1]; I = lambda n: [dove[k] for k in np.atleast_1d(SEGNI[n])]
+    C = {l: cen(oc[l])[0] for l in 'lr'}; m0 = (C['l'][0] - C['r'][0]) / 2; ez = C['l'][2]; m = M.get('pupille', m0); P = 2 * m; K, D = [], []
+    def va(i, dx=0, dy=0, dz=0, specchio=True):      # dx verso fuori, dy verso davanti, in metri
+        for j, l in ((i, 1), (spec[i], -1)) if specchio and spec[i] != i else ((i, 0),): K.append(j); D.append([dx * l, -dy, dz])
+    larg = lambda i: (abs(N[i, 0]) + abs(N[spec[i], 0])) / 2; quota = lambda i: (N[i, 2] + N[spec[i], 2]) / 2 - ez; u = lambda n: I(n)[0]
+    altri = []      # occhi: si spostano interi
+    for l, seg in (('l', 1), ('r', -1)):
+        q = N - C[l]; v = np.where((np.hypot(q[:, 0], q[:, 2] * 1.5) < .021) & (q[:, 1] < .012))[0]; altri += [(j, [seg * (m - m0), 0, 0]) for j in v[::5]]; oc[l] = oc[l] + [seg * (m - m0), 0, 0]
+    fermi = np.where((N[:, 2] > ez + .062) | (N[:, 1] > .045) | (N[:, 2] < ez - .175))[0]; cima = lambda j: M.get('cranio', .07) * N[j, 0] * float(liscio(ez + .012, ez + .055, N[j, 2])); altri += [(j, [cima(j), 0, 0]) for j in fermi[::9]]      # tempie e sommità più larghe: senza capelli la testa era un uovo
+    dn, db, dm = -M['naso_z'] * P - quota(u('sottonaso')), -M['bocca_z'] * P - quota(u('angolo')), -M['mento_z'] * P - min(quota(u('fondo')), quota(u('sotto')) + .004); av = lambda k: M.get(k, 0) * P
+    va(u('ala'), M['naso'] * P - larg(u('ala')), 0, dn); va(u('sottonaso'), dz=dn, dy=av('punta_avanti') * .4); va(u('punta'), dz=dn + av('punta_su'), dy=av('punta_avanti')); va(u('dorso'), dz=dn * .35, dy=av('dorso')); va(u('dorsoL'), dx=av('dorso_largo'), dz=dn * .4)
+    va(u('angolo'), M['bocca'] * P - larg(u('angolo')), 0, db + av('angoli_su')); [va(u(k), dz=db + av(k)) for k in ('arco', 'labbro')]; va(u('solco'), dz=db * .75 + dm * .25)
+    va(u('mento'), dz=dm * .85 + db * .15, dy=av('mento_avanti')); [va(u(k), dz=dm, dy=av('mento_avanti') * w) for k, w in (('bordo', 1), ('fondo', .7), ('sotto', .4))]; r = M['fondo'] * P / larg(u('spigolo')); va(u('spigolo'), larg(u('spigolo')) * (r - 1), av('mento_avanti') * .5, dm); va(u('spigolo2'), larg(u('spigolo2')) * (r - 1), av('mento_avanti') * .8, dm)
+    G = np.mean([larg(i) for i in I('gonio')]); g = M['mandibola'] * P / G; [va(i, larg(i) * (g - 1), av('gonio_avanti'), dm * .55 + av('gonio_giu') * -1) for i in I('gonio')]; h = (g + r) / 2; [va(i, larg(i) * ((g * w + r * (1 - w)) - 1), 0, dm * z) for i, w, z in zip(I('sega'), (.75, .6, .45), (.75, .8, .85))]
+    Z = max(larg(i) for i in I('zig')); z = M['zigomi'] * P / Z; [va(i, larg(i) * (z - 1)) for i in I('zig')]; [va(i, larg(i) * (z - 1) + av('zig_fuori') * .6, av('zig_fuori'), av('zig_su')) for i in I('zigsu')]; [va(i, larg(i) * ((z + g) / 2 - 1) - av('conca') * .5, -av('conca'), (dn + dm) * .3) for i in I('conca')]; [va(i, larg(i) * (z - 1) * .6) for i in I('orecchio')]
+    for k, w in (('sopD', 0), ('sopM', 1), ('sopF', 2)): va(u(k), dz=(M['sopracciglia'][w]) * P, dy=M.get('arcata', (0, 0, 0))[w] * P)
+    vicini = cKDTree(N[K]); altri = [(j, d) for j, d in altri if vicini.query(N[j])[0] > .007]; K += [j for j, _ in altri]; D += [d for _, d in altri]      # due punti attaccati con mete diverse strapperebbero la pelle
+    K, pr = np.unique(np.array(K), return_index=True); D = np.array(D, float)[pr]; c = .012; f = lambda A, B: np.sqrt(((A[:, None] - B[None]) ** 2).sum(-1) + c * c); X = N[K]; k = len(K); A = np.zeros((k + 4, k + 4)); A[:k, :k] = -f(X, X) + np.eye(k) * M.get('morbido', 2e-4); A[:k, k] = 1; A[:k, k + 1:] = X; A[k:, :k] = A[:k, k:].T; w = np.linalg.solve(A, np.r_[D, np.zeros((4, 3))])
+    N = N - f(N, X) @ w[:k] + w[k] + N @ w[k + 1:]; print('  misure in pupille: P', round(P * 1e3, 1), 'naso', round(larg(u('ala')) / P, 3)); return N, oc
+
 # ---------------------------------------------------------------- la testa posata su quella del gioco
 class Testa:
     def __init__(s, corpo, dati, lav, ric=None):
         import bpy; from mathutils.bvhtree import BVHTree; from mathutils.kdtree import KDTree
         if ric is None: ric = {}; exec(open(QUI + '/ricetta.py').read(), ric)
-        s.corpo = corpo; R = Rete(dati, lav); B = partenza(corpo, dati, lav); P0, us, F = B['P'], B['us'], B['F']; dove = {int(i): k for k, i in enumerate(us)}; sesso, razze, forme, kw = ric['TESTE'][corpo]; X = R.componi(sesso, razze, forme, **kw); Pc = X[us]
+        s.corpo, s.lav = corpo, lav; R = Rete(dati, lav); B = partenza(corpo, dati, lav); P0, us, F = B['P'], B['us'], B['F']; dove = {int(i): k for k, i in enumerate(us)}; sesso, razze, forme, kw = ric['TESTE'][corpo]; X = R.componi(sesso, razze, forme, **kw); Pc = X[us]
         # il cranio e le orecchie fanno da appoggio: stessa scala in ogni verso, giro solo attorno all'asse delle orecchie. Gli occhi restano alla loro quota
-        x, y, z = P0.T; w = liscio(1.70, 1.74, z) * np.where(y < -.06, .25, 1) + .6 * (z > 1.67) * (np.abs(x) > .068) * (y > -.06) + 1e-9; w = w / w.sum(); a, b = (w[:, None] * Pc).sum(0), (w[:, None] * P0).sum(0); K = (w[:, None] * (Pc - a)[:, 1:]).T @ (P0 - b)[:, 1:]; t = np.arctan2(K[0, 1] - K[1, 0], K[0, 0] + K[1, 1]); c, n = np.cos(t), np.sin(t); G = np.array([[1, 0, 0], [0, c, -n], [0, n, c]]); Q = (Pc - a) @ G.T; k = (w[:, None] * Q * (P0 - b)).sum() / (w[:, None] * Q * Q).sum(); posa = lambda p: (p - a) @ G.T * k + b
+        x, y, z = P0.T; w = liscio(1.70, 1.74, z) * np.where(y < -.06, .25, 1) + .6 * (z > 1.67) * (np.abs(x) > .068) * (y > -.06) + 1e-9; w = w / w.sum(); a, b = (w[:, None] * Pc).sum(0), (w[:, None] * P0).sum(0); K = (w[:, None] * (Pc - a)[:, 1:]).T @ (P0 - b)[:, 1:]; t = np.arctan2(K[0, 1] - K[1, 0], K[0, 0] + K[1, 1]); c, n = np.cos(t), np.sin(t); G = np.array([[1, 0, 0], [0, c, -n], [0, n, c]]); Q = (Pc - a) @ G.T; k = (w[:, None] * Q * (P0 - b)).sum() / (w[:, None] * Q * Q).sum() * ric.get('MISURE', {}).get(corpo, {}).get('scala', 1); posa = lambda p: (p - a) @ G.T * k + b
         N = posa(Pc); vec = B['occhi'].item(); s.cen = lambda v: ((v.max(0) + v.min(0)) / 2, np.ptp(v[:, 0]) / 2); oc = {l: posa(X[np.unique(R.F[R.G == f'helper-{l}-eye'])]) for l in 'lr'}; s.ov = {l: np.asarray(vec[f'helper-{l}-eye'][0]) for l in 'lr'}; giu = np.mean([s.cen(oc[l])[0][2] - s.cen(s.ov[l])[0][2] for l in 'lr']); N = N - [0, 0, giu]; oc = {l: v - [0, 0, giu] for l, v in oc.items()}
+        if abs(t) > .05: oc = {l: v - [0, 0, s.cen(v)[1] * 1.45 * np.sin(t)] for l, v in oc.items()}      # se la testa si piega molto per posarsi, anche lo sguardo si piega: se no l'iride finiva sotto la palpebra di sopra
         if corpo in ric.get('GRANDE', {}):      # occhi, naso e bocca più grandi dentro la stessa testa: si allargano da in mezzo agli occhi e sfumano verso orecchie e cranio
             sx, sz, sb = ric['GRANDE'][corpo]; q0 = np.array([0, -.085, s.cen(oc['l'])[0][2]]); bz = np.mean([N[dove[i]][2] for i in ANGOLI])
             def largo(p):
                 g = liscio(.030, .075, q0[2] - p[:, 2]); peso = liscio(0, 1, (.088 - .034 * g - np.abs(p[:, 0])) / (.048 - .012 * g)) * liscio(-.030, -.075, p[:, 1]) * liscio(.050, .018, p[:, 2] - q0[2]); d = (p - q0) * [sx - 1, (sz - 1) * .5, sz - 1] * peso[:, None]
                 d[:, 0] += p[:, 0] * (sb - 1) * np.exp(-((p[:, 2] - bz) / .012) ** 2) * liscio(.050, .020, np.abs(p[:, 0])) * liscio(-.075, -.095, p[:, 1]); return p + d
-            N = largo(N); oc = {l: (lambda o: largo(o[0][None])[0] + (v - o[0]) * (sx + sz) / 2)(s.cen(v)) for l, v in oc.items()}
+            N = largo(N); oc = {l: (lambda o: largo(o[0][None])[0] + (v - o[0]) * (sx + sz) / 2 + [0, max(0, (sx + sz) / 2 - 1.08) * o[1] * 1.1, 0])(s.cen(v)) for l, v in oc.items()}      # più grandi ma non più sporgenti: se no il globo usciva dalla palpebra di sotto
+        if corpo in ric.get('MISURE', {}): N, oc = scolpisci(N, oc, dove, us, ric['MISURE'][corpo], s.cen)
         s.oc = oc; P1 = P0 + (N - P0) * (liscio(1.535, 1.60, P0[:, 2]) * liscio(.150, .085, np.abs(P0[:, 0])))[:, None]
         def dividi(P, tipo):
             me = bpy.data.meshes.new('m'); me.from_pydata(P.tolist(), [], F.tolist()); o = bpy.data.objects.new('m', me); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('s', 'SUBSURF'); m.levels = 2; m.subdivision_type = tipo; m.use_limit_surface = False
             d = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); V = np.zeros(len(d.vertices) * 3); d.vertices.foreach_get('co', V); f = np.array([list(p.vertices) for p in d.polygons]); bpy.data.objects.remove(o); return V.reshape(-1, 3), f
         s.L0, f = dividi(P0, 'SIMPLE'); S1, _ = dividi(P1, 'CATMULL_CLARK'); s.f = f; fq = np.r_[f[:, [0, 1, 2]], f[:, [0, 2, 3]]]; T1 = fq[(np.abs(S1[fq][:, :, 0]) < .06).all(1) & (S1[fq][:, :, 2] > 1.63).all(1) & (S1[fq][:, :, 2] < 1.73).all(1)]
-        S1, s.bocca = chiudi(S1, T1, float(np.mean([P1[dove[i]][2] for i in ANGOLI]))); fn = np.cross(S1[fq[:, 1]] - S1[fq[:, 0]], S1[fq[:, 2]] - S1[fq[:, 0]]); s.N1 = np.zeros_like(S1); [np.add.at(s.N1, fq[:, j], fn) for j in range(3)]; s.N1 /= np.linalg.norm(s.N1, axis=1)[:, None] + 1e-15
+        S1, s.bocca = chiudi(S1, T1, float(np.mean([P1[dove[i]][2] for i in ANGOLI]))); S1 = spiana(S1, f, s.bocca); fn = np.cross(S1[fq[:, 1]] - S1[fq[:, 0]], S1[fq[:, 2]] - S1[fq[:, 0]]); s.N1 = np.zeros_like(S1); [np.add.at(s.N1, fq[:, j], fn) for j in range(3)]; s.N1 /= np.linalg.norm(s.N1, axis=1)[:, None] + 1e-15
         s.S1 = S1; s.DS = (S1 - s.L0) * liscio(1.52, 1.56, s.L0[:, 2])[:, None]; s.ts = fq[(s.L0[fq][:, :, 2] > 1.5).all(1) & (np.abs(s.L0[fq][:, :, 0]) < .16).all(1)]; s.bv = BVHTree.FromPolygons(s.L0.tolist(), s.ts.tolist()); u = np.unique(s.ts); s.kd = KDTree(len(u)); [s.kd.insert(s.L0[i], int(i)) for i in u]; s.kd.balance()
         s.orlo = [float(np.mean([S1[dove[i]][2] for i in q])) for q in (ORLO_SU, ORLO_GIU)]; print(corpo, 'scala', round(k, 4), 'giro', round(np.degrees(t), 2)); s.celle = None; np.savez(f'{lav}/sposta_{corpo}.npz', da=s.L0[u], di=s.DS[u])      # per attacca.py
     def _bari(s, h):
@@ -139,10 +175,10 @@ class Testa:
     def segni(s, V, F, tipo, uv, colori):
         """i trentadue numeri del viso per opaco.ts, in metri, misurati sulla testa finita (V, F, tipo: la rete del gioco nel livello più fine)"""
         from mathutils import Vector; from mathutils.bvhtree import BVHTree
-        q = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1); T = F[np.isin(tipo[F], (1, 3)).all(1)]; oc = (tipo[T] == 3).all(1); bv = BVHTree.FromPolygons(q.tolist(), T.tolist()); c, _ = s.cen(s.oc['l']); m = []
+        q = np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1); T = F[np.isin(tipo[F], (1, 3)).all(1)]; oc = (tipo[T] == 3).all(1); bv = BVHTree.FromPolygons(q.tolist(), T.tolist()); c, _ = s.cen(s.oc['l']); m, bordi = [], []      # bordi: l'orlo della palpebra di sopra, dove nascono le ciglia (chiome.py)
         for l in (1, -1):      # quanto occhio si vede: i due angoli, la palpebra di sopra
-            xs, zs = np.arange(c[0] - .024, c[0] + .024, .0005), np.arange(c[2] - .012, c[2] + .012, .0003); A = np.array([[(lambda h: h[2] is not None and oc[h[2]])(bv.ray_cast(Vector((l * x, -.4, z)), Vector((0, 1, 0)))) for z in zs] for x in xs]); I = np.where(A.sum(1) > 1)[0]; z = lambda i: zs[A[i]].mean(); m.append([xs[I[0]], xs[I[-1]], z(I[1]), z(I[-2]), zs[A[np.argmin(np.abs(xs - c[0]))]].max(), zs[A[np.argmin(np.abs(xs - c[0]))]].min()])
-        a, b, za, zb, su, giu = np.mean(m, 0); donna = s.corpo.endswith('_f'); sottili = .95 if donna else .84; naso, mento = s.punto(0, 1.699 if donna else 1.696)[2], s.punto(0, 1.638)[2]; meta, zf, k = s.bocca; iri, pelle, sop, alto, capelli = colori; labbra = [0, 0, 0, 0] if s.corpo in MASCHERA else [meta, (s.orlo[0] - zf) * sottili, (zf - s.orlo[1]) * sottili, k]; I = tipo == 3
+            xs, zs = np.arange(c[0] - .024, c[0] + .024, .0005), np.arange(c[2] - .012, c[2] + .012, .0003); A = np.array([[(lambda h: h[2] is not None and oc[h[2]])(bv.ray_cast(Vector((l * x, -.4, z)), Vector((0, 1, 0)))) for z in zs] for x in xs]); I = np.where(A.sum(1) > 1)[0]; z = lambda i: zs[A[i]].mean(); bordi.append([[float(l * xs[i]), float(bv.ray_cast(Vector((l * xs[i], -.4, zs[A[i]].max() + .0005)), Vector((0, 1, 0)))[0][1]), float(zs[A[i]].max() + .0003)] for i in I]); m.append([xs[I[0]], xs[I[-1]], z(I[1]), z(I[-2]), zs[A[np.argmin(np.abs(xs - c[0]))]].max(), zs[A[np.argmin(np.abs(xs - c[0]))]].min()])
+        a, b, za, zb, su, giu = np.mean(m, 0); json.dump(bordi, open(f'{s.lav}/ciglia_{s.corpo}.json', 'w')); donna = s.corpo.endswith('_f'); sottili = .95 if donna else .84; naso, mento = s.punto(0, 1.699 if donna else 1.696)[2], s.punto(0, 1.638)[2]; meta, zf, k = s.bocca; iri, pelle, sop, alto, capelli = colori; labbra = [0, 0, 0, 0] if s.corpo in MASCHERA else [meta, (s.orlo[0] - zf) * sottili, (zf - s.orlo[1]) * sottili, k]; I = tipo == 3
         # sopracciglia: millimetri dalla palpebra di sopra, dove la testa di partenza le ha dipinte più dove va la pelle; sop dà il disegno
         sx = [a + (b - a) * t for t in (sop['da'], sop['a'])]; q4 = [su + z / 1e3 for z in sop['quote']]
         return [round(float(y), 5) for y in [(a + b) / 2, (za + zb) / 2 + .0008, (zb - za) / (b - a), naso, zf, mento, iri[0], iri[1], c[0], c[2] - .00045, (su - c[2] + .00045) * 1e3, iri[2], uv[I, 0].min() - 3e-4, uv[I, 1].min() - 3e-4, uv[I, 0].max() + 3e-4, uv[I, 1].max() + 3e-4,
@@ -150,8 +186,9 @@ class Testa:
 
 # quello che resta di ognuno: iride, pelle attorno alla bocca (misurata sull'immagine), linea del sopracciglio (millimetri sopra la palpebra, da dentro a fuori; dove comincia e finisce rispetto all'occhio) la sua metà altezza, il colore dei capelli (0 nero, .5 bruno, 1 argento)
 COLORI = {
-    'eclissario': ((.085, .060, .150), (.434, .227, .150), dict(da=-.20, a=1.30, quote=(3.4, 5.9, 8.8, 8.4)), 3.5, 1), 'sciamana': ((.095, .050, .022), (.550, .270, .159), dict(da=-.18, a=1.28, quote=(4.0, 6.0, 8.0, 7.4)), 4.0, .5), 'ninja': ((.045, .085, .060), (.319, .150, .085), dict(da=-.20, a=1.28, quote=(3.4, 5.8, 8.4, 8.2)), 3.6, 0),
-    'eclissario_f': ((.120, .060, .175), (.451, .238, .156), dict(da=-.10, a=1.26, quote=(6.6, 9.2, 11.6, 9.4)), 2.3, 1), 'sciamana_f': ((.140, .070, .025), (.550, .267, .159), dict(da=-.10, a=1.24, quote=(6.8, 9.2, 10.8, 8.4)), 2.5, .5), 'ninja_f': ((.050, .110, .075), (.328, .156, .089), dict(da=-.10, a=1.24, quote=(5.8, 8.0, 10.2, 8.8)), 2.4, 0)}
+    'eclissario': ((.085, .060, .150), (.434, .227, .150), dict(da=-.20, a=1.30, quote=(2.2, 6.2, 11.0, 10.0)), 3.5, 1), 'sciamana': ((.095, .050, .022), (.550, .270, .159), dict(da=-0.14, a=1.28, quote=(4.3, 6.8, 10.4, 9.0)), 4.0, .5), 'ninja': ((.045, .085, .060), (.319, .150, .085), dict(da=-.20, a=1.28, quote=(2.0, 6.2, 11.4, 10.6)), 3.6, 0),
+    'guerriero': ((.105, .060, .030), (.37, .19, .12), dict(da=-.24, a=1.32, quote=(.4, 4.6, 10.0, 9.6)), 4.3, 0), 'guerriera': ((.120, .070, .034), (.45, .24, .16), dict(da=-.10, a=1.26, quote=(3.8, 7.4, 11.4, 10.0)), 2.4, 0),
+    'eclissario_f': ((.120, .060, .175), (.451, .238, .156), dict(da=-.10, a=1.26, quote=(4.4, 8.0, 11.6, 9.8)), 2.3, 1), 'sciamana_f': ((.140, .070, .025), (.550, .267, .159), dict(da=-.10, a=1.24, quote=(5.0, 7.6, 9.8, 8.0)), 2.8, .5), 'ninja_f': ((.050, .110, .075), (.328, .156, .089), dict(da=-.10, a=1.24, quote=(4.0, 7.0, 10.4, 9.6)), 2.4, 0)}
 MASCHERA = ('ninja', 'ninja_f')      # la bocca sta sotto la maschera: non si disegna
 if __name__ == '__main__':
     if sys.argv[1] == '--partenza': fai_partenza(*sys.argv[2:5]); sys.exit()
