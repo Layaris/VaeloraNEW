@@ -23,7 +23,7 @@ export class Vita {
     // si inspira più svelti di quanto si espira, e fra un respiro e l'altro c'è una sosta che sparisce quando manca il fiato
     const u = this.fase, su = 0.38 + 0.06 * a, giu = 0.80 + 0.20 * a, s = THREE.MathUtils.smootherstep, aria = u < su ? s(u, 0, su) : 1 - s(u, su, giu), fermo = 1 - THREE.MathUtils.smoothstep(corre, 0.2, 1.5), m = (PETTO[0] + (PETTO[1] - PETTO[0]) * a) * k * (0.45 + 0.55 * fermo), x = aria - 0.4, t = this.t;
     this.gira('spine_02', -0.45 * m * x + 2.2 * a * k * fermo, 0, 0); this.gira('spine_03', -0.7 * m * x, 0, 0); this.gira('neck_01', 0.75 * m * x - 1.2 * a * k * fermo, 0, 0); this.gira('head', 0.25 * m * x, 0, 0);
-    this.spalle(0.85 * m * x);
+    this.spalle(0.85 * m * x); this.scosta(this.falde * k * fermo * (1 - guardia));
     // il peso passa piano da un piede all'altro; in guardia le ginocchia molleggiano, pronte a scattare
     const g = k * fermo, onda = (f: number, z: number) => Math.sin(t * f + z) * 0.65 + Math.sin(t * f * 0.43 + z * 2.3) * 0.35, l = this.pesante ? onda(0.93, 0) * 0.35 - 0.38 : onda(0.93, 0), av = onda(0.71, 2), largo = 0.014 + 0.021 * guardia;
     this.gira('spine_01', -0.7 * av * g * guardia, (this.pesante ? 1.4 : 4.6) * onda(0.57, 4) * g * guardia, -1.9 * l * g * (0.5 + 0.5 * guardia)); this.gira('spine_03', 0, -2.2 * onda(0.57, 4) * g * guardia, 1.0 * l * g * guardia);
@@ -41,6 +41,8 @@ export class Vita {
   }
   /** il braccio che oscilla avanti e indietro: attorno all'asse di traverso del petto, qualunque siano gli assi del braccio */
   private lancia(n: string, gradi: number) { const o = this.ossa.get(n), petto = this.ossa.get('spine_03'); if (!o?.parent || !petto || Math.abs(gradi) < 0.05) return; r.identity(); for (let x: THREE.Object3D | null = o.parent; x && x !== petto; x = x.parent) r.premultiply(x.quaternion); w.set(1, 0, 0).applyQuaternion(r.invert()); o.quaternion.premultiply(q.setFromAxisAngle(w, -gradi * G)); }
+  /** il braccio libero si scosta dal fianco, attorno all'asse davanti-dietro del petto: con le falde della pesante la mano ci passava attraverso */ falde = 0;
+  private scosta(gradi: number) { const o = this.ossa.get('upperarm_l'), petto = this.ossa.get('spine_03'); if (!o?.parent || !petto || Math.abs(gradi) < 0.05) return; r.identity(); for (let x: THREE.Object3D | null = o.parent; x && x !== petto; x = x.parent) r.premultiply(x.quaternion); w.set(0, 0, 1).applyQuaternion(r.invert()); o.quaternion.premultiply(q.setFromAxisAngle(w, gradi * G)); }
   /** le clavicole si alzano con il petto */
   private spalle(gradi: number) { for (const [n, l] of [['clavicle_l', 1], ['clavicle_r', -1]] as const) { const o = this.ossa.get(n), b = this.ossa.get(l > 0 ? 'upperarm_l' : 'upperarm_r'); if (!o?.parent || !b) continue; /* asse: avanti rispetto al petto. La direzione della clavicola è quella del suo osso figlio */ v.copy(b.position).applyQuaternion(o.quaternion).normalize(); w.set(0, 1, 0); const petto = this.alto(o.parent as THREE.Bone); w.copy(petto).cross(v).normalize(); o.quaternion.premultiply(q.setFromAxisAngle(w, -gradi * G)); } }
   private su = new Map<THREE.Object3D, THREE.Vector3>();

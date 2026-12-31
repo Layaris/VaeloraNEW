@@ -212,7 +212,7 @@ def fianchi(c, pz):
     a_ = gradino(pann('pes_fiancoa_l', 'falda_pesa', .80, 2.36, .225, .034, lambda u, v: np.minimum(interp(u, [0, .10, .34, .62, .88, 1], [.60, .66, .84, .98, .92, .84]) - v + .002, (u - .10 * np.clip(v - .1, 0, 1) + .004) * 2), .034, (1, .0), .48, 8, 17), .032)
     b_ = gradino(pann('pes_fiancoc_l', 'falda_pesa', .84, 2.16, .365, .026, lambda u, v: np.minimum(np.minimum(interp(u, [0, .16, .30, .44, .60, .76, .88, 1], [.72, .84, .78, .96, .88, 1.0, .90, .84]) - v + .002, v - .42), (u - .08 * np.clip(v - .1, 0, 1) + .004) * 2), .024, (1, .0), .45, 11, 17), .032)
     # piastre e stoffe del fianco hanno la stessa regola dei pesi: con ossa diverse, correndo la stoffa di sotto bucava la piastra di sopra
-    def fianco(q): q.pesi = {}; pesi_catena(q, 'strac_l', 3, np.clip((1.09 - q.v[:, 2]) / .60, 0, 1)); coscia(q, .80, .48, True)
+    def fianco(q): q.pesi = {}; pesi_catena(q, 'strac_l', 3, np.clip((1.09 - q.v[:, 2]) / .60, 0, 1)); coscia(q, *SEGUE_COSCIA, True)
     for q in (a_, b_): fianco(q); pz += [q, q.specchia(q.nome[:-2] + '_r')]
     c.t_f1 = bvh_pezzi(*[p for p in pz if p.nome.startswith('calzone')])
     # sotto le due piastre due strati di stoffa: uno strappato a lingue, che fa il terzo scalino, e la gonna con l'orlo d'oro. Destra e sinistra non sono uguali
@@ -221,7 +221,7 @@ def fianchi(c, pz):
         for nome, mat, z0, giu, a0, a1, r, ap, nv, osso, dens, or_, su_, sc in (('pes_fiancob_', 'pes_strato', 1.112, .450, .88, 1.96, .166, .50, 11, 'strac_', 1.0, OR[lato][1], .56, .040), ('pes_gonna_', 'pes_gonna', 1.100, .625, .84, 1.74, .146, .47, 17, 'strac_', 1.1, OR[lato][0], .0, .012), ('pes_lembo_', 'pes_fodera', 1.090, .770, 1.02, 1.92, .138, .39, 17, 'strac_', .8, [.80, .88, .86, .90, .93, .97, 1.0, .92, .84], .70, .0)):
             q = telo(c, nome + lato, mat, arco(z0, a0, a1, r, 9, -.004, r - .022), giu, nv, 17, .012, lambda u, v: np.minimum(interp(u, np.linspace(0, 1, 9), or_ if s > 0 or nome != 'pes_lembo_' else or_[::-1]) - v + .01, v - su_ + .001), osso + 'l', 3, urto=c.t_cal, marg=.008, svasa=.30, pieghe=(1.3, .012), dens=dens, apre=ap, ossa=False)
             gradino(q, sc); t = liscio(.735, .800, q.v[:, 2]) * liscio(1.06, .98, q.v[:, 2]); q.v -= norm(q.v * V(1, 1, 0)) * (.013 * t)[:, None]      # dove sta sotto la piastra la stoffa rientra di un dito: a gamba indietro la tagliava
-            trapezio(q, giu); stretta(q); fianco(q)
+            trapezio(q, giu); stretta(q); stacca(q, c.t_cal, dict(pes_lembo_=.008, pes_gonna_=.015, pes_fiancob_=.026)[nome]); fianco(q)
             pz.append(q if s > 0 else ribalta(q, nome + 'r'))
 def increspa(p, modo, seme, alto=.0065):
     """Le pieghe della cintura nella maglia: le stesse dell'immagine, più larghe (diciannovesimo giro)."""
@@ -229,6 +229,14 @@ def increspa(p, modo, seme, alto=.0065):
 def coscia(p, quanto, dietro=.28, fila=False):
     """dietro: quanto segue la coscia la parte verso la schiena. Per gli strati del fianco è alto: con troppa differenza fra davanti e dietro, a gamba indietro gli strati si accorciavano a fisarmonica e quello di sotto tagliava la piastra. fila: il peso dipende solo da quanto si è avanti o indietro, non dall'angolo: due strati uno sull'altro, alla stessa altezza, si muovono uguali e non si scambiano mai di posto"""
     z = p.v[:, 2]; av = liscio(2.15, 1.05, np.arctan2(np.abs(p.v[:, 0]), -p.v[:, 1])) if not fila else liscio(.13, -.13, p.v[:, 1]); k = (dietro + (.92 - dietro) * av) * (1 - liscio(.86, 1.05, z)) * quanto; p.pesi = {n: w * (1 - k) for n, w in p.pesi.items() if w.max() > 0}; p.pesi['thigh_l'] = k
+SEGUE_COSCIA = (.92, .84)      # quanto gli strati del fianco seguono la coscia, davanti e dietro: con .38 dietro, nei fermi a gambe larghe il calzone usciva dalla falda (chiusura del diciannovesimo giro)
+def stacca(p, sotto, marg, giri=4, largo=.022):
+    """La stoffa sta sempre almeno a 'marg' dal calzone che copre, anche dopo essere stata stretta e piegata; i vicini la seguono."""
+    for _ in range(giri):
+        h = [sotto.find_nearest(Vector(v)) for v in p.v]; C = np.array([x[0] for x in h]); N = np.array([x[1] for x in h]); d = ((p.v - C) * N).sum(1); s = np.where(np.linalg.norm(p.v - C, axis=1) < .07, np.clip(marg - d, 0, .05), 0) * liscio(1.06, .98, p.v[:, 2])
+        if s.max() < .0008: break
+        q = ((p.v[:, None] - p.v[None]) ** 2).sum(-1); m = np.where(q < largo ** 2 * 2.2, s[None], 0).max(1); w = np.exp(-q / (2 * largo ** 2)); p.v = p.v + N * (w @ m / w.sum(1))[:, None]
+    return p
 def ribalta(p, nome): q = p.specchia(nome); q.gemello = None; return q      # come specchia, ma con la sua immagine
 def stretta(p, k=.30, gira=.02):
     """la campana si apre di lato, davanti e dietro resta vicina alle gambe; l'orlo di dentro scende in diagonale verso il fianco. La svolta è graduale: di scatto, a cavallo del fianco, una colonna si ripiegava a rovescio e il nero di dietro bucava il telo a schegge"""
@@ -249,7 +257,7 @@ def teli(c, pz):
         pz.append(q)
     # dietro, per lato: un telo largo che dal gluteo gira sul fianco e copre l'orlo della gonna davanti. Sul fianco, sotto le piastre, ha gli stessi pesi delle piastre: con le ossa sue, a gamba indietro ci passava sopra (diciottesimo giro). L'oro sta solo sull'orlo di dentro e in basso
     for lato, s in (('l', 1), ('r', -1)):
-        q = telo(c, 'pes_dietro_l', 'pes_lato', arco(1.105, math.pi - .86, math.pi - 1.98, .158, 11, .0, .126), .655, 19, 21, .014, lambda u, v: interp(u, np.linspace(0, 1, 9), [.84, .86, .89, .91, .94, .955, .985, 1.0, .97] if s > 0 else [.88, .885, .90, .93, .935, .965, .97, 1.0, .98]) - v + .006, 'blu_l', 3, urto=c.t_cal, svasa=.34, pieghe=(2.0, .013), dens=1.05, apre=.53, marg=.012, ossa=False); trapezio(q, .655); increspa(q, 'l', 7); stretta(q, .22, .14); q.pesi = {}; pesi_catena(q, 'blu_l', 3, np.clip((1.105 - q.v[:, 2]) / .505, 0, 1)); B = q.pesi; q.pesi = {}; pesi_catena(q, 'strac_l', 3, np.clip((1.09 - q.v[:, 2]) / .60, 0, 1)); m = liscio(.115, .035, q.v[:, 1]); q.pesi = {**{n: w * (1 - m) for n, w in B.items()}, **{n: w * m for n, w in q.pesi.items()}}; coscia(q, .80, .48, True); pz.append(q if s > 0 else ribalta(q, 'pes_dietro_r'))
+        q = telo(c, 'pes_dietro_l', 'pes_lato', arco(1.105, math.pi - .86, math.pi - 1.98, .158, 11, .0, .126), .655, 19, 21, .014, lambda u, v: interp(u, np.linspace(0, 1, 9), [.84, .86, .89, .91, .94, .955, .985, 1.0, .97] if s > 0 else [.88, .885, .90, .93, .935, .965, .97, 1.0, .98]) - v + .006, 'blu_l', 3, urto=c.t_cal, svasa=.34, pieghe=(2.0, .013), dens=1.05, apre=.53, marg=.012, ossa=False); trapezio(q, .655); stretta(q, .22, .14); stacca(q, c.t_cal, .022); q.pesi = {}; pesi_catena(q, 'blu_l', 3, np.clip((1.105 - q.v[:, 2]) / .505, 0, 1)); B = q.pesi; q.pesi = {}; pesi_catena(q, 'strac_l', 3, np.clip((1.09 - q.v[:, 2]) / .60, 0, 1)); m = liscio(.115, .035, q.v[:, 1]); q.pesi = {**{n: w * (1 - m) for n, w in B.items()}, **{n: w * m for n, w in q.pesi.items()}}; coscia(q, *SEGUE_COSCIA, True); pz.append(q if s > 0 else ribalta(q, 'pes_dietro_r'))
     # il capo della corda che pende dietro, sul fianco sinistro
     td = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'pes_fianco', 'pes_dietro'))]); q = telo(c, 'pes_striscia_d', 'pes_striscia', [(.112, .136, 1.140), (.126, .130, 1.140), (.140, .122, 1.140)], .33, 12, 6, .030, lambda u, v: np.ones_like(u), 'blu_l', 3, urto=td, marg=.016, pieghe=(1, .006), dens=1.0, ossa=False); lega(q, 'blu_l', 3, 1.13, .60); q.gemello = [p for p in pz if p.nome == 'pes_striscia_r'][0]; q.uv = q.uv / q.uv.max(0) * q.gemello.uv.max(0); pz.append(q)
     # il telo di mezzo dietro è una stoffa sola, larga quasi uguale da cima a fondo, appesa solo alle sue ossa: legata alle cosce si tendeva come una tenda (giro 14), aperta in due diventava due stracci (giro 15). Sta tre dita dietro i calzoni, così la gamba gli passa accanto
