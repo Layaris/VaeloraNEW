@@ -99,6 +99,15 @@ if __name__ == '__main__':
         if p.nome.startswith(('pes_ala', 'pes_tibia', 'pes_caviglia', 'pes_legac', 'pes_perno', 'pes_coscia', 'pes_cinghia')) and not (p.nome.startswith('pes_cinghia') and not NINJA): sbuca(p, cal, .003, lambda P: np.ones(len(P)))
         if not NINJA and p.nome.startswith('pes_rombo'):      # la coppa resta intera e viene avanti tutta insieme finché sta fuori dal calzone: spinta punto per punto si piegava, lasciata lì affogava nella stoffa (diciottesimo giro)
             g = [x[1] - h[0].y for x in p.v for h in [cal.ray_cast(Vector((x[0], -.6, x[2])), Vector((0, 1, 0)))] if h[0] is not None]; q = float(np.clip(np.percentile(g, 72), 0, .022)); p.v = p.v - V(0, q, 0); print('coppa', p.nome, 'avanti di', round(q, 4)); ce = p.v.mean(0); ce[1] = p.v[:, 1].max(); h_ = (p.v[:, 2] - p.v[:, 2].min()) / np.ptp(p.v[:, 2]); p.v = ce + (p.v - ce) * np.stack([.88 + 0 * h_, 1 + .08 * liscio(.10, .50, h_), .88 + 0 * h_], 1)      # su di lei più piccola e più alta di cresta: l'orlo di dietro resta dov'è, la punta esce dal calzone (diciannovesimo giro)
+    if not NINJA:      # poi ogni strato esce anche da quelli che ha sotto, in ordine e con posto per la coscia che si muove: la piastra di mezzo affondava nel telo lungo e del suo orlo restavano pezzetti isolati
+        def giro_(P): d = P - V(0, P[:, 1].mean(), 0); d[:, 2] = 0; return d / np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]
+        for l in ('_l', '_r'):
+            S_ = [[p for p in pz if p.nome.startswith(n) and p.nome.endswith(l)] for n in ('pes_lembo', 'pes_gonna', 'pes_fiancob', 'pes_fiancoc', 'pes_fiancoa')]; print('strati', l, [len(x) for x in S_])
+            for i in range(1, 5):
+                for p in S_[i]:
+                    v0 = p.v.copy()
+                    for _ in range(2): fuori(p, bvh_pezzi(*[q for x in S_[:i] for q in x]), (0, .006, .016, .034, .016)[i], giro_)
+                    print('strato', p.nome, 'fuori di', round(float(np.abs(p.v - v0).max()), 4))
     if not NINJA:      # lo sbuffo del calzone di lei è più gonfio della coppa: dietro alla coppa la stoffa si schiaccia, come se la cinghia la stringesse
         for l in ('_l', '_r'):
             co = next(p for p in pz if p.nome == 'pes_rombo' + l)
