@@ -60,17 +60,17 @@ def lascia(u, x=(0, 0, 0)):
     """Partita la freccia: le dita si aprono e la destra corre indietro sotto la guancia, verso l'apertura."""
     return T(u, md=(-.20 + x[0], .12 + x[1], .17 + x[2]), lama=(-.22, -.02, .97), gor=(-.72, .55, .12), **ARR)
 FUORI_ = (-.42, .44, .09)
-def apre(u=.40, x=(0, 0, 0), d=.55, tiene=.115):
+def apre(u=.40, x=(0, 0, 0), d=.55, tiene=.090):
     """Lo scocco come gesto intero (31/12): le scapole si chiudono e il petto si apre, il braccio della corda va in fuori e indietro, ci resta più di un decimo di secondo, poi scende con un arco sotto la spalla e va alla faretra.
     Prima si apriva per un fotogramma e la mano tornava subito dietro la testa. u: istante dello scocco; d: secondi veri della mossa in gioco"""
-    a = u + .048 / d; b = a + tiene / d; A = V(*FUORI_) + V(*x); g = dict(lama=(-.20, -.10, .97), gor=(-.50, .80, .0), **ARR)
-    return [lascia(u + .020 / d, tuple(V(*x) * .4)), T(a, md=tuple(A), sr=(-1, -13), sl=(-3, 0), **g), T((a + b) / 2, md=tuple(A + V(.0, .025, -.02)), sr=(-2, -15), sl=(-3, -2), **g), T(b, md=tuple(A + V(.01, .0, -.05)), sr=(-1, -9), **g)], b
+    a = u + .080 / d; b = a + tiene / d; A = V(*FUORI_) + V(*x); g = dict(lama=(-.20, -.10, .97), gor=(-.50, .80, .0), **ARR)
+    return [lascia(u + .036 / d, tuple(V(*x) * .4)), T(a, md=tuple(A), sr=(-1, -13), sl=(-3, 0), **g), T((a + b) / 2, md=tuple(A + V(.0, .020, -.02)), sr=(-2, -15), sl=(-3, -2), **g), T(b, md=tuple(A + V(.01, .0, -.05)), sr=(-1, -9), **g)], b
 SFILA = []      # quando la freccia esce dalla faretra, in frazione della mossa: l'ultimo prende() scritto
 def prende(a, b):
     """La freccia seguente, da a a b: la destra passa bassa, sotto la spalla, sale dietro sulle penne, sfila, scavalca la spalla e scende sulla corda: un arco solo, senza angoli."""
-    t = lambda x: a + (b - a) * x; SFILA[:] = [round(t(.40), 4)]
-    return [T(t(0), md=(-.36, .33, -.07), lama=(.05, -.55, .83), due=0, pugnor=.22, gor=(-.85, .40, -.12)), T(t(.20), md=(-.26, .33, .08), lama=(.34, -.80, .40), due=.2, pugnor=.45, gor=(-.90, .36, .12), sr=(5, -4)), T(t(.37), md=(-.16, .23, .19), lama=(.55, -.78, -.22), due=.7, pugnor=.75, gor=(-.82, .35, .35), sr=(8, 0)),
-        T(t(.46), md=(-.19, .16, .22), lama=(.62, -.74, -.20), due=.9, pugnor=.8, gor=(-.84, .36, .22)), T(t(.60), md=(-.30, -.02, .19), lama=(.82, -.45, .05), due=.9, gor=(-.88, .30, -.10), sr=(4, 2)), T(t(.80), md=(-.20, -.24, .10), lama=(.66, -.34, .60), due=.95, gor=(-.90, .16, -.42), sr=(0, 0))]
+    t = lambda x: a + (b - a) * x; SFILA[:] = [round(t(.36), 4)]
+    return [T(t(0), md=(-.36, .33, -.07), lama=(.05, -.55, .83), due=0, pugnor=.22, gor=(-.85, .40, -.12)), T(t(.17), md=(-.26, .33, .08), lama=(.34, -.80, .40), due=.2, pugnor=.45, gor=(-.90, .36, .12), sr=(5, -4)), T(t(.33), md=(-.16, .23, .19), lama=(.55, -.78, -.22), due=.7, pugnor=.75, gor=(-.82, .35, .35), sr=(8, 0)),
+        T(t(.42), md=(-.19, .16, .22), lama=(.62, -.74, -.20), due=.9, pugnor=.8, gor=(-.84, .36, .22)), T(t(.57), md=(-.30, -.02, .19), lama=(.82, -.45, .05), due=.9, gor=(-.88, .30, -.10), sr=(4, 2)), T(t(.79), md=(-.20, -.24, .10), lama=(.66, -.34, .60), due=.95, gor=(-.90, .16, -.42), sr=(0, 0))]
 def colpi(M):
     prima = None
     def m(n, pose, l, r, ritorno, **k):
@@ -83,7 +83,7 @@ def colpi(M):
     # Lo scocco è in un fotogramma: a .40 la corda è tesa e il corpo fermo, subito dopo la destra è già dietro e resta aperta fino a che va alla faretra. Il corpo di ogni colpo riparte da dove finisce quello prima, con la freccia già sulla corda
     BASSA = lambda u, **k: tiro(u, (.055, -.55, -.12), .17, (.0, -.92, -.40), (-.62, -.22, .74), **{**dict(bac=(.0, .02, -.225), bacr=(9, 0, -36), pet=(18, 0, -44), tes=(-3, 0, -2), gor=BASSO, sl=(0, 0), sr=(0, 0), tl=0, tr=6), **k})
     APERTA = lambda u, x=(0, 0, 0): T(u + .06, md=(FUORI_[0] + x[0], FUORI_[1] + x[1], FUORI_[2] + x[2]), lama=(-.20, -.10, .97), gor=(-.50, .80, .0), sr=(-1, -12), **ARR)      # le abilità: il braccio della corda si apre in fuori e indietro
-    def scocca(x, u=.40, d=.588, fino=1., coda=True): L, b = apre(u, x, d); return [*L, *prende(b + .045 / d, fino)]
+    def scocca(x, u=.40, d=.588, fino=1., coda=True): L, b = apre(u, x, d); return [*L, *prende(b + .025 / d, fino)]
     # Dal 31/12 si distinguono da dietro: il primo in piedi, dritto; il secondo seduto di lato con l'arco sdraiato e il braccio che si apre basso; il terzo un passo indietro, il petto rovesciato e il braccio che si apre in alto. Partita la freccia il peso va sempre sulla gamba dietro
     # 1: da raccolto si alza in piedi, tutto lungo, mentre tende; partita la freccia il petto si apre
     m('attacco1', [tiro(.14, (.04, -.59, -.02), .34, (.02, -1, -.16), (-.28, 0, 1), bac=(.0, .0, -.185), bacr=(6, 0, -44), pet=(11, 0, -58), tes=(-1, -3, 0), sl=(-4, 4), sr=(2, -4), gor=SALE, gol=GOMITO, tl=4, tr=8), tiro(.29, (-.04, -.70, .105), .60, bac=(.0, .0, -.070), bacr=(-1, 0, -52), pet=(-5, 1, -72), tes=(-1, -8, 2), tl=0, tr=0, gor=TIRA_), tiro(.40, (-.045, -.70, .110), .635, bac=(.0, .025, -.055), pet=(-7, -2, -75), tes=(-1, -8, 2)),
