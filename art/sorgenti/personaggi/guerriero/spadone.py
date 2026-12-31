@@ -29,10 +29,10 @@ def porta(f, svolta=.62, alzo=46., fuori=50., pompa=.065, corre=False):
     return g
 def riposo(p, u, t):
     """Fermo: respira sotto il peso. A metà lo solleva appena, lo rimette comodo sulla spalla e si guarda intorno."""
-    w = 2 * math.pi * u; s = math.sin(2 * w); e = math.sin(2 * w - .9); f = float(liscio(.40, .50, u) * (1 - liscio(.56, .66, u))); g = float(liscio(.44, .58, u) * (1 - liscio(.72, .90, u))); c = float(liscio(.60, .645, u) * (1 - liscio(.66, .76, u)))
-    p['bac'] = p['bac'] + V(.010 * math.sin(w) + .026 * f, .007 * math.sin(w + 1.1), .004 * s + .010 * f - .014 * c); p['bacr'] = p['bacr'] + V(0, .8 * math.sin(w) - 3 * f, 1.0 * math.sin(w + .5) + 2 * f)
-    p['pet'] = p['pet'] + V(-2.0 * s - 2.5 * f + 2.5 * c, -.6 * math.sin(w + .4) + 3 * f, 1.2 * math.sin(w + .9) + 3 * g); p['tes'] = p['tes'] + V(1.0 * e + 2.0 * c, .6 * math.sin(w + 2), 2.0 * math.sin(w + 2.2) + 16 * g)
-    p['sr'] = p['sr'] + V(2.2 * e + 7 * f - 3 * c, 0); p['sl'] = p['sl'] + V(2.2 * e, 0); p['md'] = p['md'] + V(.0, .004 * e, .005 * e + .045 * f - .008 * c); p['lama'] = p['lama'] + V(.0, -.01 * s, .02 * s + .05 * f - .02 * c); p['pugno'] = p['pugno'] + .15 * f
+    w = 2 * math.pi * u; s = math.sin(2 * w); e = math.sin(2 * w - .9); f = float(liscio(.40, .50, u) * (1 - liscio(.56, .66, u))); g = float(liscio(.44, .58, u) * (1 - liscio(.72, .90, u))); c = float(liscio(.60, .645, u) * (1 - liscio(.66, .76, u))); h = float(liscio(.03, .15, u) * (1 - liscio(.25, .38, u)))      # h: prima sposta il peso e guarda a destra, poi solleva davvero il ferro (31/12): con quattro centimetri, di spalle, era una statua
+    p['bac'] = p['bac'] + V(.010 * math.sin(w) + .060 * f - .058 * h, .007 * math.sin(w + 1.1), .004 * s + .010 * f - .014 * c); p['bacr'] = p['bacr'] + V(0, .8 * math.sin(w) - 4.5 * f + 4 * h, 1.0 * math.sin(w + .5) + 5 * f - 5 * h)
+    p['pet'] = p['pet'] + V(-2.4 * s - 4 * f + 4 * c, -.6 * math.sin(w + .4) + 7 * f - 6 * h, 1.2 * math.sin(w + .9) + 16 * g - 14 * h); p['tes'] = p['tes'] + V(1.0 * e + 2.0 * c, .6 * math.sin(w + 2), 2.0 * math.sin(w + 2.2) + 32 * g - 22 * h)
+    p['sr'] = p['sr'] + V(2.2 * e + 7 * f - 3 * c, 0); p['sl'] = p['sl'] + V(2.2 * e, 0); p['md'] = p['md'] + V(.0, .004 * e, .005 * e + .085 * f - .012 * c); p['lama'] = p['lama'] + V(.0, -.01 * s, .02 * s + .16 * f - .05 * c); p['pugno'] = p['pugno'] + .15 * f
 def allerta(p, u, t):
     """Guardia: ginocchia molli, il peso del ferro tira indietro la punta e lui la raddrizza; niente guizzi, è un'arma lenta."""
     w = 2 * math.pi * u; b = math.sin(2 * w); r = math.sin(2 * w - .8); q = math.sin(2 * w - 1.5); a = math.sin(w)

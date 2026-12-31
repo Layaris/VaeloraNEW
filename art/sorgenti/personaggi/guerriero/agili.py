@@ -7,7 +7,7 @@ import numpy as np
 import movimenti as mv
 from movimenti import V, norm, liscio, eul
 from scheletro import asse, mescola, quat
-from vero import Vero, Posa, Fonte, leggi, fondi, misto, osso, A, TRAVERSO, torce, sciolto
+from vero import Vero, Posa, Fonte, leggi, fondi, misto, osso, A, TRAVERSO, torce, sciolto, gira_verso
 from vero_paio import Paio
 from vero_luna import Luna
 from vero_due import da_mossa, presa
@@ -20,6 +20,7 @@ def posa_di(sk, m, i=0):
 class _Botta:
     """prende il posto di `originale`: la guardia, spinta. spinta: gradi (indietro +, verso la sinistra, gira verso la sinistra) del petto; dbac: metri del bacino (x, y, z)"""
     def prepara(s, G, spinta, dbac, f, passo, lato, braccia, collo): s.G, s.spinta, s.dbac, s.ff, s.passino, s.lato, s.bracc, s.collo = G, spinta, dbac, f, passo, lato, braccia, collo; return s
+    apre = {}      # {mano: verso}: col colpo il ferro va lì, fuori dalla sagoma: da dietro si continua a vedere
     def originale(s, sk, t):
         g, f = s.G, s.ff; b, c, h, m = float(molla(t, f)), float(molla(t, f * .96, .48, .012)), float(molla(t, f * 1.12, .40, .034)), float(molla(t, f * .86, .46, .045)); fine = 1 - float(liscio(s.tot - .16, s.tot - .02, t)); b, c, h, m = (x * fine for x in (b, c, h, m)); q = Posa(); q.__dict__.update(g.__dict__); q.D = dict(g.D)
         i, l, y = s.spinta; Rp = eul(V(-i * .30 * b, l * .30 * b, y * .30 * b)); Rc = eul(V(-i * c, l * c, y * c)); ci, cl, cy = s.collo; Rh = eul(V(-i * .55 * c - ci * h, l * .6 * c + cl * h, y * .35 * c + cy * h))
@@ -34,7 +35,7 @@ class _Botta:
             else: q.D[n] = Rc @ g.D[n]
         for k, seg in (('l', 1), ('r', -1)):
             su, fu = s.bracc.get(k, (0, 0)); B = Rc @ asse(norm(Rc.T @ V(1, 0, 0)), math.radians(-su * m)) @ asse(V(0, 1, 0), math.radians(-seg * fu * m)); s.giri[k].append(B); q.D['upperarm_' + k] = B @ g.D['upperarm_' + k]; q.D['hand_' + k] = B @ g.D['hand_' + k]
-            u, v, p = getattr(g, 'braccio_' + k); setattr(q, 'braccio_' + k, (B @ u, B @ v, B @ p)); a, e = getattr(g, 'lama_' + k); setattr(q, 'lama_' + k, (B @ a, B @ e)); u, v, p = getattr(g, 'gamba_' + k); R = mescola(np.eye(3), Rp, .5); setattr(q, 'gamba_' + k, (R @ u, v, R @ p))
+            u, v, p = getattr(g, 'braccio_' + k); setattr(q, 'braccio_' + k, (B @ u, B @ v, B @ p)); ap = s.apre.get(k); B = gira_verso(B @ getattr(g, 'lama_' + k)[0], norm(V(*ap)), max(0., min(1., m))) @ B if ap else B; q.D['hand_' + k] = B @ g.D['hand_' + k]; a, e = getattr(g, 'lama_' + k); setattr(q, 'lama_' + k, (B @ a, B @ e)); u, v, p = getattr(g, 'gamba_' + k); R = mescola(np.eye(3), Rp, .5); setattr(q, 'gamba_' + k, (R @ u, v, R @ p))
         d = V(*s.dbac); q.bac = g.bac + V(d[0] * b, d[1] * b, d[2] * float(molla(t, f * 1.05, .55, .02)) * fine)
         if s.passino:      # un colpo pesante sposta il piede dietro: fa mezzo passo per reggersi, poi torna
             k, x, y, t0, t1, t2, t3 = s.passino; w0, w1 = float(liscio(t0, t1, t)), float(liscio(t2, t3, t)); w = w0 * (1 - w1); z = .07 * math.sin(math.pi * np.clip((t - t0) / (t1 - t0), 0, 1)) + .05 * math.sin(math.pi * np.clip((t - t2) / (t3 - t2), 0, 1)); setattr(q, 'piede_' + k, getattr(g, 'piede_' + k) + V(x * w, y * w, z)); r = float(liscio(t0, t1 + .10, t)) * (1 - float(liscio(t2 - .05, t3 + .05, t))); q.bac = q.bac + V(x * .4 * r, y * .5 * r, -.035 * r)
@@ -45,6 +46,20 @@ class _Botta:
         for k in 'lr':
             e, g = s.capi[0][k]; s.scelte['e_' + k] = np.array([B @ np.asarray(e, float) for B in s.giri[k][:s.n]]); s.scelte['s_' + k] = np.full(s.n, float(g))
         return s._tutte(sk)
+class BottaVera(_Botta, Vero):
+    def campiona(s, sk): s.giri = {'l': [], 'r': []}; return Vero.campiona(s, sk)
+def urti(sk, g, fine):
+    """I colpi presi dal Guerriero con la spada (31/12). Di spalle prima si vedeva un uomo che si sedeva: il bacino scendeva di trenta centimetri, le braccia restavano lungo i fianchi e la spada spariva davanti al corpo; nel colpo forte il polso faceva mezzo giro in due fotogrammi.
+    Adesso come per gli altri: si parte dalla guardia vera e il corpo cede come una molla. La spalla della spada va indietro, il braccio si spalanca col ferro fuori dalla sagoma, la mano libera sale a parare l'equilibrio."""
+    M = {}
+    def fa(n, spinta, dbac, r, l, apre, d=.35, coda=.30, f=2.05, passo=None, collo=(9, 0, 0), eventi=()):
+        x = M[n] = BottaVera(n, d, [], coda=coda, eventi=list(eventi), fine=fine, colpo=.4 * d, tiene=d + coda - .12, polso=2, passo=1., strada=np.zeros(int((d + coda) * 240) + 4)); x.suolo = .05; x.apre = dict(r=apre); x.prepara(g, spinta, dbac, f, passo, 'l', dict(r=r, l=l), collo)
+    fa('colpito', (24, 5, -30), (-.03, .095, -.045), (-12, 36), (40, 30), (-.84, -.40, .36), collo=(13, 0, -5))
+    fa('colpito_dietro', (18, 0, -16), (0, -.12, -.055), (-20, 30), (-14, 40), (-.76, -.24, -.80), collo=(38, 0, 6), f=1.85)
+    fa('colpito_sinistra', (6, -21, -20), (-.080, .02, -.050), (4, 34), (14, 26), (-.80, -.46, .30), collo=(2, 10, 6))
+    fa('colpito_destra', (6, 20, 20), (.080, .02, -.050), (14, 40), (0, 30), (-.74, -.60, .25), collo=(2, -10, -6))
+    fa('colpito_forte', (33, 7, -40), (-.04, .145, -.085), (-22, 54), (54, 40), (-.74, -.10, -.78), d=.60, coda=.50, f=1.50, passo=('r', -.07, .22, .05, .24, .62, .86), collo=(16, 0, -6), eventi=[(.24 / .6, 'passo')])
+    return M
 class BottaPaio(_Botta, Paio): pass
 class BottaLuna(_Botta, Luna): pass
 def botte(sk, G, tipo, mia, piedi, avanti='l', terra=.05, lunga=None, corda=None, k=1.):
@@ -58,8 +73,8 @@ def botte(sk, G, tipo, mia, piedi, avanti='l', terra=.05, lunga=None, corda=None
         x.campiona(sk); M[n] = x
     # di fronte: cede la spalla davanti, il petto si apre e il mento va giù un istante dopo; il peso finisce sulla gamba dietro
     fa('colpito', (21, 0, 20 * a), (0, .085, -.065), braccia={avanti: (18, 12), dietro: (-8, 14)}, collo=(12, 0, 0))
-    # alle spalle: il bacino e il petto vanno avanti, la testa resta indietro
-    fa('colpito_dietro', (-15, 0, -10 * a), (0, -.09, -.070), collo=(-22, 0, 0), braccia={avanti: (-8, 10), dietro: (-10, 12)})
+    # alle spalle: il bacino e il petto vanno avanti, la testa resta indietro (fino al 31/12 il segno era sbagliato: si chinava in avanti)
+    fa('colpito_dietro', (-15, 0, -10 * a), (0, -.09, -.070), collo=(26, 0, 0), braccia={avanti: (-8, 10), dietro: (-10, 12)})
     # di lato: il busto si piega dalla parte opposta al colpo e gira con lui
     fa('colpito_sinistra', (5, -18, -18), (-.075, .02, -.060), collo=(2, 9, 6), braccia={'l': (6, 16), 'r': (0, 4)})
     fa('colpito_destra', (5, 18, 18), (.075, .02, -.060), collo=(2, -9, -6), braccia={'r': (6, 16), 'l': (0, 4)})
@@ -261,12 +276,16 @@ def fianchi(m, gradi, sposta, largo):
         m.sposta_bacino = X; return W, X
     m.campiona = campiona; return m
 def portamento(sk, D, M):
-    """Camminata: aveva le braccia larghe di chi porta una spada. Adesso il ventaglio sta raccolto davanti alla vita, la manica libera dondola, i fianchi portano il peso (29/12)."""
+    """Camminata: aveva le braccia larghe di chi porta una spada. Poi il ventaglio stava raccolto davanti alla vita (29/12), ma chi gioca la guarda di spalle: per tutta la camminata aveva un braccio solo e niente in mano.
+    Adesso (31/12) la mano scende accanto al fianco destro e il ventaglio, aperto in fuori, mostra la faccia a chi sta dietro e dondola col passo; la manica libera va contro, i fianchi portano il peso."""
+    def aperto(q, o):
+        p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); a, z = math.radians(74 + 7 * o), math.radians(-46 + 12 * o); v = V(-math.sin(a) * math.cos(z), -math.cos(a) * math.cos(z), math.sin(z)); g = norm(V(.10, 1, .10) - v * (V(.10, 1, .10) @ v)); b, e = q.lama_r; b = norm(b); e = norm(e - b * (e @ b))
+        G = np.stack([v, g, np.cross(v, g)], 1) @ np.stack([b, e, np.cross(b, e)], 1).T; p.D['hand_r'] = G @ q.D['hand_r']; p.lama_r = (v, g); return p
     F = Fonte(D + 'ual1.json'); W, L = 'Walk_Formal_Loop', 'Walk_Loop'; n = F[W][0] / F.fps; cache = {}
     def braccia(t):
         k = round((t % n) * 240)
         if k not in cache:
-            t = k / 240; q = misto(leggi(sk, F, W, t), fondi(leggi(sk, F, W, t), leggi(sk, F, L, t), .45)); cache[k] = ruota_braccio(ruota_braccio(q, 'r', (-.04, -.06, 0), (.22, -.62, .30)), 'l', (.02, .04, 0), (.0, -.10, 0))
+            t = k / 240; q = misto(leggi(sk, F, W, t), fondi(leggi(sk, F, W, t), leggi(sk, F, L, t), .45)); cache[k] = aperto(ruota_braccio(ruota_braccio(q, 'r', (.05, .02, 0), (-.06, -.16, -.75)), 'l', (.02, .04, 0), (.0, -.10, 0)), math.sin(2 * math.pi * t / n))
         return cache[k]
     e = np.array([(lambda q: q.piede_l[1] - q.piede_r[1])(leggi(sk, F, W, x * n)) for x in np.arange(48) / 48]); fasi = {}
     def fase(m): d = np.array([x['pl'][1] - x['pr'][1] for x in m.pose]); d = np.interp(np.arange(48) / 48, np.linspace(0, 1, len(d)), d); d = d - d.mean(); return n * int(np.argmax([(d * np.roll(e - e.mean(), -j)).sum() for j in range(48)])) / 48, d
