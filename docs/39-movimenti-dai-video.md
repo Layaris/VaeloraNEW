@@ -568,3 +568,23 @@ Ogni correzione si guarda dalla camera di gioco, PRIMA e ORA nello stesso istant
 **Scia** (`scia.ts`): nasce sottile, si allarga dietro la lama e finisce a punta. A fine colpo la punta scivola di lato lungo il ferro e il nastro la seguiva con un gomito schiacciato contro la lama: l'ultimo metro e mezzo ora è una curva sola che arriva sulla punta. **Pugnali** (`vero_paio.py`): nel colpo 2 busto e testa giù e girati, gambe uguali; dopo il colpo 3 il braccio sinistro si chiude davanti al corpo e il destro torna in guardia vicino all'anca. **Bestie** (`crollo.ts`, `pose_a_terra.py`): le zampe di cinghiale e orso pesano e scendono una dopo l'altra, prima quelle di sotto; al cinghiale cede il gomito e lo zoccolo si distende. La zampa grigia dell'orso era la coscia entrata nella pancia, da cui usciva solo lo stinco; i bordi chiari erano il filo di luce che stacca i mostri vivi dal prato, quasi tolto ai morti (`fusa.ts`). **Cadute**: ogni mostro ha il suo momento in cui il braccio cede (0,20-0,27 s) e tre gesti a rotazione. **Armi** (`arma-a-terra.ts`): si scansano dal posto dove il corpo resterà, non da dove sta mentre cade.
 
 Tre prove nuove in `crollo.test.ts` (armi, braccia e pancia in su, zampe); nessun limite vecchio toccato. Movimenti: librerie CC0 già scritte in CREDITS.md e ritocchi a mano; le cadute sono calcolate dal gioco. Nessuna ripresa di persone vere.
+
+### Venticinquesimo giro (31/12/2026): quello che si vede sempre
+
+Uscita dei pugnali, ritocchi alle cadute, due prove che fallivano a caso e poi le pose di tutti i momenti, di spalle, per ogni classe: fermo, partenza, corsa, fermata, passo, colpo preso, colpi. Prima le tavole com'era, poi i cinque difetti peggiori.
+
+| Misura | prima | adesso |
+|---|---|---|
+| Pugnali, dopo il colpo 3: quanto gira la lama sinistra in un fotogramma | fino a 47 gradi | 3 gradi |
+| Pugnali, dopo il colpo 3: mano sinistra fuori dal bacino | dietro il busto | 23-33 cm |
+| Fermarsi dalla corsa in piano: quanto scende il bacino nella frenata | 9 cm | 4 cm |
+| Fermarsi in discesa: punto più basso del bacino, uomini | 73-76 cm | 84-87 cm |
+| Guerriero colpito forte: giro del polso in un fotogramma | 56 gradi | 19 gradi |
+| Fermi, le mani (Guerriero, spadone, Eclissario) | 0-4 gradi al secondo | 16-45 |
+| Sciamana al passo, ventaglio in vista di spalle | solo un orlo | in tutti e dieci gli istanti |
+| Ninja con l'arco: giro più brusco del braccio destro | 51 gradi | 43 gradi |
+| Furia del Guerriero: giro più brusco del braccio | 87 gradi | 44 gradi |
+
+**Fermate** (`movimenti.py`, `personaggi/index.ts`): il ginocchio cede ma non ci si siede; in pendenza il gioco aggiungeva altri quindici centimetri, ora sette e mezzo. **Guerriero colpito** (`agili.py`, `urti`): non è più una mossa a sé scritta per una guardia vecchia, è la guardia vera spinta da una molla, come per gli altri; il ferro va fuori dalla sagoma. **Colpo alle spalle**: per Ninja e Sciamana la testa si chinava in avanti per un segno sbagliato, ora frusta indietro. **Fermi**: le braccia copiate dal passo coprivano il gesto già disegnato; ora il Guerriero solleva e gira la spada, quello con lo spadone la rimette comoda, l'Eclissario alza la mano vuota. **Passo della Sciamana**: la mano scende accanto al fianco e il ventaglio dondola aperto. **Arco**: scoccata la freccia il braccio della corda si apre in fuori e il petto con lui.
+
+Tempi, numeri e limiti delle prove non sono cambiati. Le due prove a caso ora hanno il caso fissato e provano dodici cadute; una mostrava un difetto vero (il bruto a volte finiva con la testa lontana da chi guarda) ed è corretto. Restano: in guardia, di spalle, la spada del Guerriero è davanti al corpo e non si vede; l'Eclissario e il Ninja colpiti forte si abbassano ancora di venticinque o trenta centimetri rispetto a quando sono in piedi; il braccio dell'arciere si apre per meno di un decimo di secondo. Movimenti: librerie CC0 già scritte in CREDITS.md e ritocchi a mano; colpi presi e cadute sono calcolati. Nessuna ripresa di persone vere.
