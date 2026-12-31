@@ -167,7 +167,7 @@ def buio(P, C, R, quanti=22, forza=1.05):
         o = (P[:, None]-C[None])/R[None]; e = d/R; A = (e*e).sum(1); B = (o*e[None]).sum(2); K = (o*o).sum(2)-1; g = np.maximum(B*B-A*K, 0)**.5; t0 = np.maximum((-B-g)/A, 0); t1 = np.maximum((-B+g)/A, 0); L += w*np.exp(-forza*(t1-t0).sum(1))
     return L
 
-BUCHI = .45
+BUCHI = .56
 def bucato(X, C, seme, scala=1.35):
     """Quanto e' vuoto un punto della chioma, 0..1: onde larghe come un braccio, sfasate in tre versi. Dove e' vuoto non nasce nessun rametto: il cielo passa anche dentro le masse."""
     f = np.random.default_rng(seme+77).uniform(0, 6.283, 9); x, y, z = (X*A3(1, 1.25, 1)*(4.2/scala)).T
@@ -196,7 +196,7 @@ def pieno(nome, gruppi, tronco, seme, r0, quante, dim, fine=.012, punti=1300, pa
             if d[1] < -.15 and rr.random() < .45: continue                                    # sotto meno foglie: si vedono i rami
             f = max(.30, 1-.42*D/2/R[i].mean()); p = C[i]+d*R[i]*f*rr.uniform(.62, 1.22)
             if (np.sqrt((((p-C)/R)**2).sum(1)) < min(.62, f*.75)).any(): continue                          # sepolta dentro un altro grumo: non la vede nessuno
-            if bucato(p[None], C, seme, 1.9 if gig else 1.35)[0] < (.34 if gig else BUCHI)*rr.uniform(.75, 1.2): continue                      # qui il cielo passa
+            if bucato(p[None], C, seme, 1.9 if gig else 1.35)[0] < (.46 if gig else BUCHI)*rr.uniform(.75, 1.2): continue                      # qui il cielo passa
             X.append(p); N.append((i, d))
         if liv == 0: X = np.array(X); di_ = np.array([n[0] for n in N]); d = np.array([n[1] for n in N]); vic = X, di_, d
         else:  # da lontano le stesse schede dell'albero vicino, scelte rade e tirate in dentro di quanto crescono: stessa sagoma, stessi gruppi, niente tende appese
@@ -231,9 +231,9 @@ def gigante():
         for j in range(k): g = g0+j/k*6.283+r.uniform(-.3, .3); q = r.uniform(.38, .60); u = r.uniform(.50, .86); M.append((x+np.cos(g)*a*u, y+(-.50+1.35*((j*2 % k)/(k-1)))*b*r.uniform(.8, 1.2), z+np.sin(g)*c*u, a*q, max(.62, b*q*1.25), c*q))
     N = M
     T = [(0, -.3, 0), (.05, .8, 0), (-.25, 2.2, .05), (-.05, 3.6, 0), (.35, 4.9, -.05), (.55, 5.8, 0)]
-    return pieno('albero_gigante', N, T, 11, .68, 3500, 1.0, punti=5000, passo=.42, taglio=.030, tagli=(1, 3.4, 5.6), lontani=((1300, 1.5), (640, 2.0)), rada=.44, gig=True)
-def medio_a(): return pieno('albero_a', palchi(8, [(20, .5, 9.5, 1.95), (80, 2.3, 8.0, 2.0), (205, 2.4, 7.8, 2.0), (320, 2.8, 6.8, 2.0), (145, 3.2, 6.0, 1.9), (30, 3.7, 5.2, 1.75), (260, 3.8, 5.2, 1.75), (180, .7, 6.6, 1.2)]), [(0, -.2, 0), (.1, 1.0, 0), (-.08, 1.9, .1), (.1, 2.6, 0)], 21, .32, 1600, .80, rada=.46)
-def medio_b(): return pieno('albero_b', palchi(15, [(60, .9, 8.8, 2.0), (185, 2.5, 7.7, 2.0), (305, 2.8, 7.1, 1.95), (95, 3.3, 6.4, 1.95), (235, 4.0, 5.7, 1.8), (0, 4.3, 5.4, 1.8), (150, 3.6, 5.2, 1.5)], 1.05), [(0, -.2, 0), (-.13, .9, .05), (.13, 1.8, 0), (.04, 2.5, -.1)], 33, .34, 1600, .80, rada=.46)
+    return pieno('albero_gigante', N, T, 11, .68, 2500, 1.0, punti=5000, passo=.42, taglio=.030, tagli=(1, 3.4, 5.6), lontani=((1300, 1.5), (640, 2.0)), rada=.44, gig=True)
+def medio_a(): return pieno('albero_a', palchi(8, [(20, .5, 9.5, 1.95), (80, 2.3, 8.0, 2.0), (205, 2.4, 7.8, 2.0), (320, 2.8, 6.8, 2.0), (145, 3.2, 6.0, 1.9), (30, 3.7, 5.2, 1.75), (260, 3.8, 5.2, 1.75), (180, .7, 6.6, 1.2)]), [(0, -.2, 0), (.1, 1.0, 0), (-.08, 1.9, .1), (.1, 2.6, 0)], 21, .32, 1150, .80, rada=.50)
+def medio_b(): return pieno('albero_b', palchi(15, [(60, .9, 8.8, 2.0), (185, 2.5, 7.7, 2.0), (305, 2.8, 7.1, 1.95), (95, 3.3, 6.4, 1.95), (235, 4.0, 5.7, 1.8), (0, 4.3, 5.4, 1.8), (150, 3.6, 5.2, 1.5)], 1.05), [(0, -.2, 0), (-.13, .9, .05), (.13, 1.8, 0), (.04, 2.5, -.1)], 33, .34, 1150, .80, rada=.50)
 def cespuglio():
     """Tre forme: a cespo irregolare, b basso e largo, c arbusto alto. Tutti fatti di verghe che partono da terra, ognuna con i suoi rametti: mai palle lisce."""
     fatti = []

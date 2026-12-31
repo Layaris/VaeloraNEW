@@ -45,7 +45,8 @@ export class Cose {
     const mat = (frag: string) => new THREE.ShaderMaterial({ uniforms: { tempo: this.tempo }, ...FUSIONE, vertexShader: 'varying vec2 vP; varying float vS; void main(){ vP=uv*2.-1.; vec4 c=modelMatrix*vec4(0.,0.,0.,1.); vS=fract(c.x*.37+c.z*.61); vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; vec4 q=projectionMatrix*vec4(mv.xyz*(1.-.2/length(mv.xyz)),1.); gl_Position.z=q.z/q.w*gl_Position.w; }', fragmentShader: `varying vec2 vP; varying float vS; uniform float tempo; void main(){ float r=length(vP); if(r>1.) discard; ${frag} if(a<.01) discard; gl_FragColor=vec4(c,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n${copre(0.7)} }` });
     this.anello = mat('float g=.80+.06*sin(tempo*2.2+vS*6.); float a=smoothstep(.10,.0,abs(r-g))*.75+smoothstep(.8,.0,r)*.12; vec3 c=vec3(1.15,.72,.24);');
     // tre cerchi che si allargano, e ogni tanto il pesce rompe l'acqua
-    this.onde = mat('float a=0.; for(int i=0;i<3;i++){ float k=fract(tempo*.33+vS+float(i)/3.); a+=smoothstep(.055,.0,abs(r-k))*(1.-k)*smoothstep(0.,.12,k); } a*=.8; vec3 c=vec3(.78,.90,.96);');
+    // l'acqua mossa non fa cerchi da compasso: ogni onda è storta a modo suo, si rompe a tratti e svanisce presto
+    this.onde = mat('float g=atan(vP.y,vP.x), a=0.; for(int i=0;i<3;i++){ float fi=float(i), k=fract(tempo*.24+vS+fi/3.), n=floor(tempo*.24+vS+fi/3.)*2.4+fi*1.7+vS*9.; float s=r*(1.+.09*sin(g*2.+n)+.05*sin(g*5.-n*1.7+tempo*.5)+.025*sin(g*11.+n*3.)), ro=smoothstep(-.35,.75,sin(g*3.+n*2.1+.8*sin(g*2.-n))+.45*sin(g*7.-n)); a+=smoothstep(.030+.030*k,.0,abs(s-k*.86))*(1.-k)*(1.-k)*smoothstep(0.,.14,k)*ro; } a*=.55; vec3 c=vec3(.56,.70,.70);');
   }
   /** quanto manca perché tocchi terra */ volo(id: IdEntita, da: { alto?: number }) { return attesa(id, da) + durata(da) * 0.72; }
   /** da: il corpo da cui è caduta, se c'è */
