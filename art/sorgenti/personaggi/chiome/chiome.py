@@ -9,7 +9,7 @@ def bordo(c, da, a, f0, verso=4., passo=2.6, giri=2, lungo=.24, nomi=('rada0', '
     for s in (-1, 1):
         for g in range(giri):
             for p in np.arange(da, a, passo) + g * passo / giri:
-                q = s * (p + c.j(1.2)); f = f0(q) + c.u(-.035, .030) - .03 * g; L = lungo * c.u(.8, 1.15); vv = verso * float(liscio(0, 25, p)); c.scheda([c.su(q, f, .1), c.su(q + s * vv * .7, f - L * .25, .5), c.su(q + s * vv * 1.7, f - L * .6, 1.0), c.su(q + s * vv * 2.8, f - L, .5)], [10, 13, 14, 11], nomi[c.rs.randint(2)], 0 if g else 1, 6, 'testa', agio=.15, v=(0., .72), colonne=2)
+                q = s * (p + c.j(1.2)); f = f0(q) + c.u(-.045, .050) - .03 * g; L = lungo * c.u(.8, 1.15); vv = verso * float(liscio(0, 25, p)); c.scheda([c.su(q, f, .1), c.su(q + s * vv * .7, f - L * .25, .5), c.su(q + s * vv * 1.7, f - L * .6, 1.0), c.su(q + s * vv * 2.8, f - L, .5)], [2.5, 7, 11, 10], nomi[c.rs.randint(2)], 0 if g else 1, 6, 'testa', agio=.15, v=(0., .72), colonne=2)      # nasce da un punto, non da una riga
 def nuca(c):
     """dietro le orecchie e sulla nuca i capelli non finiscono a filo: un centimetro di peli radi, ognuno nato a un'altezza sua, sempre più pochi verso il collo"""
     for s in (-1, 1):
@@ -135,11 +135,11 @@ def frangia(c, p0, f0, punte, h=6., passo=.35):
         for i, (p, f, w, *_) in enumerate(punte):
             d = p + dp + c.j(1.5) - p0; f = f * (1 - .02 * j) + c.j(.03); r = p0 + d * passo * .5; w = w * lar; hh = h * .62 + dh; c.scheda([c.su(r, f0 - .10 - .04 * j, -.5), c.su(p0 + d * passo, .80, hh * .75), c.su(p0 + d * .62, .97, hh), c.su(p0 + d * .86, 1 + (f - 1) * .52, hh), c.su(p0 + d, f, hh * .75)], [w * .7, w, w, w * .9, w * .75], nomi[i % len(nomi)], liv if liv < 2 or i % 2 else 1, 9, 'ciuffo', agio=1.6 + .5 * j, v=RADICE)
 def mossa(c, punte, alto=13., nasce=.22):
-    """la frangia lunga e mossa: ogni ciocca nasce vicino al vertice, si gonfia sopra la fronte e cade di traverso, larga e piena fino in mezzo, poi si stringe in una punta sola (la stringe la forma, non l'immagine: se no la fine è un pettine). punte: (gradi dove nasce, gradi dove finisce, frazione dove finisce, larghezza, quanto si gonfia)"""
+    """la frangia lunga e mossa: ogni ciocca nasce vicino al vertice, si gonfia sopra la fronte e cade di traverso, larga e piena fino in mezzo, poi si stringe in una punta sola (la stringe la forma, non l'immagine: se no la fine è un pettine). Poche e larghe, sette al massimo, una sopra l'altra: undici strette erano un pettine; le due strisce sopra ogni ciocca le si aprono di fianco e tornano nella stessa punta. punte: (gradi dove nasce, gradi dove finisce, frazione dove finisce, larghezza, quanto si gonfia)"""
     for i, (p0, p1, f, w, g) in enumerate(punte):
         s = 1 if p1 >= p0 else -1
-        for j, (dp, q, lar, col, liv) in enumerate(((0., 1., 1.15, ('fitta1', 'fitta2')[i % 2], 2 if i % 2 else 1), (6. * s, .86, .62, ('fitta2', 'media1')[i % 2], 1 if i % 2 else 0), (-7. * s, .94, .30, 'media0', 0))):
-            h, ff = alto * g * (1 + .12 * j) + 1.3 * j, 1 + (f - 1) * q; k = lambda t: p0 + (p1 + dp - p0) * t + c.j(.8); L = w * lar
+        for j, (dp, q, lar, col, liv) in enumerate(((0., 1., 1.15, ('fitta1', 'fitta2')[i % 2], 2 if i % 2 else 1), (4. * s, .93, .66, ('fitta2', 'media1')[i % 2], 1 if i % 2 else 0), (-5. * s, .97, .26, 'media0', 0))):
+            h, ff = alto * g * (1 + .12 * j) + 1.3 * j, 1 + (f - 1) * q; k = lambda t: p0 + (p1 - p0) * (.45 * t + .55 * t ** 1.7) + dp * math.sin(math.pi * min(1, t * .9)) + c.j(.8); L = w * lar
             c.scheda([c.su(k(0) * .8, nasce - .10 + .03 * (i % 3), -1.), c.su(k(.10), nasce + .10, h * .70), c.su(k(.26), .56, h), c.su(k(.45), .80, h * .90), c.su(k(.66), 1.0, h * .66), c.su(k(.85), 1 + (ff - 1) * .55, h * .46), c.su(k(1.), ff, h * .34 + 1.)], L * np.array([.55, .90, 1.08, 1.05, .86, .54, .07]), col, liv, 12, 'ciuffo', agio=1.2 + .7 * j, arco=.13, v=(0., .06, .60), colonne=3 if j < 2 else 2)
 def ciocche_fuori(c, via, dove):
     """il contorno contro il cielo: ciuffi che corrono con gli altri verso il nodo e se ne staccano solo in punta, su dalla testa. dove: (gradi, da dove, quanta strada fanno, larghezza, quanto escono)"""
@@ -155,6 +155,8 @@ def ciuffi_lati(c, L):
         h = c.pelle_.ray_cast(Vector((s * 300., D - 6, z)), Vector((-s, 0, 0)), 300.); return min(x, abs(h[0][0]) + stacco) if h[0] is not None else x
     for s, w, P in L:
         P = [q if len(q) == 2 else (guancia(s, *q, 3. + 1.5 * k), *q[1:]) for k, q in enumerate(P)]
+        for k in range(1, len(P)):      # sotto la mandibola la faccia finisce: la ciocca non rientra verso il collo, continua a cadere
+            if len(P[k]) == 3 and len(P[k - 1]) == 3: P[k] = (max(P[k][0], P[k - 1][0] - 6.), *P[k][1:])
         for j, (dx, lar, col) in enumerate(((0., 1.15, 'media1'), (2.2, .85, 'media0'), (-2.5, .8, 'rada0'))):
             k = lambda i, h: c.su(s * (P[i][0] + dx), P[i][1] - .03 * j, h + j); c.scheda([k(0, -1.), k(1, 3.), k(2, 5.)] + [V(s * (x + dx * .6 + 2.5 * math.sin(i * 1.5 + j)), D + j * .8, z + 7 * j) for i, (x, D, z) in enumerate(P[3:])], [w * lar * .7, w * lar, w * lar] + [w * lar * q for q in np.linspace(1., .7, len(P) - 3)], col, 1 if j == 0 else 0, 13, 'ciuffo', agio=2., v=RADICE)
 STRATI = lambda n=1.: ((int(9 * n), .35, 30, ('fitta0', 'fitta1'), lambda i: 2 if i % 2 else 1), (int(15 * n), .75, 25, ('fitta1', 'fitta2'), lambda i: 2 if i % 4 == 0 else 1 if i % 2 else 0), (int(17 * n), 1., 19, ('fitta2', 'media1', 'media2'), lambda i: 1 if i % 3 == 0 else 0), (int(12 * n), 1.12, 14, ('media0', 'media1'), 0), (int(6 * n), 1.25, 13, ('rada0', 'rada1'), 0))
@@ -162,7 +164,7 @@ def testa(corpo, rett, seme=5): c = Capo(LAV, corpo, seme); c.fondo = 4.; c.spes
 def sciamana():
     c = testa('sciamana', (116, 100, 644, 484)); c.alza = lambda d: -4. * float(liscio(.50, .85, abs(d[0]))) + 4. * float(liscio(.55, .95, d[2])); N = V(0, -53, 1763); tirati(c, N, stretto=8, orlo=EMME)      # ai lati la massa è più bassa: se no la testa rientra di colpo sopra l'orecchio
     cadente(c, [(0, -56, 1763), (0, -80, 1762), (0, -101, 1735), (0, -110, 1664), (0, -114, 1570), (0, -118, 1470), (0, -124, 1385), (0, -126, 1330)], CODA(.75), 24., 1.55, ((-34, 2, .84), (-15, 7, 1.), (3, 3, .90), (19, 8, .97), (36, 1, .80)), STRATI(.72))
-    mossa(c, [(-10, 18, 1.30, 15, 1.1), (-6, 34, 1.38, 19, 1.1), (0, 47, 1.58, 20, 1.), (8, 58, 1.66, 19, .9), (18, 68, 1.72, 16, .75), (-18, -33, 1.34, 17, 1.05), (-23, -45, 1.40, 19, 1.), (-29, -56, 1.64, 19, .85), (-37, -67, 1.74, 16, .7), (-12, -3, 1.42, 9, 1.2), (-15, -21, 1.52, 9, 1.15), (-4, 8, 1.24, 14, 1.15)], 13.)
+    mossa(c, [(-10, 12, 1.26, 24, 1.15), (-5, 34, 1.40, 27, 1.1), (4, 53, 1.62, 25, .95), (17, 67, 1.72, 18, .75), (-18, -31, 1.34, 25, 1.05), (-26, -51, 1.58, 25, .9), (-37, -66, 1.73, 17, .7)], 13.)
     ciocche_fuori(c, verso_nodo(c, N, .10, 8), [(-20, .55, .62, 15, 9), (16, .50, .58, 14, 11), (-48, .60, .66, 15, 7), (44, .62, .62, 15, 8), (-74, .66, .60, 14, 6), (72, .62, .66, 14, 7), (4, .30, .50, 13, 13), (-100, .7, .55, 13, 6), (98, .7, .6, 13, 5)])
     ciuffi_lati(c, [(1, 13, ((40, .84), (56, .99), (66, 1.14), (74, 88, 1738), (74, 84, 1694), (68, 86, 1650))), (-1, 13, ((40, .84), (56, .99), (66, 1.14), (74, 88, 1740), (73, 85, 1702), (68, 87, 1666)))]); return c
 def sciamana_f():
@@ -178,7 +180,7 @@ def sciamana_f():
         for i in range(quante):
             k = -1 + 2 * (i + .5) / quante + c.j(.05); D = D0 - 7 * k * k; px, z = min(punte, key=lambda u: abs(u[0] - 48 * k) + c.u(0, 6)); z = z + c.u(-12, 26); apre = 50; xx = lambda t: 48 * k * (1 - t) + (px + 4 * k) * t; onda = c.j(4.)
             c.scheda([V(k * 14, 6, 1874), V(k * 24, -26 - D, 1863), V(k * 40, -62 - D, 1800), V(k * 46, -79 - D, 1725), V(48 * k + onda, -90 - D, 1640), V(xx(.45) - onda, -113 - D, 1500), V(xx(1.), -121 - D, z)], w * np.array([.5, .75, .95, 1, 1, .85, .62]) * c.u(.92, 1.1), nomi[c.rs.randint(len(nomi))], liv(i) if callable(liv) else liv, 16, 'lungo', agio=1.5 + j, aria=3. + 2.5 * j, arco=.05, v=(.05, 1.), colonne=2 if j == 0 else 3)
-    mossa(c, [(-4, 12, 1.16, 11, 1.), (0, 27, 1.36, 15, 1.), (6, 39, 1.48, 15, .9), (13, 51, 1.60, 14, .8), (22, 62, 1.72, 12, .65), (-10, -22, 1.22, 12, 1.), (-14, -36, 1.42, 15, 1.), (-20, -47, 1.52, 15, .85), (-28, -59, 1.66, 13, .7), (-7, 2, 1.40, 7, 1.1), (-5, -6, 1.14, 13, 1.)], 8.)
+    mossa(c, [(-6, 11, 1.20, 22, 1.), (-2, 30, 1.34, 25, 1.), (6, 47, 1.54, 23, .85), (16, 61, 1.70, 17, .65), (-13, -22, 1.24, 21, 1.05), (-18, -42, 1.46, 23, .9), (-28, -59, 1.66, 17, .7)], 8.)
     ciuffi_lati(c, [(s, w, ((44, .84), (58, .99), (68, 1.14), (74, 86, 1738), (75, 80, 1688), (70, 82, 1636), (64, 86, z))) for s, w, z in ((1, 13, 1586), (-1, 12, 1604))]); return c
 def ninja():
     c = testa('ninja', (124, 8, 564, 496)); N = V(0, -39, 1834); tirati(c, N, alza=.12, stretto=8, orlo=EMME)
@@ -187,7 +189,7 @@ def ninja():
         for i, (g, a, L, cu) in enumerate(ventaglio):      # il codino: strisce a ventaglio, che ricadono staccate dalla nuca
             ax = norm(V(0, -.93, .66)); e1 = V(1, 0, 0); e2 = np.cross(ax, e1); r = math.radians(g + 9 * j); la = e1 * math.sin(r) + e2 * math.cos(r) * -1; di = norm(ax + la * a * (1 - .25 * j)); p0 = N + ax * 12 + la * 4; L = L * (1.02 - .12 * j); w = (24, 17)[j]
             c.scheda([basso(p0 + di * L * t + V(0, -.10, -1) * cu * t ** 2.1 + e1 * 5 * math.sin(i * 2.1) * t * t) for t in np.linspace(0, 1, 6)], w * np.array([.6, .95, 1, 1., .95, .8]), (('fitta1', 'fitta2', 'media1'), ('media0', 'media2', 'rada0'))[j][i % 3], (2 if i % 3 == 0 else 1) if not j else 0, 10, CODINO(.45), verso=norm(la * .8 + V(0, -.60, .30)), agio=2, v=(.02, 1.))
-    mossa(c, [(12, -17, 1.32, 15, 1.1), (8, -33, 1.42, 19, 1.1), (2, -46, 1.54, 20, 1.), (-6, -57, 1.62, 18, .85), (-16, -67, 1.68, 15, .7), (20, 33, 1.36, 17, 1.05), (26, 46, 1.50, 19, 1.), (33, 58, 1.62, 17, .8), (14, 2, 1.44, 9, 1.2), (17, 23, 1.56, 9, 1.1), (15, 10, 1.24, 14, 1.1)], 12.)
+    mossa(c, [(12, -11, 1.28, 24, 1.15), (7, -34, 1.42, 27, 1.1), (-3, -53, 1.60, 25, .95), (-16, -66, 1.68, 17, .75), (20, 32, 1.36, 25, 1.05), (28, 51, 1.56, 24, .9), (37, 65, 1.66, 16, .7)], 12.)
     ciocche_fuori(c, verso_nodo(c, N, .12, 8), [(-20, .55, .55, 14, 8), (16, .50, .52, 14, 10), (-50, .62, .6, 14, 7), (46, .62, .6, 14, 7), (-78, .68, .6, 13, 6), (76, .66, .6, 13, 6)])
     ciuffi_lati(c, [(1, 12, ((42, .84), (57, .99), (67, 1.14), (74, 86, 1738), (75, 82, 1700), (70, 84, 1664))), (-1, 12, ((42, .84), (57, .99), (67, 1.14), (74, 86, 1740), (75, 82, 1708), (71, 84, 1678)))]); return c
 def ninja_f():
