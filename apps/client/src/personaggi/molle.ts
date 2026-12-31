@@ -24,10 +24,10 @@ interface Punto { osso: THREE.Bone; padre: number; /** angolo massimo dal riposo
 /** un telo lungo di dietro: quanto scende la stoffa, le gambe che lo spingono o i teli che segue, e l'angolo di adesso */ interface Telo { lungo: number; gambe: number[]; di?: Telo[]; quota: number; su: number }
 interface Capsula { a: THREE.Bone; b: THREE.Bone; ra: number; rb: number; pa: THREE.Vector3; pb: THREE.Vector3 }
 /** Un telo della pesante del Guerriero: da che parte sta (1 dietro, -1 davanti), quanto è lungo il tratto di ogni osso, quanto è grosso il calzone che lo spinge, quanto conta lo stinco, fin dove si alza ogni tratto, quanto ogni tratto ricade a piombo invece di seguire quello che lo regge, e quanto lo tira l'aria della corsa. */
-interface Panno { verso: number; lungo: number[]; largo: number; cede: number; tetto: number[]; piombo: number[]; aria: number[] }
+interface Panno { verso: number; lungo: number[]; largo: number; cede: number; tetto: number[]; piombo: number[]; aria: number[]; /** quanto ogni tratto si torce seguendo la gamba che va: di profilo un telo che non si torce mai è un nastro di taglio (diciottesimo giro) */ torce: number[] }
 const PANNI: Record<string, Panno> = {
-  rosso: { verso: 1, lungo: [0.18, 0.21, 0.36], largo: 0.115, cede: 0.6, tetto: [0.75, 0.95, 0.9], piombo: [0, 0.55, 0.75], aria: [0.1, 0.25, 0.45] },
-  tab_a: { verso: -1, lungo: [0.15, 0.19, 0.19, 0.24], largo: 0.115, cede: 0.5, tetto: [0.55, 0.7, 0.6, 0.5], piombo: [0, 0.5, 0.7, 0.8], aria: [0, -0.15, -0.3, -0.45] },
+  rosso: { verso: 1, lungo: [0.18, 0.21, 0.36], largo: 0.115, cede: 0.6, tetto: [0.75, 0.95, 0.9], piombo: [0, 0.55, 0.75], aria: [0.1, 0.25, 0.45], torce: [0.25, 0.75, 0.70] },
+  tab_a: { verso: -1, lungo: [0.15, 0.19, 0.19, 0.24], largo: 0.115, cede: 0.5, tetto: [0.55, 0.7, 0.6, 0.5], piombo: [0, 0.5, 0.7, 0.8], aria: [0, -0.15, -0.3, -0.45], torce: [0.2, 0.45, 0.45, 0.35] },
 };
 const SECONDARIE = /^(falda|tab_|str_|blu_|rosso|strac|capo|capelli)/;
 const PASSO = 1 / 60;
@@ -36,7 +36,7 @@ const PASSO = 1 / 60;
 const SCIA = 0.72;
 /** Il grembo di chi siede: i teli davanti e di fianco si posano sulle cosce e oltre il ginocchio scendono con le gambe. */
 const stesa = (n: string): [number, number, number] => { const m = /^(tab_a|falda|rosso)_(\d)(?:_([lr]))?$/.exec(n); if (!m) return [0, 0, 0]; const l = m[3] === 'l' ? 1 : m[3] === 'r' ? -1 : 0, i = +m[2]!; return m[1] === 'falda' ? (i === 1 ? [0.92, 0, l] : [0.05, 0.92, l]) : i < 4 ? [0.95, 0, 0] : [0, 0.95, 0]; };
-const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), testa = new THREE.Vector3(), meta = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), s = new THREE.Vector3(), dir = new THREE.Vector3(), gamba = new THREE.Vector3();
+const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), testa = new THREE.Vector3(), meta = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), s = new THREE.Vector3(), dir = new THREE.Vector3(), gamba = new THREE.Vector3();
 const s2 = new THREE.Vector3(), d2 = new THREE.Vector3(); let quota = 0; const MANTO = /^(blu|rosso|strac)_/;
 /** il punto del mezzo della capsula più vicino a p; a che altezza sta resta in `quota` */ const vicino = (c: Capsula, p: THREE.Vector3, a: THREE.Vector3) => { s2.copy(c.pb).sub(c.pa); quota = THREE.MathUtils.clamp(a.copy(p).sub(c.pa).dot(s2) / s2.lengthSq(), 0, 1); return a.copy(c.pa).addScaledVector(s2, quota); };
 
@@ -108,10 +108,12 @@ export class Molle {
     if (n === 0) this.passo(true);
   }
   private seduta = 0;
+  /** di quanto una gamba sta più indietro dell'altra, liscio: dice da che parte si torcono i teli lunghi */ private passoGambe = 0;
   /** seduti su un ceppo con la gonna lunga: i teli davanti si stendono in grembo */
   siede(si: boolean, dt: number) { this.seduta += ((si ? 1 : 0) - this.seduta) * (1 - Math.exp(-6 * dt)); if (!si && this.seduta < 0.01) this.seduta = 0; }
   private passo(soloMira = false) {
     if (!soloMira) this.t += PASSO; if (this.dietro.size || this.sulleCosce) this.indietro.setFromMatrixColumn(this.radice.matrixWorld, 2).setY(0).normalize().negate();
+    if (this.sulleCosce && !soloMira && this.capsule.length >= 4) { const g = (i: number) => s.copy(this.capsule[i]!.pb).sub(this.capsule[i - 1]!.pa).dot(this.indietro) * 0.4 + e.copy(this.capsule[i - 1]!.pb).sub(this.capsule[i - 1]!.pa).dot(this.indietro) * 0.6; this.passoGambe += (THREE.MathUtils.clamp((g(1) - g(3)) * 1.6, -0.6, 0.6) - this.passoGambe) * 0.16; }
     const raffica = 0.55 + 0.45 * Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1);
     for (const k of this.punti) {
       // dove sta la testa dell'osso e dove punterebbe a riposo, dato il padre
@@ -146,7 +148,7 @@ export class Molle {
       e.copy(k.p).sub(testa).normalize(); k.p.copy(testa).addScaledVector(e, k.lung);
       if (CIOCCHE[k.osso.name] !== undefined) { if (!soloMira && k.prima) k.v.copy(k.p).sub(k.prima).clampLength(0, 0.22); (k.prima ??= new THREE.Vector3()).copy(k.p); } // la velocità è quella che ha fatto davvero: se no gli urti la caricavano a ogni passo
       const qw = (k.osso.userData.qw ??= new THREE.Quaternion()) as THREE.Quaternion, pw = (k.osso.userData.pw ??= new THREE.Vector3()) as THREE.Vector3;
-      qw.setFromUnitVectors(d, e).multiply(q1); pw.copy(testa); k.osso.quaternion.copy(q0.invert()).multiply(qw);
+      qw.setFromUnitVectors(d, e).multiply(q1); if (panno) { const i = +k.osso.name.slice(-1) - 1, a = this.passoGambe * panno.torce[i]!; if (Math.abs(a) > 1e-4) qw.premultiply(q2.setFromAxisAngle(s.copy(e).negate(), a)); } pw.copy(testa); k.osso.quaternion.copy(q0.invert()).multiply(qw);
     }
     this.fermo = false;
   }
