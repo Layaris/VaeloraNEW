@@ -6,7 +6,7 @@ import math
 import numpy as np
 import movimenti as mv
 from movimenti import V, norm, liscio, eul
-from scheletro import asse, mescola, quat
+from scheletro import asse, mescola, quat, ry
 from vero import Vero, Posa, Fonte, leggi, fondi, misto, osso, A, TRAVERSO, torce, sciolto, gira_verso, muovi
 from vero_paio import Paio
 from vero_luna import Luna
@@ -68,6 +68,9 @@ def urti(sk, g, fine):
     return M
 class BottaPaio(_Botta, Paio): pass
 class BottaLuna(_Botta, Luna): pass
+def stretto(q, k, omero, avanti):
+    """un braccio più vicino al fianco: gradi in dentro dalla spalla e (se negativi, in fuori) dal gomito, visti di spalle. `muovi` gira attorno al busto: su un braccio che pende il gomito non si avvicina (31/12)"""
+    p = Posa(); p.__dict__.update(q.__dict__); p.D = dict(q.D); s = 1 if k == 'l' else -1; B = ry(math.radians(s * omero)); F = ry(math.radians(s * (omero + avanti))); u, v, w = getattr(q, 'braccio_' + k); setattr(p, 'braccio_' + k, (B @ u, F @ v, B @ w)); a, e = getattr(q, 'lama_' + k); setattr(p, 'lama_' + k, (F @ a, F @ e)); p.D['upperarm_' + k] = B @ q.D['upperarm_' + k]; p.D['hand_' + k] = F @ q.D['hand_' + k]; return p
 def botte(sk, G, tipo, mia, piedi, avanti='l', terra=.05, lunga=None, corda=None, k=1.):
     """G: la posa di guardia; mia: come stanno le mani in guardia; piedi: dict b, pl, pr; avanti: il piede davanti (e la spalla che prende il colpo di fronte)."""
     a = 1 if avanti == 'l' else -1; dietro = 'r' if avanti == 'l' else 'l'; altra = dietro; M = {}
@@ -291,7 +294,7 @@ def portamento(sk, D, M):
     def braccia(t):
         k = round((t % n) * 240)
         if k not in cache:
-            t = k / 240; q = misto(leggi(sk, F, W, t), fondi(leggi(sk, F, W, t), leggi(sk, F, L, t), .45)); o = float(np.interp(t / n * 48, np.arange(49), np.r_[e, e[0]])); q = ruota_braccio(ruota_braccio(q, 'r', (.13, .02, 0), (-.20, -.16, -.75)), 'l', (-.07, .04, 0), (.02, -.10, 0)); cache[k] = aperto(muovi(muovi(q, 'l', (-11 * o, -9), (12 - 5 * o, 5)), 'r', (9 * o, -8), (4 * o, 7)), math.sin(2 * math.pi * t / n))      # gomiti vicini ai fianchi (31/12), il ventaglio due dita fuori dalla gonna; il braccio libero va con la gamba opposta e quello del ventaglio contro, di meno: o è -1 col piede sinistro avanti
+            t = k / 240; q = misto(leggi(sk, F, W, t), fondi(leggi(sk, F, W, t), leggi(sk, F, L, t), .45)); o = float(np.interp(t / n * 48, np.arange(49), np.r_[e, e[0]])); q = ruota_braccio(ruota_braccio(q, 'r', (.13, .02, 0), (-.20, -.16, -.75)), 'l', (-.07, .04, 0), (.02, -.10, 0)); cache[k] = aperto(stretto(stretto(muovi(muovi(q, 'l', (-13 * o, 0), (-7 * o, 0)), 'r', (7 * o, 0), (3 * o, 0)), 'l', 13, -9), 'r', 12, -11), math.sin(2 * math.pi * t / n))      # gomiti vicini ai fianchi (31/12), il ventaglio due dita fuori dalla gonna; il braccio libero va con la gamba opposta e quello del ventaglio contro, di meno: o è -1 col piede sinistro avanti
         return cache[k]
     e = np.array([(lambda q: q.piede_l[1] - q.piede_r[1])(leggi(sk, F, W, x * n)) for x in np.arange(48) / 48]); e = (e - e.mean()) / np.abs(e - e.mean()).max(); fasi = {}
     def fase(m): d = np.array([x['pl'][1] - x['pr'][1] for x in m.pose]); d = np.interp(np.arange(48) / 48, np.linspace(0, 1, len(d)), d); d = d - d.mean(); return n * int(np.argmax([(d * np.roll(e - e.mean(), -j)).sum() for j in range(48)])) / 48, d
