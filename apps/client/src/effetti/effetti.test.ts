@@ -12,6 +12,12 @@ describe('scia della lama', () => {
     }
     expect(massimo).toBeLessThan(0.3); expect(spenta - 0.45).toBeLessThan(0.16);
   });
+  it('nessun punto del nastro diventa «non un numero», con ferro e lame a velocità diverse', () => {
+    const punta = new THREE.Vector3(), base = new THREE.Vector3(); let rotti = 0;
+    for (let giro = 0; giro < 60; giro++) { const s = new Scia(new THREE.Scene()), g = 3 + giro * 0.37; s.ferro(giro % 2 === 0); s.attiva = true;
+      for (let i = 0; i <= 12; i++) { const a = (i / 60) * g; base.set(60 + Math.sin(a) * 0.6, 1.2, -120 + Math.cos(a) * 0.6); punta.set(60 + Math.sin(a) * 1.8, 1.2 + a * 0.1, -120 + Math.cos(a) * 1.8); s.aggiorna(i / 60, punta, base); if (s.mesh.visible) for (const v of s.mesh.geometry.getAttribute('position').array) if (!Number.isFinite(v)) rotti++; } }
+    expect(rotti).toBe(0);
+  });
   it('un taglio nuovo non si collega al precedente', () => {
     const s = new Scia(new THREE.Scene()), punta = new THREE.Vector3(0, 1, 2), base = new THREE.Vector3(0, 1, 1);
     s.attiva = true; for (let i = 0; i < 6; i++) { punta.x = i * 0.2; s.aggiorna(i / 60, punta, base); } s.attiva = false; for (let i = 6; i < 9; i++) s.aggiorna(i / 60, punta, base);
