@@ -42,10 +42,17 @@ def busto(c, pz):
     gg = g_manica(g.v[:, 2]); bd = [i for i in range(len(g.v)) if g.v[i, 0] > .15 and abs(gg[i] - g.v[i, 0]) < .004 and g.v[i, 2] > 1.28]; C = V(0, .0, 1.445); ang = np.array([math.atan2(g.v[i, 2] - C[2], -(g.v[i, 1] - C[1])) for i in bd]); o = np.argsort(ang); pp = g.v[np.array(bd)[o]]; an = ang[o]; th = np.linspace(-math.pi, math.pi, 40, endpoint=False); ext = lambda k: np.interp(th, np.r_[an - 2*np.pi, an, an + 2*np.pi], np.r_[pp[:, k], pp[:, k], pp[:, k]]); R = np.stack([ext(0), ext(1), ext(2)], 1)
     for _ in range(4): R = (np.roll(R, 1, 0) + 2 * R + np.roll(R, -1, 0)) / 4
     m = W(nastro('giromanica_l', R, .027, c.t_gilet, 'giromanica', alto=.0050, dentro=.005, nu=3, chiuso=True)); pz += [m, m.specchia('giromanica_r')]
+    # giogo di cuoio sotto il colletto, a mezzaluna con la punta in mezzo (nono giro: come nella tavola da dietro); a sinistra la fascia d'oro ricamata dalla spalla ai lombi, a destra una cinghia nera con la fibbia
+    m_ = (A[:, 1] > -.025); Am, Im = A[m_], In[m_]; Am, Im = np.vstack([Am, Am[-2::-1] * V(-1, 1, 1)]), np.vstack([Im, Im[-2::-1] * V(-1, 1, 1)]); s_ = np.linspace(-1, 1, 25); q_ = np.linspace(-1, 1, len(Am)); L_ = lambda M: np.stack([np.interp(s_, q_, M[:, k]) for k in range(3)], 1); Am, Im = L_(Am), L_(Im)
+    lg = .012 + .034 * (1 - np.abs(s_)) ** .55 + .010 * np.maximum(0, 1 - np.abs(s_) / .14); G = np.zeros((25, 6, 3))
+    for j, (t, h) in enumerate(((-.10, .004), (.15, .0095), (.45, .0085), (.80, .0085), (1.0, .0085), (1.02, -.002))): C_, N_ = vicino(c.t_gilet, Am - Im * (lg * t)[:, None]); G[:, j] = C_ + N_ * h
+    y_ = griglia('giogo', G, 'giogo', dens=1.3, angolo=50); orienta(y_, vicino(c.t_gilet, y_.v)[1]); pz.append(W(y_))
+    k_ = su(curva([(.118, .02, 1.60), (.134, .06, 1.575), (.140, .10, 1.52), (.137, .11, 1.44), (.136, .10, 1.36), (.146, .08, 1.30), (.152, .06, 1.262), (.156, .055, 1.226)], 26))
+    pz.append(W(nastro('broccato', k_, .027, c.t_gilet, 'broccato', alto=.0082, nu=4, dens=1.35))); pz.append(W(nastro('spallaccio', k_ * V(-1, 1, 1), .024, c.t_gilet, 'spallaccio', alto=.0098, nu=4, dens=1.0)))
     # emblema della schiena, in bronzo scuro
-    nx, nz = 62, 58; D = scultura.emblema(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .264, 1.590 - T * .246; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
+    nx, nz = 80, 75; D = scultura.emblema(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .264, 1.590 - T * .246; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
     for _ in range(6): Y[1:-1, 1:-1] = (Y[:-2, 1:-1] + Y[2:, 1:-1] + Y[1:-1, :-2] + Y[1:-1, 2:]) / 4
-    e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .007 + H * .030, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); bordo_giu(e, V(0, -.012, 0)); pz.append(W(e))
+    e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .006 + H * .046, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); bordo_giu(e, V(0, -.012, 0)); pz.append(W(e))
     # borchia della spallina, letta dal ritaglio del petto
     for lato, s in (('l', 1), ('r', -1)):
         cc = su([(s * .142, -.12, 1.488)]); nn = vicino(c.t_gilet, cc)[1][0]; cc = cc[0]; ux = norm(np.cross(V(0, 0, 1), nn)); uz = np.cross(nn, ux); rr, aa = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 2 * np.pi, 21), indexing='ij'); hh = .013 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .004 - .02 * (rr > .99)
@@ -66,7 +73,7 @@ def cinture(c, pz):
     # cinghia alta: sale verso il centro, sui fianchi scende e passa sotto le cinghie incrociate della schiena
     a = np.linspace(-2.05, 2.05, 34); Q = []
     for th in a:
-        z = 1.252 + .055 * math.exp(-(th / .95) ** 2) - .004 * abs(th); d = (math.sin(th), -math.cos(th), 0); Q.append(V(*d) * ((raggio(t, (0, 0, z), d) or .13) + .006) + V(0, 0, z))
+        z = 1.252 + .055 * math.exp(-(th / .95) ** 2) - .004 * abs(th); d = (math.sin(th), -math.cos(th), 0); Q.append(V(*d) * (max(raggio(q_, (0, 0, z + h), d) or .12 for q_ in (t, c.t_cor) for h in (-.012, 0, .012)) + .0065) + V(0, 0, z))      # sopra il corsetto, non solo sopra il gilet: sul fianco ci finiva sotto e pareva strappata (tredicesimo giro)
     for i, (lu, p_) in enumerate(((.036, np.array(Q)),)): b = nastro('cintura_alta', p_, lu, t, 'cuoio_d', alto=.011, dentro=-.003, nu=4, dens=1.1); pz.append(W(b))
     d = V(0, -1, 0); cc = V(0, 0, 1.306) + d * (raggio(t, (0, 0, 1.306), d) + .016); rr, aa = np.meshgrid(np.linspace(0, 1, 6), np.linspace(0, 2 * np.pi, 19), indexing='ij'); hh = .010 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .003 - .016 * (rr > .99)
     q = griglia('borchia_c', cc + np.stack([np.cos(aa) * rr * .019, -hh, np.sin(aa) * rr * .023], -1), 'borchia', uv=np.stack([.03 + .03 * rr * np.cos(aa), .03 - .03 * rr * np.sin(aa)], -1), dens=1.4); orienta(q, np.tile(d, (len(q.v), 1))); pz.append(W(q))

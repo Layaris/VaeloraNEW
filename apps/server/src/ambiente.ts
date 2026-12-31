@@ -1,5 +1,5 @@
 // Come si parlano gli oggetti del server. Le chiamate RPC sono promesse; ognuna costa una richiesta.
-import type { CassaPiazza, Classe, Comando, CosaMostrata, MiaPiazza, NovitaPiazza, Oggetto, PaginaAste, PaginaMercato, PaginaOrdini, Regno, RigaGuerra, StatoBancarella, ValorePiazza } from '@vaelora/protocol';
+import type { LetteraArrivata, CassaPiazza, Classe, Comando, CosaMostrata, MiaPiazza, NovitaPiazza, Oggetto, PaginaAste, PaginaMercato, PaginaOrdini, Regno, RigaGuerra, StatoBancarella, ValorePiazza } from '@vaelora/protocol';
 import type { Evento, Salvataggio } from '@vaelora/sim';
 
 export type Esito = Extract<Evento, { t: 'esito' }>;
@@ -29,20 +29,20 @@ export type Notizia = { banco: Omit<Banco, 'stato' | 'id'> & { zona: string; sta
 export type Ricerca = Extract<Comando, { t: 'mercato' }>;
 /** Quello che un ordine o un'asta chiede all'archivio (piazza.ts). `n` cresce sempre per la stessa persona. `aurei` e `oggetto`: usciti dalla borsa nella stessa scrittura che ha segnato questa pratica; se la risposta è no tornano indietro tutti */
 export interface Pratica { id: string; n: number; op: string; fa: FaPiazza; aurei?: number; oggetto?: Oggetto; /** la risposta è già arrivata e quello che spettava è già dato: queste cose sono sue, ma in borsa non c'era posto */ arrivo?: Oggetto[] }
-export type FaPiazza = { azione: 'metti'; partenza: number; subito?: number } | { azione: 'offri' | 'lascia' | 'annulla'; n: number } | { azione: 'ordina'; cosa: string; da?: number; quanti: number; prezzo: number } | { azione: 'vendi'; n: number; prezzo: number } | { azione: 'ritira'; prendi: { k: string; quanti: number }[] };
+export type FaPiazza = { azione: 'metti'; partenza: number; subito?: number } | { azione: 'offri' | 'lascia' | 'annulla'; n: number } | { azione: 'ordina'; cosa: string; da?: number; quanti: number; prezzo: number } | { azione: 'vendi'; n: number; prezzo: number } | { azione: 'ritira'; prendi: { k: string; quanti: number }[] } | { azione: 'scrivi'; a: string; testo: string; aurei: number } | { azione: 'prendi' | 'butta'; n: number };
 /** ok: `aurei` e `oggetti` entrano in borsa, quello che era uscito resta all'archivio. no: torna indietro quello che era uscito */
 export type EsitoPratica = { ok: true; aurei?: number; oggetti?: Oggetto[]; dati?: unknown } | { ok: false; motivo: string; dati?: unknown };
 /** conto: serve solo a non far trattare una persona con sé stessa; non arriva mai a chi gioca */ export interface ChiPiazza { nome: string; regno: string; conto: string; /** la mappa dove sta */ qui: string }
 export type GuardaPiazza = Extract<Comando, { t: 'aste' }>;
 /** una notizia per `a` (chiave del nome). n: la sua riga nell'archivio, per segnare che gliel'hanno detta */
-export interface DettoPiazza { a: string; regno: string; n: number; che: NovitaPiazza['che']; id: string; piu: number; quanti: number; aurei: number }
-export interface SalutoPiazza { novita: Omit<NovitaPiazza, 'fa' | 'nuova'>[]; aurei: number; cose: number }
+export interface DettoPiazza { a: string; regno: string; n: number; che: NovitaPiazza['che'] | 'lettera'; id: string; piu: number; quanti: number; aurei: number }
+export interface SalutoPiazza { novita: Omit<NovitaPiazza, 'fa' | 'nuova'>[]; aurei: number; cose: number; /** lettere non ancora lette */ lettere: number }
 export interface PortaMercato {
   riceve(l: Notizia[]): Promise<void>;
   cerca(c: Ricerca, regno: string, qui: string): Promise<PaginaMercato>;
   /** ordini d'acquisto e aste */ piazza(chi: ChiPiazza, c: GuardaPiazza): Promise<PaginaAste | PaginaOrdini | MiaPiazza | ValorePiazza>;
   /** annulla: "se non l'hai già fatta non farla più" */ pratica(chi: ChiPiazza, q: Pratica, annulla: boolean): Promise<EsitoPratica>;
-  cassa(nome: string): Promise<CassaPiazza & { chiavi: string[] }>; saluta(nome: string): Promise<SalutoPiazza>;
+  cassa(nome: string): Promise<CassaPiazza & { chiavi: string[] }>; saluta(nome: string): Promise<SalutoPiazza>; /** la cassetta delle lettere */ lettere(nome: string): Promise<LetteraArrivata[]>;
   /** ha ordini, aste, offerte o cassa da ritirare? */ impegni(nome: string): Promise<boolean>; /** ha cambiato nome; ripeterlo non cambia niente */ rinomina(prima: string, dopo: string): Promise<void>; /** cancellato: via i suoi avvisi */ dimentica(nome: string): Promise<void>;
   /** chi di questi ha una bancarella aperta, e dove */ aperte(nomi: string[]): Promise<PostoBanco[]>;
   /** dove sta e quanto costa una cosa in vendita; null = non c'è più */ trova(di: string, uid: string): Promise<{ zona: string; oggetto: Oggetto; prezzo: number } | null>;
@@ -59,7 +59,7 @@ export interface PortaConto {
   /** false = questa sessione non è più la proprietaria: il personaggio è altrove, non si scrive niente */
   salva(sessione: string, chiave: string, testo: string, lascia: boolean, /** cresce a ogni scheda della stessa sessione: una più vecchia arrivata tardi non copre quella nuova */ numero?: number, /** perché è cambiata: finisce nel registro */ perche?: string): Promise<boolean>;
   /** questo gettone vale ancora? */ vale(impronta: string): Promise<string | null>;
-  blocca(nome: string, si: boolean): Promise<string[] | null>;
+  blocca(nome: string, si: boolean): Promise<string[] | null>; /** di che regno è questo personaggio; null = non c'è più */ regnoDi(chiave: string): Promise<string | null>;
 }
 /** quello che la zona deve sapere di chi entra, oltre alla scheda */
 export interface Riguardo { /** oggetti del magazzino del conto per un personaggio che nasce adesso */ magazzino?: Salvataggio['stato']['magazzino']; /** non può scrivere in chat fino a (millisecondi) */ mutoFino: number; /** non vuole leggere questi nomi */ bloccati: string[] }

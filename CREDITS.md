@@ -5,9 +5,13 @@ Ogni cosa che non abbiamo fatto noi ha una riga qui **prima** di entrare nel gio
 | File o cartella nel progetto | Che cosa è | Autore | Licenza | Link | Data | Modificato? |
 |---|---|---|---|---|---|---|
 | (corpo di partenza dei personaggi, creato da `strumenti/blender/base_umana.py`) | corpo umano di base, forme, coordinate della pelle, pesi delle ossa e occhi di servizio | progetto MakeHuman (MPFB2), distribuito nel pacchetto Python `anny` (usiamo solo la cartella `mpfb2`) | CC0 per il corpo e le forme (ricontrollare i file di licenza dentro il pacchetto al momento dell'uso) | https://pypi.org/project/anny/ | 24/12/2026 | sì, viene scolpito e vestito da noi |
+| `apps/client/public/modelli/personaggi/guerriero_mosse.glb`, `guerriero_mosse_spadone.glb`, `guerriero_mosse_eclissario.glb` (una parte delle mosse, adattata da `art/sorgenti/personaggi/guerriero/base.py` e `movimenti.py`) | Universal Animation Library: movimenti di base per personaggi | Quaternius | CC0 1.0 | https://opengameart.org/content/universal-animation-library | 24/12/2026 | sì: portati sulle nostre ossa, tempi, passi, bacino, braccia e lama rifatti da noi; i file originali non sono nel progetto |
+| `apps/client/public/modelli/personaggi/guerriero_mosse.glb`, `guerriero_mosse_spadone.glb`, `guerriero_mosse_eclissario.glb` (una parte delle mosse, adattata da `art/sorgenti/personaggi/guerriero/base.py` e `movimenti.py`) | Universal Animation Library 2: movimenti di base per personaggi | Quaternius | CC0 1.0 | https://opengameart.org/content/universal-animation-library-2 | 24/12/2026 | sì: portati sulle nostre ossa, tempi, passi, bacino, braccia e lama rifatti da noi; i file originali non sono nel progetto |
+| `apps/client/public/modelli/personaggi/guerriero_mosse.glb`, `guerriero_mosse_spadone.glb`, `guerriero_mosse_eclissario.glb` (guardia, cinque colpi della spada e parte delle abilità, adattati da `art/sorgenti/personaggi/guerriero/vero.py`; i `.blend` si leggono con `estrai_blend.py`) | SoulsLike Animations: movimenti per spada dritta (`playerstraightswordanimations.blend`, `straighswordanimationpack.zip`) e per mani nude (`playerfistweaponanimations.blend`: solo le magie di mano sinistra dell'Eclissario, `vero_luna.py`), fatti da un animatore, non registrati da persone vere | gres | CC0 1.0 | https://opengameart.org/content/humanoid-soulslike-animations | 27/12/2026 | sì: portati sulle nostre ossa e sui nostri tempi, piedi, polsi e lama rifatti da noi; i file originali non sono nel repository |
 | `apps/client/public/modelli/personaggi/guerriero_mosse.glb` (una parte delle mosse, adattata da `art/sorgenti/personaggi/guerriero/base.py` e `movimenti.py`) | Universal Animation Library: movimenti di base per personaggi | Quaternius | CC0 1.0 | https://opengameart.org/content/universal-animation-library | 24/12/2026 | sì: portati sulle nostre ossa, tempi, passi, bacino, braccia e lama rifatti da noi; i file originali non sono nel progetto |
 | `apps/client/public/modelli/personaggi/guerriero_mosse.glb` (una parte delle mosse, adattata da `art/sorgenti/personaggi/guerriero/base.py` e `movimenti.py`) | Universal Animation Library 2: movimenti di base per personaggi | Quaternius | CC0 1.0 | https://opengameart.org/content/universal-animation-library-2 | 24/12/2026 | sì: portati sulle nostre ossa, tempi, passi, bacino, braccia e lama rifatti da noi; i file originali non sono nel progetto |
 | `apps/client/public/modelli/personaggi/guerriero_mosse.glb` (guardia, cinque colpi della spada e parte delle abilità, adattati da `art/sorgenti/personaggi/guerriero/vero.py`; i `.blend` si leggono con `estrai_blend.py`) | SoulsLike Animations: movimenti per spada dritta (`playerstraightswordanimations.blend`, `straighswordanimationpack.zip`), fatti da un animatore, non registrati da persone vere | gres | CC0 1.0 | https://opengameart.org/content/humanoid-soulslike-animations | 27/12/2026 | sì: portati sulle nostre ossa e sui nostri tempi, piedi, polsi e lama rifatti da noi; i file originali non sono nel repository |
+| `apps/client/public/modelli/mostri/predone.glb`, `predone_b.glb`, `bruto.glb`, `bruto_b.glb`, `gobbo.glb`, `predona.glb`, `scheletro.glb`, `re_scheletro.glb` (solo i passi di lato `lato_s` e `lato_d`, adattati da `art/sorgenti/mostri/passo_laterale.py` e, per gli ultimi due, da `ossa_nuove.py`) | SoulsLike Animations: `Walk_L` e `Walk_R` di `playerstraightswordanimations.blend`, fatti da un animatore, non registrati da persone vere | gres | CC0 1.0 | https://opengameart.org/content/humanoid-soulslike-animations | 29/12/2026 | sì: portati sulle nostre ossa e sulla nostra velocità, piedi piantati, busto, guardia e arma nostri; i file originali non sono nel repository |
 | `apps/client/public/modelli/personaggi/paesani_*.glb` (solo il respiro e lo spostarsi del peso, da due mosse di riposo, adattate da `art/sorgenti/personaggi/paesani/mosse.py`) | Universal Animation Library: movimenti di base per personaggi | Quaternius | CC0 1.0 | https://opengameart.org/content/universal-animation-library | 24/12/2026 | sì: usati solo gli scarti di bacino, petto e testa; gesti, mani e attrezzi sono nostri; i file originali non sono nel progetto |
 | `apps/client/src/interfaccia/caratteri/cinzel-600.woff2` | carattere Cinzel (titoli) | Natanael Gama, The Cinzel Project Authors | SIL OFL 1.1 (testo nella stessa cartella) | https://github.com/NDISCOVER/Cinzel | 24/12/2026 | no |
 | `apps/client/src/interfaccia/caratteri/alegreya-sans-500.woff2`, `alegreya-sans-700.woff2` | carattere Alegreya Sans (testi e numeri) | Juan Pablo del Peral, The Alegreya Sans Project Authors | SIL OFL 1.1 (testo nella stessa cartella) | https://github.com/huertatipografica/Alegreya-Sans | 24/12/2026 | no |
@@ -15,7 +19,7 @@ Ogni cosa che non abbiamo fatto noi ha una riga qui **prima** di entrare nel gio
 | `apps/client/public/sito/` (fotografie, nome in bronzo, icona, ritratti) | tutto nostro: riprese dentro il gioco e nome modellato con `art/sorgenti/sito/nome.py` | Vaelora | nostro | | 27/12/2026 | |
 
 ## Suoni
-I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `tools/suoni/cuoci.mjs`: ogni suono unisce, taglia, intona e filtra più registrazioni di questo elenco e pezzi calcolati da noi. Tutte le registrazioni hanno licenza CC0 1.0 (pubblico dominio), vengono da freesound.org, scaricate il 25/12/2026 (le lame che tagliano il 27/12/2026) e **modificate**. La musica è tutta calcolata da noi.
+I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `tools/suoni/cuoci.mjs`: ogni suono unisce, taglia, intona e filtra più registrazioni di questo elenco e pezzi calcolati da noi. Tutte le registrazioni hanno licenza CC0 1.0 (pubblico dominio), vengono da freesound.org, scaricate il 25/12/2026 (le lame che tagliano il 27/12/2026; colpi, stoffa, passi in armatura, cadute, volpe, uccelli, galline e magie il 29/12/2026) e **modificate**. La musica è tutta calcolata da noi.
 
 | Registrazione | Autore | Licenza | Link |
 |---|---|---|---|
@@ -37,7 +41,6 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | Dog's Yelping 7 | unfa | CC0 1.0 | https://freesound.org/people/unfa/sounds/160478/ |
 | Coins | altfuture | CC0 1.0 | https://freesound.org/people/altfuture/sounds/174629/ |
 | wind in the grass small town | strangy | CC0 1.0 | https://freesound.org/people/strangy/sounds/176252/ |
-| Cinematic Impact | deleted_user_3277771 | CC0 1.0 | https://freesound.org/people/deleted_user_3277771/sounds/177242/ |
 | Horse Gallop - Loopable.mp3 | HebronTheatre | CC0 1.0 | https://freesound.org/people/HebronTheatre/sounds/197212/ |
 | Rattling Bones.wav | spookymodem | CC0 1.0 | https://freesound.org/people/spookymodem/sounds/202102/ |
 | Melee Weapon Swings | deleted_user_3656686 | CC0 1.0 | https://freesound.org/people/deleted_user_3656686/sounds/215160/ |
@@ -50,10 +53,8 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | Pickaxe #1.wav | abstraktgeneriert | CC0 1.0 | https://freesound.org/people/abstraktgeneriert/sounds/233633/ |
 | grunt2.wav | Reitanna | CC0 1.0 | https://freesound.org/people/Reitanna/sounds/242622/ |
 | grunt.wav | Reitanna | CC0 1.0 | https://freesound.org/people/Reitanna/sounds/242623/ |
-| Realistic Punch | JewTwinz | CC0 1.0 | https://freesound.org/people/JewTwinz/sounds/244513/ |
 | Dynamite explosion in the mountain | felix.blume | CC0 1.0 | https://freesound.org/people/felix.blume/sounds/251401/ |
 | Huge Explosion | unfa | CC0 1.0 | https://freesound.org/people/unfa/sounds/259300/ |
-| stabs.wav | nicktermer | CC0 1.0 | https://freesound.org/people/nicktermer/sounds/259542/ |
 | swoosh.wav | PorkMuncher | CC0 1.0 | https://freesound.org/people/PorkMuncher/sounds/263595/ |
 | Bow_release.wav | PorkMuncher | CC0 1.0 | https://freesound.org/people/PorkMuncher/sounds/263675/ |
 | Footsteps Dirt 01 | aglinder | CC0 1.0 | https://freesound.org/people/aglinder/sounds/264469/ |
@@ -68,7 +69,6 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | Dog_Bark_Agressive.wav | ivolipa | CC0 1.0 | https://freesound.org/people/ivolipa/sounds/332176/ |
 | Sword Clash | loudernoises | CC0 1.0 | https://freesound.org/people/loudernoises/sounds/334169/ |
 | Money Bag | PhilSavlem | CC0 1.0 | https://freesound.org/people/PhilSavlem/sounds/338260/ |
-| PUNCH-BOXING-02.wav | newagesoup | CC0 1.0 | https://freesound.org/people/newagesoup/sounds/348243/ |
 | Slow Motion Glass Shatter | bevibeldesign | CC0 1.0 | https://freesound.org/people/bevibeldesign/sounds/349905/ |
 | GLEAM-GLOW-SFX-CHIME.wav | newagesoup | CC0 1.0 | https://freesound.org/people/newagesoup/sounds/351408/ |
 | Angry Pig Oinking | Jofae | CC0 1.0 | https://freesound.org/people/Jofae/sounds/352698/ |
@@ -78,7 +78,6 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | swing.mp3 | GaussTheWizard | CC0 1.0 | https://freesound.org/people/GaussTheWizard/sounds/367182/ |
 | Howling wolves | Kingcornz | CC0 1.0 | https://freesound.org/people/Kingcornz/sounds/378334/ |
 | Sword Swipes | deleted_user_6479820 | CC0 1.0 | https://freesound.org/people/deleted_user_6479820/sounds/380488/ |
-| Knight Left Footstep Forest/Grass 5 (With Chainmail) | Ali_6868 | CC0 1.0 | https://freesound.org/people/Ali_6868/sounds/384901/ |
 | Swing Woosh | Jofae | CC0 1.0 | https://freesound.org/people/Jofae/sounds/389590/ |
 | Horse Snort.wav | black_trillium | CC0 1.0 | https://freesound.org/people/black_trillium/sounds/397236/ |
 | Montbell (Bonshō) von Japan | Vurca | CC0 1.0 | https://freesound.org/people/Vurca/sounds/397352/ |
@@ -154,6 +153,62 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 | Low Bamboo Flute.wav | PanPiper5 | CC0 1.0 | https://freesound.org/people/PanPiper5/sounds/659915/ |
 | Mystic Power Taiko Tiko Bass Kick Drum - Nova Sound | NovaSoundTechnology | CC0 1.0 | https://freesound.org/people/NovaSoundTechnology/sounds/347126/ |
 | Vocals - Man Singing Note | TheEndOfACycle | CC0 1.0 | https://freesound.org/people/TheEndOfACycle/sounds/663189/ |
+| Sword stab 2 | ihitokage | CC0 1.0 | https://freesound.org/people/ihitokage/sounds/395373/ |
+| Meaty Damage Impact | modusmogulus | CC0 1.0 | https://freesound.org/people/modusmogulus/sounds/779805/ |
+| Bell Pepper Stab | greenlinker | CC0 1.0 | https://freesound.org/people/greenlinker/sounds/757508/ |
+| Pound of Flesh 1 | magnuswaker | CC0 1.0 | https://freesound.org/people/magnuswaker/sounds/522091/ |
+| Headshot.wav | Pablobd | CC0 1.0 | https://freesound.org/people/Pablobd/sounds/511194/ |
+| Punch | danlucaz | CC0 1.0 | https://freesound.org/people/danlucaz/sounds/517744/ |
+| Major punch | janbezouska | CC0 1.0 | https://freesound.org/people/janbezouska/sounds/399183/ |
+| Large Swede Stab with Whoosh.wav | minituffy | CC0 1.0 | https://freesound.org/people/minituffy/sounds/385966/ |
+| Meat Slime Hit Layer 1 | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/877025/ |
+| Meat Slime Hit Layer 2 | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/877026/ |
+| Meat Slime Hit Layer 3 | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/877027/ |
+| Meaty Splosh | magnuswaker | CC0 1.0 | https://freesound.org/people/magnuswaker/sounds/528834/ |
+| Bone Breaks (celery snaps) | ericnorcross81 | CC0 1.0 | https://freesound.org/people/ericnorcross81/sounds/574752/ |
+| Heavy Slam Impact | Qvantor | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/879268/ |
+| SKULLCRUSH | magnuswaker | CC0 1.0 | https://freesound.org/people/magnuswaker/sounds/697829/ |
+| Knife slice | NeoSpica | CC0 1.0 | https://freesound.org/people/NeoSpica/sounds/504610/ |
+| Chop.ogg | egomassive | CC0 1.0 | https://freesound.org/people/egomassive/sounds/536736/ |
+| Various_Fabric_Cloth_Foley | Mediasaur | CC0 1.0 | https://freesound.org/people/Mediasaur/sounds/789041/ |
+| Knight Right Footstep on Gravel 5 (With Chainmail) | Ali_6868 | CC0 1.0 | https://freesound.org/people/Ali_6868/sounds/384890/ |
+| Falling body hits the floor | courtneyeck | CC0 1.0 | https://freesound.org/people/courtneyeck/sounds/673424/ |
+| BODY FALL - V HVY - DIRT | leonelmail | CC0 1.0 | https://freesound.org/people/leonelmail/sounds/504626/ |
+| Body falls.wav | wormletter | CC0 1.0 | https://freesound.org/people/wormletter/sounds/568799/ |
+| Arrow Release and Hit.wav | calvarychurchatlanta | CC0 1.0 | https://freesound.org/people/calvarychurchatlanta/sounds/179996/ |
+| ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01 | JoeDinesSound | CC0 1.0 | https://freesound.org/people/JoeDinesSound/sounds/534956/ |
+| Arrow_Hit_1 | Mythmazter | CC0 1.0 | https://freesound.org/people/Mythmazter/sounds/708223/ |
+| cloth flap | ssierra1202 | CC0 1.0 | https://freesound.org/people/ssierra1202/sounds/391945/ |
+| Sword clash 1.wav | spycrah | CC0 1.0 | https://freesound.org/people/spycrah/sounds/471095/ |
+| Punch_02.wav | thefsoundman | CC0 1.0 | https://freesound.org/people/thefsoundman/sounds/118513/ |
+| 26-angry fox.wav | tilano408 | CC0 1.0 | https://freesound.org/people/tilano408/sounds/445658/ |
+| FemaleGrunt_full.wav | BranndyBottle | CC0 1.0 | https://freesound.org/people/BranndyBottle/sounds/464672/ |
+| FemaleGrunt1.wav | BranndyBottle | CC0 1.0 | https://freesound.org/people/BranndyBottle/sounds/464675/ |
+| GruntF.ogg | egomassive | CC0 1.0 | https://freesound.org/people/egomassive/sounds/536750/ |
+| EffortNoise.wav | Keskaowl | CC0 1.0 | https://freesound.org/people/Keskaowl/sounds/507730/ |
+| Wooden Tap | AidanSounds | CC0 1.0 | https://freesound.org/people/AidanSounds/sounds/704935/ |
+| foxBark2.wav | Setzilla | CC0 1.0 | https://freesound.org/people/Setzilla/sounds/173208/ |
+| Bird, Robin Isolated | JohnsonBrandEditing | CC0 1.0 | https://freesound.org/people/JohnsonBrandEditing/sounds/434024/ |
+| Chicken clucking | Breviceps | CC0 1.0 | https://freesound.org/people/Breviceps/sounds/456803/ |
+| Red Tailed Hawk Cry | loganzsound | CC0 1.0 | https://freesound.org/people/loganzsound/sounds/774252/ |
+| Gryffin Cry.mp3 | J.R.Mythical | CC0 1.0 | https://freesound.org/people/J.R.Mythical/sounds/563685/ |
+| Surge Leech 2 | scorpion67890 | CC0 1.0 | https://freesound.org/people/scorpion67890/sounds/205754/ |
+| Demonic Woman Scream.wav | nick121087 | CC0 1.0 | https://freesound.org/people/nick121087/sounds/333832/ |
+| Deer_Bark_5_s | ferventtorpor | CC0 1.0 | https://freesound.org/people/ferventtorpor/sounds/696776/ |
+| Creepy Whispering | RaspberryTickle | CC0 1.0 | https://freesound.org/people/RaspberryTickle/sounds/234044/ |
+| Demonic Anger, Dark Spell | LilMati | CC0 1.0 | https://freesound.org/people/LilMati/sounds/527636/ |
+| Healing Spell | Qvantor | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/880761/ |
+| Sparkle Burst | Qvantor | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/880771/ |
+| Short Choir | Breviceps | CC0 1.0 | https://freesound.org/people/Breviceps/sounds/444491/ |
+| Long Crackle 04.wav | ironcross32 | CC0 1.0 | https://freesound.org/people/ironcross32/sounds/582631/ |
+| Generic Exterior Walla | brunoboselli | CC0 1.0 | https://freesound.org/people/brunoboselli/sounds/634880/ |
+| footstep on wood foley.wav | martian | CC0 1.0 | https://freesound.org/people/martian/sounds/19292/ |
+| Footsteps while running on wood | florianreichelt | CC0 1.0 | https://freesound.org/people/florianreichelt/sounds/459965/ |
+| Foot_Step_grit_Sand.wav | savataivanov | CC0 1.0 | https://freesound.org/people/savataivanov/sounds/384082/ |
+| Splashing Footsteps Shallow Water | ChristopherJngs | CC0 1.0 | https://freesound.org/people/ChristopherJngs/sounds/861369/ |
+| gem_ping.wav | high_festiva | CC0 1.0 | https://freesound.org/people/high_festiva/sounds/194439/ |
+| Dice Rolling on Table | Flem0527 | CC0 1.0 | https://freesound.org/people/Flem0527/sounds/629982/ |
+| rolling dice 1.wav | nettimato | CC0 1.0 | https://freesound.org/people/nettimato/sounds/353975/ |
 
 ## Librerie di codice
 L'elenco con versioni e licenze è in docs/20.2, docs/21.1 e docs/22.1. Quando il codice esiste, questa parte si genera in automatico dai pacchetti installati.

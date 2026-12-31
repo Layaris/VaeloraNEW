@@ -10,6 +10,7 @@ import { privato } from '../oggetti/privato.ts';
 import { creaSimulazione } from '../simulazione.ts';
 
 const F = DATI.famigli; let n = 0;
+/* cibo, carattere e nido hanno la loro prova (vita.test.ts): qui l'uovo si apre subito */ for (const k of ['cibo', 'carattere', 'nido'] as const) (F[k] as { approvato: boolean }).approvato = false;
 const di = (b: Banco, e: Entita, c: object) => { b.eventi.length = 0; b.sim.comando(e.id, { t: 'famiglio', op: 'f' + ++n, ...c } as Comando); return b.tipo('esito').at(-1) as { ok: boolean; motivo?: string; dati?: any }; };
 const lista = (e: Entita): Famiglio[] => e.g!.stato.famigli?.lista ?? [], attivo = (e: Entita) => e.g!.stato.famiglio?.uid;
 /** mette un famiglio già cresciuto, senza passare dall'uovo */

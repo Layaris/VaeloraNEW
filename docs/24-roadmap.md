@@ -59,6 +59,12 @@ Una mappa per volta, ognuna con mostri, pietre, dungeon, serie e atto di storia:
 ## Tappa 8. Lancio e stagioni
 Stagioni, fortezze, Livelli Leggenda, negozio di soli aspetti, altre lingue se Daniele le vuole, case. Poi una stagione ogni 12 settimane.
 
+**Negozio a pagamento (item shop), da fare qui, verso la fine.** Deciso da Daniele il 30/12/2026:
+- **Cambio del nome**: un oggetto del negozio a pagamento («il cambio nome lo faremo con un item ottenibile nell itemshop che faremo piua vanti a pagamento»). Non c'è il cambio gratis nei primi 7 giorni.
+- Già pronto: il server cambia il nome dappertutto (amici, Compagnia, mercato, posta), tiene il nome vecchio fermo 30 giorni e regge le cadute a metà (`cambioNome` in `dati/regole.json`, spento; `apps/server/src/conto.ts`, `rinomina.test.ts`; docs/29, 183).
+- Manca: l'oggetto "Pergamena del Nome" (nome provvisorio) che apre la richiesta e si consuma solo se il cambio riesce, la pagina del negozio, il pagamento, il prezzo. Il prezzo e il servizio di pagamento li sceglie Daniele.
+- Restano le regole di docs/13: niente forza, niente casse a sorpresa, prezzo in euro. Nessuna riga di codice di pagamento prima del suo sì.
+
 ## Che cosa non si fa prima del tempo
 Niente negozio, altre lingue oltre a italiano e inglese, case, iPhone, seconda mappa, terza classe finché la tappa 1 non è approvata. Niente server a pagamento prima della tappa 2. La tentazione di "aggiungere ancora una funzione" si annota in docs/29.
 

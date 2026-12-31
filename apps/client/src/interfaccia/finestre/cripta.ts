@@ -72,7 +72,7 @@ export const cripta: Costruttore = (cx) => {
       ...(r ? [el('div', 'riq', el('p', '', t('cripta.rientra_testo', { sala: t('cripta.sala.' + r.sala), tempo: t('cripta.minuti', { n: Math.ceil(r.resta / 60) }) })), bottone(t('cripta.rientra'), manda('rientra'), 'forte grande'))] : []),
       el('h4', '', t('cripta.chi')), el('div', '', ...chi), ...(fuori.length ? [el('p', 'spiega', [bassi < fuori.length && t('cripta.dopo'), bassi && t('cripta.resta_fuori', { n: CRIPTA_DATI.livello })].filter(Boolean).join(' '))] : []),
       el('div', 'costo' + (p.capo && !p.sigilli ? ' no' : ''), iconaDi(SIGILLO_CRIPTA, 0, 84), el('div', '', el('b', '', t('cripta.costo', { n: p.sigilli })), el('small', '', t(p.sigilli ? 'cripta.costo_spiega' : 'cripta.dove_sigillo')))),
-      el('p', 'spiega', t('cripta.premi')), el('div', 'preme-cripta', apri));
+      el('p', 'spiega', t('cripta.premi', { n: NUMERI_CRIPTA.forziere.piu })), el('div', 'preme-cripta', apri));
   }
   disegna(); return { larga: cx.tocco ? 470 : 620, nodo, ogni() { if (performance.now() - quando > RIGUARDA) { quando = performance.now(); guarda(); } disegna(); } };
 };
@@ -98,7 +98,7 @@ export function creaCripta(cx: Contesto, f: Finestre) {
     const s = stato, ora = cx.arch.ora; if (!s) return; const G = s.gruppi, io = cx.arch.enti.get(cx.arch.io), resta = s.finoA - ora, manca = siRicomincia(cx);
     scrivi(sala, t('cripta.sala.' + s.sala)); scrivi(tempo, minuti(resta)); classe(tempo, 'poco', resta < 300); scrivi(cosa, s.fatta ? t(premio ? 'cripta.obiettivo.fine' : 'cripta.obiettivo.via') : t('cripta.obiettivo.' + s.sala, G && { n: G.filter((g) => g.fatto).length, su: G.length })); ossari.hidden = !G;
     let detto = manca ? t(daSolo(cx) ? 'cripta.ricomincia_solo' : 'cripta.ricomincia', { n: manca }) : '';
-    if (G) { G.forEach((g, i) => { const n = ossari.children[i] as HTMLElement; variabile(n, '--v', String(g.fatto ? 1 : (g.ondata - 1) / g.ondate)); classe(n, 'si', g.fatto); }); const vicini = L.SALE[0].gruppi.map((q, i) => ({ i, d: io ? Math.hypot(q.x - io.x, q.z - io.z) : 0 })).filter((q) => !G[q.i]!.fatto).sort((a, b) => a.d - b.d)[0]; if (!manca && vicini) { const g = G[vicini.i]!; detto = t('cripta.ondata', { n: g.ondata, su: g.ondate }) + ' · ' + t(g.restano === 1 ? 'cripta.resta_uno' : 'cripta.restano', { n: g.restano }); } }
+    if (G) { G.forEach((g, i) => { const n = ossari.children[i] as HTMLElement; variabile(n, '--v', String(g.fatto ? 1 : (g.ondata - 1) / g.ondate)); classe(n, 'si', g.fatto); }); const vicini = L.SALE[0].gruppi.map((q, i) => ({ i, d: io ? Math.hypot(q.x - io.x, q.z - io.z) : 0 })).filter((q) => G[q.i] && !G[q.i]!.fatto).sort((a, b) => a.d - b.d)[0]; if (!manca && vicini) { const g = G[vicini.i]!; detto = t('cripta.ondata', { n: g.ondata, su: g.ondate }) + ' · ' + t(g.restano === 1 ? 'cripta.resta_uno' : 'cripta.restano', { n: g.restano }); } }
     scrivi(sotto, detto); sotto.hidden = !detto;
     const c = s.capo === undefined ? undefined : cx.arch.enti.get(s.capo), si = !!c && c.azione !== 'morto'; classe(cx.radice, 'con-capo', si); classe(barra, 'si', si); if (!si) return;
     const v = String(Math.max(0, Math.min(1, c.vita))); variabile(pieno, '--v', v); variabile(scia, '--v', v); scrivi(quanta, `${num(c.vita * c.e.vitaMax)} / ${num(c.e.vitaMax)}`); scrivi(nome, c.e.nome); scrivi(liv, String(c.e.livello));

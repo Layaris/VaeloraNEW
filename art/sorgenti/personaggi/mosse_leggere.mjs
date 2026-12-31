@@ -2,11 +2,15 @@
 //   node art/sorgenti/personaggi/mosse_leggere.mjs [file.glb …]     senza file: tutte le guerriero_mosse*.glb
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { meshopt } from '@gltf-transform/functions'; import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import { readdirSync, statSync } from 'node:fs'; import { fileURLToPath, pathToFileURL } from 'node:url';
-/** da chiamare prima di meshopt */
-export function rotazioniCorte(d) {
+/** da chiamare prima di meshopt. passo: le ultime cifre buttate via (16 = al massimo 0,03 gradi): quel rumore non si vede e non si comprimeva */
+export function rotazioniCorte(d, passo = 1) {
   for (const a of d.getRoot().listAnimations()) for (const c of a.listChannels()) {
     if (c.getTargetPath() !== 'rotation') continue; const o = c.getSampler().getOutput(), v = o.getArray(); if (!(v instanceof Float32Array)) continue; const s = new Int16Array(v.length);
-    for (let i = 0; i < v.length; i += 4) { const l = Math.hypot(v[i], v[i + 1], v[i + 2], v[i + 3]) || 1; for (let k = 0; k < 4; k++) s[i + k] = Math.round((v[i + k] / l) * 32767); } o.setArray(s).setNormalized(true);
+    for (let i = 0; i < v.length; i += 4) { const l = Math.hypot(v[i], v[i + 1], v[i + 2], v[i + 3]) || 1, q = [0, 1, 2, 3].map((k) => (v[i + k] / l) * 32767); let meglio = Infinity, scelta = q;
+      // con cifre grosse si sceglie, fra i valori vicini, quello che resta lungo giusto uno: se no l'osso si allarga o si stringe di un niente e gli angoli misurati ballano di un grado
+      for (let c = 0; c < (passo > 1 ? 16 : 1); c++) { const r = q.map((x, k) => Math.max(-32767, Math.min(32767, (passo > 1 ? Math.floor(x / passo) + ((c >> k) & 1) : Math.round(x)) * passo))), e = Math.abs(Math.hypot(...r) - 32767) * 4 + Math.hypot(...r.map((x, k) => x - q[k])); if (e < meglio) { meglio = e; scelta = r; } }
+      s.set(scelta, i); }
+    o.setArray(s).setNormalized(true);
   }
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

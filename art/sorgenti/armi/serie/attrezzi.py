@@ -103,7 +103,7 @@ def muovi(pz, f):
 RAMPE, ARG = pittura.RAMPE, pittura.ARGENTO
 def tavolozza(nome, r, chiaro): RAMPE[nome], ARG[nome] = r, chiaro
 tavolozza('ferro1', ('#17171A', '#3F4044', '#777A7E', '#A9ACAD'), '#DDE0DF'); tavolozza('acciaio', ('#1A1C1F', '#4A5056', '#8B9398', '#C0C6C8'), '#F0F3F2'); tavolozza('rame', ('#190E0A', '#51342A', '#925F49', '#C79478'), '#F4D6C2')
-tavolozza('brunito', ('#0C0E12', '#22272F', '#454D58', '#727C88'), '#BFC8D0'); tavolozza('nero', ('#0A0A0B', '#1B1B1D', '#363638', '#5E5D5E'), '#A9A7A5'); tavolozza('bronzo_a', ('#13100A', '#3F3322', '#786240', '#AC9164'), '#E6D6AC'); tavolozza('scoria', ('#0B0808', '#1E1818', '#3B302E', '#5C4A44'), '#A08A7C'); tavolozza('ottone_', ('#1A1006', '#553A19', '#9C7434', '#D0A65A'), '#F4DDA6')
+tavolozza('brunito', ('#0E0E0F', '#2B2B2D', '#56575A', '#8D8F91'), '#C3C5C4'); tavolozza('nero', ('#0A0A0B', '#1B1B1D', '#363638', '#5E5D5E'), '#A9A7A5'); tavolozza('bronzo_a', ('#13100A', '#3F3322', '#786240', '#AC9164'), '#E6D6AC'); tavolozza('scoria', ('#0B0808', '#1E1818', '#3B302E', '#5C4A44'), '#A08A7C'); tavolozza('ottone_', ('#1A1006', '#553A19', '#9C7434', '#D0A65A'), '#F4DDA6')
 def di(r):
     """Distanza di ogni pixel dal contorno della lastra."""
     if not hasattr(r, '_d'): Q = np.stack([r.P[..., 0], r.P[..., 2]], -1) if 'piano' not in r.p.att else np.stack([r.p.Amap['piano'][..., 0], r.p.Amap['piano'][..., 1]], -1); r._d = np.min([dist(Q, g) for g in r.p.extra['giri']], 0)
@@ -137,7 +137,7 @@ def segno(r, linee, sp=.0016, chiuse=False, piene=False):
 def fondi(d, k, f):
     for q in 'chrm': d[q] = mix(d[q], k[q], f) if q == 'c' else d[q] * (1 - f) + k[q] * f
     return d
-def lamaio(r, pal='acciaio', filo=.010, chiaro=None, base=.52, velo=.5, met=.88, ruv=.32, seme=1, battuto=0., passo=60, pulito=0.):
+def lamaio(r, pal='acciaio', filo=.010, chiaro=None, base=.52, velo=.5, met=.92, ruv=.25, seme=1, battuto=0., passo=60, pulito=0.):
     """Ferro di lama: righe della mola lungo il pezzo, velature oblique, martellate se servono, filo lucido vicino al bordo. pulito 0..1: niente nuvole, solo grana fine della mola e una riga chiara netta sul filo."""
     x, z = xz(r); d_ = di(r) if 'giri' in r.p.extra else np.full(r.U.shape, 1.); lun = trama.ridim(np.random.RandomState(seme + 3).rand(max(8, int(r.H / .0009)), 24), r.h, r.w); mac, fin = r.n(.05, 4), r.n(.008, 3); gra = trama.graffi(r.h, r.w, int(r.W * r.H * 5000), .035 * r.ppm, s=5 + seme); lun = lun * (1 - pulito) + pulito * trama.ridim(np.random.RandomState(seme + 4).rand(max(8, int(r.H / .00045)), max(24, int(r.W / .035))), r.h, r.w); mac = .5 + (mac - .5) * (1 - .9 * pulito); velo *= 1 - .8 * pulito; vel = np.interp((z * .9 + x) * passo + 3 * r.n(.06, 2), np.arange(160), np.random.RandomState(9 + seme).rand(160)); t = np.clip(base + .10 * (lun - .5) + .34 * (mac - .5) + velo * .6 * (vel - .5) + .12 * (fin - .5) + .12 * gra, 0, 1); h = lun * .00006 - gra * .0001 + (mac - .5) * .0004
     if battuto:
@@ -145,7 +145,13 @@ def lamaio(r, pal='acciaio', filo=.010, chiaro=None, base=.52, velo=.5, met=.88,
         for u, v, w in q: M = r.p.margine; x0, x1, y0, y1 = [int(max(0, k * r.ppm + M)) for k in (u - w, u + w, v - w, v + w)]; s = np.s_[y0:y1, x0:x1]; e = np.hypot(r.U[s] - u, r.V[s] - v) / w; b[s] = np.where(e < 1, np.minimum(b[s], -(1 - e * e)), b[s])
         h = h + b * .0011 * battuto; t = np.clip(t + (b - disegni.sfoca(b, .004 * r.ppm)) * .30 * battuto, 0, 1)
     c = pittura.rampa(t, pal); d = dict(c=c, h=h, r=np.clip(ruv + .20 * (1 - t) + .10 * (fin - .5), .22, .9), m=np.full(t.shape, met))
-    if filo: f = liscio(filo, filo * .45, d_) * (.65 + .35 * mac); d['c'] = mix(d['c'], hx(chiaro or ARG[pal]), f * .55); s = liscio(.0036, .0008 + .0014 * pulito, d_); d['c'] = mix(d['c'], hx(chiaro or ARG[pal]), s * (.75 + .2 * pulito)); d['r'] = np.clip(d['r'] - .08 * f, .2, 1)
+    if filo:
+        # la molatura del filo: lo stesso ferro, più chiaro e più lucido, coi graffi della cote di traverso e il confine che ondeggia. Mai una riga bianca intera attorno alla lama: sembrava il contorno di un disegno (29/12)
+        q = d_ + filo * (.26 * (r.n(.040, 3) - .5) + .12 * (r.n(.007, 3) - .5)); f = liscio(filo * 1.05, filo * .62, q); cote = trama.ridim(np.random.RandomState(seme + 6).rand(max(40, int(r.W / .0011)), max(6, int(r.H / .006))).T, r.h, r.w); ch = hx(chiaro or ARG[pal])
+        d['c'] = mix(d['c'], ch, f * (.24 + .26 * cote)); d['r'] = np.clip(d['r'] - .10 * f + .08 * f * (cote - .5), .2, 1); con = np.exp(-((q - filo * .84) / (filo * .10 + .0003)) ** 2); d['c'] = d['c'] * (1 - .16 * con)[..., None]
+        # la lama è appena bombata: così il riflesso del cielo la attraversa e corre quando la mano gira, invece di essere una tinta unita
+        me = max(float(np.percentile(d_, 97)), filo * 1.5); d['h'] = d['h'] + np.sin(np.clip(d_ / me, 0, 1) * PI / 2) * me * .085
+        vivo = np.clip(r.n(.018, 3) * 2.6 - .75, 0, 1); s = liscio(.0021, .0004, d_) * vivo; d['c'] = mix(d['c'], ch, s * .60); tac = liscio(.0042, .0010, d_) * np.clip(r.n(.0045, 2) * 6 - 4.3, 0, 1); d['c'] = d['c'] * (1 - .55 * tac)[..., None]; d['h'] = d['h'] - .0005 * tac
     return d
 def met(r, pal='ferro1', H=None, alto=.0016, base=.54, m=.80, ruv=.40, contr=.7):
     """Metallo di guardie, anelli e campane: come quello dei personaggi, con meno macchie. H: rilievo 0..1."""
@@ -176,12 +182,12 @@ def braci(d, r, passo=.045, dove=1., seme=3, largo=.055, forza=1.):
 def orlo_acceso(d, r, largo=.006, forza=1., dove=1., e=None):
     """Orlo bruciato: carbone, poi una riga di brace rotta proprio sul filo."""
     e = di(r) if e is None else e; q = r.n(.012, 3); b = liscio(largo * 2.4, largo * .8, e + (q - .5) * largo) * dove; d['c'] = d['c'] * (1 - .72 * b)[..., None]; k = liscio(largo * .55, .0003, e + (q - .42) * largo * .9) * dove; caldo = mix(r.pieno('#E23A0A'), r.pieno('#FFC05A'), k); d['c'] = mix(d['c'], caldo, k); d['m'] = d['m'] * (1 - k); d['e'] = np.maximum(d.get('e', 0), caldo ** 1.6 * (k * forza)[..., None]); return d
-def osso(r, inciso=None, tono='#D9CBAA', lungo='U'):
+def osso(r, inciso=None, tono='#C6B38D', lungo='U'):
     """Osso: venature lunghe, giallo nei solchi, scuro nei pori."""
-    a, b, c_ = r.n(.03, 3), r.n(.004, 3), r.n(.012, 3); s = trama.ridim(np.random.RandomState(5).rand(max(6, int(r.H / .0012)), 10), r.h, r.w); d = dict(c=r.pieno(tono) * (.80 + .26 * a + .10 * s)[..., None], h=(b - .5) * .0003 + s * .0002, r=.52 + .2 * b, m=0 * a); d['c'] = mix(d['c'], r.pieno('#8A6A42'), np.clip(c_ * 2.6 - 1.35, 0, 1) * .55); po = np.clip(r.n(.0022, 2) * 5 - 3.7, 0, 1); d['c'] = d['c'] * (1 - .5 * po)[..., None]
+    a, b, c_ = r.n(.03, 3), r.n(.004, 3), r.n(.012, 3); s = trama.ridim(np.random.RandomState(5).rand(max(6, int(r.H / .0012)), 10), r.h, r.w); d = dict(c=r.pieno(tono) * (.80 + .26 * a + .10 * s)[..., None], h=(b - .5) * .0003 + s * .0002, r=.52 + .2 * b, m=0 * a); d['c'] = mix(d['c'], r.pieno('#6E5030'), np.clip(c_ * 2.6 - 1.15, 0, 1) * .60); po = np.clip(r.n(.0022, 2) * 5 - 3.7, 0, 1); d['c'] = d['c'] * (1 - .5 * po)[..., None]
     if inciso is not None: scava(d, r, inciso, .0010, '#2A1A0E', .9)
     return d
-def dente_(r): u, v = tav(r); d = osso(r); d['c'] = mix(d['c'], r.pieno('#7C5A36'), liscio(.42, .0, v) * .65); d['c'] = mix(d['c'], r.pieno('#F2EAD4'), liscio(.55, 1., v) * .5); d['r'] = d['r'] - .14; return d
+def dente_(r): u, v = tav(r); d = osso(r, None, '#BBA682'); d['c'] = mix(d['c'], r.pieno('#4E3520'), liscio(.55, .0, v) * .80); d['c'] = mix(d['c'], r.pieno('#DCCDAA'), liscio(.60, 1., v) * .40); d['r'] = d['r'] - .14; return d
 def legno(r, col='#8A6440', scuro='#5A3C22', lucido=.62):
     v = r.V + .0012 * np.sin(r.U * 40) + .003 * r.n(.06, 2); ve = np.interp(v / .0011 % 97, np.arange(98), np.random.RandomState(4).rand(98)); a = r.n(.05, 3); c = mix(r.pieno(scuro), r.pieno(col), np.clip(.35 + .5 * ve + .7 * (a - .5), 0, 1)); f = trama.graffi(r.h, r.w, int(r.W * r.H * 3000), .02 * r.ppm, s=3); return dict(c=c * (1 - .15 * f)[..., None], h=(ve - .5) * .0002, r=lucido + .15 * (1 - ve) * 0 + .12 * a, m=0 * a)
 def pelo(r, col='#7D6A55', scuro='#3A2C20', punta='#CDBDA2'):

@@ -1,5 +1,5 @@
-// Cibo, carattere e nido dei famigli (docs/29, 180-182). Sono spenti nei dati: qui si accendono per provarli, e si prova che da spenti non lasciano traccia.
-import { afterEach, describe, expect, test } from 'vitest';
+// Cibo, carattere e nido dei famigli (docs/29, 180-182). Accesi il 30/12/2026: ogni prova parte da spenti e accende quello che le serve, così si prova anche che da spenti non lasciano traccia.
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { Comando, Famiglio } from '@vaelora/protocol';
 import { ABITUDINI, carattereDi, CATALOGO, covaDi, covata, DATI, INDOLI, panciaDi, saziaDi, SPECIE } from '@vaelora/shared';
 import { fantoccio } from '../combattimento/banco.ts';
@@ -9,7 +9,8 @@ import { creaSimulazione } from '../simulazione.ts';
 
 const F = DATI.famigli; let n = 0;
 type Che = 'cibo' | 'carattere' | 'nido'; const accendi = (...c: Che[]) => { for (const k of c) (F[k] as { approvato: boolean }).approvato = true; };
-afterEach(() => { for (const k of ['cibo', 'carattere', 'nido'] as const) (F[k] as { approvato: boolean }).approvato = false; });
+const NEI_DATI = [F.cibo.approvato, F.carattere.approvato, F.nido.approvato], tutti = (si: boolean) => { for (const k of ['cibo', 'carattere', 'nido'] as const) (F[k] as { approvato: boolean }).approvato = si; };
+beforeEach(() => tutti(false)); afterEach(() => tutti(true));
 const di = (b: Banco, e: Entita, c: object) => { b.sim.comando(e.id, { t: 'famiglio', op: 'v' + ++n, ...c } as Comando); return b.tipo('esito').at(-1) as { ok: boolean; motivo?: string; dati?: any }; };
 const mondo = (livello = 30, mappa: Parameters<typeof banco>[0] = {}) => { const b = banco(mappa), e = b.giocatore(0, 0, livello); e.g!.stato.borsa.fill(null); return { b, e }; };
 const metti = (b: Banco, e: Entita, specie: string, ore = 30): Famiglio => { const { uid } = b.m.s.famigli!.dai(e, specie).dati as { uid: string }, f = e.g!.stato.famigli!.lista.find((x) => x.uid === uid)!; f.ore = ore; di(b, e, { azione: 'congeda', uid: e.g!.stato.famiglio?.uid ?? uid }); di(b, e, { azione: 'chiama', uid }); return f; };
@@ -17,7 +18,7 @@ const inBorsa = (b: Banco, e: Entita, id: string, quanti = 1) => { b.m.s.oggetti
 const ORE = (h: number) => h * 3600, sposta = (b: Banco, s: number) => { const p = b.m.adesso.bind(b.m), da = s; b.m.adesso = () => p() + da; };
 
 describe('spento: il gioco è quello di prima', () => {
-  test('nei dati sono spenti tutti e tre', () => { expect([F.cibo.approvato, F.carattere.approvato, F.nido.approvato]).toEqual([false, false, false]); });
+  test('nei dati sono accesi tutti e tre (Daniele, 30/12)', () => { expect(NEI_DATI).toEqual([true, true, true]); });
   test('nessun campo nuovo nella scheda né addosso, l\'uovo si apre subito, i comandi nuovi non fanno niente', () => {
     const { b, e } = mondo(20), uovo = inBorsa(b, e, 'uovo_gufetto'), pesce = inBorsa(b, e, 'trota_di_lumeria', 3); expect(di(b, e, { azione: 'cova', uid: uovo.uid }).motivo).toBe('famiglio.spento'); for (const azione of ['scalda', 'schiudi', 'riprendi']) expect(di(b, e, { azione }).motivo).toBe('famiglio.spento');
     b.sim.comando(e.id, { t: 'usa', op: 'apre', casella: e.g!.stato.borsa.findIndex((o) => o?.uid === uovo.uid) }); const f = e.g!.stato.famigli!.lista[0]!; expect(Object.keys(f).sort()).toEqual(['da', 'ore', 'specie', 'uid']);

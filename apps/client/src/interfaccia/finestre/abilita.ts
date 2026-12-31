@@ -4,6 +4,7 @@ import { variantePronta } from '@vaelora/sim/src/combattimento/varianti.ts';
 import { anteprima } from '../anteprima.ts';
 import { bottone, classe, copia, el, num, perc, scrivi, t, tr, decimali } from '../dom.ts';
 import { iconaAbilita, tintaDi } from '../icone-abilita.ts';
+import { trascinaAbilita } from '../trascina-barra.ts';
 import { nomeTasto } from '../impostazioni.ts';
 import { lettura, leggiLibro, PASSI } from './libro.ts';
 import type { Costruttore } from './telaio.ts';
@@ -12,7 +13,6 @@ interface Dato { id: string; nome: string; tipo?: string; forma?: string; bersag
 /** cambiare Via costa come azzerare le caratteristiche: "2.000 x livello dal 31" (dati/economia.json); lo stesso conto lo rifà la simulazione */
 const [AUREI_VIA, DAL] = [...String((DATI.economia.uscite as Record<string, unknown>).azzeramentoCaratteristiche).matchAll(/[\d.]+/g)].map((m) => Number(m[0].replace(/\./g, '')));
 export const costoVia = (livello: number) => (livello >= DAL ? AUREI_VIA * livello : 0);
-const SOGLIA = 7;
 /** il Maestro delle Vie (docs/03.2, 07.4): Via, varianti e azzeramenti si fanno da lui. Dove la mappa non ce l'ha ancora si può ovunque */
 const MAESTRO = 'maestro_vie';
 export const abilita: Costruttore = (cx, f, chi) => {
@@ -21,12 +21,7 @@ export const abilita: Costruttore = (cx, f, chi) => {
   let anteprimaDi = '', scena: HTMLElement | null = null;
   const metti = (i: number, id: string | null) => cx.invia({ t: 'barra', casella: i, id });
   function prendi(n: HTMLElement, id: string) {
-    n.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return; const x0 = e.clientX, y0 = e.clientY, lato = 58 * cx.u; let o: HTMLElement | null = null;
-      const muovi = (k: PointerEvent) => { if (!o) { if (Math.hypot(k.clientX - x0, k.clientY - y0) < SOGLIA) return; o = el('div', 'pezzo ombra', copia(iconaAbilita(id))); o.style.width = o.style.height = lato + 'px'; cx.radice.append(o); f.nascondiScheda(); } const b = cx.radice.getBoundingClientRect(); o.style.transform = `translate(${k.clientX - b.x - lato / 2}px,${k.clientY - b.y - lato / 2}px)`; };
-      const fine = (k: PointerEvent) => { window.removeEventListener('pointermove', muovi); window.removeEventListener('pointerup', fine); window.removeEventListener('pointercancel', fine); if (!o) return; o.remove(); const c = document.elementFromPoint(k.clientX, k.clientY)?.closest<HTMLElement>('[data-barra]'); if (c && k.type === 'pointerup') metti(+c.dataset.barra!, id); };
-      window.addEventListener('pointermove', muovi); window.addEventListener('pointerup', fine); window.addEventListener('pointercancel', fine);
-    });
+    n.addEventListener('pointerdown', (e) => { if (e.button === 0) trascinaAbilita(cx, e, id, { partito: () => f.nascondiScheda(), fine: (dove, _, annullato) => { if (dove !== null && !annullato) metti(dove, id); } }); });
   }
   /** dal Maestro: i punti caratteristica o quelli delle abilità, ognuno col suo pagamento (docs/02.3) */
   function riprendi() {
@@ -68,8 +63,8 @@ export const abilita: Costruttore = (cx, f, chi) => {
     const barra = el('div', 'componi-barra', el('small', '', t(cx.tocco ? 'abilita.barra_tocca' : 'abilita.barra_trascina')));
     for (let i = 0; i < 6; i++) { const id = s.barra[i] ?? null, c = el('button', 'casella ferma' + (id ? '' : ' vuota'), id ? copia(iconaAbilita(id)) : null, el('div', 'bordo'), el('b', 'tasto', cx.tocco ? String(i + 1) : nomeTasto(cx.imp.tasti[`ab${i + 1}` as 'ab1']))); c.dataset.barra = String(i); c.addEventListener('click', () => { if (sue.has(a.id)) metti(i, id === a.id ? null : a.id); }); if (id) prendi(c, id); barra.append(c); }
     // parlando con lui si possono anche riprendere i punti caratteristica (docs/02.3)
-    const azzera = chi === MAESTRO && bottone(t('abilita.riprendi'), riprendi);
-    nodo.replaceChildren(el('div', 'alto', carta(base), prova && bottone(t(cx.tocco ? 'allenamento.breve' : 'allenamento.con_le_mie'), () => (cx.tocco ? scegliProva() : allenati(cx)), 'forte allenati'), azzera, el('div', 'punti' + (s.puntiAbilita ? ' acceso' : ''), t('abilita.punti', { n: s.puntiAbilita }))), el('div', 'mezzo', cx.tocco ? rami : el('div', 'rami', rami, mostra(a)), dett), barra); classe(nodo, 'senza-via', !s.via); nodo.dataset.id = a.id; if (prima === a.id) dett.scrollTop = scorso;
+    const azzera = chi === MAESTRO && bottone(t('abilita.riprendi'), riprendi), acceso = s.puntiAbilita ? ' acceso' : '';
+    nodo.replaceChildren(el('div', 'alto', carta(base), prova && bottone(t(cx.tocco ? 'allenamento.breve' : 'allenamento.con_le_mie'), () => (cx.tocco ? scegliProva() : allenati(cx)), 'forte allenati'), azzera, el('div', 'punti lunga' + acceso, t('abilita.punti', { n: s.puntiAbilita })), azzera && cx.tocco && el('div', 'punti pila' + acceso, el('small', '', t('abilita.punti_breve')), el('b', '', num(s.puntiAbilita)))), el('div', 'mezzo', cx.tocco ? rami : el('div', 'rami', rami, mostra(a)), dett), barra); classe(nodo, 'senza-via', !s.via); nodo.dataset.id = a.id; if (prima === a.id) dett.scrollTop = scorso;
   }
   disegna(); let eraVicino = cx.dove(MAESTRO)?.vicina; return { titolo: chi === MAESTRO ? t('png.maestro_vie') : undefined, larga: 920, nodo, ogni() { conto(); const v = cx.dove(MAESTRO)?.vicina; if (v !== eraVicino) { eraVicino = v; disegna(); } }, aggiorna(c) { if (c.has('abilita') || (c.has('borsa') && nodo.isConnected) || c.has('barra') || c.has('puntiAbilita') || c.has('via') || c.has('livello')) disegna(); } };
 };

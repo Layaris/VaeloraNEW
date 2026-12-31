@@ -19,7 +19,7 @@ const guarda = (s: S, secondi: number, suolo: (x: number, z: number) => number =
 describe('due pugnali', () => {
   it('la scheda sceglie il corredo dal nome dell\'arma', () => { expect(corredoDi('pugnali_10')).toBe('pugnali'); expect(corredoDi('spada_10')).toBe('sciabola'); });
   it('stesse durate dove decide la simulazione, colpo al 40% come la simulazione', () => {
-    for (const n of Object.keys(MOSSE_PUGNALI)) if (!/^(attacco|cammina|corre|arresto|ferma|guardia)/.test(n)) /* la guardia è un ciclo: ogni arma respira col suo tempo */ expect(MOSSE_PUGNALI[n].durata, n).toBeCloseTo((MOSSE[n] ?? ABILITA[n]).durata, 3);
+    for (const n of Object.keys(MOSSE_PUGNALI)) if (!/^(attacco|cammina|corre|arresto|ferma|guardia)/.test(n)) /* la guardia è un ciclo: ogni arma respira col suo tempo */ expect(MOSSE_PUGNALI[n].durata, n).toBeCloseTo((MOSSE[n] ?? ABILITA[n] ?? MOSSE[n.replace(/2$/, '')] /* la seconda morte dura quanto la prima */).durata, 3);
     for (let i = 1; i <= 5; i++) { const m = MOSSE_PUGNALI['attacco' + i]; expect(m.eventi.find((e) => e[1] === 'colpo')![0]).toBeCloseTo(0.4, 3); expect(m.lame).toBeTruthy(); }
   });
   it('un pugnale per mano: punte lontane fra loro, ognuna a un avambraccio dal suo pugno', () => {

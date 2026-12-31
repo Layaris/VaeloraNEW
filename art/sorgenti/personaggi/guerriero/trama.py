@@ -77,13 +77,13 @@ def pelle(r, col=PELLE, vene=1.0):
     v = np.clip(1 - np.abs(r.n(.05, 2, 77) - .5) / .010, 0, 1) * np.clip(r.n(.09, 1, 5) * 3 - 1.2, 0, 1); v = sfoca(v, .0014 * r.ppm); c = c * mix(np.ones(3), np.array([.95, .97, 1.0]), v * .8 * vene)
     return dict(c=c, h=(p - .5) * .00034 + v * .0007 * vene, r=.50 + .10 * b + .08 * p, m=np.zeros(a.shape))
 # ---------------------------------------------------------------- busto
-BLU, ROSSO, CUOIO, NERO, ORO = '#414A60', '#572A24', '#46281B', '#1E1A19', '#A38A62'
+BLU, ROSSO, CUOIO, NERO, ORO = '#414A60', '#572A24', '#46281B', '#30251E', '#A38A62'
 def d_bavero(r):
-    """Bavero di cuoio nero con filo rosso sottile sull'orlo, un'impuntura e una costa in rilievo; in piedi diventa stoffa blu notte."""
-    d = cuoio(r, '#2B2422', .7, .60); u = r.U; t = np.minimum(u, r.W - u); z = r.P[..., 2]; bl = tela(r, '#333847', usura=.6, col2='#20222D'); g = liscio(1.560, 1.60, z) * liscio(.008, .009, t) * liscio(-.03, .02, r.P[..., 1]); ro = tela(r, '#652C27', usura=.4); f = liscio(.0050, .0040, t)
+    """Bavero di cuoio nero con filo rosso sottile sull'orlo, un'impuntura e una costa in rilievo; in piedi, intorno al collo, è cuoio blu ardesia, liso, orlato di rosso (nono giro)."""
+    d = cuoio(r, '#20150F', .22, .56); u = r.U; t = np.minimum(u, r.W - u); z = r.P[..., 2]; bl = cuoio(r, '#343B4C', .22, .46); g = liscio(1.540, 1.566, z); ro = cuoio(r, '#381512', .5, .55); f = np.maximum(liscio(.0050, .0040, t), np.clip(1.6 - np.abs(z - 1.5660) / .0026, 0, 1))
     for m, e in ((bl, g), (ro, f)):
         for k in 'chrm': d[k] = mix(d[k], m[k], e) if k == 'c' else d[k] * (1 - e) + m[k] * e
-    q = np.clip(1.3 - np.abs(t - .0135) / .0016, 0, 1) * (1 - g); d['h'] = d['h'] + f * .0012 + q * .0010; d['c'] = d['c'] * (1 + .25 * q)[..., None]; return cucitura(d, r, t, .0088, .0065, '#6E5236')
+    q = np.clip(1.3 - np.abs(t - .0135) / .0016, 0, 1) * (1 - g); d['h'] = d['h'] + f * .0012 + q * .0010; d['c'] = d['c'] * (1 + .25 * q)[..., None]; k = cucitura({a: b.copy() for a, b in d.items()}, r, t, .0088, .0065, '#6E5236'); return {a: mix(k[a], d[a], g) if a == 'c' else k[a] * (1 - g) + d[a] * g if a in k and np.ndim(k[a]) == 2 else k[a] for a in k}
 def fascia(r, col, passo=.055, br=.0050, cuc=True, orlo_col=None):
     """Cinghia: V o U è il lato corto. Bordo consumato, doppia impuntura, borchie."""
     corto_u = r.W < r.H; s = r.U if corto_u else r.V; l = r.V if corto_u else r.U; S, L = (r.W, r.H) if corto_u else (r.H, r.W); d = cuoio(r, col, .45, .50, .6); t = np.minimum(s, S - s) - .004; d['h'] = d['h'] + liscio(0, .003, t) * .0010
@@ -116,7 +116,7 @@ def d_corda(r):
 def d_treccia_piatta(r):
     d = tela(r, '#6F2F2C', .0014, usura=.3); s, S, l = (r.U, r.W, r.V) if r.W < r.H else (r.V, r.H, r.U); t = np.sin((l + np.abs(s - S / 2) * 1.5) * 2 * np.pi / .017); d['h'] = d['h'] + t * .0020; d['c'] = d['c'] * (.80 + .26 * t[..., None]); return d
 def d_nappa(r):
-    d = tela(r, '#4C1D18', .002, usura=.2); st = ridim(np.random.RandomState(5).rand(2, max(4, r.w // 3)), r.h, r.w); or_ = ridim(np.random.RandomState(8).rand(1, max(4, r.w // 4)) * np.ones((2, 1)), r.h, r.w); d['c'] = mix(d['c'], r.pieno('#8E6C3A'), np.clip(or_ * 6 - 4.4, 0, 1) * .7); d['c'] = d['c'] * (.65 + .52 * st[..., None]); d['h'] = d['h'] + st * .002; al = (r.V < r.H * (.70 + .32 * st)).astype(float); d['a'] = np.where((r.V > r.H * .78) & (st < .26), 0, al); return d
+    d = tela(r, '#4C1D18', .002, usura=.2); st = ridim(np.random.RandomState(5).rand(2, max(4, r.w // 3)), r.h, r.w); or_ = ridim(np.random.RandomState(8).rand(1, max(4, r.w // 4)) * np.ones((2, 1)), r.h, r.w); d['c'] = mix(d['c'], r.pieno('#8E6C3A'), np.clip(or_ * 6 - 4.4, 0, 1) * .7); d['c'] = d['c'] * (.65 + .52 * st[..., None]); d['h'] = d['h'] + st * .002; d['a'] = (r.V < r.H * (.90 + .10 * st)).astype(float); return d
 def d_oro(r): return oro_da(r, np.clip(.45 + .5 * r.n(.01, 3), 0, 1), r.n(.006, 2), alto=.0006)
 
 # ---------------------------------------------------------------- stoffe che pendono
@@ -157,7 +157,7 @@ def d_dietro_blu(r):
     H = r.H; tralcio(f, [(W * .22, H * .80), (W * .45, H * .74), (W * .70, H * .80), (W * .84, H * .66), (W * .74, H * .50), (W * .84, H * .36)], .0165, 7, .0030); tralcio(f, [(W * .20, H * .66), (W * .30, H * .52), (W * .20, H * .38)], .0110, 3, .0024)
     m = np.maximum(m, f.mappa()); m = m * np.clip(r.n(.012, 3) * 3.2 - .4, 0, 1); d = oro_su(d, r, m, .0010, metallo=.72, ruv=.42); d = banda_oro(d, r, fo, .034); d['a'] = strappo(r, .012, 9, .002); return d
 def d_striscia(r): d = cadute(tela(r, ROSSO, usura=.6, col2='#371716'), r, 1.2, .018); f = r.foglio(); ramo(f, r.W * .5, r.H * .55, .15, 1.57, 5, .0030, .012); m = f.mappa() * np.clip(r.n(.012, 3) * 3 - .6, 0, 1); d = oro_su(d, r, m, .0009, metallo=.7, ruv=.45); d['a'] = strappo(r, .05, 12, .003); return d
-def d_straccio(r): d = cadute(tela(r, '#582922', usura=.8, col2='#351916'), r, 1.2, .022); b = r.g_v; d = oro_su(d, r, np.clip(1 - np.abs(b - .07) / .0022, 0, 1) * np.clip(r.n(.02, 3) * 3 - 1, 0, 1), .0008, metallo=.7, ruv=.45); d['c'] = d['c'] * (.7 + .3 * liscio(0, .12, b))[..., None]; x = r.U / r.W; tg = np.abs((x * 3 + .14 * np.sin(r.V * 14)) % 1 - .5) * 2; a = strappo(r, .16, 15, .003); d['a'] = a * (tg < .985 - .42 * liscio(.14, .0, b) - .10 * liscio(.42, .12, b)); return d
+def d_straccio(r): d = cadute(tela(r, '#4C1F1A', usura=.5, col2='#331614'), r, 1.2, .022); b = r.g_v; d = oro_su(d, r, np.clip(1 - np.abs(b - .07) / .0022, 0, 1) * np.clip(r.n(.02, 3) * 3 - 1, 0, 1), .0008, metallo=.7, ruv=.45); d['c'] = d['c'] * (.7 + .3 * liscio(0, .12, b))[..., None]; x = r.U / r.W; tg = np.abs((x * 3 + .14 * np.sin(r.V * 14)) % 1 - .5) * 2; a = strappo(r, .16, 15, .003); d['a'] = a * (tg < .985 - .42 * liscio(.14, .0, b) - .10 * liscio(.42, .12, b)); return d
 def d_pantaloni(r):
     d = tela(r, '#443B3A', .0034, usura=.6, col2='#373132'); u = r.U / r.W; z = r.P[..., 2]; pol = liscio(.75, .47, z) * r.n(.06, 4); d['c'] = mix(d['c'], r.pieno('#5E5147'), pol * .25)
     for q, w, c in ((.25, .0022, '#8A2A20'), (.272, .0014, '#8A2A20'), (0.53, .0017, '#3A302B'), (.78, 0, None)):

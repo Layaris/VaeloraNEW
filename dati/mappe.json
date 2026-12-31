@@ -1,8 +1,9 @@
 {
- "_nota": "lato in metri. Le mappe gemelle di Umbrar hanno la stessa struttura di livelli e distanze, ma arte, luce e PNG propri. Porto Franco è la città neutrale dove i due regni commerciano.",
+ "_nota": "giocabile: ci si entra davvero (le altre arrivano con le prossime tappe); quando una mappa si apre si scrive qui. lato in metri. Le mappe gemelle di Umbrar hanno la stessa struttura di livelli e distanze, ma arte, luce e PNG propri. Porto Franco è la città neutrale dove i due regni commerciano.",
  "mappe": [
   {
    "id": "valle_lumeria",
+   "giocabile": true,
    "nome": "Valle di Lumeria",
    "regno": "solenne",
    "gemella": "Radura di Selvargenta (Umbrar)",

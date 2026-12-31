@@ -1,6 +1,6 @@
 // COMBATTIMENTO: danno, cure, effetti, controlli, segnali a terra, chi è nemico di chi. Le mosse dei giocatori stanno in mosse.ts.
 import type { Evento, FormaPericolo } from '@vaelora/protocol';
-import { coeffPvp, danno, DATI, fattoreVia, MOSTRI } from '@vaelora/shared';
+import { coeffPvp, danno, DATI, famigliaDi, fattoreVia, MOSTRI } from '@vaelora/shared';
 import type { Colpo, Effetto, Entita, Mondo, SistemaCombattimento } from '../nucleo.ts';
 import { appunti, cambiato, conti, FERMANO, risveglia } from '../appunti.ts';
 import { inSfida } from '../mostri/comune.ts';
@@ -104,6 +104,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     d *= Math.max(0, 1 + conti(a).dannoSubito) * Math.max(0, 1 + conti(da).dannoInflitto);
     if (!dot) d *= ritocca(da, a);
     if (bd) d *= 1 + (a.m ? bd.controMostri : pvp ? bd.controGiocatori : 0);
+    if (bd?.controFamiglia && a.m) d *= 1 + (bd.controFamiglia[famigliaDi(a.m.dato) ?? ''] ?? 0);   // docs/06.5: le Incisioni contro una famiglia
     if (a.difende) { const k = a.difende(da, c.tipo); d *= k; parato = k === 0; }
     if (da.famiglio && !pvp) d *= 1 + m.s.famigli!.danno(da, a); if (a.famiglio && !pvp) d *= 1 - m.s.famigli!.vale(a, 'difesa');   // docs/14.2: solo contro i mostri
     }

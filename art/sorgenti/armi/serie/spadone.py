@@ -49,10 +49,10 @@ def s10():
     for i, z in enumerate((-.268, -.098)): p = tornio(f'ghiera{i}', (0, 0, z), (0, 0, -1), [(-.012, .0185), (-.007, .0225), (.007, .0225), (.012, .0185)], 'ferro', 10, schiaccia=.85); capo and gem(p, capo); capo = capo or p; pz.append(p)
     pz.append(dente('artiglio', (0, 0, -.272), (0, 0, -1), .098, .0200, piega=(.052, 0, .012), n=7, ns=8, capo=z1)); pz += ciuffi('coda', (0, 0, -.262), (0, 0, -1), .016, .075, 7, 1, 'pelo', 7, .35, .0150)
     def lama(r):
-        d = lamaio(r, 'brunito', .026, base=.50, velo=.6, met=.86, ruv=.36, chiaro='#D5DCE2'); q = np.array([(np.interp(t, [0, .5, .8, 1.04], [.012, .014, .018, .004]), GU + .16 + t) for t in np.linspace(0, 1.0, 56)]); g = []
+        d = lamaio(r, 'brunito', .026, base=.54, velo=.30, met=.90, ruv=.30, chiaro='#C9CBC9'); q = np.array([(np.interp(t, [0, .5, .8, 1.04], [.012, .014, .018, .004]), GU + .16 + t) for t in np.linspace(0, 1.0, 56)]); g = []
         for i in range(3, 53, 3): a = q[i]; T = q[min(i + 1, 55)] - q[i - 1]; T /= np.linalg.norm(T); n_ = A(T[1], -T[0]); l = .022 * np.interp(i, [3, 36, 53], [.8, 1.2, .7]); g += [[a - n_ * l - T * l * .7, a, a + n_ * l - T * l * .7]]
-        return scava(d, r, segno(r, g + [q[1:55]], .0026), .0011, '#07090C', .85)
-    def mand(r): e = di(r); return osso(r, np.clip(1.3 - np.abs(e - .0075) / .0010, 0, 1) * .5, '#D3C29C')
+        return scava(d, r, segno(r, g + [q[1:55]], .0020), .0010, '#0B0A09', .60)
+    def mand(r): e = di(r); return osso(r, np.clip(1.3 - np.abs(e - .0075) / .0010, 0, 1) * .8, '#A8926C')
     return pz, dict(lama=lama, osso=dente_, mandibola=mand, laccio=lambda r: fasciato(r, '#4A3020', None, .009, 'giro', None, .6, .0014, .15), pelo=lambda r: pelo(r, '#8A7358', '#33261B', '#D9CBB0'), ferro=lambda r: met(r, 'brunito', None, .001, .55), manico=lambda r: fasciato(r, '#5B3F2A', '#A58B62', .0175, 'corda', None, .5, .0014, .3)), nodi(.004)
 
 def s15():

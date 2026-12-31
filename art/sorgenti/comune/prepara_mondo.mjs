@@ -1,9 +1,10 @@
 // Rende leggeri modelli e texture del mondo.
 //   node prepara_mondo.mjs glb ingresso.glb uscita.glb        dati per vertice a 8 bit (COLOR_0) + geometria compressa
 //   node prepara_mondo.mjs dividi tutto.glb base.glb vicino.glb nome1,nome2   i pezzi nominati vanno in un secondo file, che il gioco scarica dopo l'ingresso
+//   node prepara_mondo.mjs cambia vecchio.glb nuovi.glb   i pezzi di nuovi.glb (già passati da 'glb') prendono il posto di quelli con lo stesso nome in vecchio.glb; gli altri restano com'erano
 //   node prepara_mondo.mjs tex cartellaPng cartellaUscita [nomi...]   KTX2: colore in ETC1S 1024, rilievo in UASTC 512 ('piccole' al posto di 'tex': i rilievi a 256 per il primo ingresso, nome_n1.ktx2)
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { prune, weld, reorder, quantize } from '@gltf-transform/functions'; import { EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { mergeDocuments, prune, unpartition, weld, reorder, quantize } from '@gltf-transform/functions'; import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import { encodeToKTX2 } from 'ktx2-encoder'; import sharp from 'sharp'; import fs from 'node:fs';
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const [modo, da, a, ...nomi] = process.argv.slice(2);
@@ -31,6 +32,11 @@ if (modo === 'glb') {
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   const prova = a.replace(/\.glb$/, '.nuovo.glb'); await io.write(prova, doc); fs.renameSync(prova, a); // mai un file a metà: gli altri girano sulla stessa cartella
   console.log(a, (fs.statSync(da).size / 1e6).toFixed(2), '->', (fs.statSync(a).size / 1e6).toFixed(2), 'MB');
+} else if (modo === 'cambia') {
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder }), doc = await io.read(da), nuovo = await io.read(a), pezzi = (d) => d.getRoot().listNodes().filter((n) => n.getMesh()), qui = new Set(pezzi(doc).map((n) => n.getName()));
+  for (const n of pezzi(nuovo)) if (!qui.has(n.getName())) { n.getMesh().dispose(); n.dispose(); } const cambiati = new Set(pezzi(nuovo).map((n) => n.getName())); for (const n of pezzi(doc)) if (cambiati.has(n.getName())) { n.getMesh().dispose(); n.dispose(); }
+  mergeDocuments(doc, nuovo); const [scena, ...altre] = doc.getRoot().listScenes(); for (const s of altre) { for (const n of s.listChildren()) scena.addChild(n); s.dispose(); } await doc.transform(prune({ keepAttributes: true }), unpartition());
+  const prova = da.replace(/\.glb$/, '.nuovo.glb'); await io.write(prova, doc); fs.renameSync(prova, da); console.log(da, 'cambiati', cambiati.size, (fs.statSync(da).size / 1e6).toFixed(2), 'MB');
 } else if (modo === 'dividi') {
   const [vicino, elenco] = nomi, scelti = new Set(elenco.split(',')), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
   const pezzi = [[a, (n) => !scelti.has(n)], [vicino, (n) => scelti.has(n)]].map(async ([file, tieni]) => {

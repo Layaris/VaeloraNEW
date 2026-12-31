@@ -8,7 +8,7 @@ import type { Comando, Entita } from '../nucleo.ts';
 import { type Banco, banco } from '../mondo/banco.ts';
 
 const MAPPA = caricaMappa('valle_lumeria'), MAESTRO = MAPPA.png.find((p) => p.id === 'maestro_vie')!, VUOTA = { branchi: [], covi: [], comparse: [], pietre: [] };
-beforeEach(() => accendiAllenamento()); afterEach(() => accendiAllenamento(false));
+beforeEach(() => accendiAllenamento()); afterEach(() => accendiAllenamento());
 const nasce = (b: Banco, livello: number, classe: Classe = 'guerriero', nome = 'Prova') => { const e = b.m.giocatori.get(b.sim.entra({ t: 'entra', nome, classe, corpo: 'm', regno: 'solenne' }))!; b.m.s.giocatore.esperienza(e, Array.from({ length: livello - 1 }, (_, i) => curvaDi(i + 1).expPerSalire).reduce((a, c) => a + c, 0)); e.x = MAESTRO.x + 1; e.z = MAESTRO.z; b.avanza(0.6); return e; };
 const apri = (livello = 12, classe: Classe = 'guerriero') => { const b = banco({ ...MAPPA, ...VUOTA }, 5); return { b, e: nasce(b, livello, classe) }; };
 let n = 0; const chiede = (b: Banco, e: Entita, azione: 'entra' | 'esci', via?: string) => { const op = 'al' + n++; b.sim.comando(e.id, { t: 'allenamento', op, azione, ...(via && { via }) } as Comando); return b.eventi.map((x) => x.ev).find((x) => x.t === 'esito' && x.op === op) as unknown as { ok: boolean; motivo?: string }; };
@@ -23,7 +23,7 @@ function lavora(b: Banco, e: Entita, secondi: number) {
 }
 
 describe('spenta', () => {
-  test('nei dati è spenta: il server rifiuta e non nasce niente', () => { expect(dati.accesa).toBe(false); accendiAllenamento(false); const { b, e } = apri(), prima = foto(e), quanti = b.m.entita.size; expect(cortileDi(MAPPA)).toBeUndefined(); expect(chiede(b, e, 'entra')).toMatchObject({ ok: false, motivo: 'allenamento.chiusa' }); b.avanza(1); expect(b.m.entita.size).toBe(quanti); expect(foto(e)).toEqual(prima); });
+  test('nei dati è accesa (Daniele, 30/12); da spenta il server rifiuta e non nasce niente', () => { expect(dati.accesa).toBe(true); accendiAllenamento(false); const { b, e } = apri(), prima = foto(e), quanti = b.m.entita.size; expect(cortileDi(MAPPA)).toBeUndefined(); expect(chiede(b, e, 'entra')).toMatchObject({ ok: false, motivo: 'allenamento.chiusa' }); b.avanza(1); expect(b.m.entita.size).toBe(quanti); expect(foto(e)).toEqual(prima); });
 });
 describe('entrare', () => {
   test('dal Maestro, dal livello della Via, in piedi', () => {

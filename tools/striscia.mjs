@@ -3,7 +3,7 @@
 import { createServer } from 'vite'; import { createRequire } from 'node:module'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright'); const [domanda = '?', cartella = '.', nomi = 'attacco'] = process.argv.slice(2).filter((a) => !a.startsWith('--')); const opz = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
 const da = +opz('da', 0.05), passo = +opz('passo', 0.1), quanti = +opz('quanti', 12); mkdirSync(cartella, { recursive: true });
-const server = await createServer({ root: fileURLToPath(new URL('../apps/client', import.meta.url)), server: { port: 5950 + (process.pid % 700), hmr: false, watch: null }, logLevel: 'error', cacheDir: `/tmp/vite-striscia-${process.pid % 700}` }); await server.listen();
+const server = await createServer({ root: fileURLToPath(new URL('../apps/client', import.meta.url)), server: { port: 7000 + (process.pid % 700), hmr: false, watch: null }, logLevel: 'error', cacheDir: `/tmp/vite-striscia-${process.pid % 700}` }); await server.listen();
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
   const p = await b.newPage({ viewport: { width: +opz('w', 560), height: +opz('h', 400) } }); p.on('pageerror', (e) => console.log('ERRORE', e.message, (e.stack ?? '').split('\n')[1] ?? '')); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ReadPixels|KHR_parallel/.test(m.text()) && console.log(m.type(), m.text().slice(0, 900)));

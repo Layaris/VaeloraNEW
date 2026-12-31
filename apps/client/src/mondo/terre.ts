@@ -84,7 +84,7 @@ if(a<.004) discard; vec3 c=mix(vec3(.50,.165,.045),vec3(.125,.100,.092),smoothst
 export function creaAria() {
   const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b), F = uniformi.uFoschia.value.clone(), S = uniformi.uFoschiaSole.value.clone(), base = [F.clone(), S.clone()] as const, dens = uniformi.uDensita.value, B = uniformi.uBruma.value.clone(), col = new THREE.Color();
   // [foschia lontana, verso il sole, foschia bassa, quanta bassa, quanto più densa]
-  const ARIE = { bosco: ['cedrombra', C(0.045, 0.135, 0.165), C(0.13, 0.225, 0.2), C(0.085, 0.165, 0.15), 0.5, 0.75], tumuli: ['tumuli', C(0.15, 0.19, 0.25), C(0.28, 0.31, 0.36), C(0.27, 0.315, 0.375), 0.72, 0.65], brace: ['braci', C(0.135, 0.115, 0.125), C(0.30, 0.205, 0.165), C(0.22, 0.125, 0.085), 0.36, 0.05], lago: ['lago', C(0.07, 0.17, 0.37), C(0.22, 0.31, 0.43), C(0.3, 0.4, 0.47), 0.2, 0] } as const, nomi = ['bosco', 'tumuli', 'brace', 'lago'] as const;
+  const ARIE = { bosco: ['cedrombra', C(0.045, 0.135, 0.165), C(0.13, 0.225, 0.2), C(0.085, 0.165, 0.15), 0.5, 0.75], tumuli: ['tumuli', C(0.15, 0.19, 0.25), C(0.28, 0.31, 0.36), C(0.27, 0.315, 0.375), 0.72, 0.65], brace: ['braci', C(0.135, 0.115, 0.125), C(0.30, 0.205, 0.165), C(0.22, 0.125, 0.085), 0.36, 0.05], lago: ['lago', C(0.078, 0.160, 0.320), C(0.225, 0.30, 0.40), C(0.3, 0.4, 0.47), 0.2, 0] } as const, nomi = ['bosco', 'tumuli', 'brace', 'lago'] as const;
   const dentro = (x: number, z: number, id: Zona['id']) => 1 - THREE.MathUtils.smoothstep(distaZona(x, z, id), -34, 6);
   const o = {
     bosco: 0, brace: 0, tumuli: 0, lago: 0, /** l'aria di questo posto in pieno giorno: l'ora e il tempo la cambiano in atmosfera.ts */ foschia: F, verso: S, bruma: B, densita: dens,

@@ -17,6 +17,7 @@ import type { Classe, Oggetto, PostoEquip } from '@vaelora/protocol';
 import { armiDi, curvaDi, DATI } from './dati.ts';
 import { type DatoGioiello, MESTIERI, type Mestieri } from './mestieri.ts';
 import { attArma, difSet, QUOTE_SET } from './formule.ts';
+import { CONTRO_FAMIGLIA, famiglieAccese } from './famiglie.ts';
 
 const D = DATI.oggetti, P = DATI.potenziamento;
 
@@ -212,7 +213,7 @@ export interface Preventivo {
   da: number; a: number;
   /** 0..1, tutto compreso */ riuscita: number; riuscitaBase: number; bonusAiuti: number; bonusArdore: number; /** la forgia della sala di una Compagnia (docs/12.4) */ bonusForgia?: number;
   aurei: number;
-  /** livelloMinimo: solo per il Cuore di Pietra, che deve venire da un livello pari o superiore all'oggetto */
+  /** livelloMinimo: solo per il Cuore di Pietra, che deve venire da un livello pari o superiore all'oggetto (o dal più alto che si trova oggi: livelloCuore) */
   materiali: { id: string; quanti: number; livelloMinimo?: number }[];
   /** grado se va male: mai sotto -1, mai distruzione */ seFallisce: number;
   /** moltiplicatore delle statistiche prima e dopo */ statistiche: [number, number];
@@ -234,7 +235,7 @@ export function preventivo(o: Oggetto, aiuti: readonly string[] = [], ardore = o
   const fattore = fattoreDiLivello(o.livello);
   const materiali: Preventivo['materiali'] = [{ id: slug(D.serie.find((s) => s.livello === v.serie)!.materialePotenziamento), quanti: passo.materiali }];
   if (passo.schegge) materiali.push({ id: 'scheggia_mistica', quanti: passo.schegge });
-  if (passo.cuori) materiali.push({ id: 'cuore_di_pietra', quanti: passo.cuori, livelloMinimo: o.livello });
+  if (passo.cuori) materiali.push({ id: 'cuore_di_pietra', quanti: passo.cuori, livelloMinimo: livelloCuore(o.livello) });
   for (const a of aiuti) materiali.push({ id: a, quanti: 1 });
   return {
     si: true, da, a: da + 1, riuscitaBase: passo.riuscita, bonusAiuti, bonusArdore,
@@ -243,6 +244,9 @@ export function preventivo(o: Oggetto, aiuti: readonly string[] = [], ardore = o
     seFallisce: aiuti.includes('sigillo_fabbro') ? da : Math.max(0, da - 1), statistiche: [molt[da], molt[da + 1]],
   };
 }
+const APERTE = DATI.mappe.mappe.filter((m) => m.giocabile), /** ultimo livello delle mappe aperte; il Cuore di Pietra più alto che ci si trova, dalle Pietre o dai boss */ FIN_QUI = Math.max(...APERTE.map((m) => m.livelli[1]!)), CUORE_PIU_ALTO = Math.max(...APERTE.flatMap((m) => [...m.pietre, ...DATI.dungeon.dungeon.filter((d) => m.dungeon.includes(d.id)).flatMap((d) => d.boss.map((b) => +b.livello || 0))]));
+/** da che livello deve venire il Cuore di Pietra per l'ultimo grado di un pezzo: dal suo in su. Un pezzo delle mappe aperte non aspetta un Cuore che non esiste ancora: basta il più alto che si trova, finché una mappa nuova non ne dà di più (Daniele, 30/12/2026: le Braci, livello 26, con il Cuore di 25) */
+export const livelloCuore = (livello: number): number => (livello > FIN_QUI ? livello : Math.min(livello, CUORE_PIU_ALTO));
 const quota = (testo: string) => { const n = /(\d+)%/.exec(testo); return n ? +n[1] / 100 : 0; };
 /** il tetto è scritto a parole in potenziamento.json: "...oltre il 90%..." */
 const TETTO = quota(P.tettoRiuscita);
@@ -273,12 +277,11 @@ const NOME_SLOT: Partial<Record<PostoEquip, string>> = { mano2: 'mano secondaria
 /** Incisioni dei dati che non hanno ancora effetto: non escono finché non funzionano, perché un oggetto non prometta una cosa che non fa.
  *  È l'unico punto da toccare per riaccenderle. Chi le ha già le tiene. Che cosa manca: */
 const NON_ANCORA = new Map([
-  ['forte contro una famiglia %', 'dati/mostri.json non dice a quale famiglia appartiene ogni mostro'],
   ['resistenza a un elemento %', 'i colpi non dicono di che elemento sono'],
   ['tasche in più', 'la borsa ha 180 caselle fisse, anche nella finestra: caselle in più vanno e vengono con la cintura, e quello che c\'è dentro non deve perdersi'],
 ]);
-const POSSIBILI = new Map(Object.entries(DATI.incisioni.perSlot as Record<string, Record<string, number>>).map(([posto, l]) => [posto, Object.fromEntries(Object.entries(l).filter(([tipo]) => !NON_ANCORA.has(tipo)))]));
+const POSSIBILI = new Map(Object.entries(DATI.incisioni.perSlot as Record<string, Record<string, number>>).map(([posto, l]) => [posto, Object.fromEntries(Object.entries(l).filter(([tipo]) => !NON_ANCORA.has(tipo)))])), /** con le famiglie dei mostri spente (famiglie.ts) */ SENZA_FAMIGLIE = new Map([...POSSIBILI].map(([posto, l]) => [posto, Object.fromEntries(Object.entries(l).filter(([tipo]) => tipo !== CONTRO_FAMIGLIA))]));
 /** Le Incisioni che possono uscire su un pezzo, con il valore massimo al livello 99. */
-export const incisioniDi = (posto: PostoEquip): Record<string, number> => POSSIBILI.get(NOME_SLOT[posto] ?? posto) ?? {};
+export const incisioniDi = (posto: PostoEquip): Record<string, number> => (famiglieAccese() ? POSSIBILI : SENZA_FAMIGLIE).get(NOME_SLOT[posto] ?? posto) ?? {};
 /** docs/06.5: ogni tanti Rinnovi sullo stesso oggetto una riga la sceglie chi rinnova, a valore medio. */
 export const RINNOVI_PROTETTI = 30;

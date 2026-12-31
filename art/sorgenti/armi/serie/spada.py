@@ -13,7 +13,7 @@ def s1():
     pz.append(manico(-.092, .104, .0150, gonfia=.0022)); pz.append(tornio('pomo', (0, 0, -.116), (0, 1, 0), [(-.0135, .0005), (-.0135, .011), (-.0095, .013), (-.0095, .0255), (-.005, .0285), (.005, .0285), (.0095, .0255), (.0095, .013), (.0135, .011), (.0135, .0005)], 'pomo', 14))
     pz.append(tornio('nodo', (0, 0, .088), (0, 0, 1), [(-.011, .0165), (-.006, .0215), (.0, .0225), (.007, .0205), (.011, .0165)], 'tela', 9, schiaccia=.9))
     for i, (a, l) in enumerate(((-.5, .085), (.35, .062))): q = np.linspace(0, 1, 6); pz.append(striscia(f'pezza{i}', np.stack([-.012 - .022 * np.sin(q * 1.8) + a * .012 * q, -.020 - .006 * np.sin(q * 4 + i), .088 - q * l], 1), .019 + .008 * q, 'tela', seme=i + 2))
-    def lama(r): d = lamaio(r, 'ferro1', .012, base=.62, battuto=.12, met=.84, ruv=.38, velo=.2, pulito=1.); x, z = xz(r); macchia(d, r, '#6A4A34', .16, .035, .1, .8, dove=liscio(.55, .1, z - GU) * liscio(.004, .009, di(r))); g = segno(r, [[(0, GU + .02), (0, GU + .52)]], .010); d['h'] -= disegni.sfoca(g, 2) * .0010; d['c'] = d['c'] * (1 - .16 * g)[..., None]; return d
+    def lama(r): d = lamaio(r, 'ferro1', .012, base=.62, battuto=.12, met=.90, ruv=.30, velo=.2, pulito=1.); x, z = xz(r); macchia(d, r, '#6A4A34', .16, .035, .1, .8, dove=liscio(.55, .1, z - GU) * liscio(.004, .009, di(r))); g = segno(r, [[(0, GU + .02), (0, GU + .52)]], .010); d['h'] -= disegni.sfoca(g, 2) * .0010; d['c'] = d['c'] * (1 - .16 * g)[..., None]; return d
     return pz, dict(lama=lama, guardia=lambda r: macchia(met(r, 'ferro1', None, .001, .56), r, '#5A3B28', .32, .02, .1, .85), pomo=lambda r: met(r, 'ferro1', .55 + .2 * np.cos(tav(r)[1] * 8 * PI), .001, .55), manico=lambda r: fasciato(r, '#B07D4E', None, .0175, 'giro', None, .7, .0016, .5), tela=lambda r: trama.tela(r, '#CDBE9C', .0022, usura=.7, col2='#8F7F60', filo=.12)), nodi(0)
 
 def s5():
@@ -45,9 +45,9 @@ def s10():
     pz += ciuffi('pelo', (0, 0, GU + .004), (0, 0, -1), .017, .066, 9, 3, 'pelo', 4, .50, .0135); pz.append(tornio('nocca', (0, 0, GU + .002), (0, 0, 1), [(-.014, .017), (-.006, .0225), (.006, .0225), (.014, .0190), (.018, .006)], 'cuoio', 10, schiaccia=.8))
     pz.append(manico(-.092, .08, .0150)); pz.append(tornio('ghiera', (0, 0, -.092), (0, 0, -1), [(-.010, .0165), (-.005, .0195), (.006, .0195), (.010, .0165)], 'ferro', 10, schiaccia=.85)); pz.append(dente('artiglio', (0, 0, -.098), (0, 0, -1), .058, .0150, piega=(.034, 0, .006), n=6, ns=8, capo=z1))
     def lama(r):
-        d = lamaio(r, 'brunito', .018, base=.50, velo=.7, met=.86, ruv=.36, chiaro='#D5DCE2'); x, z = xz(r); q = np.array([(np.interp(t, [0, .3, .5, .66], [.002, .003, .004, -.006]), GU + .05 + t) for t in np.linspace(0, .66, 40)]); g = []
+        d = lamaio(r, 'brunito', .018, base=.54, velo=.35, met=.90, ruv=.30, chiaro='#C9CBC9'); x, z = xz(r); q = np.array([(np.interp(t, [0, .3, .5, .66], [.002, .003, .004, -.006]), GU + .05 + t) for t in np.linspace(0, .66, 40)]); g = []
         for i in range(4, 36, 3): a = q[i]; T = q[min(i + 1, 39)] - q[i - 1]; T /= np.linalg.norm(T); n_ = A(T[1], -T[0]); l = .013 * np.interp(i, [4, 24, 36], [.8, 1.1, .7]); g += [[a - n_ * l - T * l * .7, a, a + n_ * l - T * l * .7]]
-        return scava(d, r, segno(r, g + [q[2:38]], .0017), .0008, '#07090C', .85)
+        return scava(d, r, segno(r, g + [q[2:38]], .0014), .0008, '#0B0A09', .60)
     return pz, dict(lama=lama, osso=dente_, corda=lambda r: trama.tela(r, '#A58B62', .0018, usura=.6, col2='#5B4427', filo=.2), pelo=lambda r: pelo(r, '#8A7358', '#33261B', '#D9CBB0'), cuoio=lambda r: trama.cuoio(r, '#4A3323', .6, .6), ferro=lambda r: met(r, 'brunito', None, .001, .55), manico=lambda r: fasciato(r, '#5B3F2A', '#A58B62', .0150, 'corda', None, .5, .0013, .3)), nodi(-.006)
 
 def s15():

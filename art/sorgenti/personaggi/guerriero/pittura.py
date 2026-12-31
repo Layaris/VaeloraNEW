@@ -7,8 +7,8 @@ import trama, scultura, disegni
 from trama import hx, mix, tela, cuoio, ferro, oro_su, cucitura, spigolo, borchie, fascia, pelle, fila, rumore, voluta, ramo, Foglio, sfoca, ridim, lum
 from geo import liscio, interp, norm
 # bronzo antico: nero di sporco in fondo, bruno sul corpo, ottone spento sui pieni; l'argento consumato è a parte e sta solo sugli spigoli vivi
-RAMPE = dict(ottone=('#0C0806', '#2B1E15', '#54402D', '#8A6E50'), oro=('#0C0704', '#2E1D11', '#5E432A', '#8A6843'), bronzo=('#0B0705', '#271A11', '#4E3926', '#77593C'), ferro=('#0B0806', '#241C17', '#42372F', '#6E6054'))
-ARGENTO = dict(ottone='#D2B88E', oro='#D9C39C', bronzo='#D2BF9F', ferro='#B9AFA2')
+RAMPE = dict(ottone=('#0C0806', '#2B1E15', '#54402D', '#8A6E50'), oro=('#0C0704', '#2E1D11', '#5E432A', '#8A6843'), bronzo=('#0B0705', '#271A11', '#4E3926', '#77593C'), ferro=('#0B0806', '#241C17', '#42372F', '#6E6054'), belva=('#070504', '#211812', '#523F2B', '#8C6F4A'), nero=('#070606', '#151210', '#29241F', '#5A5148'))
+ARGENTO = dict(ottone='#D2B88E', oro='#D9C39C', bronzo='#D2BF9F', ferro='#B9AFA2', belva='#CFB486', nero='#A79C8E')
 def rampa(t, nome): X = [0, .34, .70, 1]; P = [hx(k) for k in RAMPE[nome]]; return np.stack([np.interp(t, X, [q[i] for q in P]) for i in range(3)], -1)
 def consumo(h, r, largo=.0011):
     """Dove la mano consuma e dove si ferma lo sporco: spigoli vivi e incavi letti dalla curvatura del rilievo (metri), da 0 a 1."""
@@ -25,19 +25,20 @@ def finitura(d, r, sporco='#140D09', chiaro=1.0, scala=.0011, forza=1.0):
 def tavoletta(d, U, W):
     """Legge un rilievo di scultura.py: U e W da 0 a 1."""
     h, m = d['h'], d['m']; X, Y = np.clip(U, 0, 1) * (h.shape[1] - 1.01), np.clip(W, 0, 1) * (h.shape[0] - 1.01); a, b = X.astype(int), Y.astype(int); fx, fy = X - a, Y - b; q = lambda k: k[b, a] * (1 - fx) * (1 - fy) + k[b, a + 1] * fx * (1 - fy) + k[b + 1, a] * (1 - fx) * fy + k[b + 1, a + 1] * fx * fy; return q(h), q(m)
-def metallo(r, H, alto, nome='oro', base=.5, met=.55, ruv=.50, contr=1.0, arg=1.0):
-    """Metallo antico: il colore segue l'altezza del rilievo (scuro in fondo, caldo in cima), con macchie e graffi."""
-    f, g, q = r.n(.0040, 3), r.n(.030, 3), r.n(.011, 4); s1, s2 = .010 * r.ppm, .035 * r.ppm; de = (H - sfoca(H, s1)) * 5.5 + (H - sfoca(H, s2)) * 2.4; h = H * alto + (f - .5) * .00022 + (q - .5) * .0005; su_, giu = consumo(h, r)
-    sg = trama.graffi(r.h, r.w, int(r.W * r.H * 12000), .02 * r.ppm, s=int(r.w) + 5); t = np.clip(base + de * contr + (f - .5) * .20 + (g - .5) * .30 + (q - .5) * .25, 0, 1); us = np.clip(su_ * 1.25 * np.clip(q * 2.6 - .55, .10, 1) + sg * .22 * t, 0, 1) * arg; sp = np.clip(giu * 1.1 + np.clip(.42 - g, 0, 1) * .9 * (1 - su_), 0, 1)
+def metallo(r, H, alto, nome='oro', base=.5, met=.55, ruv=.50, contr=1.0, arg=1.0, mac=1.0):
+    """Metallo antico: il colore segue l'altezza del rilievo (scuro in fondo, caldo in cima), con macchie e graffi. mac: quanto sono forti le chiazze scure."""
+    f, g, q = r.n(.0040, 3), r.n(.030, 3), r.n(.011, 4); s1, s2 = .010 * r.ppm, .035 * r.ppm; de = (H - sfoca(H, s1)) * 5.5 + (H - sfoca(H, s2)) * 2.4; h = H * alto + ((f - .5) * .00022 + (q - .5) * .0005) * mac; su_, giu = consumo(h, r)
+    sg = trama.graffi(r.h, r.w, int(r.W * r.H * 12000), .02 * r.ppm, s=int(r.w) + 5); t = np.clip(base + de * contr + (f - .5) * .20 + ((g - .5) * .30 + (q - .5) * .25) * mac, 0, 1); us = np.clip(su_ * 1.25 * np.clip(q * 2.6 - .55, .10, 1) + sg * .22 * t, 0, 1) * arg; sp = np.clip(giu * 1.1 + np.clip(.42 - g, 0, 1) * .9 * mac * (1 - su_), 0, 1)
     c = mix(rampa(t, nome), hx('#0B0705'), sp * .80); c = mix(c, hx(ARGENTO[nome]), us * .80); return dict(c=c, h=h - sg * .00010, r=np.clip(ruv + .22 * sp - .16 * us + .14 * (f - .5) + .10 * (g - .5), .30, .95), m=np.clip(met * (1.05 - .75 * sp) + .25 * us, 0, 1))
 
 # ---------------------------------------------------------------- pelle, volto, occhi
 def vene(d, r, q): d['h'] = d['h'] + sfoca(q, .0022 * r.ppm) * .0009; d['c'] = d['c'] * mix(np.ones(3), np.array([.96, .98, 1.0]), sfoca(q, .0022 * r.ppm) * .7); return d
 def d_braccio(r):
     import braccia
-    T, A = r.p.Amap['arto'][..., 0], r.p.Amap['arto'][..., 1]; d = pelle(r); st = 2; ss = lambda x: ridim(x, r.h, r.w, Image.BILINEAR); T2, A2 = T[::st, ::st], A[::st, ::st]; M, M0 = ss(braccia.muscoli(T2, A2, 1.4)), ss(braccia.muscoli(T2, A2, .75)); d['h'] = d['h'] + sfoca(M - M0, .0022 * r.ppm) * .8      # solo il dettaglio che la rete non ha
-    cav = np.clip((sfoca(M, .010 * r.ppm) - sfoca(M, .0015 * r.ppm)) / .0030, 0, 1); d['c'] = d['c'] * mix(np.ones(3), np.array([.86, .76, .70]), sfoca(cav, .003 * r.ppm) * .8); lu = np.clip((sfoca(M, .003 * r.ppm) - sfoca(M, .025 * r.ppm)) / .005, 0, 1); d['c'] = d['c'] * (1 + .10 * lu)[..., None]; d['r'] = d['r'] - .08 * lu
-    gom = np.exp(-((T - 1.0) / .07) ** 2 - ((np.abs(A) - math.pi) / .7) ** 2); d['c'] = d['c'] * mix(np.ones(3), np.array([1.0, .86, .80]), gom * .6); return vene(d, r, braccia.vene(T, A))
+    T, A = r.p.Amap['arto'][..., 0], r.p.Amap['arto'][..., 1]; d = pelle(r, vene=0); d['c'] = mix(d['c'], d['c'].mean((0, 1)), .72); st = 2; ss = lambda x: ridim(x, r.h, r.w, Image.BILINEAR); T2, A2 = T[::st, ::st], A[::st, ::st]; M = ss(braccia.muscoli(T2, A2, 1.4)); d['h'] = d['h'] + sfoca(ss(braccia.dettaglio(T2, A2, 1.0)), .0026 * r.ppm) * .50      # solo il dettaglio che la rete non ha
+    # le ombre fra un muscolo e l'altro: larghe quanto il muscolo, brune e non arancioni; niente vene (nono giro)
+    l = lambda m: m * r.ppm; cav = np.clip((sfoca(M, l(.009)) - sfoca(M, l(.0018))) / .0032, 0, 1); lar = np.clip((sfoca(M, l(.006)) - sfoca(M, l(.030))) / .0060, -1, 1); d['c'] = d['c'] * mix(np.ones(3), np.array([.69, .625, .56]), np.clip(sfoca(cav, l(.0040)) * .60 + np.clip(-lar, 0, 1) * .22, 0, 1)) * (1 + .08 * np.clip(lar, 0, 1))[..., None]; d['r'] = d['r'] - .08 * np.clip(lar, 0, 1)
+    return d
 def sotto_mandibola(x, y, z):
     """Quanto un punto sta all'ombra della mandibola (0-1): uguale per il volto e per il collo, così l'ombra continua senza stacco."""
     ax = np.abs(x); sm = interp(ax, [0, .021, .0305, .039, .050, .062, .071, .078], [1.6095, 1.6110, 1.6195, 1.6330, 1.6450, 1.6590, 1.6800, 1.7050]) - z
@@ -129,12 +130,27 @@ def d_massa(r):
 
 # ---------------------------------------------------------------- busto
 BLU, ROSSO, CUOIO = '#3C4256', '#542720', '#4A2A1C'
+BLU_G = '#383C49'      # il gilet: blu notte quasi spento (nono giro: "troppo acceso")
+def d_giogo(r):
+    """Mezzaluna di cuoio scuro sotto il colletto: orlo liso, impuntura, due borchie in mezzo."""
+    d = cuoio(r, '#2C221C', .65, .48); s, S, l, L = (r.U, r.W, r.V, r.H) if r.W < r.H else (r.V, r.H, r.U, r.W); t = np.minimum(s, S - s); d = trama.cucitura(d, r, t, .0065, .006, '#7A5C3C'); d = trama.spigolo(d, r, np.maximum(t - .002, 0), .0030, '#7C6448', k=.7); c_ = np.clip(1.4 - np.abs(l - L / 2) / .0012, 0, 1); d['h'] = d['h'] - c_ * .0010; d['c'] = d['c'] * (1 - .5 * c_)[..., None]
+    z = r.P[..., 2]; e = s if z[s < .2 * S].mean() > z[s > .8 * S].mean() else S - s; d = su(d, cuoio(r, '#561A15', .4, .55), liscio(.185 * S, .165 * S, e)); d['h'] = d['h'] + .0010 * liscio(.185 * S, .165 * S, e)      # filo rosso in basso al colletto, dove si posa sul giogo: sul colletto resterebbe coperto
+    f = borchie(r, [((S * q, L / 2) if r.W < r.H else (L / 2, S * q)) for q in (.34, .70)] + [((S * .5, L * q) if r.W < r.H else (L * q, S * .5)) for q in (.18, .82)], .0050); return finitura(oro_su(d, r, np.clip(f * 1.6, 0, 1), .0022), r)
+def d_broccato(r):
+    """Fascia di cuoio bruno coperta di lamina di bronzo scuro e lisa: un tralcio a esse con le volute sottili in rilievo, oro solo sul filo delle creste, due bordi scuri (decimo giro: prima erano macchie su oro chiaro, pareva pelo di leopardo)."""
+    d = cuoio(r, '#33261A', .35, .56); s, S, l, L = (r.U, r.W, r.V, r.H) if r.W < r.H else (r.V, r.H, r.U, r.W); q = (lambda a, b: (b, a)) if r.W < r.H else (lambda a, b: (a, b)); f = r.foglio(); t = np.minimum(s, S - s); n = max(3, round(L / .030)); p = L / n
+    xs = np.linspace(0, L, n * 14); f.linea([q(x, S * (.5 + .13 * math.sin(x * math.pi / p))) for x in xs], .0011)
+    for i in range(n): v_ = (-1) ** i; voluta(f, *q((i + .5) * p, S * (.5 - .10 * v_)), S * .155, 1.57 * v_, 1 if i % 2 else -1, giri=1.15, sp=.0014)
+    m = np.clip(f.mappa(), 0, 1); a = sfoca(m, .0005 * r.ppm); g = r.n(.020, 3); piano = liscio(.0052, .0066, t); lam = piano * np.clip(.55 + .9 * (g - .35), .25, 1)
+    d['c'] = mix(d['c'], hx('#4A3823') * (.72 + .55 * g)[..., None], lam * .85); d['m'] = lam * .38; d['r'] = .60 + .10 * (1 - lam); d['h'] = d['h'] + a * .0013 * piano
+    om = np.clip(sfoca(m, .0017 * r.ppm) * 1.7 - m, 0, 1) * piano; d['c'] = d['c'] * (1 - .62 * om)[..., None]; cre = m * piano; d['c'] = mix(d['c'], hx('#7A5C34'), cre * .85); d['c'] = mix(d['c'], hx('#C09A5C'), cre * liscio(.60, .90, a) * np.clip(r.n(.011, 3) * 2.8 - .65, 0, 1) * .85); d['m'] = np.maximum(d['m'], cre * .55)
+    co = np.clip(1.3 - np.abs(t - .0050) / .0011, 0, 1); d['c'] = mix(d['c'], hx('#16100C'), liscio(.0050, .0040, t) * .85); d['h'] = d['h'] + co * .0008; d['c'] = mix(d['c'], hx('#5E4629'), co * .55 * np.clip(g * 2.2 - .4, .2, 1)); return finitura(d, r, '#120B07', .6)
 def d_gilet(r):
     """Stoffa blu notte, pannello rosso sul fianco con filetto d'oro, ricamo di nuvole e fiamme; dietro pezze di cuoio blu cucite e riccioli."""
-    x, y, z = r.P[..., 0], r.P[..., 1], r.P[..., 2]; ax = np.abs(x); d = tela(r, BLU, col2='#292E3C', usura=.25, nuvole=.4, filo=.09); fr = y < .0; lim = np.where(fr, interp(z, [1.2, 1.30, 1.36, 1.42, 1.47, 1.53, 1.58], [.156, .152, .148, .142, .140, .148, .166]), interp(z, [1.2, 1.35, 1.5], [.160, .170, .19])); pan = liscio(-.0008, .0008, ax - lim); d = su(d, tela(r, ROSSO, col2='#401A18', usura=.6), pan)
+    x, y, z = r.P[..., 0], r.P[..., 1], r.P[..., 2]; ax = np.abs(x); d = tela(r, BLU_G, col2='#1F2129', usura=.55, nuvole=.55, filo=.09); fr = y < .0; lim = np.where(fr, interp(z, [1.2, 1.30, 1.36, 1.42, 1.47, 1.53, 1.58], [.156, .152, .148, .142, .140, .148, .166]), interp(z, [1.2, 1.35, 1.5], [.160, .170, .19])); pan = liscio(-.0008, .0008, ax - lim); d = su(d, tela(r, ROSSO, col2='#401A18', usura=.6), pan)
     P = piani(); i = np.clip((1.60 - z) * 2600, 0, P['a'].shape[0] - 1).astype(int); j = np.clip(ax * 2600, 0, P['a'].shape[1] - 1).astype(int); o = np.where(fr, P['a'][i, j], P['b'][i, j]) * (z < 1.565); fil = np.clip(1.4 - np.abs(ax - lim + .004) / .0016, 0, 1) + .8 * np.clip(1.4 - np.abs(ax - lim - .006) / .0008, 0, 1); cons = np.clip(r.n(.010, 3) * 3.6 - .55, 0, 1)
     cu = np.clip(1.4 - np.abs(ax - interp(z, [1.2, 1.35, 1.5, 1.6], [.092, .108, .126, .10])) / .0012, 0, 1) * ~fr + np.clip(1.4 - np.abs(z - 1.300 - .10 * ax) / .0012, 0, 1) * ~fr + np.clip(1.4 - np.abs(z - 1.470 + .08 * ax) / .0012, 0, 1) * ~fr; d['h'] = d['h'] - np.clip(cu, 0, 1) * .0014; br_ = np.where(fr, liscio(.011, .008, np.abs(ax - lim + .008 + .010 * (r.n(.030, 2) - .5))) * liscio(.50, .60, r.n(.0050, 3)) * liscio(1.27, 1.30, z), 0); filo_ = .82 + .18 * np.sin((r.U * .8 + r.V) * 2 * math.pi / .0021); d = oro_su(d, r, np.clip(np.maximum(o, fil) * np.clip(cons * 1.5, 0, 1) * filo_, 0, 1), .0014, '#A98650', metallo=.52, ruv=.48); k_ = br_ * (.55 + .45 * r.n(.004, 2)); d['c'] = mix(d['c'], hx('#7D5C31'), np.clip(k_, 0, 1) * .85); d['h'] = d['h'] + br_ * .0012      # broccato d'oro consumato lungo la cucitura: filo, non metallo
-    fas = np.where(fr, 0, liscio(.0125, .0118, np.abs(ax - .1365))); ff = np.where(fr, 0, np.clip(1.4 - np.abs(np.abs(ax - .1365) - .0120) / .0012, 0, 1)); d['c'] = mix(d['c'], d['c'] * .55 + hx('#2A1A12') * .4, fas * (1 - np.clip(o, 0, 1))); d = oro_su(d, r, ff, .0012, '#A5834F', metallo=.6, ruv=.45)
+    d['c'] = d['c'] * (1 - .30 * np.where(fr, 0, liscio(.024, .010, np.abs(ax - .139))))[..., None]      # ombra accanto alle due fasce in rilievo (busto.broccato e spallaccio)
     ro_ = np.where(fr, 0, liscio(.104, .096, np.hypot(x, z - 1.466) + .010 * (r.n(.012, 3) - .5))); d['c'] = mix(d['c'], hx('#541813') * (.7 + .6 * r.n(.02, 3))[..., None], ro_ * .9)
     mac = np.clip(r.n(.016, 4) * 4 - 2.65, 0, 1) * (1 - pan); d['c'] = mix(d['c'], hx('#562723'), mac * .55); return finitura(d, r, '#0C0B10', .6)
 @functools.lru_cache(None)
@@ -155,28 +171,55 @@ def piani():
 def cinghia(col=CUOIO, passo=.048, br=.0048):
     def f(r): return finitura(fascia(r, col, passo, br), r, '#120B08', .9)
     return f
+def incava(d, H, r, q=.85, a=.0030, b=.0100):
+    """Nono giro: incavi netti. Dove il rilievo sta sotto a quello che ha intorno (a due larghezze, in metri) il metallo diventa nero e opaco; le cime prendono un filo di luce."""
+    f1, f2 = H - sfoca(H, a * r.ppm), H - sfoca(H, b * r.ppm); giu = np.clip(liscio(-.012, -.085, f1) + .75 * liscio(-.05, -.26, f2), 0, 1); su_ = liscio(.02, .11, f1)
+    d['c'] = mix(d['c'], hx('#080504'), giu * q) * (1 + .30 * su_)[..., None]; d['r'] = np.clip(d['r'] + .25 * giu - .06 * su_, .28, .95); d['m'] = d['m'] * (1 - .75 * giu); return d
+def aperture(d, r, tav, rosso='#8C2214', lume=.26):
+    """Le aperture del drago: fondo quasi nero, rosso cupo in quattro di loro. Il rosso sta in fondo: sotto l'orlo di sopra e ai lati è in ombra, prende luce solo in basso al centro."""
+    U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; b, _ = tavoletta(dict(h=tav['buchi'], m=tav['m']), U, W); s, _ = tavoletta(dict(h=tav['rosso'], m=tav['m']), U, W); b = np.clip(b * 1.5, 0, 1); giu = max(1, int(.0042 * r.ppm)); so = np.roll(b, giu, 0); so[:giu] = 0; fondo = np.clip(sfoca(b, .0030 * r.ppm) * sfoca(so, .0024 * r.ppm) * 1.5 - .22, 0, 1) * (.72 + .56 * r.n(.006, 3))
+    d['c'] = mix(d['c'], mix(hx('#070404'), hx(rosso) * (lume + (1 - lume) * fondo)[..., None], np.clip(s * 1.4, 0, 1)), b); d['m'] = d['m'] * (1 - .92 * b); d['r'] = d['r'] * (1 - b) + .86 * b; return d
 def d_emblema(r):
     """Bronzo bruno antico: testa di drago e fiamme, nero negli incavi, argento solo sugli spigoli."""
-    U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; H, m = tavoletta(scultura.emblema(), U, W); return metallo(r, H, .020, 'ottone', .56, met=.70, ruv=.44, contr=.8)
+    U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; H, m = tavoletta(scultura.emblema(), U, W); d = aperture(incava(metallo(r, H, .034, 'bronzo', .54, met=.72, ruv=.46, contr=1.25, arg=.35), H, r, q=.97), r, scultura.emblema(), '#9C2617', .40); return dict(d, c=d['c'] * (.78 + .30 * liscio(.28, .60, H) + .10 * liscio(.70, .95, H))[..., None] * np.array([.97, 1.0, 1.10]))      # dodicesimo giro: bronzo scuro, la luce solo in cima ai rilievi
 def d_fibbia(r): H, m = tavoletta(scultura.belva(), r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]); return metallo(r, H, .022, 'ottone', .55 + .10 * liscio(.55, .85, 2 * np.hypot(r.p.Amap['tav'][..., 0] - .5, r.p.Amap['tav'][..., 1] - .5)), met=.70, ruv=.46, contr=.95, arg=1.2)
+def bronzo_vivo(r, H, base=.64, luce=.88, fondo=.92, alto=.55):
+    """Bronzo antico letto dal rilievo H (millimetri): nero negli incavi, bruno sul corpo, chiaro solo sul filo delle creste, che l'uso ha consumato a tratti. Circa un quinto della superficie prende luce."""
+    p = r.ppm / 1e3; a = sfoca(H, .5 * p); e = a - sfoca(a, 2.2 * p); b_ = a - sfoca(a, 6.5 * p); n, g, q = r.n(.006, 3), r.n(.022, 3), r.n(.0014, 2); cre = liscio(.34, .95, e + .08 * b_) * np.clip(-.05 + 1.7 * n, .08, 1); giu = np.clip(liscio(-.10, -.75, e) + .8 * liscio(-.2, -2.6, b_), 0, 1); sg = trama.graffi(r.h, r.w, int(r.W * r.H * 16000), .016 * r.ppm, s=int(r.w) + 9)
+    t = np.clip(base + .11 * b_ + .30 * (g - .5) + .25 * (n - .5), .16, .92); c = rampa(t, 'belva'); c = mix(c, hx('#0A0705'), giu * fondo); c = mix(c, hx('#C9A876'), np.clip(cre + sg * .25 * (1 - giu), 0, 1) * luce)
+    return dict(c=c, h=a * 1e-3 * alto + (q - .5) * .00025 - sg * .00012, r=np.clip(.55 + .22 * giu - .15 * cre + .12 * (n - .5), .3, .95), m=np.clip(.70 - .35 * giu + .1 * cre, 0, 1))
+def lamiera(r, chiaro=1.0):
+    """Ferro brunito delle piastre: nero caldo, mai buco, con chiazze e segni d'uso."""
+    n, g, q = r.n(.018, 3), r.n(.05, 2), r.n(.004, 3); sg = trama.graffi(r.h, r.w, int(r.W * r.H * 9000), .022 * r.ppm, s=int(r.w) + 3); c = hx('#332B26') * (chiaro * (.62 + .50 * n + .35 * (g - .5) + .22 * (q - .5)))[..., None]; c = mix(c, hx('#6B6054'), sg * .34); return dict(c=c, h=(q - .5) * .00035 - sg * .0001, r=.60 + .16 * (n - .5) - .08 * sg, m=0 * n + .42)
 def d_placca(r):
-    H, m = tavoletta(scultura.muso(), r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]); return metallo(r, H, .014, 'ottone', .42, met=.70, ruv=.48, contr=.70, arg=.6)
+    """Piastra di ferro brunito con la testa di drago e le sue creste (stesso rilievo di teschio.py), fascia bordata sul polso, cornice sottile di bronzo."""
+    import teschio, volumi
+    u, w = r.p.Amap['tav'][..., 0] * 2 - 1, r.p.Amap['tav'][..., 1]; x, y = u * 48, (w - volumi.TESTA) * r.ctx.avamb[2] * 1e3; H, m = teschio.quota(x, y); a = np.abs(u); L_ = r.ctx.avamb[2] * 1e3
+    e1, e2 = (w - .835) * L_, (.985 - w) * L_; po = liscio(-.4, .4, e1); lab = np.maximum(np.clip(1 - np.abs(e1 - 2) / 2.2, 0, 1), np.clip(1 - np.abs(e1 - 7) / 1.1, 0, 1) * .5); pun = np.clip(1 - (a * 48 / 13 + np.abs(w - .915) * L_ / 11), 0, 1); H = np.maximum(H, po * (1.2 + 3.4 * lab + 5.0 * pun))      # al polso: una fascia piana, due fili rilevati e una punta piatta nel mezzo
+    # in cima: una piastra di bronzo incassata sette millimetri dal bordo, incisa con due volute e un rombo, come sulla tavola
+    b_ = r.g_b * 1e3; pi = liscio(6.0, 7.2, b_) * liscio(-11, -14, y); q1, q2 = a * 48 - 15, y + 21; ro, te = np.hypot(q1, q2), np.arctan2(q2, q1); sp = np.abs((ro - te * 4.6 / (2 * np.pi)) % 4.6 - 2.3) * liscio(9.5, 8.5, ro) + 2.3 * liscio(8.5, 9.5, ro); ra = np.abs(a * 48 - 1.5 - .16 * (y + 40)); inc = np.maximum(np.maximum(np.clip(1.5 - np.abs(sp - 2.3 * (ro > 9.5)) / .55, 0, 1) * (ro < 9.2), np.clip(1.4 - np.abs(b_ - 9.2) / .6, 0, 1)), np.clip(1.4 - ra / .6, 0, 1) * (y < -16)); H = np.maximum(H, pi * np.clip(1.9 + .9 * np.clip(1 - np.abs(b_ - 7.6) / 1.0, 0, 1) - 1.7 * inc, 0, 9))
+    d = lamiera(r); k = bronzo_vivo(r, H, .60, .60, .84, .80); bu = teschio.buio(x, y) * m; lu = liscio(17, 31, sfoca(H, .0012 * r.ppm)); k['c'] = k['c'] * ((.80 + .70 * lu) * (1 - .90 * bu))[..., None]; k['r'] = k['r'] + .3 * bu; f = np.maximum(np.maximum(np.clip(sfoca(m, .0012 * r.ppm) * 2.2, 0, 1), pi), po)
+    om = np.clip(sfoca(m, .0035 * r.ppm) * 1.5, 0, 1) * (1 - m); d['c'] = d['c'] * (1 - .60 * om)[..., None]; h0 = d['h']; d = su(d, k, f); d['h'] = h0 * (1 - f) + f * k['h']; return bordo_oro(d, r, r.g_b, .0032, .0016, 'belva', .15, .0, vario=1)
 def d_bracciale(r):
     """Cuoio nero a fasce sovrapposte, cinghie rosse con fibbiette dorate."""
-    d = cuoio(r, '#2B2320', .8, .56); v = r.p.Amap['tav'][..., 0]; 
+    d = cuoio(r, '#15110F', .5, .50); v = r.p.Amap['tav'][..., 0]; 
     for q in (.16, .30, .44, .58, .72, .86): e = (v - q) * .22; d['h'] = d['h'] + liscio(-.0004, .0004, e) * np.exp(-np.clip(e, 0, 1) / .016) * .0018; d['c'] = d['c'] * (1 - .35 * np.clip(1 - np.abs(e) / .0016, 0, 1))[..., None]
     a = r.p.Amap['tav'][..., 1]; f = np.zeros_like(v)
-    for q in (.14, .52, .86): e = np.abs(v - q) * .22; b = liscio(.0105, .0095, e); d = su(d, cuoio(r, '#502924', .8, .55), b); d['h'] = d['h'] + b * .0020; d = cucitura(d, r, .0100 - e, .0022, .0060, '#6E5236'); f = np.maximum(f, np.clip(1.3 - np.abs(e - .0098) / .0010, 0, 1) * .55); s = np.abs(((a * 7) % 1) - .5) / 7 * .33; f = np.maximum(f, np.sqrt(np.clip(1 - (e / .0044) ** 2 - (s / .0044) ** 2, 0, 1)))
-    return finitura(oro_su(d, r, np.clip(f * 1.4, 0, 1), .0018, '#75593A', metallo=.45, ruv=.5), r)
-def bordo_oro(d, r, b, larg=.0032, alto=.0016, nome='bronzo', base=.62):
+    for q in (.14, .52, .86): e = np.abs(v - q) * .22; b = liscio(.0105, .0095, e); d = su(d, cuoio(r, '#4C1D13', .6, .52), b); d['h'] = d['h'] + b * .0020; d = cucitura(d, r, .0100 - e, .0022, .0060, '#6E5236'); f = np.maximum(f, np.clip(1.3 - np.abs(e - .0098) / .0010, 0, 1) * .55); s = np.abs(((a * 7) % 1) - .5) / 7 * .33; f = np.maximum(f, np.sqrt(np.clip(1 - (e / .0044) ** 2 - (s / .0044) ** 2, 0, 1)))
+    return finitura(oro_su(d, r, np.clip(f * 1.4, 0, 1), .0018, '#94764A', metallo=.6, ruv=.45), r)
+def bordo_oro(d, r, b, larg=.0032, alto=.0016, nome='bronzo', base=.62, arg=.16, vario=0):
     """Cornice di bronzo a cordone, larga due volte 'larg', con il filo scuro dello sporco dove incontra il pezzo."""
-    x = (b - larg) / larg; H = np.sqrt(np.clip(1 - x * x, 0, 1)); k = metallo(r, H, alto, nome, base, met=.64, ruv=.48, contr=.35, arg=.16); om = np.clip(1 - np.abs(b - 2.25 * larg) / (.65 * larg), 0, 1); d['c'] = d['c'] * (1 - .55 * om)[..., None]; h0 = d['h']; d = su(d, k, np.clip(2.2 - np.abs(x) * 2, 0, 1)); d['h'] = h0 + H * alto - om * .0003; return d
+    # vario: l'orlo consumato della tavola. Lo spessore cambia lungo il bordo e la luce resta solo a tratti: se no pare una riga disegnata
+    if vario: n_ = r.n(.030, 2); larg = larg * (.86 + .50 * liscio(.32, .68, n_))
+    x = (b - larg) / larg; H = np.sqrt(np.clip(1 - x * x, 0, 1)); k = metallo(r, H, alto, nome, base, met=.64, ruv=.48, contr=.35, arg=arg); om = np.clip(1 - np.abs(b - 2.25 * larg) / (.65 * larg), 0, 1); d['c'] = d['c'] * (1 - .55 * om)[..., None]
+    if vario: k['c'] = k['c'] * (.34 + .60 * liscio(.55, .76, .6 * r.n(.016, 3) + .4 * r.n(.005, 2)))[..., None]
+    h0 = d['h']; d = su(d, k, np.clip(2.2 - np.abs(x) * 2, 0, 1)); d['h'] = h0 + H * alto - om * .0003; return d
 def d_dorso(r): d = cuoio(r, '#2B2320', .7, .56); f = r.foglio(); voluta(f, r.W * .5, r.H * .45, .012, .5, 1, sp=.0026); d = oro_su(d, r, f.mappa(), .0014, metallo=.45, ruv=.5); return finitura(bordo_oro(d, r, r.g_b), r)
 
 # ---------------------------------------------------------------- gambe
 def d_gambale(r):
     """Stivale alto di cuoio nero: cuciture verticali, toppe sovrapposte, due cinghie con borchie."""
-    d = cuoio(r, '#211A17', .8, .55); a, z = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]
+    d = cuoio(r, '#2A211B', .35, .52); a, z = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]
     for q in (-.5, .5, -math.pi, math.pi, 1.75, -1.75): e = np.abs(a - q) * .07; k = np.clip(1.3 - e / .0012, 0, 1); d['h'] = d['h'] - k * .0014; d['c'] = d['c'] * (1 - .4 * k)[..., None]; d = cucitura(d, r, e, .0048, .0065, '#7A5A3A')
     for q, k in ((.405, .02), (.345, -.015), (.285, .018)): e = z - q - k * np.sin(a * 1.5); d['h'] = d['h'] + liscio(.0004, -.0004, e) * np.exp(np.clip(e, -1, 0) / .02) * .0018; d['c'] = d['c'] * (1 - .4 * np.clip(1.2 - np.abs(e) / .0014, 0, 1))[..., None]; d = cucitura(d, r, -e, .0055, .0065, '#7A5A3A')
     f = np.zeros_like(a)
@@ -190,37 +233,44 @@ def filo(d, r, e, largo, alto=.0014, nome='bronzo', base=.62, arg=.5):
     """Cordoncino di bronzo dove |e| < largo (e = distanza con segno dalla linea, in metri)."""
     H = np.sqrt(np.clip(1 - (e / largo) ** 2, 0, 1)); k = metallo(r, H, alto, nome, base, met=.68, ruv=.44, contr=.35, arg=arg); om = np.clip(1 - np.abs(np.abs(e) - largo * 1.3) / (largo * .6), 0, 1); d['c'] = d['c'] * (1 - .5 * om)[..., None]; h0 = d['h']; d = su(d, k, np.clip((1.05 - np.abs(e) / largo) * 6, 0, 1)); d['h'] = h0 + H * alto; return d
 def d_schiniero(r):
-    """Guscio di acciaio nero: costa centrale di bronzo tratteggiata a bulino, due nervature che seguono il polpaccio, pochi ganci e graffi."""
-    d = acciaio_nero(r, .46); u, w = r.p.Amap['uw'][..., 0], r.p.Amap['uw'][..., 1]; a = np.abs(u); L = r.W / 2; H = r.H; m = a < .200
-    k = metallo(r, np.clip(1 - a / .2, 0, 1) - .35 * np.exp(-((a - .125) / .014) ** 2), .0030, 'ottone', .34 + .32 * np.clip(1 - a / .2, 0, 1), met=.70, ruv=.46, contr=.5, arg=.7); d = su(d, k, m.astype(float)); d = filo(d, r, (a - .200) * L, .0034, .0022); cr = np.clip(1 - a * L / .0024, 0, 1); d['c'] = mix(d['c'], hx('#C9B491'), cr * np.clip(r.n(.014, 3) * 2.2 - .35, .2, 1) * .8); d['r'] = d['r'] - .08 * cr
-    l1 = .60 + .10 * np.sin(w * 3.1); d = gradino(d, (l1 - a) * L, .0016); d['c'] = d['c'] * (1 + .5 * np.clip(1 - np.abs((a - l1 + .006) * L) / .0018, 0, 1))[..., None]
-    f = r.foglio(); cx = r.W / 2      # ganci e ricciolini di bronzo sul fianco
-    for s in (-1, 1):
-        for q, l_ in ((.16, .47), (.40, .70), (.62, .45)): x = cx + s * l_ * L; f.affusola(scultura.curva2([(x - .010 * s, H * q), (x + .001 * s, H * q + .003), (x + .006 * s, H * q - .006), (x + .001 * s, H * q - .009)], 16), .0022, .0012); f.tondo(x - .010 * s, H * q, .0026)
-    d = oro_su(d, r, f.mappa(), .0014, '#8A6843', metallo=.7, ruv=.44); return bordo_oro(finitura(d, r, forza=.5), r, r.g_b, .0026, .0018)
+    """Dodicesimo giro ("un pannello nero con righe uguali"): cuoio duro bruno-nero, liso sui pieni, con una toppa cucita sul fianco e tre borchie; al centro la costa di bronzo cesellata, larga come nella tavola; intorno il bordo grosso di bronzo consumato."""
+    d = finitura(cuoio(r, '#2A211C', .35, .50), r, forza=.7); u, w = r.p.Amap['uw'][..., 0], r.p.Amap['uw'][..., 1]; a = np.abs(u); L = r.W / 2; n1 = r.n(.030, 3); d['c'] = d['c'] * (.86 + .28 * liscio(.25, .80, n1))[..., None]
+    # la toppa: un secondo strato di cuoio che dal ginocchio scende stretto verso la caviglia
+    t_ = (a - (.56 + .16 * w + .03 * np.sin(w * 9))) * L; d = gradino(d, t_, .0022, .75, .0024); d = cucitura(d, r, t_, .0045, .0070, '#94704A'); d['c'] = d['c'] * (1 - .28 * liscio(.0, .002, t_))[..., None]
+    f = np.zeros_like(a)
+    for q in (.20, .50, .80): f = np.maximum(f, np.sqrt(np.clip(1 - ((a - (.49 + .16 * q)) * L / .0052) ** 2 - ((w - q) * r.H / .0052) ** 2, 0, 1)))
+    d = oro_su(d, r, np.clip(f * 1.4, 0, 1), .0024, '#8A6A42', metallo=.62, ruv=.46)
+    # la costa centrale: due falde di bronzo cesellato con il filo d'acciaio in mezzo, chiuse da un orlo
+    lc = .262; b_ = np.clip(1 - np.abs(a - lc + .022) / .018, 0, 1); ce = np.clip(1 - np.abs(np.abs(((w * 7 - a * 2.2) % 1) - .5) - .24) / .09, 0, 1) * liscio(.050, .075, a) * liscio(lc - .040, lc - .058, a); k = bronzo_vivo(r, 2.0 * b_ - 1.5 * ce + .6, .52); d = su(d, k, liscio(lc, lc - .008, a)); d['c'] = d['c'] * (1 - .75 * np.clip(1 - np.abs(a - lc - .012) / .016, 0, 1))[..., None]; ac = liscio(.040, .032, a); d['c'] = mix(d['c'], hx('#847E78') * (.75 + .5 * r.n(.02, 3))[..., None], ac * .9); d['m'] = d['m'] * (1 - ac) + .70 * ac; cr = np.clip(1 - a * L / .0022, 0, 1); d['c'] = mix(d['c'], hx('#A79C8E'), cr * np.clip(r.n(.014, 3) * 2.2 - .35, .2, 1) * .8)
+    return bordo_oro(d, r, r.g_b, .0026, .0020, 'bronzo', .56, .1, vario=1)
 def piastra(tav, alto=.010, nome='ferro', oro=True, base=.44):
     def f(r):
-        H, m = tavoletta(tav(), r.p.Amap['uw'][..., 0] * .5 + .5, r.p.Amap['uw'][..., 1]); d = metallo(r, H, alto, nome, base, met=.72, ruv=.44, contr=.45); t = tav(); O, _ = tavoletta(dict(h=t['o'], m=t['m']), r.p.Amap['uw'][..., 0] * .5 + .5, r.p.Amap['uw'][..., 1]); g = np.clip(O, 0, 1); k = metallo(r, H, alto, 'ottone', .60, met=.72, ruv=.46, contr=.6, arg=.6); d = su(d, k, g); return bordo_oro(d, r, r.g_b, .0046, .0026, base=.82)
+        H, m = tavoletta(tav(), r.p.Amap['uw'][..., 0] * .5 + .5, r.p.Amap['uw'][..., 1]); d = metallo(r, H, alto, nome, base, met=.72, ruv=.44, contr=.45); t = tav(); O, _ = tavoletta(dict(h=t['o'], m=t['m']), r.p.Amap['uw'][..., 0] * .5 + .5, r.p.Amap['uw'][..., 1]); g = np.clip(O, 0, 1); k = metallo(r, H, alto, 'ottone', .60, met=.72, ruv=.46, contr=.6, arg=.6); d = su(d, k, g); return bordo_oro(d, r, r.g_b, .0026, .0020, base=.50)
     return f
 def d_cavigliera(r):
-    """Acciaio nero; davanti due campi triangolari di bronzo inciso ai lati della costa, orlo di sotto spesso."""
-    d = acciaio_nero(r, .44); u, w = r.p.Amap['uw'][..., 0], r.p.Amap['uw'][..., 1]; a = np.abs(u); m = .056; e = np.minimum.reduce([(a - .075) * m, (.60 - a - .34 * (1 - w)) * m, (.80 - w) * .055, (w - .10 - a * .35) * .055])
-    k = metallo(r, .35 + .65 * liscio(.0035, .0062, e) - .5 * np.clip(1 - np.abs(e - .0090) / .0012, 0, 1), .0024, 'ottone', .58, met=.72, ruv=.46, contr=.6, arg=.7); d = su(d, k, liscio(.0, .0008, e)); d = filo(d, r, e - .0004, .0020, .0016); cr = np.clip(1 - a * m / .0030, 0, 1); d['c'] = mix(d['c'], hx('#C9B491'), cr * .65 * np.clip(r.n(.012, 3) * 2 - .3, .2, 1)); d['h'] = d['h'] + cr * .0012
-    e2 = np.minimum((a - .72) * m, (.78 - w) * .055); d = gradino(d, e2, .0010); d = finitura(d, r, forza=.5); d = bordo_oro(d, r, r.g_b, .0032, .0022); return filo(d, r, (.86 - w) * .055, .0018, .0012)
-def d_bronzo(r): return metallo(r, .5 + .4 * r.n(.006, 2), .0006, 'bronzo', .64, met=.75, ruv=.42, contr=.6)
+    """Acciaio nero; davanti una punta di bronzo in rilievo, a due facce, con un solo solco parallelo al bordo; orlo di sotto spesso."""
+    d = lamiera(r); u, w = r.p.Amap['uw'][..., 0], r.p.Amap['uw'][..., 1]; a = np.abs(u); m = .056; e = np.minimum((.66 - a - .52 * (1 - w)) * m, (.80 - w) * .055)
+    k = bronzo_vivo(r, 1.2 + 1.6 * np.clip(1 - np.abs(e - .0022) / .0024, 0, 1) - 1.6 * np.clip(1 - np.abs(e - .0062) / .0014, 0, 1), .60 - .07 * np.sign(u)); d = su(d, k, liscio(.0, .0008, e)); d['c'] = d['c'] * (1 - .6 * np.clip(1 - np.abs(e + .0010) / .0012, 0, 1))[..., None]; cr = np.clip(1 - a * m / .0026, 0, 1); d['c'] = mix(d['c'], hx('#A98B5E'), cr * (e > 0) * .5 * np.clip(r.n(.012, 3) * 2 - .3, .2, 1))
+    d = finitura(d, r, forza=.5); return bordo_oro(d, r, r.g_b, .0018, .0015, 'belva', .15, .0, vario=1)
+def d_bronzo(r): return metallo(r, .5 + .10 * r.n(.006, 2), .0004, 'bronzo', .66, met=.75, ruv=.42, contr=.35, arg=.5)
 def d_perno(r): q = np.hypot(r.U - .03, (r.V - .03) * .74) / .021; H = np.clip(1 - np.abs(q - .82) / .14, 0, 1) * .5 + np.sqrt(np.clip(1 - (q / .46) ** 2, 0, 1)) * .8 + .15; return metallo(r, H, .004, 'oro', .48)
 def d_borchia(r): q = np.hypot(r.U - .03, r.V - .03) / .03; a = np.arctan2(r.V - .03, r.U - .03); H = np.clip(1 - np.abs(q - .88) / .12, 0, 1) * .6 + np.clip(1 - np.abs(q - .50) / .07, 0, 1) * .4 + np.sqrt(np.clip(1 - (q / .26) ** 2, 0, 1)) * .8 + .35 * np.clip(np.cos(a * 8) * 2 - .7, 0, 1) * (np.abs(q - .69) < .11); d = metallo(r, H, .0045, 'ottone', .56, met=.70, ruv=.48, contr=.8); s_ = liscio(.36, .42, q) * liscio(.80, .74, q) * (1 - np.clip(np.cos(a * 8) * 2 - .7, 0, 1) * (np.abs(q - .69) < .11)); d['c'] = mix(d['c'], hx('#5A1A14'), s_ * .85); d['m'] = d['m'] * (1 - .8 * s_); return d
 def d_tomaia(r):
     """Cuoio nero ingrassato: lucido sui pieni, cinghia di traverso, terra solo lungo la suola."""
     return finitura(trama.d_tomaia(r), r)
-def d_lamina(r): return bordo_oro(finitura(mescola_(cuoio(r, '#1F1A18', .7, .50), acciaio_nero(r, .40), .55), r, forza=.6), r, r.g_b, .0028, .0020)
+def d_lamina(r):
+    """Lamella di cuoio duro quasi nero: bronzo solo sull'orlo davanti, quello che si accavalla; niente cornice tutta intorno (undicesimo giro: "rettangoli chiari disegnati")."""
+    d = finitura(mescola_(cuoio(r, '#26201D', .7, .50), acciaio_nero(r, .44), .55), r, forza=.6); q = r.p.Amap['q'][..., 0]; L = np.abs(np.gradient(q)[0]).mean() + np.abs(np.gradient(q)[1]).mean(); b = np.clip((1 - q) / max(L, 1e-6) / r.ppm, 0, 1); d['c'] = d['c'] * (.62 + .38 * liscio(0, .5, q))[..., None]; return bordo_oro(d, r, b, .0046, .0030, base=.76, arg=.5)
 def mescola_(a, b, f): return {k: a[k] * (1 - f) + b[k] * f for k in 'chrm'}
-def d_laminb(r): return bordo_oro(metallo(r, .5 + .5 * np.clip(1 - np.abs(r.V / r.H - .5) * 3, 0, 1), .0016, 'bronzo', .52, met=.66, ruv=.50, contr=.6, arg=.6), r, r.g_b, .0024, .0016)
+def d_laminb(r): return d_lamina(r)
 def d_puntale(r):
-    """Punta d'acciaio a tre campi: al centro la lama chiara con lo spigolo, ai lati piastre nere, costole di bronzo sulle giunte."""
-    a = np.abs(r.U / r.W - .5) * 2; c = np.clip(1 - np.abs(r.U - r.W / 2) / .0026, 0, 1); d = metallo(r, .5 + .5 * c, .0016, 'ferro', .86, met=.74, ruv=.42, contr=.3, arg=.6); n = acciaio_nero(r, .46); f = liscio(.27, .285, a)
-    for k in 'chrm': d[k] = mix(d[k], n[k], f) if k == 'c' else d[k] * (1 - f) + n[k] * f
-    d['c'] = mix(d['c'], hx('#D8CDBD'), c * .7); return bordo_oro(filo(d, r, (a - .28) * r.W * .5, .0026, .0014), r, r.g_b, .0026, .0016)
+    """Punta di ferro: acciaio liso, più chiaro sullo spigolo che la attraversa e su quello di mezzo; dietro, e dove posa sulla suola, un orlo di bronzo. q: 0 dietro, 5 lo spigolo, 8 la suola."""
+    q, tr = r.p.Amap['q'][..., 0], r.p.Amap['q'][..., 1]; n, g = r.n(.012, 3), r.n(.04, 2); d = metallo(r, .5 + 0 * q, .0002, 'ferro', .90, met=.74, ruv=.46, contr=.15, arg=.5); l_ = d['c'] @ np.array([.3, .6, .1]); l_ = (.5 * l_ + .5 * l_.mean()) * 1.22; la = np.clip(1 - np.abs(q - 5.1) / .55, 0, 1); sp = np.clip(1 - (1 - tr) / .05, 0, 1) * liscio(5.2, 4.6, q)
+    l_ = l_ * (.60 + .40 * liscio(.05, .45, tr)) * (.84 + .32 * n) * (1 - .42 * np.clip(1 - np.abs(q - 2.4) / 1.6, 0, 1)) * (1 - .20 * liscio(5.4, 6.2, q)) * (1 + .75 * la * np.clip(g * 2 - .3, .4, 1) + .55 * sp * n); d['c'] = np.clip(l_, 0, 1)[..., None] * np.array([1.05, 1.0, .93]); d['m'] = 0 * q + .74; d['r'] = d['r'] - .08 * la
+    L = np.abs(np.gradient(q)[0]).mean() + np.abs(np.gradient(q)[1]).mean(); return bordo_oro(d, r, np.clip(np.minimum(q, 8 - q) / max(L, 1e-6) / r.ppm, 0, 1), .0036, .0026, base=.72, arg=.25, vario=1)
+def d_guardolo(r):
+    """Fianco della suola: cuoio duro bruno sotto, sopra un bordo di metallo liso con i chiodi, come nella tavola."""
+    d = metallo(r, .5 + 0 * r.U, .0004, 'ferro', .80, met=.50, ruv=.52, contr=.3, arg=.5); d['c'] = mix(d['c'], hx('#6B5A48'), np.clip(r.n(.02, 4) * 1.6 - .5, 0, 1) * .28); z = r.p.Amap['alto'][..., 0]; e = np.abs(z - .55); d['h'] = d['h'] - np.clip(1 - e / .05, 0, 1) * .0014; d['c'] = d['c'] * (1 - .60 * np.clip(1 - e / .07, 0, 1))[..., None] * mix(.62, 1.25, liscio(.50, .62, z))[..., None]; return d
 def d_suola(r): d = metallo(r, .5 + 0 * r.U, .0, 'ferro', .88, met=.46, ruv=.54, contr=.2); d['c'] = mix(d['c'], hx('#6B5A48'), np.clip(r.n(.02, 4) * 1.6 - .55, 0, 1) * .45); return d
 
 # ---------------------------------------------------------------- falde
@@ -255,7 +305,7 @@ def cuciture_stoffa(d, r, quante):
     u = r.p.Amap['uv'][..., 0]; e = np.abs((u * quante) % 1 - .5) / quante * r.W; d['h'] = d['h'] - np.clip(1 - e / .0016, 0, 1) * .0016 + np.clip(1 - np.abs(e - .004) / .003, 0, 1) * .0008; d['c'] = d['c'] * (1 - .40 * np.clip(1 - e / .0018, 0, 1))[..., None]; return cucitura(d, r, e, .0050, .0070, '#6E5F48')
 def opaca(f):
     """Stoffa: mai lucida, l'oro dei ricami solo appena."""
-    def g(r): d = finitura(f(r), r, '#0D0808', .5); m = np.clip(d['m'], 0, 1); d['r'] = np.maximum(d['r'], .88 - .20 * m); d['m'] = m * .15; return d
+    def g(r): d = finitura(f(r), r, '#0D0808', .06); m = np.clip(d['m'], 0, 1); d['r'] = np.maximum(d['r'], .88 - .20 * m); d['m'] = m * .15; return d
     return g
 
 # ---------------------------------------------------------------- tavolette delle piastre: h rilievo, o dove è dorato
@@ -282,25 +332,22 @@ def _tibia(c, d):
 _tibia.dim = (512, 1.0, 1.0)
 SCUDO, ALA, TIBIA = _doppia(_scudo), _doppia(_ala), _doppia(_tibia)
 
-PEZZI = dict(fascia_petto=cinghia('#452A1E', .055), cintura_alta=cinghia('#472B1F', .060, .0055), raggi=lambda r: metallo(r, .5 + .4 * r.n(.004, 2), .0008, 'ottone', .74, met=.72, ruv=.46, contr=.6), scudo=lambda r: d_scudo(r), scudetto=lambda r: d_scudetto(r), ala=piastra(ALA, .013, 'bronzo', base=.56), schiniero=d_schiniero, cinghietta=cinghia('#5A2419', .050, .0030), cavigliera=d_cavigliera, perno=d_perno, linguetta=d_lamina, lamina=d_lamina, puntale=d_puntale, suola=d_suola, sotto=d_suola, tomaia=d_tomaia, gambale=d_gambale, bracciale=d_bracciale, fascia_rossa=trama.d_treccia_piatta,
+PEZZI = dict(guardolo=d_guardolo, giogo=d_giogo, broccato=d_broccato, spallaccio=cinghia('#241A15', .046, .0046), fascia_petto=cinghia('#452A1E', .055), cintura_alta=cinghia('#472B1F', .060, .0055), raggi=lambda r: metallo(r, .5 + .4 * r.n(.004, 2), .0008, 'ottone', .74, met=.72, ruv=.46, contr=.6), scudo=lambda r: d_scudo(r), scudetto=lambda r: d_scudetto(r), ala=piastra(ALA, .013, 'bronzo', base=.56), schiniero=d_schiniero, cinghietta=cinghia('#6A2018', .050, .0034), cavigliera=d_cavigliera, perno=d_perno, linguetta=d_lamina, lamina=d_lamina, puntale=d_puntale, suola=d_suola, sotto=d_suola, tomaia=d_tomaia, gambale=d_gambale, bracciale=d_bracciale, fascia_rossa=trama.d_treccia_piatta,
     falda_sopra=falda('#3B2A22', 3, (.55,), .0270, lambda r: cuoio(r, '#6A2A20', .7, .6), .030, ricamo=True), falda_sotto=falda('#333A4E', 3, (), .0210, None, .034, 'tela', '#1F2433'), falda_rossa=falda('#47201A', 2, (), .0220, lambda r: cuoio(r, '#6A2A20', .7), .036, ricamo=True),
     punta=lambda r: finitura(bordo_spesso(cuoio(r, '#4A1F18', .6, .6), r, r.g_b, .0185, lambda r: cuoio(r, '#5E2A1E', .7, .6), .026), r, chiaro=.15), lombare=lambda r: finitura(bordo_oro(cuoio(r, '#4C231A', .6, .6), r, r.g_b, .0058, .0026, base=.52), r, chiaro=.2), croce=cinghia('#3C261C', .040, .0050), cinta=cinghia('#30211A', .050, .0045), cintina=cinghia('#3E2A20', .070, .0035), aletta=piastra(ALA, .012, 'ferro', base=.56), laminb=d_laminb, tallone=d_lamina)
 def d_scudo(r):
     """La punta di diamante al centro della ginocchiera prende luce a facce: lo spigolo è chiaro, la faccia in alto a sinistra pure, quella in basso a destra resta nera."""
     d = piastra(SCUDO, .015, 'ferro', base=.62)(r); u, w = r.p.Amap['uw'][..., 0], r.p.Amap['uw'][..., 1] * 2 - 1; a, y = np.abs(u), w + .06; H = np.where(y < 0, .60, .68); H = H + .10; q = np.maximum(a / .66 + np.abs(y) / H * .42, np.abs(y) / H + a * .18); f = liscio(.0100, .0112, r.g_b); n = r.n(.012, 3)
-    d['c'] = d['c'] * mix(np.ones(3), 0 * f[..., None] + 1, f); ac = r.pieno('#4A433C') * (.55 + .75 * n)[..., None] * (1.0 - .34 * np.sign(u) * liscio(0, .02, a) - .34 * np.clip(y / .5, -1, 1))[..., None] * (1.35 - 1.05 * liscio(.05, .85, a))[..., None]; sf = np.clip(1 - np.abs(np.abs(y) / H - a / .66 * .80) / .05, 0, 1) * f; d['c'] = mix(d['c'], ac * (1 - .45 * sf)[..., None], f * .90); d['h'] = d['h'] - sf * .0012; d['m'] = d['m'] * (1 - f) + .40 * f; d['r'] = np.maximum(d['r'] * (1 - f) + (.50 + .16 * n) * f, .44)
+    d['c'] = d['c'] * mix(np.ones(3), 0 * f[..., None] + 1, f); ac = r.pieno('#473727') * (.55 + .75 * n)[..., None] * (1.0 - .34 * np.sign(u) * liscio(0, .02, a) - .34 * np.clip(y / .5, -1, 1))[..., None] * (1.35 - 1.05 * liscio(.05, .85, a))[..., None]; sf = np.clip(1 - np.abs(np.abs(y) / H - a / .66 * .80) / .05, 0, 1) * f; d['c'] = mix(d['c'], ac * (1 - .45 * sf)[..., None], f * .90); d['h'] = d['h'] - sf * .0012; d['m'] = d['m'] * (1 - f) + .40 * f; d['r'] = np.maximum(d['r'] * (1 - f) + (.50 + .16 * n) * f, .44)
     po = liscio(.70, .66, np.maximum(a, np.abs(w))); d['c'] = d['c'] * (1 - .55 * po)[..., None]; d['r'] = np.minimum(d['r'] + .12 * po, 1); return d
 def d_scudetto(r):
-    """Secondo strato della ginocchiera: scudo d'acciaio più piccolo, facce che prendono luce una diversa dall'altra, costola centrale lucida, cornice sottile di bronzo."""
-    u, w = r.p.Amap['uw'][..., 0], r.p.Amap['uw'][..., 1] * 2 - 1; a = np.abs(u); y = w + .05; n = r.n(.012, 3); d = metallo(r, .5 + 0 * a, .0002, 'ferro', .60, contr=.15); g = r.n(.05, 2); fa = np.where(np.abs(y) > a, np.where(y < 0, 1.18, .76), np.where(u < 0, 1.02, .86)); fa = sfoca(fa, .0008 * r.ppm)
-    d['c'] = hx('#5C554B') * (fa ** .7 * (.90 + .20 * g) * (.97 + .06 * r.n(.0022, 2)) * (1 - .30 * liscio(.55, .95, a)))[..., None]; d['h'] = d['h'] * .25 + (r.n(.0045, 2) - .5) * .00055 + (r.n(.0011, 2) - .5) * .00012; d['r'] = 0 * a + .70 + .16 * (n - .5) + .10 * (g - .5); d['m'] = 0 * a + .60      # ferro battuto a martello, opaco: con le facce lisce sembrava vetro
-    sp = np.clip(1 - np.abs(np.abs(y) - a) / .045, 0, 1) * liscio(.12, .20, a); d['c'] = d['c'] * (1 + .35 * sp * (n > .42))[..., None]; k = liscio(.105, .075, a); filo = liscio(.024, .010, np.abs(a - .012)); om = np.clip(1 - np.abs(a - .125) / .035, 0, 1); d['c'] = mix(d['c'] * (1 - .55 * om)[..., None], hx('#66625C') * (.80 + .4 * n)[..., None], k * .70); d['c'] = mix(d['c'], hx('#D9D0BE') * (.75 + .4 * n)[..., None], filo * .85); d['r'] = d['r'] - .04 * k - .10 * filo; d['h'] = d['h'] - om * .0008      # la luce sta solo sul filo della costola
-    # incisione lungo il bordo: due solchi e in mezzo una fila di denti di lupo; poi i graffi dell'uso, chiari e sottili
-    b = r.g_b; l = np.arctan2(w, u * .8); q = np.abs(((l / (2 * np.pi)) * 34) % 1 - .5) * 2; solco = np.maximum(np.clip(1.3 - np.abs(b - .0058) / .00045, 0, 1), np.clip(1.3 - np.abs(b - .0104) / .00045, 0, 1)); denti = np.clip(1.4 - np.abs((b - .0062) / .0038 - q) / .16, 0, 1) * (b > .0060) * (b < .0102); inc = np.maximum(solco, denti) * (a > .09); d['c'] = d['c'] * (1 - .80 * inc)[..., None]; d['h'] = d['h'] - inc * .0010; lu = np.roll(inc, 2, 0) * (1 - inc); d['c'] = d['c'] * (1 + .5 * lu)[..., None]; d['c'] = mix(d['c'], hx('#A39B8B'), denti * (a > .09) * .62)
-    rs = np.random.RandomState(12); gr = 0 * a
-    for _ in range(9): x0, y0, an, L = rs.uniform(-.8, .8), rs.uniform(-.75, .75), rs.normal(.7, .45), rs.uniform(.10, .42); dx, dy = math.cos(an), math.sin(an); t = (u - x0) * dx + (w - y0) * dy; e = np.abs(-(u - x0) * dy + (w - y0) * dx); gr = np.maximum(gr, np.clip(1.4 - e / .008, 0, 1) * liscio(L, L * .4, np.abs(t)) * rs.uniform(.35, 1))
-    gr = gr * liscio(.0100, .0115, b); d['c'] = mix(d['c'], hx('#8E8980'), gr * .26); d['h'] = d['h'] - gr * .0003
-    return bordo_oro(finitura(d, r), r, r.g_b, .0034, .0020, base=.60)
+    """Secondo strato della ginocchiera (undicesimo giro: "vuota"): acciaio nero a due facce, tre frecce di bronzo in rilievo una dentro l'altra e in alto una gemma rossa a rombo nel suo castone. La forma è la stessa della rete (gambe.disegno_ginocchio)."""
+    import gambe
+    u, w = r.p.Amap['uw'][..., 0], -(r.p.Amap['uw'][..., 1] * 2 - 1); T = r.p.Amap['fr'][..., 0]; a = np.abs(u); n, g = r.n(.012, 3), r.n(.045, 2); c_, _ = gambe.disegno_ginocchio(u, w, T); go = 1 - (a / .34 + np.abs(w - .46) / .34)
+    d = metallo(r, .5 + 0 * a, .0002, 'ferro', .46, met=.44, ruv=.52, contr=.15); d['c'] = d['c'] * ((1.10 - .28 * np.sign(u) * liscio(0, .02, a)) * (.75 + .5 * g))[..., None]; d['m'] = 0 * a + .40; om = np.clip(liscio(.0, .10, c_) * liscio(.34, .16, c_), 0, 1); d['c'] = d['c'] * (1 - .75 * om)[..., None]
+    k = bronzo_vivo(r, 7.0 * np.clip(c_ * 1.15, 0, 1), .66); d = su(d, k, liscio(.20, .30, c_)); d['c'] = mix(d['c'], hx('#D2A468'), liscio(.80, .97, c_) * np.clip(n * 2.6 - .55, .15, 1) * .75)
+    k = bronzo_vivo(r, 3.0 * np.clip(1 - np.abs(go - .10) / .09, 0, 1), .66); d = su(d, k, liscio(-.01, .02, go)); f = liscio(.19, .22, go); fa = np.where(w > .46, 1.35, .80) * np.where(u < 0, 1.15, .85); ge = hx('#7A1712') * (sfoca(fa, .0006 * r.ppm) * (.85 + .3 * n))[..., None]; d['c'] = mix(d['c'] * (1 - .6 * np.clip(1 - np.abs(go - .195) / .03, 0, 1))[..., None], ge, f); d['m'] = d['m'] * (1 - f) + .08 * f; d['r'] = d['r'] * (1 - f) + .26 * f
+    return bordo_oro(finitura(d, r, forza=.5), r, r.g_b, .0026, .0018, base=.62)
 def d_calzoni(r):
     """Lana scura: le pieghe grosse stanno nella rete, qui le valli strette e la polvere sulle creste."""
     import gambe

@@ -8,9 +8,9 @@
 //  ?storia=0..12 = accende la storia e gli incarichi (qui di base sono spenti, così le altre prove non cambiano) con quei passaggi già finiti; ?persone=1 = Maestro delle Vie, Saggio e Stalliere accanto a chi gioca; ?persone=tutte = anche botteghe, Magazziniere, Pescatore e sentinella; ?cose=1 = le cose delle missioni attorno a chi gioca
 //  ?scheda=icone | ?scheda=oggetti&livello=5&piu=9   ?viva=1 = il combattimento finto va avanti (per giocarci a mano)
 import { compagniaFinta } from './compagnia-finta.ts';
-import type { Comando, Evento, Oggetto, StatoGiocatore } from '@vaelora/protocol';
+import type { Comando, Evento, LetteraArrivata, Oggetto, StatoGiocatore } from '@vaelora/protocol';
 import LUOGHI_PROVA from '../../../dati/proposte/luoghi-missioni.json' with { type: 'json' };
-import { accendiPiazza, accendiStoria, missioneScritta, CASELLE, CATALOGO, DATI, nellaSacca, PER_PAGINA, curvaDi, preventivo, primaLibera, voceCatalogo } from '@vaelora/shared';
+import { accendiPiazza, accendiStoria, accendiVillaggio, missioneScritta, CASELLE, CATALOGO, DATI, nellaSacca, PER_PAGINA, curvaDi, preventivo, primaLibera, voceCatalogo } from '@vaelora/shared';
 import type { AzioneGioco, VistaMondo } from '../src/contratti.ts';
 import { carta } from '../src/interfaccia/carta.ts';
 import { sopraTesta } from '../src/interfaccia/altezze.ts';
@@ -63,11 +63,13 @@ async function prova() {
     abilita: tutte.map((a, i) => ({ id: a.id, livello: q.get('via') === '0' ? (a.id === cl.arteBase.id ? 5 : 0) : i === 0 ? 20 : Math.max(0, 17 - i * 3), grado: q.get('via') === '0' ? null : q.get('ricordo') === '1' && i < 2 ? 'A' : i === 0 ? 'B' : i === 1 ? 'C' : null, prontaA: i === 1 ? ora + 3.4 : i === 3 ? ora + 12 : 0, ricarica: i === 3 ? 20 : 8, mana: 40 + i * 12, libri: 3 })),
     schivate: { cariche: 1, massimo: 2, prossimaA: ora + 2 }, catena: q.get('momento') === 'quieto' ? { uccisioni: 0, bonus: 0, scadeA: 0 } : { uccisioni: 37, bonus: 0.12, scadeA: ora + 6 }, venduti: [{ oggetto: og(`stivali_${prima}`, { piu: 2 }), aurei: 5200 }], magazzino: Array(PER_PAGINA * 3).fill(null).map((_, i) => (i === 0 ? og(`elmo_${serie}`, { piu: 7, rarita: 'raro', incisioni: incidi(3) }) : i === 1 ? og('cuore_di_pietra', { quanti: 40 }) : null)),
   };
-  /** a questi risponde la prova stessa */ const DA_SE = new Set<string>(['famiglio', 'mercato', 'aste', 'frammento', 'dividi', 'azzera_abilita', 'segnalibro', ...(q.has('compagnia') ? ['compagnia'] : [])]);
+  /** a questi risponde la prova stessa */ const DA_SE = new Set<string>(['posta', 'famiglio', 'mercato', 'aste', 'frammento', 'dividi', 'azzera_abilita', 'segnalibro', ...(q.has('compagnia') ? ['compagnia'] : [])]);
   const detti: (Comando | AzioneGioco)[] = []; W.DETTI = detti;
   const azione = (a: AzioneGioco) => { if (a.a !== 'camera') detti.push(a); if (a.a === 'attacca' && a.premuto) colpo(); if (a.a === 'muovi') moto = a; if (a.a === 'camera') giro -= a.dx * 0.005; };
   // il finto server: risponde quel tanto che basta per vedere le finestre reagire
+  let cassetta: LetteraArrivata[] = [{ n: 4, da: 'Mirea', testo: 'Ho trovato la lama di cui parlavi, era nella Gola. Te la mando prima che mi venga voglia di tenerla!', fa: 340, nuova: true, cosa: { uid: 'l1', id: 'spada_15', quanti: 1, piu: 5, rarita: 'raro', livello: 15 } }, { n: 3, da: 'Bruno il Lento', testo: 'Per la tua parte delle Pietre di ieri. Sabato alle nove, al portale.', fa: 9000, aurei: 48_500, cosa: { uid: 'l2', id: 'scheggia_mistica', quanti: 12, piu: 0, rarita: 'comune', livello: 1 } }, { n: 2, da: 'Zia Orsola', testo: '', fa: 90_000 }, { n: 1, da: 'Tancredi', testo: 'Grazie per avermi rialzato ai Tumuli.', fa: 400_000 }];
   function invia(c: Comando) {
+    if (c.t === 'posta') { const si = (dati?: unknown, motivo?: string) => setTimeout(() => ui.evento({ t: 'esito', op: c.op, ok: !motivo, ...(motivo && { motivo }), dati }), 60); if (c.azione === 'leggi') { si(q.has('vuota') ? [] : structuredClone(cassetta)); cassetta.forEach((x) => delete x.nuova); } else if (c.azione === 'scrivi') { if (c.a === 'Nessuno') si({ nome: c.a }, 'posta.nessuno'); else si({}); } else { cassetta = c.azione === 'butta' ? cassetta.filter((x) => x.n !== c.n) : cassetta.map(({ aurei, cosa, ...x }) => (x.n === c.n ? x : { ...x, ...(aurei && { aurei }), ...(cosa && { cosa }) })); si({}); } return; }
     detti.push(c); const s = ui.stato!, d = (p: Partial<StatoGiocatore>) => ui.evento({ t: 'stato', stato: p });
     if (c.t === 'compagnia' && finta) { finta.comando(c); return; }
     if (c.t === 'potenzia') { const b = structuredClone(s.borsa), o = b[c.casella]!, p = preventivo(o, c.aiuti), si = q.get('esito') !== 'no' && q.get('fabbro') !== 'fallito'; o.piu = si ? p.a : p.seFallisce; if (si) delete o.ardore; else o.ardore = (o.ardore ?? 0) + 1; for (const m of p.materiali) { let n = m.quanti; b.forEach((k, i) => { if (!k || k.id !== m.id || !n) return; const v = Math.min(n, k.quanti); n -= v; if ((k.quanti -= v) <= 0) b[i] = null; }); } d({ borsa: b, aurei: s.aurei - p.aurei }); ui.evento({ t: 'esito', op: c.op, ok: true, dati: { riuscito: si, piu: o.piu } }); }
@@ -120,7 +122,7 @@ async function prova() {
   /** le persone stanno già nel Borgo vero: qui si spostano dove serve alla prova */ const mettiPersona = (id: string, x: number, z: number) => { const M = carta('valle_lumeria').mappa, p = M?.png.find((k) => k.id === id); if (p) Object.assign(p, { x, z }); else M?.png.push({ id, x, z, dir: 0 }); };
   // ?maestro=vicino | lontano: a due passi o in fondo al Borgo
   { const k = q.get('maestro'); if (k) mettiPersona('maestro_vie', LX + (k === 'vicino' ? 2 : 30), LZ); }
-  if (q.has('aste')) accendiPiazza();
+  if (q.has('aste')) accendiPiazza(); if (q.has('posta')) accendiVillaggio();
   accendiStoria(q.has('storia')); if (q.has('storia')) { const M = carta('valle_lumeria').mappa; if (M) Object.assign(M, { luoghi: LUOGHI_PROVA.luoghi }); }
   const PERSONE: [string, number, number, number][] = q.get('persone') === '1' ? [['maestro_vie', 23, 2.6, 4], ['saggio', 24, -2.8, 4.5], ['stalliere', 25, 0.4, 3]] : q.get('persone') === 'tutte' ? [['maestro_vie', 23, 2.6, 4], ['saggio', 24, -2.8, 4.5], ['stalliere', 25, 6, 9], ['mercante_stoffe', 26, -5, 8], ['maestro_armi', 27, 4.4, 7], ['custode', 28, -7.5, 11], ['pescatore', 29, 8, 13], ['guardia_lontana', 31, -1, 14]] : []; for (const [id, , x, z] of PERSONE) mettiPersona(id, LX + x, LZ + z);
   // ?capitano=1: il Capitano della Guardia davanti a chi gioca; lontano: solo sulla mappa
@@ -140,6 +142,8 @@ async function prova() {
   ente(2, 'giocatore', 'sciamana', q.get('maligno') === '1' ? '<b>Mir</b>' : 'Mirelle', 33, -5, 2, 0.8, { regno: 'solenne', ...(q.get('titolo') && { titolo: 'coperta' }), ...(segni && { compagnia: { id: 7, sigla: 'BRMA', stendardo: [1, 3, 6, 9, 1, 0] } }) }); ente(3, 'giocatore', 'ninja', 'Kestrel', 35, 5.5, 3, 0.55, { regno: 'solenne', ...(segni && { compagnia: { id: 7, sigla: 'BRMA', stendardo: [1, 3, 6, 9, 1, 0] } }) });
   ente(10, 'mostro', 'lupo_nero', 'Lupo Nero', 32, 3, 7, 0.6); ente(11, 'mostro', 'lupo_nero', 'Lupo Nero', 32, 5, 8.5, 0.35); ente(12, 'mostro', 'orso_bruno', 'Orso Bruno', 34, -4, 9, 1); ente(13, 'mostro', 'orso_bruno', 'Orso Bruno', 36, -7, 12, 0.8, { rarita: 'raro' });
   ente(20, 'png', 'fabbro', 'png.fabbro', 60, -9, 6); ente(21, 'png', 'mercante_generale', 'png.mercante_generale', 60, 10, 11); ente(30, 'bottino', `${slug(arma.nome)}_${serie}`, `${arma.nome}`, serie, 1.5, 3.2, 1, { rarita: 'raro' });
+  // ?pietra=10: una Pietra Mistica di quel livello davanti, già puntata
+  if (q.get('pietra')) { const k = DATI.pietre.pietre.find((x) => x.livello === +q.get('pietra')!)!; ente(80, 'pietra', k.id, k.nome, k.livello, 0.5, 6); }
   if (q.get('cose')) ['gallina_nera', 'manichino', 'cassa', 'ceppo', 'resina', 'traccia', 'bastone', 'biglietto', 'indizio', 'porta_antica', 'cerchio_ombra', 'carro', 'soldato_borgo'].forEach((k, i) => ente(60 + i, 'png', k, 'png.' + k, 1, -9 + (i % 7) * 3, 4 + Math.floor(i / 7) * 5));
   for (const [id, n, x, z] of PERSONE) ente(n, 'png', id, 'png.' + id, 60, x, z);
   if (cap && cap !== 'lontano') ente(22, 'png', 'capitano', 'png.capitano', 60, -1.2, 7);
@@ -152,9 +156,9 @@ async function prova() {
   const P = [0, 0]; const vista: VistaMondo = {
     /** il famiglio finto: lo mette la prova (W.BESTIA) */ famiglio: () => { const b = W.BESTIA ?? null; if (b) W.BESTIA = { ...b, gesto: '' }; return b; },
     sulloSchermo(id, alza) { const n = id === 1 ? [io.x - LX, io.z - LZ] : posti3d.get(id); if (!n) return null; const c = Math.cos(giro), s = Math.sin(giro), dx = n[0] + LX - io.x, dz = n[1] + LZ - io.z, x = dx * c - dz * s, z = dx * s + dz * c + 9; if (z < 1) return null; const k = innerHeight * 0.95 / z; P[0] = innerWidth / 2 + x * k; P[1] = innerHeight * 0.42 + (2.9 - alza) * k; return { x: P[0], y: P[1], distanza: z }; },
-    io, bersaglio: q.get('momento') === 'quieto' ? null : q.get('momento') === 'capo' ? 13 : branco.length ? 103 : 10, luogo: q.get('luogo') ?? 'Borgo di Lumeria', canale: 'Canale 1',
+    io, bersaglio: q.get('pietra') ? 80 : /* ?mira=12: chi si punta */ q.get('mira') ? +q.get('mira')! : q.get('momento') === 'quieto' ? null : q.get('momento') === 'capo' ? 13 : branco.length ? 103 : 10, luogo: q.get('luogo') ?? 'Borgo di Lumeria', canale: 'Canale 1',
   };
-  const posti3d = new Map<number, [number, number]>([...branco.map(([id, x, z]) => [id, [x, z]] as [number, [number, number]]), [1, [0, 0]], [2, [-5, 2]], [3, [5.5, 3]], [40, [-2.6, 5]], [41, [2.4, 5.5]], [42, [-6.5, 7]], [43, [7, 6.5]], [10, [3, 7]], [11, [5, 8.5]], [12, [-4, 9]], [13, [-7, 12]], [20, [-9, 6]], [22, [-1.2, 7]], ...PERSONE.map(([, n, x, z]) => [n, [x, z]] as [number, [number, number]]), [21, [10, 11]], [30, [1.5, 3.2]]]);
+  const posti3d = new Map<number, [number, number]>([[80, [0.5, 6]], ...branco.map(([id, x, z]) => [id, [x, z]] as [number, [number, number]]), [1, [0, 0]], [2, [-5, 2]], [3, [5.5, 3]], [40, [-2.6, 5]], [41, [2.4, 5.5]], [42, [-6.5, 7]], [43, [7, 6.5]], [10, [3, 7]], [11, [5, 8.5]], [12, [-4, 9]], [13, [-7, 12]], [20, [-9, 6]], [22, [-1.2, 7]], ...PERSONE.map(([, n, x, z]) => [n, [x, z]] as [number, [number, number]]), [21, [10, 11]], [30, [1.5, 3.2]]]);
   function colpo() { const a = [10, 11, 12][Math.floor(caso() * 3)], critico = caso() > 0.7; ui.evento({ t: 'colpo', da: 1, a, danno: Math.round(180 + caso() * 260) * (critico ? 2 : 1), critico, tipo: caso() > 0.75 ? 'abilita' : 'normale', vita: 300 + caso() * 600 }); }
   const colpi = () => { colpo(); colpo(); ui.evento({ t: 'colpo', da: 1, a: 10, danno: 1284, critico: true, tipo: 'abilita', vita: 520 }); ui.evento({ t: 'colpo', da: 1, a: 11, danno: 96, critico: false, tipo: 'dot', vita: 330 }); ui.evento({ t: 'colpo', da: 2, a: 1, danno: 410, critico: false, tipo: 'cura', vita: ui.stato!.vita }); ui.evento({ t: 'colpo', da: 12, a: 1, danno: 73, critico: false, tipo: 'normale', vita: ui.stato!.vita }); ui.evento({ t: 'colpo', da: 1, a: 12, danno: 0, critico: false, tipo: 'mancato', vita: 1000 }); };
   const passo = (dt: number) => { adesso += dt; io.x += moto.x * dt * 6; io.z -= -moto.y * dt * 6; ui.aggiorna(dt, vista); };

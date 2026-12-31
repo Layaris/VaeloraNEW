@@ -79,9 +79,9 @@ export function creaNumeri(cx: Contesto) {
         const mio = a.a === cx.arch.io, piedi = mio ? vista.sulloSchermo(a.a, 0) : null, corpo = piedi ? Math.max(40, piedi.y - p.y) : 0, durata = STILI[a.stile][3], passo = mio ? Math.min(SALITA * u, (corpo * 0.3) / durata) : SALITA * u;
         // i miei colpi presi escono dalle spalle; quelli dei nemici appena sopra il loro nome, se c'è
         const nome = attorno.suo(a.a), cima = !mio && nome && nome[1] < p.y + 4 && nome[1] > p.y - 130 && Math.abs(nome[0] + nome[2] / 2 - p.x) < 60 ? nome[1] - 2 : p.y - 6;
-        const x0 = mio ? verso * Math.min(58 * u, 26 * u + bw / 2) : 0, y0 = mio ? p.y + corpo * 0.58 : cima - bh / 2, sale = passo * durata * 0.8; let meglio = Infinity, dx = x0, su = p.y - y0;
+        const x0 = mio ? verso * (corpo * 0.3 + bw / 2) : 0, /** di lato al corpo, non sopra: il personaggio si vede sempre intero (29/12) */ y0 = mio ? p.y + corpo * 0.5 : cima - bh / 2, sale = passo * durata * 0.8; let meglio = Infinity, dx = x0, su = p.y - y0;
         for (let i = mio ? -3 : crit ? -1 : -5; i <= (mio ? 0 : 7); i++) for (let j = -4; j <= 4; j++) {
-          const lato = j * verso * bw * 0.27, cxn = p.x + x0 + lato, cyn = y0 - i * bh * 0.5, l = cxn - bw / 2, b = cyn - bh / 2; let costo = Math.abs(lato) * (crit ? 1.6 : 0.7) + Math.abs(cyn - y0) * (i < 0 ? 1.3 : 1) + (Math.abs(x0 + lato) > (mio ? 66 : 56) ? 90 : 0);
+          const lato = j * verso * bw * 0.27, cxn = p.x + x0 + lato, cyn = y0 - i * bh * 0.5, l = cxn - bw / 2, b = cyn - bh / 2; let costo = Math.abs(lato) * (crit ? 1.6 : 0.7) + Math.abs(cyn - y0) * (i < 0 ? 1.3 : 1) + (Math.abs(x0 + lato) > (mio ? Math.abs(x0) + 16 : 56) ? 90 : mio && Math.abs(x0 + lato) < Math.abs(x0) - 4 ? 60 : 0);
           if (l < 4 || l + bw > W - 4 || b - sale * 0.5 < 4 || b + bh > H - 4) costo += 900; if (costo >= meglio) continue;
           for (const v of vivi) if (!crit || v.stile === 'critico' || v.stile === 'subitoCritico') costo += (crit ? 160 : 420) * /* un critico si mette al centro: sono gli altri a fargli posto */ sopra(l, b, bw, bh, [v.px + v.dx + v.di - v.bw / 2 - 2, y(v, v.meta) - v.bh / 2 - 1, v.bw + 4, v.bh + 2]);
           for (const r of zone) costo += 600 * sopra(l, b - sale, bw, bh + sale, r);

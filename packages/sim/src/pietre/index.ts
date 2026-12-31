@@ -1,5 +1,5 @@
 // LE PIETRE MISTICHE (docs/05): annuncio, caduta, impatto, ondate alle soglie di vita, la legge di ognuna, la fine.
-import { curvaDi, DATI, MOSTRI, PIETRE } from '@vaelora/shared';
+import { curvaDi, DATI, livelloDelPosto, PIETRA_SOPRA, PIETRE, pietreAdatte } from '@vaelora/shared';
 import type { Entita, IdEntita, Mondo, SistemaPietre } from '../nucleo.ts';
 import { dist, puntoLibero, sicura } from '../mostri/comune.ts';
 import { mente } from '../mostri/index.ts';
@@ -19,7 +19,6 @@ type Speciale = 'oro' | 'muta';
 /** quota dei punti della mappa occupati insieme: ne resta sempre uno libero, così la prossima cade altrove */
 const PUNTI_USATI = 0.75, PRIMA = [15, 90] as const;
 
-/** di quanti livelli una pietra caduta da sola può superare i mostri del posto */ const SOPRA = 3;
 export function creaPietre(m: Mondo): SistemaPietre {
   const vive = new Map<IdEntita, Contesto>();
   /** pietre annunciate o in piedi: il punto è occupato */
@@ -50,10 +49,12 @@ export function creaPietre(m: Mondo): SistemaPietre {
     if (c.lavoro.speciale === 'muta') { c.e.p!.ondata = n; return; }
     const gruppi = n === 0 ? P.ondate.allArrivo : P.ondate.gruppiPerOndata[n - 1]!;
     c.e.p!.ondata = n; dice('ondata', c.e.id, c.e.x, c.e.z, c.e.livello, { ondata: n });
-    for (let g = 0; g < gruppi; g++) gruppo(c);
+    const pochi = n <= 1 ? comincia(c) : undefined; for (let g = 0; g < gruppi; g++) gruppo(c, pochi);
   }
-  function gruppo(c: Contesto) {
-    const [min, max] = P.ondate.mostriPerGruppo as [number, number], quanti = m.caso.intero(min, max) + Math.floor(Math.min(MASSIMO, c.e.p!.danni.size) / 2);
+  /** la prima Pietra della storia comincia piano (docs/29, riga 54), ma solo se attorno c'è soltanto chi la sta facendo per la storia: per gli altri è quella di sempre */
+  function comincia(c: Contesto): [number, number] | undefined { let r: [number, number] | undefined; for (const g of c.attorno(ATTORNO)) if (!(r = m.s.missioni?.primaOndata(g, c.dato.id))) return; return r; }
+  function gruppo(c: Contesto, [min, max] = P.ondate.mostriPerGruppo as [number, number]) {
+    const quanti = m.caso.intero(min, max) + Math.floor(Math.min(MASSIMO, c.e.p!.danni.size) / 2);
     for (let k = 0; k < quanti && c.evocati().length < MASSIMO_EVOCATI; k++) c.evoca(m.caso.scegli(c.dato.mostri));
   }
   /** allontana g dalla pietra di tanti metri, in un attimo e senza danno; poi il client si riallinea */
@@ -110,10 +111,8 @@ export function creaPietre(m: Mondo): SistemaPietre {
   }
   /** la pietra adatta ai mostri del posto, a volte un gradino più su, mai oltre SOPRA livelli: gli evocati non devono chiudere la caccia a chi è del livello giusto */
   function pietraDelPosto(x: number, z: number): string {
-    let livello = 5, vicino = Infinity;
-    for (const b of m.mappa.branchi) { const d = Math.hypot(b.x - x, b.z - z), t = MOSTRI.get(b.mostro); if (t && d < vicino) { vicino = d; livello = t.livello; } }
-    const tutte = [...PIETRE.values()].sort((a, b) => a.livello - b.livello), adatte = tutte.filter((d) => d.livello <= livello + SOPRA); livello += m.caso.tra(0, SOPRA);
-    return (adatte.length ? adatte : tutte.slice(0, 1)).reduce((a, b) => (Math.abs(b.livello - livello) < Math.abs(a.livello - livello) ? b : a)).id;
+    const posto = livelloDelPosto(m.mappa, x, z), adatte = pietreAdatte(posto), livello = posto + m.caso.tra(0, PIETRA_SOPRA);
+    return adatte.reduce((a, b) => (Math.abs(b.livello - livello) < Math.abs(a.livello - livello) ? b : a)).id;
   }
   const libero = (q: { x: number; z: number }) => !sicura(m, q.x, q.z, 5) && [...occupati.values()].every((o) => dist(o, q) >= P.comparsa.distanzaTraPietre)
     && m.mappa.sicure.every((s) => Math.hypot(q.x - s.x, q.z - s.z) >= P.comparsa.distanzaMinimaDalVillaggio);

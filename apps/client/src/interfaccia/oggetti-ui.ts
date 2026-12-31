@@ -1,6 +1,6 @@
 // Dal catalogo all'icona e alla scheda di un oggetto.
 import type { Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { armiDi, caselleEco, frammentoDi, INCRINATA, prezzoVendita, PROTEZIONI, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
+import { armiDi, caselleEco, CONTRO_FAMIGLIA, frammentoDi, INCRINATA, prezzoVendita, PROTEZIONI, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
 import { copia, el, decimali, haTesto, num, t, tr } from './dom.ts';
 import { TIPI_MESTIERI } from './icone-mestieri.ts';
 import { iconaOggetto } from './icone-oggetti.ts';
@@ -17,7 +17,7 @@ export const coloreRarita = (o: Pick<Oggetto, 'rarita'>) => RARITA.get(o.rarita)
 export const nomeOggetto = (o: Pick<Oggetto, 'id' | 'piu'>) => tr(voceCatalogo(o.id).nome) + (o.piu ? ` +${o.piu}` : '');
 /** 'attacco %' + 5 = "+5% attacco"; 'danni da giocatori -%' + 3 = "-3% danni da giocatori" */
 /** "+4% attacco"; senza valore solo il nome, per gli elenchi */
-export const nomeIncisione = (tipo: string, valore?: number) => { const nome = tr(tipo.replace(/\s*-?%?$/, '')); return valore === undefined ? (/-%?$/.test(tipo) ? '- ' : '+ ') + nome : `${/-%?$/.test(tipo) ? '-' : '+'}${num(valore)}${/%/.test(tipo) ? '%' : ''} ${nome}`; };
+export const nomeIncisione = (tutto: string, valore?: number) => { const [tipo, quale] = tutto.split(':') as [string, string?], nome = quale && tipo === CONTRO_FAMIGLIA ? t('incisione.contro', { f: tr(quale) }) : tr(tipo.replace(/\s*-?%?$/, '')); return valore === undefined ? (/-%?$/.test(tipo) ? '- ' : '+ ') + nome : `${/-%?$/.test(tipo) ? '-' : '+'}${num(valore)}${/%/.test(tipo) ? '%' : ''} ${nome}`; };
 
 /** Che cosa fa, detto al giocatore: i testi scritti per chi progetta (materiali, frammenti) diventano frasi nostre. */
 export function effettoOggetto(v: VoceCatalogo): string {
@@ -35,6 +35,11 @@ function riga(nome: string, v: number, prima: number | null) {
 export function schedaBreve(o: Oggetto, st: StatoGiocatore | null): HTMLElement {
   const v = voceCatalogo(o.id), s = statisticheOggetto(o), addosso = v.posto && st ? st.indossato[v.posto] : undefined, c = addosso ? statisticheOggetto(addosso) : { attArma: 0, difesa: 0 }, primo = s.attArma >= s.difesa ? (['attacco', s.attArma, c.attArma] as const) : (['difesa', s.difesa, c.difesa] as const);
   const n = el('div', 'breve', el('b', 'nome-b', nomeOggetto(o)), primo[1] ? riga(t('stat.' + primo[0]), primo[1], primo[2]) : el('div', 'riga', el('span', '', effettoOggetto(v) || t('ogg.livello', { n: v.livello })))); n.style.setProperty('--rar', coloreRarita(o)); return n;
+}
+/** Una riga sola per gli elenchi delle botteghe: "Attacco 120 ▲ 14" rispetto a quello che si porta. Niente se il pezzo non ha attacco né difesa. */
+export function valoreInRiga(o: Oggetto, st: StatoGiocatore | null): HTMLElement | null {
+  const v = voceCatalogo(o.id), s = statisticheOggetto(o), n = Math.max(s.attArma, s.difesa); if (!v.posto || !n) return null; const k = s.attArma >= s.difesa ? 'attArma' : 'difesa', a = st?.indossato[v.posto], d = Math.round(n) - Math.round(a ? statisticheOggetto(a)[k] : 0), r = el('small', 'vale', t('stat.' + (k === 'attArma' ? 'attacco' : 'difesa')) + ' ', el('b', '', num(n)));
+  if (st && v.classi.includes(st.classe)) r.append(el('i', d > 0 ? 'su' : d < 0 ? 'giu' : 'pari', d ? (d > 0 ? ' ▲ ' : ' ▼ ') + num(Math.abs(d)) : ' =')); return r;
 }
 /** Scheda completa, con confronto con quello che si indossa. */
 export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indossato?: boolean; /** vuoto: non è roba mia, quanto vale non interessa */ prezzo?: string; /** grana dell'icona */ icona?: number } = {}): HTMLElement {

@@ -1,7 +1,7 @@
 // Borsa e magazzino: pagine da 5 x 9, oggetti di più caselle, si sposta trascinando. Il server decide: qui si chiede e si aspetta lo stato.
 import type { Comando, Oggetto, StatoGiocatore } from '@vaelora/protocol';
 import { regnoMio } from '../aura.ts';
-import { CASELLE, caselleCoperte, cisiSta, COLONNE, DATI, incisioniDi, PAGINE, PER_PAGINA, prezzoVendita, RIGHE, RINNOVI_PROTETTI, SALE, voceCatalogo } from '@vaelora/shared';
+import { CASELLE, caselleCoperte, cisiSta, COLONNE, DATI, CASELLE_MAGAZZINO, incisioniDi, PAGINE, PER_PAGINA, prezzoPagina, prezzoVendita, RIGHE, RINNOVI_PROTETTI, SALE, servizioAcceso, VILLAGGIO, voceCatalogo } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
 import { bottone, classe, copia, el, num, perc, t, tr } from '../dom.ts';
 import { ceBancarella } from './bancarella.ts';
@@ -20,8 +20,8 @@ type Fonte = 'borsa' | 'magazzino';
 /** da dove si può prendere: anche dalle sei caselle sicure del taschino */ type Da = Fonte | 'taschino';
 const TIENI = 260; // millisecondi
 const SOGLIA = 7; // pixel prima che un tocco diventi trascinamento
-const PAGINE_MAGAZZINO = 3, CERE_MASSIME = 2;
-const ROMANI = ['I', 'II', 'III', 'IV'], pagine: Record<Fonte, number> = { borsa: 0, magazzino: 0 };
+const CERE_MASSIME = 2;
+const ROMANI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'], pagine: Record<Fonte, number> = { borsa: 0, magazzino: 0 };
 /** aperta la linguetta dei materiali: la borsa a parte in coda alle pagine, che non occupa posto (docs/06.3) */ let sacca = false;
 /** Filtro della borsa: solo dell'interfaccia, gli altri oggetti si spengono e restano al loro posto. */
 const FILTRI = { tutto: () => true, indosso: (v) => !!v.posto, uso: (v) => USABILI.has(v.categoria) || !!v.pozione, resto: (v) => !v.posto && !USABILI.has(v.categoria) && !v.pozione } satisfies Record<string, (v: ReturnType<typeof voceCatalogo>) => boolean>; let filtro: keyof typeof FILTRI = 'tutto';
@@ -94,11 +94,11 @@ function azioniOggetto(cx: Contesto, f: Finestre, o: Oggetto, fonte: Da): HTMLEl
 
 function contenitore(fonte: Fonte): Costruttore {
   return (cx, f) => {
-    const tante = fonte === 'borsa' ? PAGINE : PAGINE_MAGAZZINO, griglie: HTMLElement[] = [], vassoio = el('div', 'vassoio'), ling = el('div', 'linguette'), soldi = el('div', 'soldi'); let trascino = false;
+    const tante = () => (fonte === 'borsa' ? PAGINE : Math.max(CASELLE_MAGAZZINO, cx.arch.stato?.magazzino?.length ?? 0) / PER_PAGINA); let fatte = 0; const griglie: HTMLElement[] = [], vassoio = el('div', 'vassoio'), ling = el('div', 'linguette'), soldi = el('div', 'soldi'); let trascino = false;
     /** telefono in orizzontale con la borsa da sola: due pagine affiancate e a destra la colonna con la scheda */ const quante = () => (cx.tocco && !f.stretta && fonte === 'borsa' && !cx.aperta('magazzino') ? 2 : 1);
     function prepara() {
-      const n = quante(); if (griglie.length === n) return; griglie.length = 0; for (let j = 0; j < n; j++) { const g = el('div', 'griglia'); g.dataset.fonte = fonte; g.style.setProperty('--col', String(COLONNE)); g.style.setProperty('--rig', String(RIGHE)); griglie.push(g); } vassoio.replaceChildren(...griglie); classe(nodo, 'doppia', n === 2);
-      ling.replaceChildren(); for (let p = 0; p < tante; p += n) { const b = el('button', '', ROMANI.slice(p, p + n).join(' · ')); b.dataset.pagina = String(p); b.dataset.fonte = fonte; b.addEventListener('click', () => { pagine[fonte] = p; if (fonte === 'borsa') sacca = false; f.nascondiScheda(); disegna(); }); ling.append(b); }
+      const n = quante(), T = tante(); if (griglie.length === n && fatte === T) return; fatte = T; griglie.length = 0; for (let j = 0; j < n; j++) { const g = el('div', 'griglia'); g.dataset.fonte = fonte; g.style.setProperty('--col', String(COLONNE)); g.style.setProperty('--rig', String(RIGHE)); griglie.push(g); } vassoio.replaceChildren(...griglie); classe(nodo, 'doppia', n === 2);
+      ling.replaceChildren(); for (let p = 0; p < T; p += n) { const b = el('button', '', ROMANI.slice(p, p + n).join(' · ')); b.dataset.pagina = String(p); b.dataset.fonte = fonte; b.addEventListener('click', () => { pagine[fonte] = p; if (fonte === 'borsa') sacca = false; f.nascondiScheda(); disegna(); }); ling.append(b); }
       if (fonte === 'borsa') { const b = el('button', 'materiali', t('borsa.materiali')); b.addEventListener('click', () => { sacca = true; f.nascondiScheda(); disegna(); }); ling.append(b); }
     }
     const filtri = fonte === 'borsa' && el('div', 'filtri', ...(Object.keys(FILTRI) as (keyof typeof FILTRI)[]).map((k) => { const b = el('button', '', t('borsa.filtro.' + k)); b.addEventListener('click', () => { filtro = k; f.nascondiScheda(); disegna(); }); b.dataset.filtro = k; return b; }));
@@ -154,8 +154,14 @@ function contenitore(fonte: Fonte): Costruttore {
         n.addEventListener('pointermove', muovi); n.addEventListener('pointerup', fine); n.addEventListener('pointercancel', fine);
       });
     }
+    /** le pagine in più che vende il Custode (docs/41): valgono per tutto il conto */ const inPiu = el('div', 'pagina-in-piu');
+    function vendePagina(st: StatoGiocatore) {
+      const costo = fonte === 'magazzino' && servizioAcceso('pagine') ? prezzoPagina(Math.max(CASELLE_MAGAZZINO, st.magazzino?.length ?? 0)) : null; if (costo === null) return inPiu.replaceChildren();
+      const b = bottone(t('borgo.pagina_compra', { n: num(costo) }), () => f.chiedi(t(cx.rete ? 'borgo.pagina_chiedi' : 'borgo.pagina_chiedi_solo', { n: num(costo) }), t('negozio.compra'), () => cx.operazione((op) => ({ t: 'villaggio', op, fai: 'pagina' }) as Comando, (e) => { if (e.ok) cx.avviso(t('borgo.pagina_fatta'), 'buono'); })), 'grande'); const presto = st.livello < VILLAGGIO.pagine.dalLivello, pochi = st.aurei < costo; b.disabled = presto || pochi; inPiu.replaceChildren(b, ...(presto || pochi ? [el('p', 'spiega', presto ? t('borgo.pagina_dal', { n: VILLAGGIO.pagine.dalLivello }) : t('borgo.non_bastano', { n: num(costo - st.aurei) }))] : []));
+    }
+    if (fonte === 'magazzino') nodo.append(inPiu);
     function disegna(tieni?: HTMLElement) {
-      const st = cx.arch.stato; if (!st) return; if (!tieni) prepara(); const tutte = caselleDi(st, fonte), n = griglie.length, p = pagine[fonte] - (pagine[fonte] % n), inSacca = fonte === 'borsa' && sacca, mat = inSacca ? tutte.flatMap((o, i) => (o && i >= CASELLE ? [i] : [])) : [];
+      const st = cx.arch.stato; if (!st) return; if (!tieni) { prepara(); vendePagina(st); } const tutte = caselleDi(st, fonte), n = griglie.length, p = pagine[fonte] - (pagine[fonte] % n), inSacca = fonte === 'borsa' && sacca, mat = inSacca ? tutte.flatMap((o, i) => (o && i >= CASELLE ? [i] : [])) : [];
       classe(nodo, 'in-sacca', inSacca); if (veloci) veloci.disegna(); if (tasca && !tieni) tasca.disegna();
       griglie.forEach((griglia, j) => {
         const vani: HTMLElement[] = [], pezzi: HTMLElement[] = [], pag = p + j; griglia.dataset.pag = String(pag); classe(griglia, 'sacca', inSacca);

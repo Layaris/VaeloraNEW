@@ -135,3 +135,22 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 03:45: carta sulla richiesta 5: **«Sì, uniscila»**, dopo l'ultimo controllo. Non è un sì a metterla in rete.
 - 03:45: carta sulla Cripta: **«Sì, più lunga»**. Accesa: Custode dieci volte più forte e più ondate.
 - 03:46: «Lancia 6 agenti insieme e continua a sviluppare il gioco per le prossime 5 ore. Comunque ancora non ci siamo con i movimenti, con i dettagli dei personaggi, con animazioni, suoni, è ancora tutto migliorabile. Aggiornami dopo 5 ore.» (fino alle 08:46 UTC)
+- 11:22: carta sui branchi: **«Sì, tre branchi per specie»**. Fatto nella Valle.
+- 11:23: «riduci man mano che finisci i task 2 agenti alla volta»: al massimo due agenti insieme, da adesso.
+- 15:56: «continua a sviluppare il gioco per le prossime 16 ore con i 2 agenti» (fino al 30/12 07:56 UTC, poi il rapporto).
+- 15:57: «cosa sono gli aurei? La moneta del gioco? **Dobbiamo fare come gli Yang di metin2, studiali**». Studio e proposta in `docs/41-aurei-e-villaggio.md`; i prezzi si accendono solo dopo il suo sì.
+- 15:58: «bisogna mettere anche le **armi base dai mercanti**, armi, armature ecc. e le **funzioni degli npc** di metin2 della mappa del primo villaggio». Armi e armature base c'erano già (sei serie, livelli 1-26); aggiunto il confronto in ogni riga. Funzioni: docs/41.
+- 15:58: «vedi se ci è sfuggito qualcosa **tranne il sistema scartato dell'alchimia**»: elenco in docs/41, lui sceglie.
+
+## 30/12/2026
+- 02:19 (scheda): **"Sì, tutto"** agli Aurei come proposto in `docs/41`: Fabbro più caro dal +4, servizi del villaggio a pagamento, cose belle da vedere in Aurei. Restano spenti: famiglie di mostri, Libro delle Creature, aste e ordini, Compagnie parte seconda.
+- 02:20: «Controlla anche **se i comandi del computer del gioco sono uguali a quelli di Metin 2** delle skill di attacco, di movimento, eccetera». Confronto e tasti nuovi in docs/17.3.
+- 02:21: «**Metti altri due agenti a lavorare**»: 4 insieme (sostituisce il limite di 2).
+- 05:17 (scheda «Accendo la seconda parte delle Compagnie, cioè le gilde?»): «Sì, livelli e deposito»; un attimo dopo in chat: «**anche guerra e sala**». Accese tutte e quattro con i numeri di docs/29 (120-133). In più, come proposto alla 132: combatte solo chi era già membro quando la sfida è stata accettata.
+- 05:18: «hai messo anche che **le skill si possono spostare sui tasti** 1,2,3,4, f1,f2, ecc come su metin2». Si poteva solo dalla finestra Abilità; ora anche trascinando sulla barra in basso (`interfaccia/trascina-barra.ts`).
+- 05:32 (schede): «Sì, tutti e due» ad **aste e ordini**; «Sì, tutto» a **cibo, carattere e nido dei famigli**.
+- 05:33 (scheda): «Sì, tutte e due» a **sei missioni nuove e sala d'allenamento**.
+- 05:34 (scheda): «Sì, tutti e due» a cambio di nome e cancellazione; venti secondi dopo in chat: «**il cambio nome lo faremo con un item ottenibile nell itemshop che faremo piua vanti a pagamento**». Quindi accesa solo la cancellazione.
+- 05:34: «**mettilo nei file claude della roadmap verso le fasi finali**»: scritto in docs/24, tappa 8, e nel MASTERPROMPT (P6).
+- 07:12 (scheda «Accendo il Libro delle Creature e i bonus contro le famiglie di mostri?»): «Sì, tutti e due». Accesi.
+- 07:12 (scheda «Accendo i premi delle Tre Torri?»): «**Sì, con questi premi**». Accesi: 60 Fama e 15 minuti di caccia a chi vince, 45 e 11 in pari, 30 e 8 a chi perde.

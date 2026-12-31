@@ -9,6 +9,7 @@ print([ (o.name,o.type,o.parent and o.parent.name,o.parent_bone) for o in bpy.da
 M={'pelvis':'spine','spine_01':'spine.001','spine_02':'spine.002','spine_03':'spine.003','neck_01':'spine.004','head':'spine.006'}
 for k,K in (('l','L'),('r','R')):
     for n,x in dict(clavicle='shoulder',upperarm='upper_arm',lowerarm='forearm',hand='hand',thigh='thigh',calf='shin',foot='foot',ball='toe',middle_01='Palm',middle_02='Palm.%s.001',thumb_01='Thumb').items(): M[n+'_'+k]= x%K if '%s' in x else x+'.'+K
+FERRI={k:v for k,v in (('ferro_r','Longsword'),('ferro_l','Longsword.001')) if v in bpy.data.objects}      # la raccolta a mani nude non ne ha
 C=Matrix(((1,0,0,0),(0,0,1,0),(0,-1,0,0),(0,0,0,1)))
 def riga(m): m=C@m; t=m.to_translation(); q=m.to_quaternion(); return [round(v,5) for v in (*t,q.x,q.y,q.z,q.w)]
 W=A.matrix_world
@@ -24,11 +25,11 @@ for ac in bpy.data.actions:
     try:
         if ac.slots: A.animation_data.action_slot=ac.slots[0]
     except Exception as e: pass
-    i,j=map(int,ac.frame_range); R={k:[] for k in [*M,'ferro_r','ferro_l']}
+    i,j=map(int,ac.frame_range); R={k:[] for k in [*M,*FERRI]}
     for fr in range(i,j+1):
         sc.frame_set(fr); 
         for k,v in M.items(): R[k].append(riga(W@A.pose.bones[v].matrix))
         dg=bpy.context.evaluated_depsgraph_get()
-        for k,v in (('ferro_r','Longsword'),('ferro_l','Longsword.001')): R[k].append(riga(bpy.data.objects[v].evaluated_get(dg).matrix_world.normalized()))
+        for k,v in FERRI.items(): R[k].append(riga(bpy.data.objects[v].evaluated_get(dg).matrix_world.normalized()))
     n=j-i+1; out['clip'][ac.name]=dict(durata=(n-1)/60,n=n,ossa=R)
 json.dump(out,open(a,'w')); print(len(out['clip']))

@@ -14,11 +14,11 @@ La parte B si ferma qui: Daniele fa continuare l'altro Claude. Qui c'è tutto pe
 | Cripta: il capo non torna subito pieno, aiuto a chi è solo, forziere che si spiega | finita, giocata nel browser in 1, 2 e 4 |
 | Livelli 1-26 con tutte le Vie | simulati; nel browser solo a tratti |
 | Server: un terzo di scritture in meno, prova lunga | finito, solo in locale |
-| Compagnie, seconda parte (`dati/compagnie.json`, `seconda.accese`) | costruita, **spenta** |
-| Ordini e aste (`dati/commercio.json`) | costruiti, **spenti** |
-| Famigli: cibo, carattere, nido (`dati/famigli.json`) | costruiti, **spenti** |
-| Cambio del nome e cancellazione (`dati/regole.json`) | solo server, **spenti** |
-| Sei incarichi e sala d'allenamento | costruiti, **spenti** |
+| Compagnie, seconda parte (`dati/compagnie.json`, `seconda.accese`) | **accesa tutta il 30/12** |
+| Ordini e aste (`dati/commercio.json`) | **accesi il 30/12** |
+| Famigli: cibo, carattere, nido (`dati/famigli.json`) | **accesi il 30/12** |
+| Cambio del nome e cancellazione (`dati/regole.json`) | cancellazione **accesa il 30/12**; il nome sarà un oggetto del negozio (docs/24, tappa 8) |
+| Sei incarichi e sala d'allenamento | **accesi il 30/12** |
 | Telefono e accessibilità | caratteri grandi, mancini, nessun tasto che copre |
 
 Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
@@ -33,7 +33,6 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 ## Difetti noti
 - Cripta: allungata il 29/12 con il sì di Daniele (docs/29, 57). Resta: il premio a +0 sembra peggiore di quello che si ha (docs/29, 99).
 - Tre Torri: fuoco e fumo coprono i corpi, la classifica premia chi sta fermo, mancano i premi.
-- Pochi mostri per specie: in tanti sullo stesso livello si aspetta (docs/29, 110).
 - Mercato: nascono circa 350 Aurei ogni 100 che spariscono, i prezzi scendono (docs/29, 95, 96 e 163).
 - Folla in piazza ad alta qualità vicina al limite (1,49 milioni su 1,5).
 - Aste: spegnendo aste e ordini la cassa non si ritira; il registro delle vendite cresce senza limite.
@@ -42,14 +41,14 @@ Lo stato fine di ogni pezzo è in fondo, sotto "Ultimo giro".
 
 ## Scelte che aspettano Daniele, con la proposta
 1. ~~Modalità Vendetta~~ **decisa il 28/12**: accesa, 5 minuti o finché chi ha attaccato muore.
-2. (scheda mandata il 28/12, risposta in attesa) Durata della Cripta: capi più lunghi, e 8 secondi al posto di 3 prima che il capo guarisca (docs/29, 57 e 94).
-3. Più branchi per specie nella Valle: sì (docs/29, 110).
-4. Una nuova uscita di Aurei: serve una spesa grande, la sola tassa più alta non basta (docs/29, 95-96).
-5. Compagnie: accendere prima livelli e deposito, poi guerre, poi sala (120-133).
-6. Ordini e aste: accenderli così (160-163).
-7. Famigli: cibo, carattere e nido, accenderli insieme (180-182).
-8. Nome e cancellazione: accenderli dopo la pagina dell'account (183-184).
-9. Incarichi nuovi e sala d'allenamento: accenderli (140-144).
+2. ~~Durata della Cripta~~ **decisa il 29/12**: più lunga, accesa.
+3. ~~Più branchi per specie nella Valle~~ **deciso e fatto il 29/12**: tre per specie (docs/29, 110).
+4. ~~Aurei~~ **deciso il 30/12**: "Sì, tutto" a docs/41, acceso nel ramo `aurei`.
+5. ~~Compagnie~~ **deciso il 30/12**: accese tutte, livelli, deposito, guerre e sala (120-133).
+6. ~~Ordini e aste~~ **decisi il 30/12**: accesi (160-163).
+7. ~~Famigli~~ **deciso il 30/12**: cibo, carattere e nido accesi (180-182).
+8. ~~Nome e cancellazione~~ **deciso il 30/12**: cancellazione accesa; il nome a pagamento nel negozio, più avanti (183-184).
+9. ~~Incarichi nuovi e sala d'allenamento~~ **deciso il 30/12**: accesi (140-144).
 10. Premi e classifica delle Tre Torri (docs/29, righe 37-93).
 Una scheda alla volta, mai tutte insieme.
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { caricaMappa } from '@vaelora/mappe';
 import { curvaDi, DATI, MOSTRI, PIETRE } from '@vaelora/shared';
 import type { Entita } from '../nucleo.ts';
 import { banco, type Banco } from '../mondo/banco.ts';
@@ -88,4 +89,16 @@ it('le pietre cadute da sole non superano di oltre 3 livelli i mostri del posto 
   const cadute = (mostro: string) => { const l = new Set<number>(); for (let seme = 1; seme <= 25; seme++) { const b = banco({ branchi: [{ mostro, x: 200, z: 0, raggio: 5, quanti: 1 }], pietre: [{ x: 200, z: 20 }, { x: 200, z: 160 }] }, seme); b.avanza(400); for (const e of b.eventi) if (e.ev.t === 'pietra' && e.ev.fase === 'annuncio') l.add(e.ev.livello); } return [...l].sort((x, y) => x - y); };
   expect(MOSTRI.get('cinghiale')!.livello).toBe(3); expect(cadute('cinghiale')).toEqual([5]);
   const orso = MOSTRI.get('orso_bruno')!.livello, viste = cadute('orso_bruno'); expect(viste.length).toBeGreaterThan(0); for (const x of viste) expect(x).toBeLessThanOrEqual(Math.max(5, orso + 3));
+}, 30000);
+
+/** i livelli delle Pietre cadute da sole vicino a questi branchi (il punto è in 200, 20) */
+const attorno = (branchi: [string, number][]) => { const l = new Set<number>(); for (let seme = 1; seme <= 12; seme++) { const b = banco({ branchi: branchi.map(([mostro, d]) => ({ mostro, x: 200 + d, z: 20, raggio: 5, quanti: 1 })), pietre: [{ x: 200, z: 20 }] }, seme); b.avanza(100); for (const e of b.eventi) if (e.ev.t === 'pietra' && e.ev.fase === 'annuncio') l.add(e.ev.livello); } return [...l].sort((x, y) => x - y); };
+it('il livello viene dal branco più debole entro 40 metri, non dal più vicino; più in là, o senza nessuno attorno, vale il più vicino (Daniele, 30/12/2026)', () => {
+  const V = DATI.pietre.comparsa.livelloDalBrancoEntro; expect(V).toBe(40); expect([MOSTRI.get('lupo_famelico')!.livello, MOSTRI.get('volpe_famelica')!.livello]).toEqual([7, 2]);
+  expect(attorno([['lupo_famelico', 20]])).toContain(10); expect(attorno([['lupo_famelico', 20], ['volpe_famelica', -V + 1]])).toEqual([5]); expect(attorno([['lupo_famelico', 20], ['volpe_famelica', -V - 1]])).toContain(10); expect(attorno([['orso_bruno', V + 5], ['volpe_famelica', -V - 15]])).toEqual([10]);
+}, 30000);
+it('nella valle: accanto alle volpi si trovano solo Pietre di livello 5, e nelle zone alte nessuna cala', () => {
+  const B = caricaMappa('valle_lumeria'), V = DATI.pietre.comparsa.livelloDalBrancoEntro, L = (x: { mostro: string }) => MOSTRI.get(x.mostro)!.livello;
+  for (const p of B.pietre) { const l = B.branchi.map((b) => ({ d: Math.hypot(b.x - p.x, b.z - p.z), l: L(b) })).sort((a, b) => a.d - b.d), debole = Math.min(l[0]!.l, ...l.filter((x) => x.d <= V).map((x) => x.l)); if (l[0]!.l > 7) expect(debole, `${p.x} ${p.z}`).toBe(l[0]!.l); }
+  const b = banco({ branchi: B.branchi, pietre: [{ x: -50, z: -120 }] }, 3); b.avanza(100); expect(b.eventi.flatMap((e) => (e.ev.t === 'pietra' && e.ev.fase === 'annuncio' ? [e.ev.livello] : []))).toEqual([5]);
 }, 30000);

@@ -1,5 +1,5 @@
 {
- "_nota": "Vendita tra giocatori (docs/13.2). bancarella.dove: Porto Franco e le capitali (solo dentro la zona sicura della città) e, dal 25/12, il Borgo di Lumeria (approvato da Daniele). posti: dove è scritto, il banco si apre solo lì (x, z e raggio in metri), così strade, porte e persone del villaggio restano libere; al mercato si cerca da tutto il Borgo. ampliamento.aurei: quanto costa passare da 40 a 80 oggetti; il numero manca nei documenti (docs/35 punto 26), 0 = spento. banchi: per ora esiste un modello solo (docs/19). mercato: comprare da lontano costa il 2% in più, il prezzo medio guarda gli ultimi 7 giorni; si cerca dagli stessi posti dove si apre una bancarella (docs/13.2: \"da qualsiasi città\"). tassa: 5%, metà nell'Ora del Mercante a Porto Franco (dati/eventi.json). ordini e aste: SPENTI finché Daniele non approva (docs/29 righe 160-163), accesi/accese = true li accende. Aste, dai documenti: 24 ore, rilancio minimo 5%, 5 minuti in più se si rilancia negli ultimi 5 (docs/13.2). Proposte nostre: aTesta (quante insieme per persona), ore e dalLivello degli ordini. La tassa è quella di tutte le vendite: la paga chi vende.",
+ "_nota": "Vendita tra giocatori (docs/13.2). bancarella.dove: Porto Franco e le capitali (solo dentro la zona sicura della città) e, dal 25/12, il Borgo di Lumeria (approvato da Daniele). posti: dove è scritto, il banco si apre solo lì (x, z e raggio in metri), così strade, porte e persone del villaggio restano libere; al mercato si cerca da tutto il Borgo. ampliamento.aurei: quanto costa passare da 40 a 80 oggetti; il numero manca nei documenti (docs/35 punto 26), 0 = spento. banchi: per ora esiste un modello solo (docs/19). mercato: comprare da lontano costa il 2% in più, il prezzo medio guarda gli ultimi 7 giorni; si cerca dagli stessi posti dove si apre una bancarella (docs/13.2: \"da qualsiasi città\"). tassa: 5%, metà nell'Ora del Mercante a Porto Franco (dati/eventi.json). ordini e aste: SPENTI finché Daniele non approva (docs/29 righe 160-163), accesi/accese = true li accende. Aste, dai documenti: 24 ore, rilancio minimo 5%, 5 minuti in più se si rilancia negli ultimi 5 (docs/13.2). Proposte nostre: aTesta (quante insieme per persona), ore e dalLivello degli ordini. La tassa è quella di tutte le vendite: la paga chi vende. ritiro: da mettere a true quando ordini e aste si SPENGONO dopo essere stati usati: niente di nuovo si apre, ma ognuno vede le sue cose, annulla i suoi ordini, toglie le sue aste senza offerte e ritira Aurei e oggetti che lo aspettano.",
  "bancarella": {
   "dove": [
    { "mappa": "porto_franco" },
@@ -17,6 +17,7 @@
   "quota": 0.05,
   "oraMercante": { "mappa": "porto_franco", "quota": 0.025 }
  },
- "ordini": { "accesi": false, "ore": 72, "aTesta": 10, "dalLivello": 1 },
- "aste": { "accese": false, "ore": 24, "aTesta": 3, "dalLivello": 1, "rilancio": 0.05, "ultimiSecondi": 300, "allungaSecondi": 300 }
+ "ordini": { "accesi": true, "ore": 72, "aTesta": 10, "dalLivello": 1 },
+ "aste": { "accese": true, "ore": 24, "aTesta": 3, "dalLivello": 1, "rilancio": 0.05, "ultimiSecondi": 300, "allungaSecondi": 300 },
+ "ritiro": false
 }

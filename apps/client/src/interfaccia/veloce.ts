@@ -67,11 +67,11 @@ export function creaVeloce(cx: Contesto, f: Finestre) {
   apri.title = t('veloce.titolo'); apri.addEventListener('click', () => pannello.classList.toggle('si')); if (cx.tocco) window.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest?.('.vel-pannello,.vel-apri')) pannello.classList.remove('si'); }, true);
   cx.radice.querySelector('.azioni')!.append(gruppo, apri); cx.radice.querySelector('.hud')!.append(pannello);
   return {
-    /** tasto della casella 0..3 della pagina che si vede */ premi: (i: number) => fai(pagina * CASELLE + i), gira,
+    /** tasto della casella 0..3 della pagina che si vede */ premi: (i: number) => fai(pagina * CASELLE + i), gira, /** dritto a una pagina; falso se non c'è */ vai: (n: number) => { if (n >= PAGINE || !cx.arch.stato?.veloce?.some(Boolean)) return false; pagina = n; visto = ''; return true; },
     ogni() {
       const s = cx.arch.stato; if (!s || (visto && s.borsa === borsaVista && s.veloce === barraVista)) return; const v = s.veloce, ce = !!v?.some(Boolean); visto = 'si'; borsaVista = s.borsa; barraVista = v;   // lo stato nuovo arriva sempre con elenchi nuovi
       classe(gruppo, 'si', ce); classe(apri, 'si', ce); if (!ce) return pannello.classList.remove('si'); if (cx.tocco) { const id = v!.find((x) => x)!; if (id !== primo) { primo = id; apri.replaceChildren(figura(id)); } } if (cx.tocco) return tutti.forEach((n, i) => { n.hidden = !v![i]; riempi(cx, n, v![i] ?? null); });
-      vani.forEach((n, i) => { riempi(cx, n, v![pagina * CASELLE + i] ?? null); scrivi(n.querySelector<HTMLElement>('.k')!, nomeTasto(cx.imp.tasti[`vel${i + 1}` as 'vel1'])); }); scrivi(giro, ROMANI[pagina]!); giro.title = t('tasto.pagina') + ' (' + nomeTasto(cx.imp.tasti.pagina) + ')';
+      vani.forEach((n, i) => { riempi(cx, n, v![pagina * CASELLE + i] ?? null); scrivi(n.querySelector<HTMLElement>('.k')!, nomeTasto(cx.imp.tasti[`vel${i + 1}` as 'vel1'])); }); scrivi(giro, ROMANI[pagina]!); giro.title = t('tasto.pagina') + ' (' + (cx.imp.tasti.pagina ? nomeTasto(cx.imp.tasti.pagina) : t('tasti.maiusc') + '+1, 2') + ')';
     },
   };
 }

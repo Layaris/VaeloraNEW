@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { altezzaTerreno } from '@vaelora/mappe';
 import { CameraGioco, primoUrto } from './camera.ts';
 // lezione CO: il bersaglio di un combattimento resta nel 70% centrale del quadro
 describe('camera in combattimento', () => {
@@ -35,4 +36,23 @@ describe('la camera non fa salti', () => {
     const r = gira(() => 0, aperto, (t) => ({ x: 0, z: 0, affronto: { x: Math.floor(t) % 2 ? 4 : -4, z: 1 } }), 20); expect(r.peggio).toBeLessThan(2.2); });
   it('fin dove è libera la strada: un punto preciso, non un gradino', () => {
     for (const m of [1.01, 2.34, 3.999, 5.2]) expect(Math.abs(primoUrto(new THREE.Vector3(), new THREE.Vector3(6, 0, 0), 0.45, (x) => x > m) - m)).toBeLessThan(0.01); expect(primoUrto(new THREE.Vector3(), new THREE.Vector3(6, 0, 0), 0.45, () => false)).toBe(6); });
+  // 31/12: scendendo dal dosso a sud del Borgo la terra copriva l'eroe fino al collo per mezzo secondo. Il terreno è quello vero della valle
+  /** si cammina a 5 m/s verso `giro`: quanta parte del corpo si vede nel fotogramma peggiore, quanti metri d'aria ha sotto la vista dall'occhio al petto, il peggior strappo e quanto si guarda dall'alto (radianti) */
+  const scende = (x0: number, z0: number, giro: number, suolo: (x: number, z: number) => number, sec = 6) => {
+    let vede = 1, erba = 1, aria = 9, alto = 0; const passo = (t: number) => Math.max(0, t - 0.5) * 5, dove = (t: number) => ({ x: x0 + Math.sin(giro) * passo(t), z: z0 + Math.cos(giro) * passo(t) }); let i = 0;
+    const r = gira(suolo, aperto, (t, v) => { v.giro = giro; return dove(t); }, sec, (c) => { const { x, z } = dove(i++ / 60), y = suolo(x, z), sotto = (h: number, /** l'erba oltre il primo metro */ palmo = 0) => { let m = 9; const D = Math.hypot(c.x - x, c.z - z); for (let k = 1; k < 40; k++) { const s = k / 40; m = Math.min(m, h + (c.y - h) * s - suolo(x + (c.x - x) * s, z + (c.z - z) * s) - (s * D > 1 ? palmo : 0)); } return m; };
+      let n = 0; for (let k = 0; k < 20; k++) if (sotto(y + 0.05 + (k * 1.8) / 19) >= 0) n++; vede = Math.min(vede, n / 20); n = 0; for (let k = 0; k < 20; k++) if (sotto(y + 0.05 + (k * 1.8) / 19, 0.18) >= 0) n++; erba = Math.min(erba, n / 20); aria = Math.min(aria, sotto(y + 1.3)); alto = Math.max(alto, Math.atan2(c.y - y - 1.2, Math.hypot(c.x - x, c.z - z))); });
+    return { vede, erba, aria, alto, strappo: r.peggio }; };
+  const valle = altezzaTerreno as (x: number, z: number) => number;
+  for (const [nome, x, z, g] of [['il dosso a sud del Borgo', 52, -120, -0.9], ['il dosso, più a ponente', 52, -120, Math.PI * 1.5], ['il dosso, verso nord', 52, -120, Math.PI * 1.75], ['la conca a levante', 70, -60, Math.PI / 4], ['la conca, in giù', 70, -60, Math.PI]] as [string, number, number, number][])
+    it(`si scende a 5 m/s, ${nome}: l’eroe resta in vista`, () => { const r = scende(x, z, g, valle); expect(r.vede).toBeGreaterThanOrEqual(0.9); expect(r.erba, 'anche con un palmo d’erba in mezzo').toBeGreaterThanOrEqual(0.9); expect(r.aria).toBeGreaterThan(0.29); expect(r.strappo).toBeLessThan(3); expect(r.alto).toBeLessThan(0.8); });
+  // 31/12: da 6 a 8 metri lo sguardo passava in un attimo dall'orizzonte a terra e il cielo spariva
+  for (const [nome, x, z, g] of [['scendendo dal dosso', 52, -120, -0.9], ['tornando su', 34, -106, Math.PI - 0.9], ['di traverso', 52, -120, -0.9 + Math.PI / 2], ['la conca a levante', 70, -60, Math.PI / 4]] as [string, number, number, number][])
+    it(`l’eroe resta grande, con i piedi nel quadro, ${nome}`, () => {
+      const c = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 500), v = new CameraGioco(c, aperto, valle); v.alza = 0.12; let cielo = -9, piedi = 9, svelta = 0, statura = 9, ieri: number | null = null;
+      for (let i = 0; i < 300; i++) { const d = Math.max(0, i / 60 - 0.5) * 5, px = x + Math.sin(g) * d, pz = z + Math.cos(g) * d, y = valle(px, pz); v.giro = g; v.aggiorna(1 / 60, px, y, pz, true); if (i < 60) continue; c.updateMatrixWorld(); const giu = -Math.asin(c.getWorldDirection(new THREE.Vector3()).y); cielo = Math.max(cielo, Math.tan(giu) / Math.tan((c.fov * Math.PI) / 360)); const giuNel = new THREE.Vector3(px, y, pz).project(c).y; piedi = Math.min(piedi, giuNel); statura = Math.min(statura, (new THREE.Vector3(px, y + 1.8, pz).project(c).y - giuNel) / 2); if (ieri !== null) svelta = Math.max(svelta, Math.abs(giu - ieri) * 60); ieri = giu; }
+      expect(statura, 'l’eroe è alto almeno un quarto del quadro').toBeGreaterThanOrEqual(0.25); expect(cielo, 'l’orizzonte esce al massimo di poco e solo sui ciglioni: prima vengono i piedi e la statura (giro 11)').toBeLessThan(1.3); expect(piedi, 'i piedi stanno sopra i quattro quinti del quadro').toBeGreaterThan(-0.6); expect(svelta, 'radianti al secondo').toBeLessThan(0.8); });
+  it('in salita non ci si alza affatto, e sotto una parete non si finisce a picco sull’eroe', () => {
+    const su = scende(0, 0, 0, (_x, z) => Math.max(0, z - 6) * 0.6); expect(su.alto).toBeLessThan(0.35); expect(su.vede).toBe(1);
+    const parete = scende(0, 1, 0, (_x, z) => 14 / (1 + Math.exp((z + 3) * 3)), 4); expect(parete.alto).toBeLessThan(1.05); expect(parete.strappo).toBeLessThan(3); });
 });

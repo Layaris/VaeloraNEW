@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Evento } from '@vaelora/protocol';
-import { apparizioniDi } from '@vaelora/shared';
+import { apparizioniDi, missioneScritta, pietraPiuForte } from '@vaelora/shared';
 
 (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class { observe() {} disconnect() {} };
 const tutto: unknown = new Proxy(() => tutto, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : tutto), set: () => true }); (globalThis as { document?: unknown }).document ??= { createElement: () => ({ width: 1, height: 1, getContext: () => tutto }) };
@@ -19,6 +19,13 @@ it('una Pietra annunciata lontano si ritrova anche dopo che l\'avviso è sparito
   pietra(52, 'impatto', 200, 10); expect(a.pietraPiuVicina()).toMatchObject({ x: 200 }); pietra(52, 'rotta', 200, 10); expect(a.pietraPiuVicina()).toMatchObject({ x: 400 });
   a.evento({ t: 'foto', ora: 61, righe: [{ id: 1, x: 395, z: 0, dir: 0, vita: 1, azione: 'fermo' }] } as unknown as Evento); expect(a.pietraPiuVicina()).toBeUndefined();   // sul posto non c'è: si è spenta
   appare(60, 'pietra', 390, 0, 10); expect(a.pietraPiuVicina()).toMatchObject({ x: 390 });
+});
+it('la Pietra della storia: la freccia porta dove cade quella di livello 5, mai verso una troppo forte se c\'è un posto adatto', async () => {
+  const { dovePietra, parolePasso } = await import('./finestre/storia.ts'), { carta } = await import('./carta.ts'), M = carta('valle_lumeria').mappa!, livello = (q: { x: number; z: number }) => pietraPiuForte(M, q.x, q.z);
+  expect(M.pietre.some((q) => livello(q) > 5)).toBe(true); for (const io of [{ x: 0, z: 0 }, ...M.pietre]) { const via = (q: { x: number; z: number }) => Math.hypot(q.x - io.x, q.z - io.z), p = dovePietra(M, 5, via)!; expect(p.adatto).toBe(true); expect(livello(p)).toBe(5); }   // anche da chi sta già accanto a un posto da lupi
+  const cima = M.pietre.find((q) => livello(q) > 10)!; expect(dovePietra(M, 60, (q) => Math.hypot(q.x - cima.x, q.z - cima.z))).toMatchObject({ x: cima.x, z: cima.z });   // chi è forte va al più vicino, come prima
+  const { a, appare } = daCapo(5); appare(60, 'pietra', 20, 0, 10); expect(a.pietraPiuVicina()).toMatchObject({ x: 20, forte: true }); appare(61, 'pietra', 90, 0, 5); expect(a.pietraPiuVicina()).toMatchObject({ x: 90 }); expect(a.pietraPiuVicina()!.forte).toBeUndefined();
+  const passo = missioneScritta('storia_1_4')!.passi.find((p) => p.fai === 'pietra')!; expect(parolePasso(passo)).toMatch(/livello 5/);
 });
 it('un incarico che chiede cinque persone, da soli, va dopo la caccia: il telefono mostra una riga sola', async () => {
   const { daSeguire } = await import('./finestre/storia.ts'), { a } = daCapo(15), pietra = { id: 'borgo_pietra', tipo: 'incarico', livello: 15, passi: [{ cosa: '', fatti: 0, quanti: 1 }], pronta: false }, caccia = { id: 'caccia_15', tipo: 'caccia', livello: 15, passi: [{ cosa: 'x', fatti: 0, quanti: 5 }], pronta: false };

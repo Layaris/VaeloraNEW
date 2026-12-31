@@ -98,7 +98,7 @@ export function creaStanza(opz: OpzioniStanza) {
 
   const compagnie = creaCompagnieZona<Presenza>({ nome: opz.nome, carta: (che) => opz.diario?.foglio('guerra', che) ?? null, scriviCarta: (che, testo) => { banchi.segna('guerra', che, testo); salvaInsieme([]); if (testo === null) finita(); }, sveglia: (q) => opz.sveglia?.(q), archivio: opz.compagnie, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi });
 
-  const piazza = creaPiazzaZona<Presenza>({ archivio: opz.mercato, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi });
+  const piazza = creaPiazzaZona<Presenza>({ archivio: opz.mercato, adesso, sim: () => sim, persone: () => presenze.values(), qui: (p) => presenze.get(p.conto) === p, scrivi: salvaLegati, ragione: (p, che) => ragione(p, che), esito: esitoDi, letto: (p, da, testo) => { if (p.bloccati.has(da.toLowerCase())) return false; if (!p.sentiti.some((x) => x.da === da && x.testo === testo)) ricorda(p, { da, testo, canale: 'lettera' }); return true; } });
 
   // ---- acceso e spento
   function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: (opz.carica ?? caricaMappa)(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000, ...(!propria && { canale: +numero }), regni: DATI.regole.regni.aperti }); banchi.monta(sim); { const f = opz.diario?.foglio('guerra', 'partite'); if (f) sim.mondo.s.guerra?.riprendi?.(JSON.parse(f)); } segui(sim); prossimo = adesso(); carico.ms = carico.tardi = carico.prima = 0; carico.volte = 1; battutoA = prossimo; opz.cambia?.(true); programma(); return sim; }
@@ -287,7 +287,7 @@ export function creaStanza(opz: OpzioniStanza) {
   /** quello che era scritto davvero, per chi legge una segnalazione: agli altri arrivano gli asterischi, a chi decide serve la frase intera */
   const intere = new Map<string, string>(), intera = (da: string, coperto: string) => da.toLowerCase() + '/' + coperto;
   function copriTesto(p: Presenza, c: Comando) {
-    const testo = c.t === 'chat' || c.t === 'cerca' ? c.testo : c.t === 'bancarella' ? c.scritta : undefined; if (!testo) return; const coperto = copri(testo); if (coperto === testo) return;
+    const testo = c.t === 'chat' || c.t === 'cerca' || c.t === 'posta' ? c.testo : c.t === 'bancarella' ? c.scritta : undefined; if (!testo) return; const coperto = copri(testo); if (coperto === testo) return;
     const k = intera(sim?.mondo.giocatori.get(p.id)?.nome ?? '', coperto); intere.delete(k); intere.set(k, testo); if (intere.size > INTERE_RICORDATE) intere.delete(intere.keys().next().value!);
     if (c.t === 'bancarella') c.scritta = coperto; else (c as { testo: string }).testo = coperto;
   }
@@ -342,6 +342,7 @@ export function creaStanza(opz: OpzioniStanza) {
       if (c.t === 'ignora' || c.t === 'segnala') return void persone(p, c);
       if ((c.t === 'chat' || (c.t === 'cerca' && c.azione === 'annuncia')) && p.mutoFino > adesso()) return manda(l, p.codifica([{ t: 'annuncio', chiave: 'rete.muto', valori: { minuti: Math.min(99_999, Math.ceil((p.mutoFino - adesso()) / 60_000)) } }]));
       if ('op' in c && c.op) { p.inCorso.set(c.op, c.t); if (p.inCorso.size > OPERAZIONI_RICORDATE) p.inCorso.delete(p.inCorso.keys().next().value!); }
+      if (c.t === 'posta' && c.azione === 'scrivi' && c.testo && p.mutoFino > adesso()) return esitoDi(p, { t: 'esito', op: c.op, ok: false, motivo: 'posta.muto' });   // anche una lettera è parlare
       if (c.t === 'bancarella' && c.azione === 'apri' && p.mutoFino > adesso()) return banchi.zitto(p, c.op);   // il cartello è come la chat: chi è in silenzio non scrive
       if (banchi.comando(p, c) || piazza.comando(p, c) || compagnie.comando(p, c)) return;
       const io = altrove && sim.mondo.giocatori.get(p.id);

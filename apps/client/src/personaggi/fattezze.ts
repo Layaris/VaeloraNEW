@@ -54,15 +54,19 @@ export function conVolto(m: THREE.SkinnedMesh, volto: number, g = m.geometry): T
   r.setAttribute('position', p); r.setAttribute('normal', l); v.set(volto, r); return r;
 }
 
-/** per ogni punto: quanto è capelli e quanto può essere pelle. Il colore dipinto decide il resto nello shader */
+/** il Guerriero ha il volto dipinto con ombre e labbra più scure: lì il colore da solo non basta a riconoscere la pelle (con la carnagione bruna restavano chiazze chiare, con la chioma rossa un orecchio rosso) */
+const dipinto = (k: THREE.Object3D): boolean => { let o: THREE.Object3D | null = k; while (o) { if (o.userData.viso === 3) return true; o = o.parent; } return false; };
+/** per ogni punto: quanto è capelli, quanto può essere pelle, e se è di certo volto. Il colore dipinto decide il resto nello shader */
 function segnaZone(m: THREE.SkinnedMesh, stoffe: boolean, g = m.geometry) {
-  if (g.attributes.aZona) return; const daQui = stoffe ? (g.userData[DA_QUI] as number | undefined) ?? Infinity : Infinity; const i = m.skeleton.bones.findIndex((o) => o.name === 'head'), p = g.attributes.position, z = new Uint8Array(p.count * 2), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, su = i < 0 ? new THREE.Matrix4() : aMetri(m, i);
+  if (g.attributes.aZona) return; const daQui = stoffe ? (g.userData[DA_QUI] as number | undefined) ?? Infinity : Infinity; const i = m.skeleton.bones.findIndex((o) => o.name === 'head'), p = g.attributes.position, passi = 4, z = new Uint8Array(p.count * passi), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, su = i < 0 ? new THREE.Matrix4() : aMetri(m, i);
   const nomi = m.skeleton.bones.map((o) => o.name), testa = nomi.map((o) => TESTA.test(o)), nuda = nomi.map((o) => /^(head|capo_|neck|clavicle|spine_03|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/.test(o));
+  const volto = !stoffe && dipinto(m);
   for (let j = 0; j < p.count; j++) { let t = 0, u = 0; for (let c = 0; c < 4; c++) { const o = si.getComponent(j, c), w = sw.getComponent(j, c); if (testa[o]) t += w; if (nuda[o]) u += w; }
     if (t > 0.02 && !stoffe) { a.fromBufferAttribute(p, j).applyMatrix4(su); t *= Math.max(THREE.MathUtils.smoothstep(a.y, 1.775, 1.795), (1 - THREE.MathUtils.smoothstep(a.z, 0.055, 0.085)) * THREE.MathUtils.smoothstep(a.y, 1.70, 1.74)); } // sul viso restano com'è: occhi, ciglia, sopracciglia
+    if (volto) { a.fromBufferAttribute(p, j).applyMatrix4(su); const ax = Math.abs(a.x); z[j * passi + 2] = 255 * THREE.MathUtils.smoothstep(a.y, 1.53, 1.56) * (1 - THREE.MathUtils.smoothstep(a.y, 1.785, 1.80)) * Math.max(THREE.MathUtils.smoothstep(a.z, .03, .05), THREE.MathUtils.smoothstep(ax, .060, .066) * THREE.MathUtils.smoothstep(a.z, .005, .015)); }
     if (j >= daQui) t = 1; // i capelli lunghi sulla schiena seguono la schiena, ma sono capelli
-    z[j * 2] = Math.min(1, t) * 255; z[j * 2 + 1] = stoffe ? 0 : Math.min(1, u) * 255; }
-  g.setAttribute('aZona', new THREE.BufferAttribute(z, 2, true));
+    z[j * passi] = Math.min(1, t) * 255; z[j * passi + 1] = stoffe ? 0 : Math.min(1, u) * 255; }
+  g.setAttribute('aZona', new THREE.BufferAttribute(z, passi, true));
 }
 const vestiti = new Map<string, THREE.MeshStandardMaterial>();
 /** lo stesso programma per tutti i colori: cambiano solo i numeri */
@@ -70,11 +74,11 @@ function conColori(m: THREE.MeshStandardMaterial, tinta: number, pelle: number):
   const k = `${m.uuid}|${tinta}|${pelle}`; let r = vestiti.get(k); if (r) return r; r = m.clone(); r.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(), c = new THREE.Color(TINTE_CAPELLI[tinta] ?? '#000'), p = CARNAGIONI[pelle] ?? [1, 1, 1], stoffe = m.alphaTest > 0;
   const u = { fCapelli: { value: new THREE.Vector4(c.r, c.g, c.b, TINTE_CAPELLI[tinta] ? 1 : 0) }, fPelle: { value: new THREE.Vector3(...p) } };
   r.onBeforeCompile = (s, x) => { prima.call(m, s, x); Object.assign(s.uniforms, u);
-    s.vertexShader = 'attribute vec2 aZona; varying vec2 vZona;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvZona = aZona;');
-    s.fragmentShader = 'uniform vec4 fCapelli; uniform vec3 fPelle; varying vec2 vZona;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-{ vec3 q = diffuseColor.rgb; float l = dot(q, vec3(.2126, .7152, .0722)), h = vZona.x * fCapelli.a${stoffe ? '' : ' * smoothstep(.09, .045, l)'};
+    s.vertexShader = 'attribute vec4 aZona; varying vec3 vZona;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvZona = aZona.xyz;');
+    s.fragmentShader = '#define COLORI_SCELTI\nuniform vec4 fCapelli; uniform vec3 fPelle; varying vec3 vZona; vec3 tonoScelto = vec3(1.);\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+{ vec3 q = diffuseColor.rgb; float l = dot(q, vec3(.2126, .7152, .0722)), tq = q.r / max(q.g, 1e-4), carne = vZona.z * smoothstep(1.20, 1.38, tq) * smoothstep(.008, .022, l), h = (1. - carne) * vZona.x * fCapelli.a${stoffe ? '' : ' * smoothstep(.09, .045, l)'};
   diffuseColor.rgb = mix(q, fCapelli.rgb * clamp(pow(l / .03, .6), .3, 1.5), h * smoothstep(3.6, 2.6, q.r / max(q.g, 1e-4)));
-  ${stoffe ? '' : 'float rg = q.r / max(q.g, 1e-4), gb = q.g / max(q.b, 1e-4), pel = vZona.y * smoothstep(1.25, 1.5, rg) * smoothstep(3.2, 2.5, rg) * smoothstep(1.02, 1.12, gb) * smoothstep(2.1, 1.8, gb) * smoothstep(.05, .10, l); diffuseColor.rgb *= mix(vec3(1.), fPelle, pel * (1. - h));'} }`); };
+  ${stoffe ? '' : 'float rg = q.r / max(q.g, 1e-4), gb = q.g / max(q.b, 1e-4), pel = vZona.y * smoothstep(1.25, 1.5, rg) * smoothstep(3.2, 2.5, rg) * smoothstep(1.02, 1.12, gb) * smoothstep(2.1, 1.8, gb) * smoothstep(.05, .10, l); pel = max(pel, carne); tonoScelto = mix(vec3(1.), fPelle, pel * (1. - h)); diffuseColor.rgb *= tonoScelto;'} }`); };
   r.customProgramCacheKey = () => chiave + 'fattezze'; vestiti.set(k, r); return r;
 }
 /** lo stesso viso su un'altra maglia di quel corpo (la testa ritagliata sotto l'armatura): la forma, e le zone che servono ai colori. Il materiale lo mette chi veste. */

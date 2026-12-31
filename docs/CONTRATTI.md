@@ -14,7 +14,7 @@ Due account lavorano insieme su questo repository. **Le cartelle non si toccano 
 - **Trasporto** (`packages/protocol`): B offre `creaTrasportoLocale(idMappa)` in `packages/sim/src/locale.ts` (simulazione in un Web Worker) e `creaTrasportoRete(url)` in `packages/sim/src/rete.ts`. A li usa senza sapere che cosa c'è dietro.
 - **Mappa**: A scrive `packages/mappe` (`caricaMappa(id)`: altezze, ostacoli, branchi, persone). B la usa nella simulazione.
 - **Interfaccia**: B esporta `creaInterfaccia` da `apps/client/src/interfaccia/index.ts`, A la monta.
-- **Audio** (dal 25/12/2026 è della parte **A**, per scelta di Daniele: la B non tocca più `apps/client/src/audio`): si esporta `creaAudio` da `apps/client/src/audio/index.ts`.
+- **Audio** (dal 25/12/2026 è della parte **A**, per scelta di Daniele: la B non tocca più `apps/client/src/audio`): si esporta `creaAudio` da `apps/client/src/audio/index.ts`. Dal 29/12/2026 `Audio3D` ha anche `mia(mossa, durata, impatti)`, il suono del mio gesto appena parte, e `tocca(...)`, il contatto quando il corpo reagisce davanti a me: gli eventi del server per quei colpi aggiungono solo il critico (docs/38.5).
 - **Mostri**: file `apps/client/public/modelli/mostri/<modelloBase>.glb` (nomi da `dati/mostri.json`), fronte +Z, piedi a y=0, animazioni con questi nomi: `fermo, cammina, corre, attacca1, attacca2, colpito, morte, ululato` (l'ultima se ha senso).
 
 ## Rami
@@ -51,6 +51,7 @@ Regole da sapere per chi disegna:
 - **Cambio canale**: dura 3 secondi, mai in combattimento, una volta al minuto. Se è rifiutato il server chiude con il codice 4006 (`CHIUSURA.torna`) e il trasporto torna da solo dov'era. Manca ancora il pulsante nel gioco.
 - **Rinnovo**: `Oggetto.rinnovi` conta i Rinnovi; dal trentesimo `usa.scelta` indica la riga da scegliere. Tutti i personaggi di un conto sono dello stesso regno.
 - **Velo della Notte**: chi è velato non arriva affatto ai nemici fuori dal suo gruppo (`sparisce`), quindi il client non deve nasconderlo da solo. Chi viene colpito da lui riceve il `colpo` con `da: 0`, e la sconfitta (`caduto`) senza `da`: il fatto si sa, l'autore no.
+- **Tasti dal 30/12/2026**: classici di partenza, elenco in docs/17.3 (la riga qui sotto descrive quelli moderni).
 - **Tasti** (docs/17.3): WASD o frecce, Spazio salta, Maiusc schiva, F interagisce, Tab bersaglio, Q pozione vita, E pozione mana, 1–6 abilità, B o I borsa, C personaggio, V abilità, M mappa, G gruppo, Invio chat, Esc chiude. Li ascolta già l'interfaccia: `apps/client/src/comandi/tastiera.ts` della parte A non deve ascoltare gli stessi, altrimenti ogni tasto vale due volte.
 - **Figura nel Personaggio**: `figura?(quadro, stato)` in `creaInterfaccia` è il punto dove la parte A mette il modello 3D vestito; senza, resta il disegno.
 - **Icone**: `apps/client/public/icone/oggetti/indice.json` elenca le icone rese in Blender; se una forma manca si usa il disegno.
@@ -308,7 +309,7 @@ File in `apps/client/public/modelli/mestieri/<nome>.glb`: metri, Y in alto, un s
 - **Altezza del terreno** (B chiede ad A, 25/12/2026, non urgente): con la valle da 1.024 metri `mappa.altezza(x, z)` costa circa 15 microsecondi e prende quasi un quinto del lavoro del server con mille persone. Se in `packages/mappe` si riesce a semplificare `rientro` e `scava` lontano dalle terre che li usano (un controllo sul riquadro prima dei conti), il canale respira. I valori devono restare identici tra client e server.
 - **Carta dipinta della Valle (A, 25/12/2026)**: `apps/client/public/texture/mondo/mappa_valle.webp`, 1536×1536 punti, senza scritte. Copre tutti i 1.024 metri: 0,6667 metri a punto, nord (z negativa) in alto, x verso destra, il punto (0, 0) del mondo è al centro. Da mondo a immagine: `u = (x + 512) / 1024`, `v = (z + 512) / 1024`. Nomi e livelli li mette l'interfaccia da `zone` in `valle_lumeria.json`. Se cambia il terreno si rifà: `node art/sorgenti/comune/mappa_dati.mjs cartella && python3 art/sorgenti/comune/mappa_valle.py cartella apps/client/public/texture/mondo/mappa_valle.webp`.
 - **Carta dipinta della Valle (A, 25/12/2026)**: `apps/client/public/texture/mondo/mappa_valle.webp`, 1536×1536 punti, senza scritte. Copre tutti i 1.024 metri: 0,6667 metri a punto, nord (z negativa) in alto, x verso destra, il punto (0, 0) del mondo è al centro. Da mondo a immagine: `u = (x + 512) / 1024`, `v = (z + 512) / 1024`. Nomi e livelli li mette l'interfaccia da `zone` in `valle_lumeria.json`. Se cambia il terreno si rifà: `node art/sorgenti/comune/mappa_dati.mjs cartella && python3 art/sorgenti/comune/mappa_valle.py cartella apps/client/public/texture/mondo/mappa_valle.webp`. **Dal 25/12 sera** le montagne sono dipinte morbide e calde, con il piede che sfuma nella terra, e lo stesso comando scrive anche `mappa_borgo.webp`: 768×768 punti, il quadrato di 256 metri attorno a (0, -10) al doppio della definizione (3 punti a metro), stesso disegno. Da mondo a immagine: `u = (x + 128) / 256`, `v = (z + 138) / 256`. Se vuoi, l'interfaccia la mette sopra la carta grande quando si ingrandisce il Borgo.
-- **Mondo leggero all'ingresso (A, 25/12/2026)**: `borgo_vicino.glb`, `natura_vicina.glb` e i rilievi grandi arrivano a gioco cominciato; all'inizio si scaricano `borgo_l0.glb`, `borgo_l1.glb`, `natura.glb` e i rilievi piccoli `*_n1.ktx2`. Chi rifà un modello del mondo rilancia i passi `dividi` e `piccole` di `art/sorgenti/comune/prepara_mondo.mjs`.
+- **Mondo leggero all'ingresso (A, 25/12/2026)**: `borgo_vicino.glb`, `natura_vicina.glb` e i rilievi grandi arrivano a gioco cominciato; all'inizio si scaricano `borgo_l0.glb`, `borgo_l1.glb`, `natura.glb` e i rilievi piccoli `*_n1.ktx2`. Chi rifà un modello del mondo rilancia i passi `dividi` e `piccole` di `art/sorgenti/comune/prepara_mondo.mjs`. Per rifare solo qualche pianta: `ricetta_natura.py <file> medio_a medio_b gigante`, poi `glb` e infine `cambia` su `natura.glb` e `natura_vicina.glb` (gli altri pezzi restano com'erano).
 - **Mostri (A alla B, 25/12/2026)**: chi non ha ancora un modello prende un corpo di ripiego (`nasceMostro` in `gioco/regista.ts`: lupo se ha quattro zampe, scheletro se no); appena il file esiste si usa quello. Corretto un errore in `gioco/creatura.ts`: gli accessori con due materiali (stendardo, campana, lanterna, felci, mantello, cintura, pala, lancia) restavano addosso a tutti, perché le loro maglie prendono un nome diverso dal gruppo `acc_`. Dal revisore: i lupi d'ombra sono di un viola piatto e troppo acceso; il disco dorato dello stendardo degli Ossuti non deve somigliare all'emblema di Solenne.
 - **Risposte alla parte B (A, 25/12/2026)**: l'evento `vaelora.cameraAiuto` è ascoltato e la visuale cambia subito. Il proprio gruppo in Libera non si colpisce già: lo toglie `regista.ts` (`compagni`, dall'evento `gruppo`), prima di chiedere a `ostili.ts`. Vene ed erbe usano i vostri modelli, alleggeriti in `modelli/cose/`; canna, piccone e galleggiante arrivano con le animazioni dei mestieri. Restano alla A: Mantello, movimento dei gesti, famigli.
 - **Ingresso leggero e fila del dopo (A, 25/12/2026)**: per entrare al massimo 12 MB, lo controlla `npm run peso` (dentro `npm run controlli`). Quello che non serve al primo fotogramma si mette in fila con `dopo(lavoro)` di `apps/client/src/grafica/dopo.ts`, mai scaricato all'avvio. `modelli/leggeri/` e i `.glz` nascono da soli (`tools/leggeri.mjs`): i modelli si caricano sempre con `caricaModello('….glb')`. Per la B: la minimappa va disegnata a pezzi, oggi blocca il gioco in un colpo solo. Spiegazione in `docs/36-fluidita.md`.
@@ -630,7 +631,7 @@ La cura che ha funzionato sui mostri è in `gioco/posa.ts` (`PosaContinua`): qua
 `cripta/passaggio.ts` e `guerra/passaggio.ts` hanno `stato`, di sola lettura, per le prove. `StatoCripta` ha il campo `vuota` (secondi prima che il capo guarisca a sala vuota).
 
 ### Alla parte A, dai livelli 1-26 (parte B, 28/12/2026)
-- Servono più branchi per specie nella Valle (docs/29, riga 110): la caccia del 10 chiede 11 orsi e lì ce ne sono 3.
+- Branchi della Valle: dal 29/12 ogni specie ne ha almeno tre. Quelli aggiunti hanno `altro: true` in `valle_lumeria.json`: si adattano al terreno e non spostano il bordo della valle (`FERMI` in `terre.ts` li salta).
 - Lingua della prima volta presa dal telefono o dal computer (riga 93): riguarda la vostra pagina d'ingresso.
 - In `content/testi/en.json` è cambiata una parola di un vostro testo: `accesso.no.regno_chiuso`, "kingdom" ora è "realm", come nel resto del gioco.
 
@@ -652,7 +653,7 @@ Interruttori: `dati/compagnie.json`, `seconda.accese` (`livelli`, `deposito`, `g
 3. qualcosa che distingua il campo delle Compagnie da quello delle Tre Torri (drappi con i loro colori: `StatoGuerra.sfida.nomi[].stendardo`);
 4. una musica calma per la sala e un suono per stendardo preso, stendardo portato e cambio dei turni: i fatti ci sono già (`FattoGuerra` con `cosa: 'stendardo' | 'turno' | 'cambio'`).
 ## Cambio del nome e cancellazione: come si usano (B alla A, 28/12/2026)
-Regole e richieste del server, **spente** in `dati/regole.json` (`cambioNome.approvato`, `cancellazione.approvato`). Spente rispondono 404 `niente_qui` e `conto()` non ne parla: la pagina mostra i pulsanti solo se i campi qui sotto ci sono. L'aspetto è tutto vostro.
+Regole e richieste del server in `dati/regole.json`: `cancellazione.approvato` **accesa dal 30/12**, `cambioNome.approvato` spento (sarà un oggetto del negozio, docs/24 tappa 8). Spente rispondono 404 `niente_qui` e `conto()` non ne parla: la pagina mostra i pulsanti solo se i campi qui sotto ci sono. L'aspetto è tutto vostro.
 
 **Che cosa leggere in `POST /accesso/conto`**
 - `cambioNome: { volte, giorni }` e `cancellazione: giorni`: ci sono solo se accesi.
@@ -675,7 +676,7 @@ Al massimo 20 prove di nome all'ora. Un no non consuma il cambio. Mancano da scr
 - `Compagnie.rinominato` e `cancellato` toccano `membro`, `carta`, `firma`, `invito`, `richiesta` e il messaggio. Ogni tabella nuova con un nome dentro va aggiunta a tutti e due.
 
 ### Alla parte A, dai famigli (parte B, 28/12/2026)
-Cibo, carattere e nido sono pronti e spenti in `dati/famigli.json` (docs/29, 180-182). Usano solo le animazioni che ci sono già. Per farli rendere di più servirebbero:
+Cibo, carattere e nido sono **accesi dal 30/12** in `dati/famigli.json` (docs/29, 180-182). Usano solo le animazioni che ci sono già. Per farli rendere di più servirebbero:
 1. Un nido vero accanto all'Allevatrice, con l'uovo del giocatore dentro (`stato.famigli.nido`: specie, `fino`). Oggi si vede solo nella finestra.
 2. La mano dell'eroe che accarezza: un gesto di 3,6 secondi, piegato verso il famiglio che gli si alza contro la gamba (evento `famiglio`, `fa: 'carezza'`). Le tre mosse dei famigli (mangia, carezza, dorme) le ha fatte la parte B: `art/sorgenti/animali/gesti.py`.
 3. Un suono breve per il morso e per la carezza (eventi `famiglio` con `fa: 'mangia'` e `'carezza'`), e uno per l'uovo che si crepa.
@@ -693,3 +694,25 @@ Tutto funziona già con i modelli che ci sono; queste sono le cose che oggi hann
 ### Campo delle Compagnie: due richieste alla parte A (parte B, 28/12/2026)
 1. Le colline dietro la palizzata delle Tre Torri sono lisce e gialle: si vedono in tutte le guerre tra Compagnie.
 2. Chi porta lo stendardo rubato lo ha sopra le spalle, non in mano (già chiesto sopra, punto 2).
+
+**Trotto dei mostri (29/12/2026)**: fra il passo e la corsa i quattro zampe usano l'animazione facoltativa `trotta`; la sua velocità sta in `velocitaTrotto` nella descrizione del modello, accanto a quelle di `cammina` e `corre`. Chi non ce l'ha passa dal passo alla corsa come prima.
+
+## Servizi del Borgo a pagamento (29/12/2026, docs/41, ACCESI il 30/12/2026)
+- Dati e interruttori: `dati/villaggio.json` (`carro`, `stelle`, `pagine`, ognuno con `acceso`). Formule: `packages/shared/src/villaggio.ts`. Regole: `packages/sim/src/villaggio/`. Finestre: `interfaccia/finestre/servizi.ts` (`carro`, `stelle`) e il pulsante nel magazzino.
+- Comando `villaggio { op, fai: 'carro' | 'stelle' | 'pagina', luogo? }`. Stato: `stelle { segno, fino, poi }`; le pagine comprate sono la lunghezza di `magazzino` (45 caselle l'una) e valgono per tutto il conto.
+- `fuochi`: comando `villaggio` con `fai: 'fuochi'` e `luogo` = fiore, salice, festa; chi è vicino riceve `effetto { id: 'fuochi_<tipo>', durata: 0 }`. Si guardano con `?copione=canti&canto=fuochi_festa`.
+- `posta` (il Messo): comando `posta { op, azione: 'leggi' | 'scrivi' | 'prendi' | 'butta' }`, solo in rete. L'archivio è `apps/server/src/posta.ts`, dentro il Mercato, con le stesse pratiche delle aste (`Scheda.pratica`): niente si perde e niente si doppia (`posta.test.ts`). Le parole passano dal filtro, chi è in silenzio non scrive, di una persona bloccata non si legge il testo. La finestra si guarda con `prove-b/interfaccia.html?refinta=1&posta`.
+- Persone nuove nella mappa: `carrettiere`, `veggente`, `araldo`, `messo`. Una persona può usare il corpo di un'altra con `modello` e `tinta` in `valle_lumeria.json`. L'Araldo apre la sua finestra (`araldo`): da lì si va alle Compagnie e si comprano i titoli.
+- `titoli`: comando `villaggio` con `fai: 'titolo'` e `luogo` = id in `titoli.elenco` (`dati/villaggio.json`). Va in `StatoGiocatore.titoli` e si porta subito; metterlo e toglierlo resta il comando `titolo`. Il testo è `titolo.<id>`, in tutte e due le lingue.
+- Tinture (`dati/tinture.json`, accese): linguetta «Tinture» della Mercante di Stoffe (`interfaccia/finestre/belle.ts`). `Contesto.figura()` restituisce anche `tinge(id?)`: prova un colore sulla figura senza comprarlo (`gioco/ritratto.ts`).
+- Le prove usano i dati veri: `accendiVillaggio(false)` e `accendiTinture(false)` servono solo a provare la strada chiusa, e dopo si riaccende.
+- Tutto questo si prova nel browser con `node tools/b/prova-villaggio.mjs <cartella> pc|tocco|dritto it|en`. La posta in rete, con due browser sullo stesso server in locale che poi si spegne e si riaccende: `node tools/b/prova-posta.mjs <cartella>`. Da soli `posta leggi` risponde `{ ok, dati: { sola: true } }` e spedire `posta.da_soli`.
+
+### Famiglie dei mostri (29/12, ACCESE il 30/12)
+`dati/famiglie.json` dice la famiglia di ogni corpo e le eccezioni; `packages/shared/src/famiglie.ts`: `famigliaDi(id)`, `famiglieAccese()`, `accendiFamiglie()` (solo prove). Un mostro nuovo con un `modelloBase` nuovo va messo lì: lo dice `famiglie.test.ts`. Il bonus è `Bonus.controFamiglia`.
+
+### Primi livelli e premi più giusti (30/12)
+- `SistemaMissioni.primaOndata(e, pietra)` dice alle Pietre quanti mostri mandare all'inizio a chi fa la prima Pietra della storia (`primaOndata` nel passo, `dati/missioni-storia.json`).
+- `packages/shared/src/pietre.ts` dice che Pietra può cadere in un posto (`livelloDelPosto`, `pietreAdatte`, `pietraPiuForte`): la usano la simulazione e la freccia della missione, così non si contraddicono.
+- Biglietto della Cripta: `re` (scontro in cui si era nella sala) e `vinto` (scontro in cui il Re è caduto). Il forziere c'è solo se sono uguali: chi costruisce un biglietto a mano con `fatta: true` non ne riceve uno. Annuncio nuovo `cripta.senza_forziere`.
+- `dati/mappe.json`: `giocabile: true` sulle mappe in cui si entra. Va messo quando se ne apre una: `livelloCuore()` di `@vaelora/shared` ci ricava il Cuore di Pietra più alto che si trova. Lo controlla `packages/mappe/src/pigra.test.ts`.

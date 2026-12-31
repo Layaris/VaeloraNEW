@@ -25,7 +25,7 @@ try {
     }, R);
     // ------------------------------------------------ la porta
     await p.evaluate(() => window.STA(436, -413)); await passo(0.5); await passo(0.3); va('davanti alla porta c’è il pulsante', /Cripta|Crypt/.test(await testo('.azione.si')), await testo('.azione')); await scatta('1-porta');
-    if (dita) await preme('.azione.si'); else { await p.keyboard.press('f'); await passo(0.3); } await passo(0.3);
+    if (dita) await preme('.azione.si'); else { await p.keyboard.press('z'); await passo(0.3); } await passo(0.3);
     const f = await testo('.f-cripta'); va('la finestra dice chi, livello, sigillo e durata', /Aldric/.test(f) && /20/.test(f) && f.includes(DURATA) && /(ne hai|you have) 1/i.test(f), f); va('il pulsante dice che si spende un Sigillo', /(spendi 1 Sigillo|spend 1 Seal)/.test(await testo('.f-cripta .preme-cripta .bt')), await testo('.f-cripta .preme-cripta .bt')); await scatta('2-finestra');
     va('niente esce dai lati', await p.evaluate(() => { const c = document.querySelector('.f-cripta .corpo'); return c.scrollWidth <= c.clientWidth + 1; }));
     await preme(p.locator('.f-cripta .bt.forte')); va('si è nella Cripta', await finche(() => window.VAELORA.passaggio.dentro, 5)); await p.waitForFunction('!window.VAELORA.passaggio.velato', null, { timeout: 200000 }); await passo(0.5);

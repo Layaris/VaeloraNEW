@@ -6,7 +6,7 @@ export function annotaSuoni(): Audio3D {
   const su = (che: string, ...d: unknown[]) => void l.push([w.ORA_VIDEO ?? 0, che, ...d]); let luogo = '', cielo = '';
   return {
     sblocca: async () => {}, volumi: { generale: 0.8, musica: 0.75, effetti: 0.9, ambiente: 0.7 },
-    evento: (e, dove) => su('evento', structuredClone(e), punto(dove)), suona: (id, dove, v) => su('suona', id, punto(dove), v), punto: (id, dove, v) => { su('punto', id, punto(dove), v); return () => {}; },
+    evento: (e, dove) => su('evento', structuredClone(e), punto(dove)), suona: (id, dove, v) => su('suona', id, punto(dove), v), mia: (n, d, i) => su('mia', n, d, [...i]), tocca: (a, da, n, t, c, dove, vero) => su('tocca', a, da, n, t, c, punto(dove), vero), punto: (id, dove, v) => { su('punto', id, punto(dove), v); return () => {}; },
     ambiente: (id) => { if (id !== luogo) su('ambiente', (luogo = id)); }, cielo: (n, p, tuono) => { const k = n.toFixed(1) + p.toFixed(1); if (k !== cielo || tuono) { cielo = k; su('cielo', n, p, tuono); } }, aggiorna: (dt, o, lotta) => su('aggiorna', dt, o, lotta),
   };
 }

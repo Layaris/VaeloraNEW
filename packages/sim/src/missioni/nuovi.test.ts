@@ -11,7 +11,7 @@ import { type Banco, banco as bancoVero } from '../mondo/banco.ts';
 import { mente } from '../mostri/index.ts';
 
 const MAPPA = caricaMappa('valle_lumeria'), q = (id: string) => INCARICHI_NUOVI.find((x) => x.id === 'borgo_' + id)!;
-beforeEach(() => { accendiStoria(); accendiIncarichiNuovi(); }); afterEach(() => accendiIncarichiNuovi(false));
+beforeEach(() => { accendiStoria(); accendiIncarichiNuovi(); }); afterEach(() => accendiIncarichiNuovi());
 /** la mappa vera senza branchi (restano le Sentinelle, che un incarico chiede) e senza Pietre: chi passa per caso è provato altrove, qui si guarda l'incarico */
 const VUOTA = { branchi: MAPPA.branchi.filter((x) => x.mostro === 'sentinella_tumuli'), covi: [], comparse: [], pietre: [] };
 const apri = (livello: number, classe: Classe = 'guerriero') => {
@@ -35,8 +35,8 @@ const tutte = (b: Banco, e: Entita, m: MissioneStoria, k: number) => { const p =
 function aspetta(b: Banco, e: Entita, m: MissioneStoria, k: number) { const p = m.passi[k]!; va(b, e, puntiDi(MAPPA, p)[0]!); let abbattuti = 0; for (let i = 0; i < p.quanti * 4 && passo(e, m, k).fatti < p.quanti; i++) { b.avanza(0.5); e.vita = e.vitaMax; for (const x of b.mostri()) if (!x.morto && mente(x).evocato) { abbatti(b, e, x); abbattuti++; } } expect(passo(e, m, k).fatti).toBe(p.quanti); return abbattuti; }
 
 describe('spenti', () => {
-  test('nei dati sono spenti, e senza accenderli non ne resta traccia', () => {
-    expect(borgo.nuovi.accesi).toBe(false); accendiIncarichiNuovi(false); expect(incarichiNuovi()).toBe(false); expect(INCARICHI.map((x) => x.id)).toEqual(borgo.incarichi.map((x) => 'borgo_' + x.id));
+  test('nei dati sono accesi (Daniele, 30/12); da spenti non ne resta traccia', () => {
+    expect(borgo.nuovi.accesi).toBe(true); accendiIncarichiNuovi(false); expect(incarichiNuovi()).toBe(false); expect(INCARICHI.map((x) => x.id)).toEqual(borgo.incarichi.map((x) => 'borgo_' + x.id));
     for (const m of INCARICHI_NUOVI) { expect(missioneScritta(m.id)).toBeUndefined(); const { b, e } = apri(m.livello); da(b, e, m.da); expect(incarichiDi(e.g!.stato, MAPPA).some((x) => INCARICHI_NUOVI.includes(x))).toBe(false); expect(missione(b, e, m.id, 'prendi').motivo).toBe('missione.sconosciuta'); }
   });
   test('chi ne aveva uno in corso, quando si spengono non resta con niente in mano', () => {

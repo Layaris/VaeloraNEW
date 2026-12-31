@@ -1,0 +1,31 @@
+{
+  "_nota": "DECISO DA DANIELE il 30/12/2026 alle 02:19 UTC (\"Sì, tutto\", docs/41): i servizi del Borgo che si pagano in Aurei, accesi dal 30/12/2026. Con acceso = false il server non li fa e le finestre non li mostrano; le persone ci sono comunque e salutano. prezzo: Aurei ogni `ogniLivelli` livelli di chi paga. titoli: solo la scritta sopra il nome, nessuna forza (testi: titolo.<id>).",
+  "carro": {
+    "acceso": true, "persona": "carrettiere", "dalLivello": 10, "prezzo": 1000, "ogniLivelli": 5, "attesa": 3,
+    "fermate": [
+      { "id": "lago", "x": -344, "z": -9, "livello": 5 },
+      { "id": "guardia", "x": -26.6, "z": -236, "livello": 10 },
+      { "id": "miniera", "x": -83.5, "z": -196, "livello": 10 },
+      { "id": "cedrombra", "x": -92, "z": -318, "livello": 15 },
+      { "id": "tumuli", "x": 280, "z": -303, "livello": 18 },
+      { "id": "braci", "x": 350, "z": -158, "livello": 22 }
+    ]
+  },
+  "stelle": { "acceso": true, "persona": "veggente", "dalLivello": 20, "prezzo": 1000, "ogniLivelli": 5, "dura": 3600, "ogni": 28800, "bene": 0.6, "quanto": 0.1 },
+  "pagine": { "acceso": true, "persona": "custode", "dalLivello": 15, "prezzi": [50000, 200000, 800000, 3000000] },
+  "fuochi": { "acceso": true, "persona": "mercante_generale", "dalLivello": 1, "attesa": 6, "attesaFesta": 40, "tipi": [{ "id": "fiore", "prezzo": 500 }, { "id": "salice", "prezzo": 1500 }, { "id": "festa", "prezzo": 15000 }] },
+  "posta": { "acceso": true, "persona": "messo", "dalLivello": 10, "lettera": 50, "conCosa": 500, "quota": 0.01, "lunga": 140, "cassetta": 40, "nonLette": 5, "giorni": 30 },
+  "titoli": {
+    "acceso": true, "persona": "araldo", "dalLivello": 15,
+    "elenco": [
+      { "id": "stivali_consumati", "aurei": 40000, "cose": [{ "id": "zanna_di_lupo", "quanti": 40 }, { "id": "scheggia_mistica", "quanti": 5 }] },
+      { "id": "mano_larga", "aurei": 40000, "cose": [{ "id": "zanna_di_lupo", "quanti": 60 }, { "id": "pergamena_dell_incisione", "quanti": 1 }] },
+      { "id": "fibbia_lucida", "aurei": 80000, "cose": [{ "id": "fibbia_di_ferro_nero", "quanti": 60 }, { "id": "scheggia_mistica", "quanti": 10 }] },
+      { "id": "voce_della_piazza", "aurei": 120000, "cose": [{ "id": "fibbia_di_ferro_nero", "quanti": 80 }, { "id": "pergamena_dell_incisione", "quanti": 2 }] },
+      { "id": "ospite_d_onore", "aurei": 120000, "cose": [{ "id": "zanna_di_lupo", "quanti": 80 }, { "id": "scheggia_mistica", "quanti": 10 }, { "id": "pergamena_dell_incisione", "quanti": 2 }] },
+      { "id": "cuore_di_brace", "aurei": 200000, "cose": [{ "id": "fibbia_di_ferro_nero", "quanti": 100 }, { "id": "scheggia_mistica", "quanti": 15 }, { "id": "pergamena_dell_incisione", "quanti": 3 }] },
+      { "id": "un_pezzo_di_cielo", "aurei": 300000, "cose": [{ "id": "fibbia_di_ferro_nero", "quanti": 150 }, { "id": "scheggia_mistica", "quanti": 40 }] },
+      { "id": "ultima_luce_accesa", "aurei": 300000, "cose": [{ "id": "fibbia_di_ferro_nero", "quanti": 150 }, { "id": "scheggia_mistica", "quanti": 20 }, { "id": "pergamena_dell_incisione", "quanti": 4 }] }
+    ]
+  }
+}

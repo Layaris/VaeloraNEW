@@ -5,8 +5,9 @@ import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
 import type { Oggetto, PaginaMercato, Vendita } from '@vaelora/protocol';
 import { DATI, voceCatalogo } from '@vaelora/shared';
 import { chiave } from './altrove.ts';
-import { DOVE, type Ambiente, type ChiPiazza, type DettoPiazza, type GuardaPiazza, type Notizia, type PortaMercato, type PostoBanco, type Pratica, type Ricerca, type VenditaFatta } from './ambiente.ts';
+import { DOVE, type Ambiente, type ChiPiazza, type DettoPiazza, type EsitoPratica, type GuardaPiazza, type Notizia, type PortaMercato, type PostoBanco, type Pratica, type Ricerca, type VenditaFatta } from './ambiente.ts';
 import { creaPiazza } from './piazza.ts';
+import { chiaveNome } from './conto.ts';
 
 const { mercato: M, tassa: T } = DATI.commercio, GIORNO_MS = 86_400_000, PER_PAGINA = 20;
 const ORDINI = { prezzo: 'm.unita, m.uid', prezzo_giu: 'm.unita DESC, m.uid', livello: 'm.livello DESC, m.unita, m.uid' } as const;
@@ -40,7 +41,10 @@ export class Mercato extends DurableObject<Ambiente> implements PortaMercato {
     this.laPiazza.dette((await Promise.all([...zone].map(([z, m]) => this.env.ZONA.getByName(z, DOVE).piazza(m).catch((e) => { console.error('piazza', z, e); return [] as number[]; })))).flat());
   }
   async piazza(chi: ChiPiazza, c: GuardaPiazza) { return this.laPiazza.guarda(chi, c); }
-  async pratica(chi: ChiPiazza, q: Pratica, annulla: boolean) { return this.laPiazza.pratica(chi, q, annulla); }
+  async lettere(nome: string) { return this.laPiazza.lettere(nome); }
+  /** una lettera per un nome che non esiste, o dell'altro regno, torna subito indietro: qui dentro non entra */
+  private async destinatario(chi: ChiPiazza, a: string): Promise<string | null> { const di = await this.env.INDICE.getByName(chiaveNome(a), DOVE).chi(), taglio = di?.indexOf('/') ?? -1; if (!di || taglio < 0) return 'posta.nessuno'; const g = await this.env.CONTO.getByName(di.slice(0, taglio), DOVE).regnoDi(di.slice(taglio + 1)); if (g === null && (await this.env.PRESENZE.getByName(chi.regno, DOVE).trova([chiave(a)])).length) return null; /* è appena nato: la sua scheda non è ancora scritta, ma gioca adesso in questo regno */ return g === null ? 'posta.nessuno' : g !== chi.regno ? 'scambio.altro_regno' : null; }
+  async pratica(chi: ChiPiazza, q: Pratica, annulla: boolean): Promise<EsitoPratica> { if (q.fa.azione === 'scrivi' && !annulla) { const p = await this.destinatario(chi, q.fa.a); if (p) return { ok: false, motivo: p, dati: { nome: q.fa.a } }; } return this.laPiazza.pratica(chi, q, annulla); }
   async cassa(nome: string) { return this.laPiazza.cassa(nome); }
   async saluta(nome: string) { return this.laPiazza.saluta(nome); }
   async impegni(nome: string) { return this.laPiazza.impegni(nome); }

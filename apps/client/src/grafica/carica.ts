@@ -38,6 +38,8 @@ export function preparaCaricatore(renderer: THREE.WebGLRenderer, filtro: number)
   loader = new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder);
 }
 
+/** il filtro delle immagini scelto con la qualità: 2 vuol dire telefono piccolo */ export const filtroScelto = () => anisotropia;
+
 export function caricaModello(percorso: string): Promise<GLTF> {
   if (!loader) throw new Error('chiama prima preparaCaricatore');
   let p = pronti.get(percorso);

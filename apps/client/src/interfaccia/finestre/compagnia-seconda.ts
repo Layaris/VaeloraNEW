@@ -4,7 +4,7 @@ import { leggibili, misure } from '../misure.ts';
 import type { AzioneCompagnia2, Comando, DepositoCompagnia, DiarioGuerre, Oggetto, PermessoCompagnia2, RegistroCompagnia, StatoCompagnia, Stendardo } from '@vaelora/protocol';
 import { DATI, GRADI, membriMassimi, MODI_GUERRA, PERMESSI2, puo2, STANZE } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
-import { bottone, classe, el, num, perc, t } from '../dom.ts';
+import { bottone, classe, el, num, perc, t, tieniPremuto } from '../dom.ts';
 import { nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { pezzo } from './borsa.ts';
@@ -77,8 +77,8 @@ export function creaSeconda(a: Aiuti2) {
   // ---------------------------------------------------------------- deposito
   /** un pezzo che si tocca per spostarlo e si tiene premuto per guardarlo */
   function casella(o: Oggetto, tocca: () => void, no = false) {
-    const k = pezzo(o), scheda = () => schedaOggetto(o, cx.arch.stato); k.setAttribute('role', 'button'); k.title = nomeOggetto(o); k.ariaLabel = k.title; f.suggerisci(k, scheda); classe(k, 'spento', no); let tenuto = false, orologio = 0;
-    if (cx.tocco) { k.addEventListener('pointerdown', () => { tenuto = false; orologio = window.setTimeout(() => { tenuto = true; f.mostraScheda(scheda(), k.getBoundingClientRect(), true); }, TIENI); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) k.addEventListener(e, () => clearTimeout(orologio)); } k.addEventListener('click', () => { if (tenuto) return; f.nascondiScheda(); tocca(); }); return k;
+    const k = pezzo(o), scheda = () => schedaOggetto(o, cx.arch.stato); k.setAttribute('role', 'button'); k.title = nomeOggetto(o); k.ariaLabel = k.title; f.suggerisci(k, scheda); classe(k, 'spento', no); const tenuto = cx.tocco ? tieniPremuto(k, TIENI, () => f.mostraScheda(scheda(), k.getBoundingClientRect(), true)) : () => false;
+    k.addEventListener('click', () => { if (tenuto()) return; f.nascondiScheda(); tocca(); }); return k;
   }
   function sposta(o: Oggetto, prende: boolean) {
     const fai = (n: number) => manda(prende ? 'prendi' : 'metti', prende ? { uid: o.uid, quanti: n } : { casella: cx.arch.stato!.borsa.findIndex((x) => x?.uid === o.uid), quanti: n }, (e) => { if (e.ok) cx.avviso(t((e.dati as { attende?: boolean } | undefined)?.attende ? 'compagnia.b.in_arrivo' : prende ? 'compagnia.b.preso' : 'compagnia.b.messo', { nome: nomeOggetto(o) + (n > 1 ? ` (${n})` : '') }), 'buono'); leggi(); });

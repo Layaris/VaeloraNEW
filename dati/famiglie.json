@@ -1,0 +1,13 @@
+{
+  "_nota": "Accesa da Daniele il 30/12/2026 (07:12 UTC, «Sì, tutti e due»; docs/41.4): a quale famiglia appartiene ogni mostro, per le Incisioni 'forte contro una famiglia' (docs/06.5). I nomi sono quelli di incisioni.json. Con accese = false quelle Incisioni non escono, chi le avesse non ne ha effetto e il bersaglio non mostra la famiglia. corpi: per modelloBase; mostri: le eccezioni, per id.",
+  "accese": true,
+  "corpi": {
+    "volpe": "bestie", "lupo": "bestie", "cinghiale": "bestie", "orso": "bestie", "iena": "bestie", "toro": "bestie", "segugio": "bestie", "rapace": "bestie", "corvo": "bestie", "tigre": "bestie", "scimmia": "bestie", "yeti": "bestie", "cervo": "bestie", "grifone": "bestie", "ragno": "bestie", "mantide": "bestie", "scorpione": "bestie", "serpente": "bestie", "lucertola": "bestie", "scarabeo": "bestie",
+    "scheletro": "non-morti", "re_scheletro": "non-morti", "spettro": "non-morti",
+    "umano": "umani", "cavaliere": "umani", "cornuto": "umani", "ogre": "umani", "arpia": "umani",
+    "golem": "creature elementali", "gigante": "creature elementali", "demone": "creature elementali", "drago": "creature elementali", "drago_serpente": "creature elementali",
+    "driade": "creature del bosco", "albero": "creature del bosco", "fungo": "creature del bosco", "fantoccio": "creature del bosco",
+    "automa": "macchine antiche"
+  },
+  "mostri": { "colosso_imperiale": "macchine antiche", "cervo_spettrale": "non-morti" }
+}

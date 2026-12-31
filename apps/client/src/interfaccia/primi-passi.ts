@@ -17,7 +17,7 @@ export function creaPrimiPassi(cx: Contesto) {
   let ora: Passo | null = null, fine = 0, cammino = 0, ux = NaN, uz = NaN, lingua = '';
   const imparato = (p: Passo) => { if (fatti.has(p)) return; fatti.add(p); salva(); if (ora === p) { fine = performance.now() / 1000 + RESTA; nodo.classList.add('fatto'); } };
   via.addEventListener('click', () => { for (const p of PASSI) fatti.add(p); salva(); fine = 0; });
-  const parole = (p: Passo) => { const k = cx.imp.tasti; return t(`passi.${p}${cx.tocco ? '_tocco' : ''}`, { su: nomeTasto(k.avanti), sinistra: nomeTasto(k.sinistra), giu: nomeTasto(k.indietro), destra: nomeTasto(k.destra), vita: nomeTasto(k.vita), uno: nomeTasto(k[`ab${Math.max(0, cx.arch.stato?.barra.findIndex((q) => !!q) ?? 0) + 1}` as 'ab1']) }); };
+  const parole = (p: Passo) => { const k = cx.imp.tasti; return t(`passi.${p}${cx.tocco ? '_tocco' : (p === 'muovi' && k.camSx) || (p === 'colpisci' && k.attacca) ? '_tasti' : ''}`, { attacca: nomeTasto(k.attacca), gira_sx: nomeTasto(k.camSx), gira_dx: nomeTasto(k.camDx), su: nomeTasto(k.avanti), sinistra: nomeTasto(k.sinistra), giu: nomeTasto(k.indietro), destra: nomeTasto(k.destra), vita: nomeTasto(k.vita), uno: nomeTasto(k[`ab${Math.max(0, cx.arch.stato?.barra.findIndex((q) => !!q) ?? 0) + 1}` as 'ab1']) }); };
   return {
     /** quello che chi gioca ha appena fatto */
     azione(a: AzioneGioco) { if (a.a === 'vai') imparato('segui'); else if (a.a === 'attacca' && a.premuto) imparato('colpisci'); else if (a.a === 'pozione') imparato('bevi'); else if (a.a === 'abilita' && cx.arch.stato?.barra[a.casella]) imparato('abilita'); },

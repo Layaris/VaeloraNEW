@@ -57,16 +57,16 @@ def _mondo(pet, r, l, **k):
     q = {}; lungo_i_fianchi(q, r, l, **k); R = eul(V(*pet)); return {x: tuple(R @ q[x]) for x in ('md', 'ml', 'lama', 'lamas')} | dict(gor=tuple(GOM[0]), gol=tuple(GOM[1]))
 # Fermo: in piedi, piedi larghi, braccia aperte in basso, punte in fuori e in basso
 FERMO = dict(bac=(.030, .010, -.040), bacr=(0, -2.5, 4), pet=(3, 2, 3), tes=(3, -1, -4), pugno=.9) | _mondo((3, 2, 3), (0, 14, 23), (4, 12, 23), apri=.42, lungo=.76)
-PF = dict(l=(.225, .010, 26), r=(-.245, -.100, -24))
+PF = dict(l=(.240, .020, 26), r=(-.255, -.080, -24)); STA = dict(primo=-.85, altro=.85, sposta=.105, anca=7., petto=-7., avanti=(0., 2.), fermo=(0, 0, 4))
 # Guardia: di fianco al nemico in affondo leggero. Davanti gamba e mano sinistra, basse e tese verso di lui; dietro gamba distesa e mano destra
-MANI = dict(l=(.18, -.80, -.60, .98), r=(-.36, .66, -.70, .98))
-GUARDIA = dict(posa(bac=(-.01, -.045, -.215), bacr=(6, 0, -44), pet=(16, 2, -58), tes=(4, 0, -10), l=(.18, -.80, -.60, .98), lb=(.1, -.1, 1), lk=.93, r=(-.36, .66, -.70, .98), rb=(-.3, .3, 1), rk=.82), pugno=.9)
+# Rifatta il 29/12/2026: prima le braccia erano due bastoni tesi, uno avanti e uno indietro. Adesso tutti e due i gomiti sono piegati: la mano davanti chiude la strada all'altezza dello stomaco con la punta verso la gola del nemico,
+# quella dietro sta raccolta al fianco, già carica, con la lama che guarda avanti
+MANI = dict(l=(-.10, -.86, -.50, .66), r=(-.42, -.10, -.90, .60))
+GUARDIA = dict(posa(bac=(-.01, -.045, -.215), bacr=(8, 0, -38), pet=(20, 2, -44), tes=(3, 0, -7), **MANI), lamas=tuple(norm(V(-.30, -.82, .48))), lama=tuple(norm(V(-.12, -.96, .10))), gol=(.75, .25, -.60), gor=(-.55, .80, -.15), pugno=.9)
 PG = dict(l=(.09, -.46, 2), r=(-.13, .44, -62))
 def riposo(p, u, t):
-    """Fermo: respira, sposta il peso, a metà si guarda alle spalle. Le punte oscillano appena."""
-    w = 2 * math.pi * u; s = math.sin(2 * w); e = math.sin(2 * w - .9); f = float(liscio(.34, .46, u) * (1 - liscio(.60, .74, u))); g = float(liscio(.40, .48, u) * (1 - liscio(.64, .77, u)))
-    p['bac'] = p['bac'] + V(.010 * math.sin(w) - .045 * f, .006 * math.sin(w + 1.1), .003 * s); p['bacr'] = p['bacr'] + V(0, .8 * math.sin(w) + 3 * f, 1.2 * math.sin(w + .5) + 4 * f)
-    p['pet'] = p['pet'] + V(-1.6 * s, -.6 * math.sin(w + .4) - 3 * g, 1.2 * math.sin(w + .9) + 9 * g); p['tes'] = p['tes'] + V(.8 * e, .6 * math.sin(w + 2), 2.4 * math.sin(w + 2.2) + 30 * g); p['sr'] = p['sr'] + V(2.0 * e, 0); p['sl'] = p['sl'] + V(2.0 * e, 0)
+    """Fermo: dritto e leggero, il peso su una gamba; passa sull'altra e intanto si guarda alle spalle, le punte oscillano appena."""
+    import quiete; w = 2 * math.pi * u; f = g = quiete.finestra(u, .32, .39, .50, .59); s, e = quiete.giro(p, u, STA); p['pet'] = p['pet'] + V(0, -1.5 * g, 9 * g); p['tes'] = p['tes'] + V(0, 0, 30 * g)
     lungo_i_fianchi(p, (1.5 * math.sin(w + 1) + 5 * g, 14 + 1.5 * e + 12 * g, 23 + .8 * e), (4 + 1.5 * math.sin(w + .4) - 3 * g, 12 + 1.5 * e, 23 + .8 * e), apri=.42, lungo=.76)
 def allerta(p, u, t):
     """Guardia: come un gatto pronto. Molleggia sulle gambe larghe, il peso va avanti e indietro, la mano davanti cerca il nemico."""
@@ -82,7 +82,7 @@ def cammina(f):
 def corre(f):
     """Corsa larga: busto avanti, braccia lontane dal corpo; quella dietro si distende con la lama che la continua, quella davanti resta bassa."""
     def g(p, u, t):
-        f(p, u, t); a = 2 * math.pi * u; q = math.cos(a - .15); e = math.cos(a - .55); s2 = math.sin(2 * a - .9); p['bac'] = p['bac'] + V(0, 0, .015); p['bacr'] = p['bacr'] - V(3, 0, 0); p['pet'] = p['pet'] * V(1, .9, 1.1) - V(2, 0, 0); p['tes'] = p['tes'] - V(5, 0, 0)      # q 1 = braccio destro avanti
+        f(p, u, t); a = 2 * math.pi * u; q = math.cos(a - .15); e = math.cos(a - .55); s2 = math.sin(2 * a - .9); p['bac'] = p['bac'] + V(0, 0, .015); p['bacr'] = p['bacr'] + V(1, 0, 0); p['pet'] = p['pet'] * V(1, .9, 1.1) + V(4, 0, 0); p['tes'] = p['tes'] - V(3, 0, 0)      # q 1 = braccio destro avanti
         lungo_i_fianchi(p, (-30 + 50 * q, 30 + 20 * e, 34), (-30 - 50 * q, 30 - 20 * e, 34), apri=.34, lungo=.88); p['sr'], p['sl'] = V(-2 + 2 * s2, 10 * q), V(-2 + 2 * s2, -10 * q); p['gor'], p['gol'] = (norm(V(s_ * .75, .62, -.1) + gomito(p[a_] - V(s_ * SP, 0, 0), p[b_], np.eye(3), s_) * .5) for a_, b_, s_ in (('md', 'lama', -1), ('ml', 'lamas', 1))); p['pugno'] = V(1.); p['rollio'] = p['rollio'] * 0
     return g
 def colpi(M):
@@ -163,15 +163,16 @@ def abilita(M):
         P(1, bac=(.0, -.30, -.13), bacr=(0, 0, 10), pet=(-10, 0, 16), tes=(-6, 0, 0), r=(-.20, -.46, .88, 1.1), rb=(0, .3, 1), l=(.26, -.52, .82, 1.1), lb=(0, .3, 1), sr=(16, 0), sl=(14, 0), tl=30, tr=20),
         P(1.35, bac=(.0, -.20, -.12), bacr=(4, 0, -6), pet=(2, 0, -14), tes=(0, 0, 0), r=(-.86, .20, .30, 1.), rb=(0, 0, 1), l=(.84, -.36, .28, 1.), lb=(0, 0, 1), tl=10, tr=0)],
         [Passo(-.02, .0, .17, .10, 14, .0, .3)], [Passo(-.02, .0, -.17, -.42, -8, .0, .3), Passo(.20, .62, -.10, -.76, -4, .07, .5)], (.30, 1.), dict(r=[(.34, .99)], l=[(.36, .99)]), .66, passi=(.6,), guardia=False)
-    # Pioggia di Lame: si raccoglie, capriola in volo con le braccia aperte mentre le lame partono, atterra basso, giro intero con le braccia tese e chiude in ginocchio larghissimo
+    # Pioggia di Lame: si raccoglie, capriola in volo tutto chiuso, poi le braccia si spalancano mentre le lame partono, atterra basso, giro intero con le braccia tese e chiude in ginocchio larghissimo
     m('pioggia_lame', 1.15, [P(.10, bac=(.0, -.02, -.40), bacr=(22, 0, 0), pet=(46, 0, 0), tes=(0, 0, 0), r=(-.45, .86, -.06, 1.), rb=(0, 0, 1), l=(.45, .86, -.06, 1.), lb=(0, 0, 1), zl=0, zr=0, **GU),
         P(.19, bac=(.0, -.08, .06), bacr=(-6, 0, 0), pet=(-14, 0, 0), tes=(-4, 0, 0), r=(-.40, -.22, .90, 1.1), rb=(0, .5, 1), l=(.40, -.22, .90, 1.1), lb=(0, .5, 1), sr=(14, 0), sl=(14, 0), zl=.02, zr=.02),
-        P(.28, bac=(.0, -.08, .0), bacr=(30, 0, 0), pet=(46, 0, 0), tes=(20, 0, 0), r=(-.95, -.25, .10, 1.), rb=(0, -.4, .9), l=(.95, -.25, .10, 1.), lb=(0, -.4, .9), sr=(0, 0), sl=(0, 0), zl=.42, zr=.42),
-        P(.42, bac=(.0, -.08, .0), bacr=(30, 0, 0), pet=(44, 0, 0), tes=(22, 0, 0), r=(-.98, .05, .05, 1.), rb=(0, -.4, .9), l=(.98, .05, .05, 1.), lb=(0, -.4, .9), zl=.42, zr=.42),
+        P(.27, bac=(.0, -.08, .0), bacr=(34, 0, 0), pet=(60, 0, 0), tes=(26, 0, 0), r=(-.42, -.50, -.62, .62), rb=(-.6, -.5, .5), rk=.75, l=(.42, -.50, -.62, .62), lb=(.6, -.5, .5), lk=.75, sr=(0, 8), sl=(0, 8), zl=.46, zr=.46),      # in volo ci si chiude: per questo si gira svelti
+        P(.37, bac=(.0, -.08, .0), bacr=(32, 0, 0), pet=(52, 0, 0), tes=(24, 0, 0), r=(-.80, -.40, -.20, .82), rb=(-.2, -.5, .8), rk=.85, l=(.80, -.40, -.20, .82), lb=(.2, -.5, .8), lk=.85, zl=.44, zr=.42),
+        P(.45, bac=(.0, -.08, .0), bacr=(24, 0, 0), pet=(36, 0, 0), tes=(16, 0, 0), r=(-.94, -.08, .30, 1.), rb=(0, -.4, .9), l=(.94, -.08, .30, 1.), lb=(0, -.4, .9), sr=(6, 0), sl=(6, 0), zl=.28, zr=.24),
         P(.53, bac=(.0, -.08, -.24), bacr=(16, 0, 0), pet=(30, 0, 8), tes=(4, 0, 0), r=(-.80, -.45, .05, 1.), rb=(0, 0, 1), l=(.80, -.45, .05, 1.), lb=(0, 0, 1), zl=0, zr=0),
         P(.60, bac=(.0, -.08, -.34), bacr=(14, 0, 14), pet=(26, 0, 36), tes=(2, 0, 10), r=(-.25, -.95, -.10, 1.), rb=(0, 0, 1), l=(.45, .88, .12, 1.), lb=(0, 0, 1), yr=0),
-        P(.70, bac=(.0, -.08, -.14), bacr=(4, 0, -110), pet=(8, 0, -126), tes=(0, 0, -96), r=_gz(-126, -.95, -.20, .12, 1.), rb=(0, 0, 1), l=_gz(-126, .97, .05, -.10, 1.), lb=(0, 0, 1), yr=-110),
-        P(.80, bac=(.0, -.08, -.08), bacr=(0, 0, -238), pet=(0, 0, -252), tes=(0, 0, -270), r=_gz(-252, -.97, -.05, .20, 1.), rb=(0, 0, 1), l=_gz(-252, .97, -.05, -.20, 1.), lb=(0, 0, 1), yr=-235),
+        P(.70, bac=(.0, -.08, -.14), bacr=(4, 0, -110), pet=(8, 0, -126), tes=(0, 0, -96), r=_gz(-126, -.90, -.30, .22, .92), rb=(0, 0, 1), l=_gz(-126, .90, -.20, -.32, .80), lb=(0, 0, 1), yr=-110),
+        P(.80, bac=(.0, -.08, -.08), bacr=(0, 0, -238), pet=(0, 0, -252), tes=(0, 0, -270), r=_gz(-252, -.93, -.12, .36, .96), rb=(0, 0, 1), l=_gz(-252, .88, -.30, -.40, .78), lb=(0, 0, 1), yr=-235),
         P(.90, bac=(.0, -.05, -.32), bacr=(8, 0, -350), pet=(16, 0, -372), tes=(4, 0, -360), r=_gz(-372, -.92, .25, .10, 1.), rb=(0, 0, 1), l=_gz(-372, .90, -.30, .0, 1.), lb=(0, 0, 1), yr=-330),
         P(1.0, bac=(.0, -.02, -.47), bacr=(10, 0, -386), pet=(24, 0, -404), tes=(0, 0, -370), r=(-.62, .74, .24, 1.), rb=(0, .2, 1), l=(.40, -.90, -.10, 1.), lb=(0, 0, 1), yr=-352),
         P(1.12, bac=(.0, -.02, -.46), bacr=(10, 0, -384), pet=(22, 0, -402), tes=(-2, 0, -368), r=(-.60, .76, .24, 1.), rb=(0, .2, 1), l=(.38, -.91, -.10, 1.), lb=(0, 0, 1), yr=-352)],
@@ -216,7 +217,7 @@ def ritocca(M):
         A_ = {3: (1, .75, .2), 5: (.7, 1, .8, .4, .1)}[len(tempi)]; B_ = {3: (.8, 1, .35), 5: (.5, 1, 1, .6, .2)}[len(tempi)]
         braccia(m, [T(0, **A(GUARDIA)), *(q(t, a * k, b * k) for t, a, b in zip(tempi, A_, B_)), T(f, **A(GUARDIA))], gor=GUARDIA['gor'], gol=GUARDIA['gol'], pugno=1)
 def tutte():
-    passo, corsa, R0 = mv.passo, mv.corsa, mv.Registrata; tenuti = {k: getattr(mv, k) for k in ('FERMO', 'GUARDIA', 'PG', 'PF', 'riposo', 'allerta')}
+    passo, corsa, R0 = mv.passo, mv.corsa, mv.Registrata; tenuti = {k: getattr(mv, k) for k in ('FERMO', 'GUARDIA', 'PG', 'PF', 'STA', 'riposo', 'allerta')}
     def registrata(nome, *a, **k):      # a terra le due lame si stendono lungo il suolo, o le punte ci finirebbero dentro
         if nome == 'caduta': k['mondo'] = {**k['mondo'], 'lamas': [(.12, None), (.20, (.45, -.84, .30)), (.28, (.46, -.84, .26)), (.32, (.48, -.84, .22)), (.45, (.55, -.82, .14)), (.50, (.60, -.76, .24)), (.60, (.56, -.66, .50)), (.72, (.50, -.58, .64)), (.80, (.50, -.80, .35)), (.93, None)]}
         if nome == 'morte': S_ = lambda L: [(t, v and (-v[0], *v[1:])) for t, v in L]; w = k['mondo']; k['mondo'] = {**w, 'lamas': S_(w['lama']), 'ml': S_(w['md']), 'gol': S_(w['gor'])}      # il braccio sinistro fa lo stesso del destro

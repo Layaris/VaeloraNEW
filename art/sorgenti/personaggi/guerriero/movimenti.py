@@ -267,7 +267,9 @@ def con(d, **k): return {**d, **k}
 
 # ------------------------------------------------------------------ pose di base
 FERMO = dict(bac=(-.062, .01, -.034), bacr=(-3, 5.0, -9), pet=(1, -3.5, -5), tes=(2, .5, 6), md=(-.345, -.17, -.485), lama=(-.52, -.46, .72), ml=(.305, -.05, -.570), gor=(-.42, 1, -.1), gol=(.40, 1, 0), pugno=.55)
-PF = dict(l=(.215, -.17, 24), r=(-.155, .06, -30))
+PF = dict(l=(.280, -.105, 20), r=(-.280, .050, -28))
+STA = dict(primo=.7, altro=-1., sposta=.125, anca=7.5, petto=-7.5, fermo=(-1., 0, 0))      # come sta fermo: vedi quiete.py. Ogni classe ha il suo
+FRENO = (-13., 5.)      # frenando il petto: gradi indietro (negativo) o avanti, e quanto passa oltre tornando
 GUARDIA = dict(bac=(-.005, .0, -.115), bacr=(5, 0, -14), pet=(8, 0, -10), tes=(5, 0, 0), md=(-.33, -.30, -.40), lama=(-.46, -.52, .72), ml=(.24, -.31, -.28), gor=(-.30, .85, -.35), gol=(.4, .7, -.5), sr=(-6, -6), pugno=.75, tr=8)      # spalle quasi in linea e basse, gomiti vicini ai fianchi, mano davanti all'anca, lama in alto e un poco in fuori: da dietro si vedono tutte e due le braccia uguali e il ferro oltre la spalla
 PG = dict(l=(.21, -.30, -5), r=(-.30, .18, -44))
 def P2(l, r): return dict(l=[l], r=[r])
@@ -288,12 +290,9 @@ def allerta(p, u, t):
     p['sr'] = p['sr'] + V(2.0 * r_ + 3 * g, 1.5 * a); p['sl'] = p['sl'] + V(2.0 * r_ + 3 * g, 1.5 * a); p['md'] = p['md'] + V(.010 * math.sin(w + 1.2), .012 * a - .02 * g, .010 * math.sin(m - 1.2) - .012 * g); p['ml'] = p['ml'] + V(.012 * math.sin(w + .5), .014 * math.sin(2 * w + .5), .010 * math.sin(m - 1.6))
     p['lama'] = p['lama'] + V(.07 * math.sin(2 * w + .9) + .05 * g, .02 * a, .05 * math.sin(2 * w + 2.2) - .05 * g); p['pugno'] = p['pugno'] + .04 * a + .20 * g
 def riposo(p, u, t):
-    """Fermo: due respiri per giro, il peso dondola piano sulla gamba destra, a metà si sistema: sguardo a sinistra, la lama fa mezzo giro nel pugno."""
-    w = 2 * math.pi * u; s = math.sin(2 * w); e = math.sin(2 * w - .9); f = float(liscio(.40, .52, u) * (1 - liscio(.66, .82, u))); g = float(liscio(.44, .56, u) * (1 - liscio(.70, .88, u)))
-    p['bac'] = p['bac'] + V(.010 * math.sin(w) + .030 * f, .007 * math.sin(w + 1.1), .004 * s - .006 * f); p['bacr'] = p['bacr'] + V(0, .8 * math.sin(w) - 3.0 * f, 1.0 * math.sin(w + .5) + 3 * f)
-    p['pet'] = p['pet'] + V(-2.0 * s, -.6 * math.sin(w + .4) + 2.2 * g, 1.2 * math.sin(w + .9) + 4 * g); p['tes'] = p['tes'] + V(1.0 * e - 1.5 * g, .6 * math.sin(w + 2) - 1.5 * g, 2.0 * math.sin(w + 2.2) + 15 * g)
-    p['sr'] = p['sr'] + V(3.0 * e, -2 * g); p['sl'] = p['sl'] + V(3.0 * e, 2 * g); p['ml'] = p['ml'] + V(.006 * e, .012 * math.sin(w + .4) - .03 * g, .007 * e); p['md'] = p['md'] + V(-.005 * e, .010 * math.sin(w + 1) - .02 * g, .007 * e)
-    p['lama'] = p['lama'] + V(.02 * math.sin(w + .6) - .06 * g, .03 * math.sin(w + 1.6) - .10 * g, .05 * g); p['pugno'] = p['pugno'] + .05 * math.sin(w + 1) + .22 * g
+    """Fermo: dritto, il peso su una gamba e poi sull'altra. Le braccia col ferro le mette vero.py."""
+    import quiete; w = 2 * math.pi * u; g = quiete.finestra(u, .32, .40, .52, .62); s, e = quiete.giro(p, u, STA); p['tes'] = p['tes'] + V(7 * g, 0, -20 * g); p['pet'] = p['pet'] + V(1.5 * g, 0, -5 * g)
+    p['ml'] = p['ml'] + V(.006 * e, .012 * math.sin(w + .4), .007 * e); p['md'] = p['md'] + V(-.005 * e, .010 * math.sin(w + 1), .007 * e); p['lama'] = p['lama'] + V(.02 * math.sin(w + .6), .03 * math.sin(w + 1.6), 0)
 # ------------------------------------------------------------------ corsa e camminata: il piede in appoggio va indietro esattamente alla velocità del passo
 def ciclo_piede(u, vel, dur, davanti, dietro, volo, tallone):
     """volo: punti (frazione del volo, y, z, tallone); tallone: punti (frazione dell'appoggio, gradi)."""
@@ -334,9 +333,9 @@ def giro(p, u, t):
 
 # ------------------------------------------------------------------ le mosse
 def tutte():
-    M = {}
+    M = {}; from quiete import inizio, GIRO, anche; FERMO = inizio(globals()['FERMO'], PF, **STA)
     def m(nome, *a, **k): M[nome] = Mossa(nome, *a, **k); return M[nome]
-    m('fermo', 7.0, [T(0, **FERMO)], P2(PF['l'], PF['r']), ciclo=True, extra=riposo, filo=0, fps=30)
+    m('fermo', GIRO, [T(0, **FERMO)], P2(PF['l'], PF['r']), ciclo=True, extra=riposo, filo=0, fps=30)
     m('guardia', 4.0, [T(0, **GUARDIA)], P2(PG['l'], PG['r']), ciclo=True, extra=allerta, filo=0, fps=30)
     M['cammina'] = Ciclo('cammina', 1.0, Base(DATI + 'ual1.json', 'Walk_Loop', SK), V_PASSO, (-.04, .57), dict(bac=(0, .0, .011), bacr=(2, 0, 0), pet=(2, 0, 0), tes=(1, 0, 0)), dict(bac=(.8, 1, .36), bacr=(1, 1.4, 3.0), pet=(.9, .9, 1.9), tes=(.3, .5, .3)), passo, centro=.05, tacco=.8, braccio=.82, eventi=[(.0, 'passo'), (.5, 'passo')])
     M['corre'] = Ciclo('corre', .66, Base(DATI + 'ual1.json', 'Sprint_Loop', SK), V_CORSA, (-.012, .272), dict(bac=(0, 0, -.125), bacr=(12, 0, 0), pet=(20, 0, 0), tes=(9, 0, 0)), dict(bac=(1, 1, .75), bacr=(1, 1, 1), pet=(.7, .8, .8), tes=(.25, 1, 1)), corsa, sinistro=1., centro=.105, tacco=.3, liscia=3., stira=(.25, .272), eventi=[(.0, 'passo'), (.5, 'passo')])
@@ -352,21 +351,25 @@ def tutte():
     # ---- arresti: il piede che sta arrivando si pianta di tallone davanti al corpo, il ginocchio cede, il busto resta indietro, l'altro piede si affianca; la lama arriva per ultima, con peso, e rimbalza.
     # nome: arresto (dalla corsa) o ferma (dalla camminata), piede che frena (l, r), g = finisce in guardia. FRENA: strada del corpo dopo il comando e quanto in fretta si spegne, uguali a index.ts
     def frenata(nome, lato, guardia, corsa):
-        """Passo di frenata: tallone piantato davanti, ginocchio che cede, busto indietro; l'altro piede arriva dietro e resta un piede avanti, a 35 cm l'uno dall'altro."""
+        """Passo di frenata: tallone piantato davanti, ginocchio che cede, busto indietro; l'altro piede arriva dietro e resta un piede avanti, a 35 cm l'uno dall'altro.
+        Il ginocchio cede una volta sola, mentre il tallone si pianta (0,10-0,17 s), poi le gambe si tendono: a 0,45 è in piedi. Prima restava piegato mezzo secondo e di spalle ogni fermata sembrava un uomo che si accovaccia (31/12)."""
         D, om, dur, pianta, arriva = (.66, 9.4, .60, .16, .285) if corsa else (.20, 7.75, .56, .15, .295); F = GUARDIA if guardia else FERMO; q = 1. if corsa else .42; z0 = F['bac'][2]; f = V(*F['pet']); b = V(*F['bacr']); L = lato == 'l'; seg = 1 if L else -1
-        a, c, u1, u2 = lato, 'r' if L else 'l', pianta / dur, arriva / dur; ya, yc = (-.23, .12) if guardia or L else (-.21, .13)      # dove restano i piedi rispetto al corpo fermo
-        fin = {a: (seg * .15, ya - D, seg * (14 if a == 'l' else 20)), c: (-seg * .15, yc - D, -seg * (22 if c == 'l' else 30))}
+        a, c, u1, u2 = lato, 'r' if L else 'l', pianta / dur, arriva / dur; ya, yc = (-.23, .12) if guardia else (-.21, .105) if L else (-.205, .11)      # dove restano i piedi rispetto al corpo fermo
+        lg = .15 if guardia else max(.13, min(.19, PF['l'][0])); fin = {a: (seg * lg, ya - D, seg * (14 if a == 'l' else 20)), c: (-seg * lg, yc - D, -seg * (22 if c == 'l' else 30))}
         if guardia and L: fin = {k: (PG[k][0], PG[k][1] - D, PG[k][2]) for k in 'lr'}
-        passi = {a: [(seg * .13, .10 if corsa else .05, seg * 8, 10), Passo(-.03, u1, seg * .15, fin[a][1] - (.02 if corsa else 0), fin[a][2], .15 if corsa else .075, .4)], c: [(-seg * .13, .42 if corsa else .30, -seg * 10, 30), Passo(.03, u2, *fin[c], .10 if corsa else .06, .7)]}
+        passi = {a: [(seg * .13, .10 if corsa else .05, seg * 8, 10), Passo(-.03, u1, seg * lg, fin[a][1] - (.02 if corsa else 0), fin[a][2], .15 if corsa else .075, .4)], c: [(-seg * .13, .42 if corsa else .30, -seg * 10, 30), Passo(.03, u2, *fin[c], .10 if corsa else .06, .7)]}
         if guardia and not L: passi['r'].append(Passo(u2 + .06, .97, PG['r'][0], PG['r'][1] - D, PG['r'][2], .05, .4)); passi['l'].append(Passo(1.02, 1.30, PG['l'][0], PG['l'][1] - D, PG['l'][2], .04, .5))       # in guardia il destro torna dietro mentre il peso si siede
+        zg, PI = GUARDIA['bac'][2], FRENO[0]
+        def drizza(p, u, t):
+            k = float(liscio(.18, .42, t)); p['bac'][2] = p['bac'][2] * (1 - k) + anche(p, .988) * k; p['tesa'] = (.955 + .035 * k, .994 + .0045 * k)      # ha ceduto una volta sola: di qui le gambe si tendono, e a quattro decimi è già in piedi
         lam = [(-.58, -.70, .42), (-.44, -.88, .08), (-.42, -.38, .84), (-.48, -.58, .66), F['lama']] if guardia else [(-.62, -.68, .42), (-.52, -.85, .08), (-.52, -.34, .80), (-.56, -.52, .64), F['lama']]      # la punta era avanti: alla frenata il peso la tira giù e in avanti, poi risale, passa oltre e si ferma
         m(nome, dur, [T(0, bac=(0, .0, -.11 if corsa else -.01), bacr=(13 if corsa else 2, 0, 0), pet=(22 if corsa else 3, 0, 0), tes=(12 if corsa else 2, 0, 0), md=V(*F['md']) + V(-.03, .04, .03), lama=lam[0], ml=(.30, -.16, -.44), gor=F['gor'], gol=F['gol'], pugno=F['pugno'], **{'t' + a: 0}),
-            T(u1 * .62, bac=(0, .03 * q, z0 - (.045 if not guardia else -.012) * q), bacr=(2, 0, seg * 5 * q), pet=(4, 0, -seg * 4 * q), tes=(7, 0, 0), lama=lam[0], md=V(*F['md']) + V(-.05, .04, .04), **{'t' + a: -14 if corsa else -7}),
-            T(u1, **{'t' + a: -21 if corsa else -12}), T(u1 + .07, bac=(0, .06 * q, z0 - (.075 if not guardia else .040) * q), bacr=(-9 * q, 0, seg * 7 * q), pet=(-14 * q, 0, -seg * 5 * q), tes=(5, 0, 0), md=V(*F['md']) + V(-.08, .04, .05), ml=(.44, -.30, -.34), **{'t' + a: -13 if corsa else -8}),
-            T(u1 + .18, bac=(-.02, .06 * q, z0 - .095 * q), bacr=(-6 * q, 0, seg * 4 * q), pet=(-11 * q, 0, -seg * 2 * q), tes=(3, 0, 0), lama=lam[1], md=V(*F['md']) + V(-.07, .0, .03), ml=(.44, -.30, -.36), sr=(-3, 2), **{'t' + a: 0}),
-            T(.60, bac=(-.03, .0, z0 - .070 * q), bacr=b * .7 + V(4, 0, 0) * q, pet=f * .8 + V(7, 0, 0) * q, tes=(4, 0, 2), lama=lam[2], md=V(*F['md']) + V(-.02, -.06, .05), ml=V(*F['ml']) + V(.03, .0, -.02), sr=(0, 0)),
-            T(.74, lama=lam[3], md=V(*F['md']) + V(0, .0, -.015)), T(.86, lama=lam[4], md=F['md']), T(1.0, bac=V(*F['bac']) + V(0, 0, -.045), bacr=b, pet=f + V(2, 0, 0) * q), T(1.36, **{**F, 'bac': V(*F['bac']) + V(0, 0, 0 if guardia else -.022)})],
-            passi, coda=.22, eventi=[(u1, 'passo'), (u2, 'passo')], filo=0, insieme=True)
+            T(.095 / dur, bac=(0, .03 * q, zg - .020 if guardia else (-.125 if corsa else z0 - .024)), bacr=(4 * q, 0, seg * 5 * q), pet=(PI * .3 * q + 3, 0, -seg * 4 * q), tes=(7, 0, 0), lama=lam[0], md=V(*F['md']) + V(-.05, .04, .04), **{'t' + a: -14 if corsa else -7}),
+            T(u1, bac=(0, .05 * q, zg - .012 if guardia else (-.122 if corsa else z0 - .020)), bacr=(-5 * q, 0, seg * 6 * q), pet=(PI * .92 * q, 0, -seg * 5 * q), **{'t' + a: -21 if corsa else -12}), T(u1 + .07, bacr=(-7 * q, 0, seg * 6 * q), pet=(PI * q, 0, -seg * 5 * q), tes=(5 - PI * .2 * q, 0, 0), md=V(*F['md']) + V(-.08, .04, .05), ml=(.44, -.30, -.34), **{'t' + a: -11 if corsa else -7}),
+            T(u1 + .18, bac=(-.01, .045 * q, zg if guardia else z0 - .010), bacr=b * .5 + V(-3 * q, 0, seg * 2 * q), pet=(PI * .7 * q, 0, -seg * 2 * q), tes=(3, 0, 0), lama=lam[1], md=V(*F['md']) + V(-.07, .0, .03), ml=(.44, -.30, -.36), sr=(-3, 2), **{'t' + a: 0}),
+            T(.66, bac=V(*F['bac']) * V(1, 1, 0) + V(0, .012 * q, z0), bacr=b + V(1.5, 0, 0) * q, pet=f + V(FRENO[1], 0, 0) * q, tes=(4, 0, 2), lama=lam[2], md=V(*F['md']) + V(-.02, -.06, .05), ml=V(*F['ml']) + V(.03, .0, -.02), sr=(0, 0)),
+            T(.76, lama=lam[3], md=V(*F['md']) + V(0, .0, -.015)), T(.88, lama=lam[4], md=F['md']), T(1.0, bac=F['bac'], bacr=b, pet=f + V(FRENO[1] * .2, 0, 0) * q), T(1.36, **F)],
+            passi, coda=.22, eventi=[(u1, 'passo'), (u2, 'passo')], filo=0, insieme=True, extra=None if guardia else drizza)
         x = M[nome]; t = np.arange(len(x.strada)) / 240; x.strada = D * (1 - np.exp(-om * t)); x.arrivo = float(x.strada[-1])
     for n_, co in (('arresto', True), ('ferma', False)):
         for la in 'lr':

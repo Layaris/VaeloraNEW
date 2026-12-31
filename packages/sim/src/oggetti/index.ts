@@ -12,6 +12,7 @@ import { battezza, type Esito, no, PROVVISORIO, unaVolta, vicinoA as presso } fr
 import { creaPreset } from './preset.ts';
 import { mostraFama } from './protezioni.ts';
 import { creaTaschino } from './taschino.ts';
+import { creaTinture } from './tinture.ts';
 import { creaScambio } from './scambio.ts';
 import { creaUso } from './usa.ts';
 
@@ -162,10 +163,10 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
   /** aspetto visibile a tutti: la vista si accorge del cambio e rimanda la scheda a chi è vicino */
   function vesti(e: Entita) {
     const { arma, armatura } = e.g!.stato.indossato; mostraFama(e);   // il Mantello copre il titolo
-    e.aspetto = { ...(arma && { arma: arma.id }), ...(armatura && { armatura: armatura.id }), piuArma: arma?.piu ?? 0, piuArmatura: armatura?.piu ?? 0 };
+    e.aspetto = { ...(arma && { arma: arma.id }), ...(armatura && { armatura: armatura.id }), piuArma: arma?.piu ?? 0, piuArmatura: armatura?.piu ?? 0, ...(armatura?.tinta && { tinta: armatura.tinta }) };
   }
   function cambiato(e: Entita) { m.sporca(e, 'borsa', 'indossato'); vesti(e); m.s.giocatore.ricalcola(e); }
-  const preset = creaPreset(m, cambiato), taschino = creaTaschino(m);
+  const tingi = creaTinture(m, cambiato), preset = creaPreset(m, cambiato), taschino = creaTaschino(m);
   const vicinoA = (e: Entita, ids: string[]) => presso(m, e, ids);
   const interoTra = (n: unknown, max: number): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= max;
   const botteghe = m.mappa.png.map((p) => p.id).filter(negozioEsiste);
@@ -273,7 +274,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     preset: (e, c) => preset(e, c.azione, c.quale),
     usa: (e, c) => uso.usa(e, c),
     rinnovo: (e, c) => uso.scegliRinnovo(e, c.nuove === true),
-    frammento: (e, c) => echi(e, c),
+    frammento: (e, c) => echi(e, c), tingi: (e, c) => tingi(e, c),
     dado: (e, c) => dado.scegli(e, c.id, c.scelta),
     potenzia(e, c) {
       if (!vicinoA(e, ['fabbro'])) return no('lontano');

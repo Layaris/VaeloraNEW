@@ -22,22 +22,31 @@ La base è l'immagine `riferimenti/daniele/villaggio-concept.png`: cornici di me
 - Vibrazione breve su critico, schivata perfetta, potenziamento.
 
 ## 17.3 Tasti di base (PC, tutti modificabili)
-| Tasto | Azione | Tasto | Azione |
+Dal 30/12/2026 (Daniele: "controlla se i comandi sono uguali a quelli di Metin2") i tasti di partenza sono **quelli classici**. Quelli di prima si chiamano "Tasti moderni" e tornano con un clic (finestra Comandi, tasto H, o Impostazioni). Gli elenchi veri stanno in `interfaccia/impostazioni.ts` (`SCHEMI`), la prova in `interfaccia/tasti.test.ts`.
+
+| Azione | Classici (di partenza) | Moderni | Nel gioco di riferimento |
 |---|---|---|---|
-| W A S D | movimento | C | personaggio |
-| Mouse | camera (tasto destro premuto o libero) | V | abilità |
-| Clic sinistro | attacco | B oppure I | borsa |
-| Spazio | salto | M | mappa |
-| Maiusc | schivata | N | missioni |
-| 1-6 | abilità | G | gruppo |
-| Q, E | pozioni | O | Compagnia |
-| F | interagisci, raccogli | K | amici |
-| TAB | bersaglio | L | bestiario |
-| R | sella | P | famigli |
-| Z | segnali | H | calendario |
-| Invio | chat | Esc | chiudi, menu |
-| 7 8 9 0 | barra veloce | T | pagina della barra veloce |
-| X | cammina o corri | Ctrl e clic su un oggetto | lo mostra in chat |
+| Muoversi | W A S D, frecce | uguale | uguale |
+| Attaccare | **Spazio** (tenuto) o clic sinistro | clic sinistro | Spazio o clic |
+| Corri da solo | **Bloc Num** | Bloc Num | Bloc Num |
+| Bersaglio | Tab | Tab | Tab |
+| Raccogli, parla | **Z**, o il tasto sotto Esc | F | il tasto sotto Esc, o Z |
+| Abilità | **1 2 3 4 F1 F2** (vanno anche 5 e 6) | 1-6 | 1-4 e F1-F4 |
+| Pozioni vita e mana | **F3 F4** | Q E | nelle stesse caselle, a scelta |
+| Barra veloce, pagine | 7 8 9 0, **Maiusc+1, 2** | 7 8 9 0, T | Maiusc+1-4 |
+| Gira la visuale | **Q E** o clic destro | clic destro | Q E o clic destro |
+| Avvicina, allontana | **R F** o rotella | rotella | R F o rotella |
+| Alza, abbassa | **G T** o clic destro | clic destro | G T |
+| Cavalcatura | **Ctrl+H** o Ctrl+G | R | Ctrl+H o Ctrl+G |
+| Personaggio, borsa, abilità, missioni, mappa | C I V N M | uguali (anche B borsa) | C I V N M |
+| Famigli, Libro delle Creature | P, J | P, L | P, J |
+| Compagnia, amici | **Alt+G** (o O), **Alt+M** (o K) | O, K | Alt+G, Alt+M |
+| Gesti, tutta la chat, chat | **B**, **L**, Invio (o Ctrl+M) | J, nessuno, Invio | B, L, Invio o Ctrl+M |
+| Mostra i nomi | **Alt** | Y | Alt |
+| Aiuto con tutti i tasti | **H** | H | H |
+| Schiva, salta, cammina piano, gruppo | Maiusc, X, Y, U | Maiusc, Spazio, X, G | non ci sono |
+
+Non copiati, e perché: Ctrl+Q e Ctrl con un numero li prende il browser prima del gioco; nutrire e mandare via il cavallo, la caccia automatica e il tasto O dell'alchimia riguardano cose che da noi non ci sono. Fonti lette il 30/12: elenco dei tasti su defkey.com e la guida ufficiale ceca.
 
 Si può giocare anche tutto con il mouse (clic sul terreno per andare), come chiede chi viene dai classici.
 
@@ -105,6 +114,8 @@ Regole:
 - Guardare l'equipaggiamento mostra i pezzi indossati con grado e Incisioni, mai la borsa. Si può spegnere per sé.
 
 **Richieste degli altri**: nelle impostazioni una casella per ognuna (scambio, gruppo, duello, amicizia, Compagnia, sussurri): da tutti, solo da amici e Compagnia, da nessuno.
+
+**Barra delle abilità** (30/12): ogni abilità si mette sul tasto che si vuole. Al computer si trascina da una casella all'altra direttamente in basso (le due si scambiano), o fuori per toglierla; un clic la usa. Dalla finestra Abilità (V) si trascina quella nuova; sul telefono si tocca l'abilità e poi la casella.
 
 **Barra veloce**: oltre alle 6 abilità e alle 2 pozioni, caselle per tonici, piatti, pergamene, famiglio e sella, su più pagine. Ci si trascina l'oggetto dalla borsa; la casella mostra quanti ne restano.
 

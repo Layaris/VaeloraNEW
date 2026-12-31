@@ -98,6 +98,29 @@ const PERSONE: Record<string, Persona> = {
     for (const [a, b] of [[26, 74], [37, 71], [49, 70], [61, 71], [73, 74], [43, 75], [56, 75]] as const) volume(x, P(`M${a} ${b - 6} a7 6 0 1 0 .1 0Z`), M('#ffc8a0', '#b84a2a', '#401006'), [a - 7, b - 6, 14, 12], { bordo: 1, lucido: 0.7 });
     volume(x, P('M8 76 H92 Q90 97 74 101 H26 Q10 97 8 76Z'), BRONZO, [8, 76, 84, 25], { bordo: 2, lucido: 0.5 }); volume(x, P('M5 73 H95 V80 H5Z'), CHIARO, [5, 73, 90, 7], { bordo: 1.6, lucido: 0.6 }); volume(x, P('M50 85 L38 81 L39 94 L50 90 L61 94 L62 81Z'), M('#ff9a78', '#c02c1c', '#480806'), [38, 81, 24, 13], { bordo: 1.2, lucido: 0.4 });
   } },
+  // la ruota del carro, con i chiodi lucidi e la frusta
+  carrettiere: { smalto: ['#100a04', '#4a3012', '#e0a850'], figura: (x) => {
+    for (let i = 0; i < 8; i++) { x.save(); x.translate(50, 52); x.rotate((i * Math.PI) / 4); volume(x, P('M-3.6 -34 L3.6 -34 L4.6 -8 L-4.6 -8Z'), CUPO, [-5, -34, 10, 26], { bordo: 1.4 }); x.restore(); }
+    volume(x, P('M50 8 A44 44 0 1 1 49.9 8Z M50 19 A33 33 0 1 0 50.1 19Z'), CHIARO, [6, 8, 88, 88], { bordo: 2.2, lucido: 0.45 }); for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8; volume(x, P(`M${50 + Math.sin(a) * 38.5} ${50 - Math.cos(a) * 38.5} a2.4 2.4 0 1 0 .1 0Z`), FERRO, [47 + Math.sin(a) * 38.5, 49 - Math.cos(a) * 38.5, 6, 6], { bordo: 0.7, lucido: 0.8 }); }
+    volume(x, P('M50 39 A13 13 0 1 1 49.9 39Z'), BRONZO, [37, 39, 26, 26], { bordo: 2, lucido: 0.6 }); volume(x, P('M50 46 A6 6 0 1 1 49.9 46Z'), CUPO, [44, 46, 12, 12], { bordo: 1.3 });
+  } },
+  // la falce di luna che tiene una stella a otto punte, e due stelle piccole
+  veggente: { smalto: ['#06030f', '#2c1a5e', '#b79aff'], figura: (x) => {
+    const LUNA = M('#fffbe8', '#d8cfae', '#5e573c'), STELLA = M('#fff6c0', '#ffb43a', '#a84a0c'), punte = (r: number, k: number, n = 8) => { let d = ''; for (let i = 0; i < n * 2; i++) { const a = (i * Math.PI) / n, q = i % 2 ? r * k : i % 4 ? r * 0.62 : r; d += `${i ? 'L' : 'M'}${(Math.sin(a) * q).toFixed(1)} ${(-Math.cos(a) * q).toFixed(1)} `; } return P(d + 'Z'); };
+    volume(x, P('M62 6 A46 46 0 1 0 94 66 A37 37 0 1 1 62 6Z'), LUNA, [8, 4, 86, 94], { bordo: 2.2, lucido: 0.6 }); incidi(x, 'M30 22 Q15 40 19 62 M37 84 Q54 93 72 86', 1.3); x.save(); x.translate(62, 45); volume(x, punte(28, 0.3), STELLA, [-28, -28, 56, 56], { bordo: 1.8, lucido: 0.8 }); volume(x, P('M0 -6 L6 0 L0 6 L-6 0Z'), CHIARO, [-6, -6, 12, 12], { bordo: 1, lucido: 0.9 }); x.restore();
+    for (const [a, b, r] of [[90, 22, 8], [88, 84, 6]] as const) { x.save(); x.translate(a, b); volume(x, punte(r, 0.35, 4), STELLA, [-r, -r, r * 2, r * 2], { bordo: 0.9, lucido: 0.8 }); x.restore(); }
+  } },
+  // la borsa di cuoio con la lettera che spunta, sigillata a cera
+  messo: { smalto: ['#04080f', '#1c3a5e', '#9ac8ff'], figura: (x) => {
+    const CARTA = M('#fffaf0', '#e4d2a6', '#8a6a34'), CUOIO = M('#e0a468', '#8a4a20', '#2c1206'), CERA = M('#ff9a78', '#b8241c', '#480806'); brilla(x, P('M16 50 Q30 4 84 6'), '#7a4a22', 5, 0.2); volume(x, P('M12 52 Q30 2 90 6 L91 13 Q38 12 20 54Z'), CUOIO, [12, 2, 79, 52], { bordo: 1.6, lucido: 0.4 });
+    x.save(); x.translate(56, 40); x.rotate(-0.16); volume(x, P('M-34 -24 H34 V26 H-34Z'), CARTA, [-34, -24, 68, 50], { bordo: 1.8, lucido: 0.4 }); incidi(x, 'M-34 -24 L0 6 L34 -24', 1.8); volume(x, P('M0 -5 A9 9 0 1 0 .1 -5Z'), CERA, [-9, -5, 18, 18], { bordo: 1.3, lucido: 0.8 }); incidi(x, 'M-4 4 H4 M0 0 V8', 1.2); x.restore();
+    volume(x, P('M8 50 H90 L86 92 Q84 98 76 98 H22 Q14 98 12 92Z'), CUOIO, [8, 50, 82, 48], { bordo: 2.2, lucido: 0.45 }); volume(x, P('M6 48 H92 Q90 72 70 76 Q50 82 28 76 Q9 71 6 48Z'), M('#c88848', '#6e3816', '#240e04'), [6, 48, 86, 32], { bordo: 1.9, lucido: 0.5 }); incidi(x, 'M12 53 Q15 68 31 71 Q50 76 68 71 Q84 67 86 53', 1.2); volume(x, P('M43 68 H56 V86 H43Z'), BRONZO, [43, 68, 13, 18], { bordo: 1.5, lucido: 0.8 }); volume(x, P('M47 73 H52 V81 H47Z'), CUPO, [47, 73, 5, 8], { bordo: 0.9 });
+  } },
+  // il corno d'ottone dell'araldo con il suo drappo
+  araldo: { smalto: ['#140406', '#5c1420', '#ff9a6a'], figura: (x) => {
+    volume(x, P('M28 44 L76 27 L80 92 L66 80 L56 94 L46 82 L34 95Z'), M('#8ab4ff', '#1e4aa8', '#081a48'), [28, 27, 52, 68], { bordo: 2, lucido: 0.3 }); volume(x, P('M55 50 L64 60 L55 72 L46 61Z'), CHIARO, [46, 50, 18, 22], { bordo: 1.4, lucido: 0.6 }); incidi(x, 'M33 50 L38 86 M73 37 L76 82', 1.2);
+    volume(x, P('M4 56 L62 32 Q78 26 88 8 Q98 24 97 46 Q84 40 66 43 L7 65Z'), BRONZO, [4, 8, 94, 58], { bordo: 2.2, lucido: 0.6 }); volume(x, P('M88 6 Q101 24 98 48 L93 46 Q95 25 84 12Z'), CHIARO, [84, 6, 16, 42], { bordo: 1.5, lucido: 0.7 }); for (const d of ['M26 46 L30 57 L36 55 L32 44Z', 'M56 34 L60 46 L66 43 L62 32Z']) volume(x, P(d), CHIARO, [26, 32, 40, 26], { bordo: 1.1, lucido: 0.6 }); volume(x, P('M3 53 L9 51 L12 65 L6 67Z'), CHIARO, [3, 51, 9, 16], { bordo: 1.2 });
+  } },
   // la bandiera rossa del posto di guardia, la luna e un fuoco piccolo
   guardia_lontana: { smalto: ['#04040e', '#1c2450', '#8a9aff'], figura: (x) => {
     volume(x, P('M80 6 A16 16 0 1 0 90 32 A20 20 0 0 1 80 6Z'), M('#fffbe8', '#d8d0b0', '#6a6448'), [62, 6, 30, 32], { bordo: 1.2, lucido: 0.6 }); volume(x, P('M30 4 H36 L38 92 H29Z'), CUPO, [29, 4, 9, 88], { bordo: 1.6 }); volume(x, P('M37 10 Q56 2 70 14 Q80 20 88 44 Q72 38 60 46 Q48 52 37 46Z'), M('#ff9a78', '#c02c1c', '#480806'), [37, 6, 51, 42], { bordo: 1.7, lucido: 0.3 }); incidi(x, 'M44 16 Q56 12 66 22 M44 34 Q56 32 68 34', 1.4);

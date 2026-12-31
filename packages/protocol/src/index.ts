@@ -54,6 +54,8 @@ export type Comando =
   | { t: 'vendi'; op: string; casella: number; quanti: number }
   | { t: 'potenzia'; op: string; casella: number; aiuti: string[] }
   /** Frammenti d'Eco dal Fabbro (docs/06.6). metti: `frammento` (id) nella casella d'eco `quale` del pezzo in `casella`, esito dati {riuscito}; ripara: la casella d'eco incrinata, in Aurei; togli: il frammento torna intero (spento finché non c'è il prezzo); fondi: 3 `frammento` uguali = 1 del grado dopo */
+  | /** i servizi del Borgo che si pagano (docs/41): il carro verso una fermata, la lettura delle stelle, una pagina in più del magazzino, i fuochi d'artificio, un titolo dall'Araldo */ { t: 'villaggio'; op: string; fai: 'carro' | 'stelle' | 'pagina' | 'fuochi' | 'titolo'; /** la fermata, quale fuoco o quale titolo */ luogo?: string }
+  | /** alla bottega delle stoffe: tinge l'armatura che si ha addosso; null = torna com'era, gratis */ { t: 'tingi'; op: string; id: string | null }
   | { t: 'frammento'; op: string; azione: 'metti' | 'togli' | 'ripara' | 'fondi'; casella?: number; quale?: number; frammento?: string }
   | { t: 'caratteristica'; quale: 'vit' | 'int' | 'for' | 'des' }
   | { t: 'impara'; abilita: string }
@@ -130,6 +132,8 @@ export type Comando =
    *  metti: casella, quanti, prezzo (offerta di partenza), subito. offri: n e prezzo; se il prezzo arriva al "compra subito" si compra a quello. lascia: ritira la mia asta senza offerte.
    *  ordina: cosa, quanti, prezzo l'uno, livelloMin (solo per i Cuori): gli Aurei escono subito. vendi: n, casella, quanti e il prezzo letto. annulla: n, tornano gli Aurei che restano. ritira: quello che aspetta va in borsa, quanto ce ne sta */
   | { t: 'aste'; op: string; azione: 'aste' | 'ordini' | 'mie' | 'valore' | 'metti' | 'offri' | 'lascia' | 'ordina' | 'vendi' | 'annulla' | 'ritira'; id?: string[]; tipo?: string; livelloMin?: number; livelloMax?: number; piuMin?: number; prezzoMin?: number; prezzoMax?: number; incisioni?: { tipo: string; valore: number }[]; ordine?: 'finisce' | 'nuove' | 'prezzo' | 'prezzo_giu' | 'livello'; pagina?: number; n?: number; cosa?: string; piu?: number; casella?: number; quanti?: number; prezzo?: number; subito?: number }
+  /** le lettere del Messo (docs/41), solo in rete e solo se accese in dati/villaggio.json. leggi: la cassetta (dati: LetteraArrivata[]). scrivi: a, testo, e volendo aurei e un oggetto della borsa (casella, quanti); si paga l'affrancatura. prendi: n, quello che c'è dentro va in borsa. butta: n, solo se è vuota */
+  | { t: 'posta'; op: string; azione: 'leggi' | 'scrivi' | 'prendi' | 'butta'; n?: number; a?: string; testo?: string; aurei?: number; casella?: number; quanti?: number }
   /** bancarella (docs/13.2). apri: scritta, banco, colore, merce (dalla borsa). metti: casella, quanti, prezzo. togli: uid. prezzo: uid, prezzo. chiudi: la roba torna in borsa.
    *  amplia: più posti. compra: chi (la bancarella), uid e il prezzo che si è letto: se intanto è cambiato non si compra. Per guardarla: 'interagisci' con il suo id, risponde l'evento 'bancarella' */
   | { t: 'bancarella'; op: string; azione: 'apri' | 'metti' | 'togli' | 'prezzo' | 'chiudi' | 'amplia' | 'compra'; scritta?: string; banco?: number; colore?: number; merce?: { casella: number; quanti: number; prezzo: number }[]; casella?: number; quanti?: number; prezzo?: number; uid?: string; chi?: IdEntita }
@@ -219,7 +223,7 @@ export interface SchedaEntita {
   vita: number; vitaMax: number;
   regno?: Regno; corpo?: 'm' | 'f'; /** solo giocatori: il viso scelto alla nascita; assente = tutti zeri */ fattezze?: Fattezze;
   /** Aspetto visibile: serie e grado (+0..+9) di arma e armatura. */
-  aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
+  aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number; /** tintura dei panni dell'armatura (dati/tinture.json) */ tinta?: string };
   rarita?: Rarita;
   ostile?: boolean;
   /** solo giocatori: titolo della Fama da -4 a 4 (0 o assente = Cittadino) e modalità libera accesa */
@@ -324,7 +328,7 @@ export type FattoGuerra = { cosa: 'presa' | 'persa'; torre: number; squadra: Squ
 /** Una guerra tra Compagnie sullo stesso campo: allora di StatoGuerra non valgono torri (tranne quella di mezzo nell'assedio), fiaccole, pietra, aiuto e razziatori */
 export interface StatoSfida { modo: ModoGuerraCompagnie; misura: number; /** squadra 0 = chi ha sfidato */ nomi: [{ nome: string; sigla: string; stendardo: Stendardo }, { nome: string; sigla: string; stendardo: Stendardo }]; /** di ogni squadra: dov'è, chi lo porta */ stendardi?: [{ x: number; z: number; casa: boolean; chi?: IdEntita }, { x: number; z: number; casa: boolean; chi?: IdEntita }]; /** fine: ora del server in cui finisce il turno (o la pausa). presi: secondi. meglio: fin dove si è arrivati, 0-100 */ assedio?: { turno: 0 | 1; attacca: Squadra; pausa: boolean; fine: number; presi: [number | null, number | null]; meglio: [number, number] } }
 export interface RigaGuerra { nome: string; livello: number; classe: Classe; squadra: Squadra; battuti: number; cadute: number; torri: number; fiaccole: number; pietre: number; punti: number }
-export interface ClassificaGuerra { punti: [number, number]; torri: [number, number]; /** null = pari */ vince: Squadra | null; righe: RigaGuerra[]; /** la mia riga e il mio posto tra tutti */ mia?: RigaGuerra; posto?: number; su: number; /** guerra tra Compagnie. abbandono: gli altri se ne sono andati */ sfida?: Pick<StatoSfida, 'modo' | 'nomi'> & { abbandono?: true } }
+export interface ClassificaGuerra { punti: [number, number]; torri: [number, number]; /** null = pari */ vince: Squadra | null; righe: RigaGuerra[]; /** la mia riga e il mio posto tra tutti */ mia?: RigaGuerra; posto?: number; su: number; /** quello che ho appena ricevuto; assente = niente (premi spenti, o contributo troppo basso) */ premio?: { fama: number; aurei: number }; /** guerra tra Compagnie. abbandono: gli altri se ne sono andati */ sfida?: Pick<StatoSfida, 'modo' | 'nomi'> & { abbandono?: true } }
 
 /** Davanti alla porta della Cripta: chi c'è e se si può entrare. motivo: chiave dei testi (errore.<motivo>) */
 export interface PortaCripta { chi: { nome: string; livello: number; classe: Classe; pronto: boolean; motivo?: string }[]; capo: boolean; sigilli: number; puo: boolean; motivo?: string; /** ci si può tornare senza Sigillo: a che sala si era (0, 1, 2) e per quanti secondi ancora */ rientro?: { sala: number; resta: number } }
@@ -343,6 +347,7 @@ export interface Oggetto {
   bloccato?: boolean;
   /** fallimenti di fila dal Fabbro (Ardore della Forgia), azzerati quando riesce */ ardore?: number;
   /** Frammenti d'Eco nelle caselle (docs/06.6): '' vuota, 'incrinata' da riparare, altrimenti l'id del frammento. Manca finché non se ne mette uno */ echi?: string[];
+  /** solo armature: il colore dei panni (dati/tinture.json). Assente = com'è nata */ tinta?: string;
   /** Rinnovi fatti dall'ultima riga scelta (docs/06.5: ogni 30 una si sceglie) */ rinnovi?: number;
 }
 
@@ -367,7 +372,8 @@ export interface StatoGiocatore {
   /** abilità Comando (docs/01.5), dal livello 20. leggiA: orologio vero (secondi) da cui si può leggere il prossimo Trattato */
   comando?: { livello: number; leggiA: number };
   /** ultimi oggetti venduti ai PNG, il più recente per primo: aurei = quanto costa ricomprarli */ venduti?: { oggetto: Oggetto; aurei: number }[];
-  /** 3 pagine da 5 x 9 presso il custode */ magazzino?: (Oggetto | null)[];
+  /** 3 pagine da 5 x 9 presso il custode, più quelle comprate */ magazzino?: (Oggetto | null)[];
+  /** la lettura della Veggente: segno 1 = più Aurei dai mostri, -1 = meno; fino a quando, e da quando se ne può chiedere un'altra (orologio vero, secondi) */ stelle?: { segno: 1 | -1; fino: number; poi: number };
   /** Taschino Cucito: 6 caselle che non si perdono quando ti batte un giocatore, tranne a chi ha un titolo cattivo. Manca finché non ci si mette qualcosa */ taschino?: (Oggetto | null)[];
   /** Fama (docs/11.6), da -20.000 a 20.000: titolo e Pietre del Ricordo */ fama?: number;
   /** modalità di combattimento; assente = 'regno' */ modo?: ModoCombattimento; /** Vendetta (docs/11.10): vale come Regno, più chi mi ha attaccato da poco. Allora `modo` è 'regno' */ vendetta?: boolean;
@@ -378,6 +384,7 @@ export interface StatoGiocatore {
   /** ultima Caccia del Capitano consegnata: la prossima è questa più uno */ cacciaFatta?: number;
   /** ultimo passaggio della storia consegnato, contati da 1 di fila tra gli atti: il prossimo è questo più uno */ storia?: number;
   /** incarichi del Borgo consegnati (INCARICHI di @vaelora/shared): non si rifanno */ incarichi?: string[];
+  /** Libro delle Creature (docs/41): quanti ne ha abbattuti di ogni specie, fino al segno pieno. Manca finché il Libro è spento o vuoto */ creature?: Record<string, number>;
   /** titoli guadagnati con le missioni (testi: titolo.<id>) e quello che si è scelto di portare */ titoli?: string[]; titolo?: string;
   /** attrezzi e ricordi dei mestieri: grado di canna e piccone (0 = non ce l'ha), quanti presi, il pesce più lungo per specie in cm, ricette scoperte */ mestieri?: StatoMestieri;
   /** cavalcatura propria o in prestito (docs/14.1); manca finché non se ne ha mai avuta una */ cavalcatura?: StatoCavalcatura;
@@ -425,6 +432,7 @@ export interface PaginaAste { righe: RigaAsta[]; pagina: number; altre: boolean;
 export interface PaginaOrdini { righe: RigaOrdine[]; pagina: number; altre: boolean; cassa: CassaPiazza }
 /** che cosa è successo. superato, vinta, comprata, venduta, invenduta, ordine (arrivati pezzi), ordine_finito, ordine_scaduto */
 export interface NovitaPiazza { che: 'superato' | 'vinta' | 'comprata' | 'venduta' | 'invenduta' | 'ordine' | 'ordine_finito' | 'ordine_scaduto'; id: string; piu: number; quanti: number; aurei: number; /** secondi fa */ fa: number; nuova?: boolean }
+export interface LetteraArrivata { n: number; da: string; testo: string; /** secondi fa */ fa: number; aurei?: number; cosa?: Oggetto; nuova?: boolean }
 export interface MiaPiazza { aste: RigaAsta[]; offerte: RigaAsta[]; ordini: RigaOrdine[]; cassa: CassaPiazza; novita: NovitaPiazza[] }
 export interface ValorePiazza { /** prezzo medio di un pezzo negli ultimi giorni, e quanti se ne sono venduti */ medio?: number; venduti: number; /** il meno caro sulle bancarelle, un pezzo */ banco?: number; /** chi paga di più, un pezzo */ ordine?: number }
 export interface StatoBancarella {
